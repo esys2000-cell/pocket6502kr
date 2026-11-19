@@ -156,7 +156,7 @@ Where you'll meet them:
     works alongside **TOUCHSCREEN**), Words' bar, word wheel, words on the
     screen, your own words and word lists, the keyboard button, resizing the
     machine's screen, the drive lights (swapping disks, a write-protected
-    disk), saving, picking up where you left off, the speed badge,
+    disk, a tape deck's keys), saving, picking up where you left off, the speed badge,
     dragging the toolbar when some of its buttons are cut off, and a
     joystick, touchpad or DIAL on the strips that nothing is plugged in for
 - **The library** - building your cards, FIND, the A-Z strip, a changed
@@ -171,7 +171,7 @@ Where you'll meet them:
 - **The custom input editor** - the TOUCHSCREEN and CONTROLLER views,
     dragging controls onto the strips, changing and renaming them, ⇧ SHIFT and
     CTRL keys, ARRANGE, setting controller buttons, the ⚙ on the D-pad and
-    sticks, and SAVE
+    sticks, a fire button's ⚙ (TURBO), and SAVE
 - **ROM Setup** - SELECT FOLDER, what a red ROM means, RESCAN, and **HELP
     ›**, which opens [ROM files](system.md#roms) here
 - **Popups** - which disk to start, ORIGINAL NAME, programs not yet listed,

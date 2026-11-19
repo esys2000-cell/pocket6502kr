@@ -462,6 +462,7 @@ internal fun CustomEditStrip(
         )
 
         val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
+        val hintedFireId = profile.controls.firstOrNull { it.settings is ControlSettings.PaddleButton }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             key(control.id) {
             val excluded = moveActive && (control.id !in moveGroupIds)
@@ -508,6 +509,7 @@ internal fun CustomEditStrip(
                         flashing = marks.flash?.first == control.id,
                         flashSector = marks.flash?.takeIf { it.first == control.id }?.second,
                         onSettingsChange = { latestOnUpdateControl(control.copy(settings = it)) },
+                        hinted = control.id == hintedFireId,
                         onSettingsGear = {
                             onControlSettings(control.id)
                         }
@@ -614,6 +616,8 @@ private fun EditControlVisual(
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
     onSettingsChange: (ControlSettings) -> Unit,
+    /** Its ⚙ is the one the editor's hint for its kind points at (the first fire button's). */
+    hinted: Boolean = false,
     onSettingsGear: () -> Unit = {}
 ) {
     when (settings) {
@@ -667,6 +671,7 @@ private fun EditControlVisual(
         is ControlSettings.PaddleButton -> FireButtonFace(
             label = keyboard.fireButtons.label(settings.index),
             turbo = settings.turbo != null,
+            hinted = hinted,
             onSettingsGear = onSettingsGear
         )
         is ControlSettings.Touchpad -> ControlFace(checkNotNull(settings.type.label))
@@ -756,7 +761,7 @@ internal fun primitiveUsage(
  * joystick's is, green with TURBO on. The gear shrinks with a small button.
  */
 @Composable
-private fun FireButtonFace(label: String, turbo: Boolean, onSettingsGear: () -> Unit) {
+private fun FireButtonFace(label: String, turbo: Boolean, hinted: Boolean, onSettingsGear: () -> Unit) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -779,6 +784,7 @@ private fun FireButtonFace(label: String, turbo: Boolean, onSettingsGear: () -> 
                 tint = if (turbo) PocketTheme.colors.Phosphor else Color.White,
                 modifier = Modifier
                     .size(gear)
+                    .hintTarget(HintTarget.EDITOR_FIRE_GEAR, enabled = hinted)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

@@ -22,6 +22,7 @@ value class HintId(val key: String) {
         val VIEWPORT_RESIZE = HintId("viewport_resize")
         val WRITE_PROTECT = HintId("write_protect")
         val QUICK_SWAP = HintId("quick_swap")
+        val TAPE_DECK = HintId("tape_deck")
         val SPEED_BADGE = HintId("speed_badge")
         val MOUSE_ON_PICTURE = HintId("mouse_on_picture")
         val STRIP_TOUCHPAD = HintId("strip_touchpad")
@@ -67,6 +68,7 @@ value class HintId(val key: String) {
         val EDITOR_CONTROLLER_GEAR = HintId("editor_controller_gear")
         val EDITOR_CONTROLLER_PRESS = HintId("editor_controller_press")
         val EDITOR_TOUCHPAD_GEAR = HintId("editor_touchpad_gear")
+        val EDITOR_FIRE_GEAR = HintId("editor_fire_gear")
 
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
@@ -226,6 +228,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val EDITOR_CONTROLLER_GEAR = HintTarget("EDITOR_CONTROLLER_GEAR", HintLayer.EDITOR)
         /** The ⚙ of the profile's first touchpad on a strip. */
         val EDITOR_TOUCHPAD_GEAR = HintTarget("EDITOR_TOUCHPAD_GEAR", HintLayer.EDITOR)
+        /** The ⚙ of the profile's first fire button on a strip. */
+        val EDITOR_FIRE_GEAR = HintTarget("EDITOR_FIRE_GEAR", HintLayer.EDITOR)
 
         // Inside popups
         /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */

@@ -200,6 +200,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         keysShowing = play.selection.keysShowing,
         touchscreenMode = inputMode == InputMode.TOUCHSCREEN,
         writeProtected = emuState.drives.diskActivity.anyProtected,
+        tapeInDeck = emuState.tapeDeck != null,
         playingDisk = emuState.machine.emuRunning && emuState.machine.model.driveLights.firstOrNull()?.let { emuState.drives.diskIn(it.id) } != null,
         running = emuState.machine.emuRunning && emuState.runningGame != null,
         viewportUnlocked = resizingViewport,
