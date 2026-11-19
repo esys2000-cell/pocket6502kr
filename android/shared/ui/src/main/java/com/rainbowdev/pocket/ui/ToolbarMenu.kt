@@ -36,6 +36,7 @@ import com.rainbowdev.pocket.design.components.ToolbarBadge
 import com.rainbowdev.pocket.design.components.ToolbarCommandButton
 import com.rainbowdev.pocket.design.components.ToolbarKeyboardButton
 import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.PopupHintHost
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.HapticsUi
@@ -422,6 +423,8 @@ fun EmulatorToolbar(
                     .background(PocketTheme.colors.Panel)
                     .border(1.dp, PocketTheme.colors.Divider)
             ) {
+                // The menu's own hints (the tape deck's keys) show inside it, as a popup's do.
+                PopupHintHost {
                 quickSwap?.let { menu ->
                     val drive = driveLights.first { it.id == menu.drive }
                     val writeProtected = emuState.drives.diskActivity.isProtected(menu.drive)
@@ -448,7 +451,7 @@ fun EmulatorToolbar(
                                     CommandMenuSectionHeader("")
                                 }
                                 emuState.tapeDeck?.takeIf { it.slot == menu.drive }?.let { deck ->
-                                    TapeDeckRow(deck.now, actions.drives.onTapeKey)
+                                    TapeDeckRow(deck.now, actions.drives.onTapeKey, Modifier.hintTarget(HintTarget.TAPE_DECK_KEYS))
                                     CommandMenuSectionHeader("")
                                 }
                             }
@@ -472,6 +475,7 @@ fun EmulatorToolbar(
                             }
                         }
                     )
+                }
                 }
             }
         }

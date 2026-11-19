@@ -155,9 +155,9 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
  * did. Nothing here closes the menu.
  */
 @Composable
-fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit) {
+fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .width(MENU_WIDTH)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

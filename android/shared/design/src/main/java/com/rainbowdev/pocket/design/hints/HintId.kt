@@ -233,6 +233,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         // Inside popups
         /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */
         val DIALOG_LIKELY_DISK = HintTarget("DIALOG_LIKELY_DISK", HintLayer.DIALOG)
+        /** The tape deck's row of keys, in its light's menu. */
+        val TAPE_DECK_KEYS = HintTarget("TAPE_DECK_KEYS", HintLayer.DIALOG)
         val DIALOG_ORIGINAL_NAME = HintTarget("DIALOG_ORIGINAL_NAME", HintLayer.DIALOG)
         val DIALOG_PROGRAMS_ON_DISK = HintTarget("DIALOG_PROGRAMS_ON_DISK", HintLayer.DIALOG)
         val DIALOG_PASTE_WARNING = HintTarget("DIALOG_PASTE_WARNING", HintLayer.DIALOG)

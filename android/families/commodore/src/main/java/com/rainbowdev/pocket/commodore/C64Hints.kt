@@ -18,6 +18,7 @@ object C64Hints {
     private val LEFT_BUTTON = DeviceControlNames.inText(C64Keyboard.deviceControls.mouseButton(0))
     private val PORTS = C64Model.PORTS
     private val PLUG_IN = "SYS → ${PORTS.title}"
+    private val TAPE = C64Slots.TAPE.label
     /** Where the joystick starts: the port most games read. */
     private val STICK_STARTS_IN = PORTS.portNames[checkNotNull(PORTS.default.portOf(PortInput.Stick(0))) { "the C64 starts with its joystick in" }]
 
@@ -63,20 +64,31 @@ object C64Hints {
     )
 
     /**
-     * The datasette's keys, on the drive lights the first time a game runs
-     * with a tape in; before the shared quick swap hint on the same lights.
-     * Its keys latch, and the C64 starts the motor only when it sees them let
-     * go: STOP before winding, as on the real deck.
+     * The datasette, in two steps: on the drive lights the first time a game
+     * runs with a tape in, where its keys are (before the shared quick swap
+     * hint on the same lights); then, the first time its menu opens, how its
+     * keys work. They latch, and the C64 starts the motor only when it sees
+     * them let go: STOP before winding, as on the real deck.
      */
-    private val TAPE_DECK = PlacedHint(
-        before = HintId.QUICK_SWAP,
-        HintSpec(
-            HintId("c64_tape_deck"), HintTarget.DRIVE_LIGHTS,
-            title = "THE DATASETTE",
-            text = "Tap ${C64Slots.TAPE.label} for the datasette's keys and counter. A key stays down until STOP, as on " +
-                "the real deck: press STOP before rewinding or winding on. The ${C64Slots.TAPE.label} light shows when the tape moves.",
-            gesture = HintGesture.TAP,
-            due = { it.tapeInDeck }
+    private val TAPE_DECK = listOf(
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("c64_tape_deck"), HintTarget.DRIVE_LIGHTS,
+                title = "THE DATASETTE",
+                text = "Tap $TAPE for the datasette's keys and counter.",
+                gesture = HintGesture.TAP,
+                due = { it.tapeInDeck }
+            )
+        ),
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("c64_tape_keys"), HintTarget.TAPE_DECK_KEYS,
+                title = "THE DATASETTE'S KEYS",
+                text = "A key stays down until STOP, as on the real deck: press STOP before rewinding or winding on. " +
+                    "The $TAPE light shows when the tape moves."
+            )
         )
     )
 
