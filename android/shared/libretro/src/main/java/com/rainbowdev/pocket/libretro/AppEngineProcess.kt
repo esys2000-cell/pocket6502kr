@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.os.DeadObjectException
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 
 /**
  * An [EngineProcess] that's a [LibretroService] in its own process: each
@@ -61,6 +63,11 @@ internal class AppEngineProcess(
 
     override fun eject(): MediaResult =
         across(MediaResult.Gone) { HostCodes.mediaResult(engine.eject(), engine::lastMessage) }
+
+    override fun pressTapeKey(key: TapeKey): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.pressTapeKey(HostCodes.tapeKey(key)), engine::lastMessage) }
+
+    override fun tapeDeck(): TapeDeckNow? = across(null) { HostCodes.tapeDeck(engine.tapeDeck()) }
 
     override fun saveState(path: String): SaveStateResult =
         across(SaveStateResult.NotRunning) { HostCodes.stateResult(engine.saveState(path), engine::lastMessage) }

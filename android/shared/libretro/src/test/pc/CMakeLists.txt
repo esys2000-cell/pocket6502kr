@@ -11,11 +11,12 @@ set(LIBRETRO ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 add_subdirectory(${LIBRETRO}/main/cpp libretro)
 
 add_library(fake_libretro SHARED ${LIBRETRO}/test/native/fake_core.c)
-target_include_directories(fake_libretro PRIVATE ${LIBRETRO}/main/cpp/include)
+target_include_directories(fake_libretro PRIVATE ${LIBRETRO}/main/cpp/include ${LIBRETRO}/main/cpp/extensions)
 target_compile_options(fake_libretro PRIVATE -std=c11 -Wall -Wextra -Werror)
 
 add_library(pocketpctest SHARED pc_host_jni.c)
 target_include_directories(pocketpctest PRIVATE
+    ${LIBRETRO}/main/cpp/include ${LIBRETRO}/main/cpp/extensions
     ${LIBRETRO}/main/cpp/host ${LIBRETRO}/main/cpp/frames ${LIBRETRO}/main/cpp/runner
     ${POCKET_JDK}/include ${POCKET_JDK}/include/linux)
 target_compile_options(pocketpctest PRIVATE -std=c11 -Wall -Wextra -Werror)

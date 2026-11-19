@@ -264,6 +264,49 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeEj
 }
 
 typedef struct {
+    enum pocket_tape_key key;
+    lr_result result;
+} tape_key_job;
+
+static void press_tape_key_job(void *context) {
+    tape_key_job *job = context;
+    job->result = lr_press_tape_key(job->key);
+}
+
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativePressTapeKey(JNIEnv *env, jobject self,
+                                                                                          jint key) {
+    (void)env;
+    (void)self;
+    clear_message();
+    tape_key_job job = {(enum pocket_tape_key)key, LR_OK};
+    runner_call(press_tape_key_job, &job);
+    return job.result;
+}
+
+typedef struct {
+    bool has;
+    enum pocket_tape_motion motion;
+    unsigned counter;
+} tape_deck_job;
+
+static void tape_deck_job_run(void *context) {
+    tape_deck_job *job = context;
+    job->has = lr_tape_deck(&job->motion, &job->counter);
+}
+
+// The deck's motion and counter, read together between frames; null when the core has no deck.
+JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeTapeDeck(JNIEnv *env, jobject self) {
+    (void)self;
+    tape_deck_job job = {0};
+    runner_call(tape_deck_job_run, &job);
+    if (!job.has) return NULL;
+    jint both[2] = {(jint)job.motion, (jint)job.counter};
+    jintArray out = (*env)->NewIntArray(env, 2);
+    if (out) (*env)->SetIntArrayRegion(env, out, 0, 2, both);
+    return out;
+}
+
+typedef struct {
     const char *space;
     size_t address;
     uint8_t *out;

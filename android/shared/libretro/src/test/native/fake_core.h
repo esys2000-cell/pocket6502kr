@@ -9,6 +9,10 @@
 // As vice-libretro does, it finishes starting a game in its first frame,
 // which counts frames from 0 again.
 //
+// It has a tape deck (pocket_libretro.h), with a tape in when its game
+// lists FAKE_TAPE: its counter moves FAKE_TAPE_PLAY_STEP a frame playing,
+// FAKE_TAPE_WIND_STEP winding, and rewinding stops it at 0.
+//
 // Its memory map (SET_MEMORY_MAPS) has three address spaces: "IO", the
 // FAKE_IO_SIZE bytes FAKE_IO_BYTE from FAKE_IO_START; "MIR", whose
 // FAKE_MIRROR_SIZE bytes FAKE_MIRROR_BYTE are at FAKE_MIRROR_START and
@@ -37,6 +41,9 @@
 #define FAKE_OPTION "fake_colour"
 #define FAKE_CRASH "crash"
 #define FAKE_DRIVE_LIGHT 1
+#define FAKE_TAPE "tape"
+#define FAKE_TAPE_PLAY_STEP 1
+#define FAKE_TAPE_WIND_STEP 5
 #define FAKE_IO_START 0xd000
 #define FAKE_IO_SIZE 0x10
 #define FAKE_IO_BYTE(i) ((uint8_t)(0x40 + (i)))

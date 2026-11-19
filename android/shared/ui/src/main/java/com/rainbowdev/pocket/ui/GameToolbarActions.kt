@@ -123,7 +123,8 @@ internal fun gameToolbarActions(
             onQuickSwapPick = drives::pick,
             onQuickSwapBrowse = drives::browse,
             onQuickSwapDismiss = drives::dismiss,
-            onWriteProtect = emulator::setWriteProtect
+            onWriteProtect = emulator::setWriteProtect,
+            onTapeKey = emulator::pressTapeKey
         ),
         onDiskLibrary = {
             releaseHeld()

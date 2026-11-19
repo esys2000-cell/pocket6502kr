@@ -24,6 +24,10 @@ interface ILibretroEngine {
 
     int insert(String path);
     int eject();
+    // The tape deck's key (pocket_libretro.h's enum pocket_tape_key), and the deck now:
+    // its motion then its counter, or null when the core has none.
+    int pressTapeKey(int key);
+    int[] tapeDeck();
     int saveState(String path);
     int loadState(String path);
     // `size` bytes from `address` in the core's memory map's address space

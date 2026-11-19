@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.libretro
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 
 /**
  * One engine process, as [LibretroEngine] needs it: it takes one game, and
@@ -29,6 +31,10 @@ interface EngineProcess {
     /** Puts [path] in the game's swappable unit. */
     fun insert(path: String): MediaResult
     fun eject(): MediaResult
+    /** Presses the core's tape deck's [key]: refused when it has no deck, or no tape in it. */
+    fun pressTapeKey(key: TapeKey): MediaResult
+    /** The core's tape deck now, read between frames; null when it has none (or the process has gone). */
+    fun tapeDeck(): TapeDeckNow?
     fun saveState(path: String): SaveStateResult
     fun loadState(path: String): SaveStateResult
     /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */

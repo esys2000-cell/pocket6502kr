@@ -45,7 +45,7 @@ class MachineRig(
 
     val boot = MachineBoot(
         machine, drives, disks, this.machineUi, running, session, ui, display,
-        MachinePolls(engine, pollScope, { false }, {}, {}, {}, AppLog.NONE),
+        MachinePolls(engine, pollScope, { false }, {}, {}, {}, {}, AppLog.NONE),
         roms,
         startSteps = listOf(object : GameSlotStep {
             override fun appliesTo(model: MachineModel) = model == OrbModel.GRAND

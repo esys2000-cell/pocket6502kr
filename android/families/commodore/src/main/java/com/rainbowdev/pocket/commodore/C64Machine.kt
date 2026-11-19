@@ -103,6 +103,9 @@ class C64Machine(
 
     override val textScreen: CoreTextScreen get() = C64TextScreen
 
+    /** The datasette: VICE hands it over (tools/patches/vice-libretro/0007). */
+    override val tapeDeckSlot: SlotId get() = C64Slots.TAPE.id
+
     /** VIEW → VIDEO's palettes ([C64Palette]), which VICE changes during play. */
     override val videoModes = CoreVideoModes { model, mode ->
         val palette = mode as? C64Palette ?: error("${mode.label} isn't one of the C64's palettes")

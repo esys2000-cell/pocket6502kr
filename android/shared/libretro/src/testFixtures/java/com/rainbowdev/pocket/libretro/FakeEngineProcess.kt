@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.libretro
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -26,6 +28,10 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     @Volatile var frame: IntArray? = null
     /** The core's memory map: each address space's bytes from address 0. */
     val memory = ConcurrentHashMap<String, ByteArray>()
+    /** What [tapeDeck] answers: null for a core without a deck. */
+    @Volatile var deck: TapeDeckNow? = null
+    /** What [pressTapeKey] answers. */
+    var tapeKeyResult: MediaResult = MediaResult.Done
     /** The options the core has, as [setOptions] finds them. */
     var coreOptions: Set<String> = emptySet()
 
@@ -57,6 +63,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun setMuted(muted: Boolean) = note("muted=$muted")
     override fun insert(path: String): MediaResult = mediaResult.also { note("insert $path") }
     override fun eject(): MediaResult = mediaResult.also { note("eject") }
+    override fun pressTapeKey(key: TapeKey): MediaResult = tapeKeyResult.also { note("tape $key") }
+    override fun tapeDeck(): TapeDeckNow? = deck
     override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }
     override fun loadState(path: String): SaveStateResult = stateResult.also { note("restore $path") }
     override fun readMemory(space: String, address: Long, size: Int): ByteArray? {

@@ -24,6 +24,10 @@ import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
+import com.rainbowdev.pocket.core.TapeKeyResult
+import com.rainbowdev.pocket.core.TapeMotion
 import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
@@ -58,6 +62,7 @@ class LibretroEngineTest {
         var driveOneAfterLoad = false
         override var textScreen: CoreTextScreen? = null
         override var videoModes: CoreVideoModes? = null
+        override var tapeDeckSlot: SlotId? = null
         override val coreLibrary = "liborb_libretro.so"
         /** Each start's keyboard: its typing, and the one it shows while the core's "KBD" byte is set (the core showing it). */
         val keyboard = OrbCoreKeyboard()
@@ -528,6 +533,44 @@ class LibretroEngineTest {
         engine.capabilities.border!!.show(false)
         screen.read()
         assertEquals(listOf(ScreenArea(32 / 384f, 36 / 272f, 352 / 384f, 236 / 272f), ScreenArea.WHOLE), areas)
+    }
+
+    @Test
+    fun aMachineWithNoTapeDeckHasNone() {
+        assertNull(engine.capabilities.tapeDeck)
+    }
+
+    @Test
+    fun theTapeDecksKeysReachTheCoreAndItShowsAsTheCoreHasIt() {
+        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        val deck = engine.capabilities.tapeDeck!!
+        assertEquals(OrbSlots.TAPE.id, deck.slot)
+        assertNull("nothing running", deck.now())
+        assertEquals(TapeKeyResult.Refused(LibretroEngine.NOTHING_RUNNING), deck.press(TapeKey.PLAY))
+
+        val process = started()
+        process.deck = TapeDeckNow(TapeMotion.PLAYING, 42)
+        assertEquals(TapeKeyResult.Pressed, deck.press(TapeKey.REWIND))
+        assertEquals("tape REWIND", process.calls.last())
+        assertEquals(TapeDeckNow(TapeMotion.PLAYING, 42), deck.now())
+    }
+
+    @Test
+    fun aKeyTheDeckRefusesSaysWhy() {
+        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        started().tapeKeyResult = MediaResult.Refused("no tape in")
+        assertEquals(TapeKeyResult.Refused("no tape in"), engine.capabilities.tapeDeck!!.press(TapeKey.PLAY))
+        assertEquals("no tape in", engine.lastError())
+    }
+
+    @Test
+    fun afterACrashTheDeckShowsNothing() {
+        machine.tapeDeckSlot = OrbSlots.TAPE.id
+        val process = started()
+        process.deck = TapeDeckNow(TapeMotion.STOPPED, 0)
+        process.crash()
+        assertNull(engine.capabilities.tapeDeck!!.now())
+        assertEquals(TapeKeyResult.Refused(LibretroEngine.STOPPED), engine.capabilities.tapeDeck!!.press(TapeKey.PLAY))
     }
 
     @Test

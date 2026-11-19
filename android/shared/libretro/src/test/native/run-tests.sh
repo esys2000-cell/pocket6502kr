@@ -12,7 +12,7 @@ out="$here/../../../build/native-tests"
 mkdir -p "$out/scratch"
 
 common=(-std=c11 -g -O1 -Wall -Wextra -Werror -fno-omit-frame-pointer
-        -I"$main/include" -I"$main/host" -I"$main/frames" -I"$main/typing" -I"$main/strokes" -I"$main/runner" -I"$main/sound" -I"$here")
+        -I"$main/include" -I"$main/extensions" -I"$main/host" -I"$main/frames" -I"$main/typing" -I"$main/strokes" -I"$main/runner" -I"$main/sound" -I"$here")
 flags=("${common[@]}" -fsanitize=address,undefined -fno-sanitize-recover=all)
 threads=("${common[@]}" -fsanitize=thread)
 host_sources=("$here/host_test.c" "$main/host/lr_host.c" "$main/frames/frame_buffer.c" "$main/runner/runner.c" "$main/typing/typing.c" "$main/strokes/strokes.c")

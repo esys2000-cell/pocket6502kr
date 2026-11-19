@@ -51,6 +51,8 @@ class LibretroService : Service() {
 
         override fun insert(path: String): Int = LibretroHost.nativeInsert(path)
         override fun eject(): Int = LibretroHost.nativeEject()
+        override fun pressTapeKey(key: Int): Int = LibretroHost.nativePressTapeKey(key)
+        override fun tapeDeck(): IntArray? = LibretroHost.nativeTapeDeck()
         override fun saveState(path: String): Int = LibretroHost.nativeSaveState(path)
         override fun loadState(path: String): Int = LibretroHost.nativeLoadState(path)
         override fun readMemory(space: String, address: Long, size: Int): ByteArray? =

@@ -1,0 +1,95 @@
+Hand the datasette to the frontend as a tape deck.
+
+Pocket6502 shows a C64's tape deck in the TAPE light's menu: PLAY, STOP,
+REWIND, FORWARD, and the counter. Games that load each level from tape,
+or need the tape rewound after GAME OVER, need those keys during play.
+
+libretro has no interface for a tape deck: the core reaches its own
+datasette only through hotkeys on the keyboard or the RetroPad, which
+would take keys the C64 itself needs.
+
+The app's libretro host defines one, in its extensions to libretro.h
+(pocket_libretro.h, put on the include path by the app's builds): an
+environment call in libretro's range for frontends' own, which hands over
+a struct of three callbacks, as RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_
+INTERFACE hands over the disk control. This makes the call in retro_init,
+beside the disk control, for every machine with a datasette (not the
+C64 DTV nor the SuperCPU, as the core's own datasette hotkeys).
+
+- press: datasette_control() on tape port 1, as the core's hotkeys do;
+  false when no tape is in (tape_enabled).
+- motion: the datasette's control as the status bar has it (tape_control).
+- counter: the datasette's counter as the status bar has it (tape_counter).
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+index 79dc1bbf3..a754cf1a6 100644
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1,4 +1,5 @@
+ #include "libretro.h"
++#include "pocket_libretro.h"
+ #include "libretro-core.h"
+ #include "libretro-mapper.h"
+ #include "libretro-graph.h"
+@@ -7859,6 +7860,49 @@ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
+    va_end(va);
+ }
+ 
++/* Pocket6502's tape deck (pocket_libretro.h): the datasette's keys, and
++ * what it's doing with its counter, as the status bar has them. */
++#if !defined(__X64DTV__) && !defined(__XSCPU64__)
++static bool pocket_tape_press(unsigned key)
++{
++   if (!tape_enabled)
++      return false;
++   switch (key)
++   {
++      case POCKET_TAPE_STOP:          datasette_control(TAPEPORT_PORT_1, DATASETTE_CONTROL_STOP); break;
++      case POCKET_TAPE_PLAY:          datasette_control(TAPEPORT_PORT_1, DATASETTE_CONTROL_START); break;
++      case POCKET_TAPE_FORWARD:       datasette_control(TAPEPORT_PORT_1, DATASETTE_CONTROL_FORWARD); break;
++      case POCKET_TAPE_REWIND:        datasette_control(TAPEPORT_PORT_1, DATASETTE_CONTROL_REWIND); break;
++      case POCKET_TAPE_RESET_COUNTER: datasette_control(TAPEPORT_PORT_1, DATASETTE_CONTROL_RESET_COUNTER); break;
++      default: return false;
++   }
++   return true;
++}
++
++static unsigned pocket_tape_motion(void)
++{
++   switch (tape_control)
++   {
++      case DATASETTE_CONTROL_START:   return POCKET_TAPE_PLAYING;
++      case DATASETTE_CONTROL_FORWARD: return POCKET_TAPE_FORWARDING;
++      case DATASETTE_CONTROL_REWIND:  return POCKET_TAPE_REWINDING;
++      case DATASETTE_CONTROL_RECORD:  return POCKET_TAPE_RECORDING;
++      default:                        return POCKET_TAPE_STOPPED;
++   }
++}
++
++static unsigned pocket_tape_counter(void)
++{
++   return (unsigned)tape_counter;
++}
++
++static const struct pocket_tape_control pocket_tape = {
++   pocket_tape_press,
++   pocket_tape_motion,
++   pocket_tape_counter,
++};
++#endif
++
+ void retro_init(void)
+ {
+    struct retro_log_callback log;
+@@ -7890,6 +7934,11 @@ void retro_init(void)
+    else
+       environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &disk_interface);
+ 
++#if !defined(__X64DTV__) && !defined(__XSCPU64__)
++   /* Pocket6502's tape deck */
++   environ_cb(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&pocket_tape);
++#endif
++
+    /* Keyboard callback */
+    static struct retro_keyboard_callback keyboard_callback = {retro_keyboard_event};
+    environ_cb(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard_callback);

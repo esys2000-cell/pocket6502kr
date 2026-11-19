@@ -1,6 +1,9 @@
 package com.rainbowdev.pocket.libretro
 
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
+import com.rainbowdev.pocket.core.TapeMotion
 
 /**
  * The codes the host's calls return (engine_jni.c, through [ILibretroEngine]
@@ -36,6 +39,29 @@ internal object HostCodes {
     /** An insert's or eject's [code]; [message] is the host's last, asked for only when it refused. */
     fun mediaResult(code: Int, message: () -> String): MediaResult =
         if (code == OK) MediaResult.Done else MediaResult.Refused(message())
+
+    /** [key] as pocket_libretro.h's enum pocket_tape_key. */
+    fun tapeKey(key: TapeKey): Int = when (key) {
+        TapeKey.STOP -> 0
+        TapeKey.PLAY -> 1
+        TapeKey.FORWARD -> 2
+        TapeKey.REWIND -> 3
+        TapeKey.RESET_COUNTER -> 4
+    }
+
+    /** The host's tape deck read ([deck]: its enum pocket_tape_motion, then its counter), or null for none. */
+    fun tapeDeck(deck: IntArray?): TapeDeckNow? {
+        val (motion, counter) = deck ?: return null
+        val named = when (motion) {
+            0 -> TapeMotion.STOPPED
+            1 -> TapeMotion.PLAYING
+            2 -> TapeMotion.FORWARDING
+            3 -> TapeMotion.REWINDING
+            4 -> TapeMotion.RECORDING
+            else -> error("the host answered a tape deck's motion with $motion")
+        }
+        return TapeDeckNow(named, counter)
+    }
 
     /** A state save's or load's [code]; [message] as [mediaResult]'s. */
     fun stateResult(code: Int, message: () -> String): SaveStateResult = when (code) {

@@ -32,6 +32,10 @@ import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TapeDeck
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
+import com.rainbowdev.pocket.core.TapeKeyResult
 import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.TextScreenPort
 import com.rainbowdev.pocket.core.VideoModePort
@@ -349,6 +353,7 @@ class LibretroEngine(
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
+        tapeDeck = machine.tapeDeckSlot?.let(::CoreTapeDeck),
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
         videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
@@ -398,6 +403,20 @@ class LibretroEngine(
         wiring = now
         now.dialPad?.takeIf { it != was }?.let { turnDial(running, it) }
         return true
+    }
+
+    /** The core's tape deck, playing [slot]'s tapes; a core that never handed it over refuses its keys and shows none. */
+    private inner class CoreTapeDeck(override val slot: SlotId) : TapeDeck {
+        override fun press(key: TapeKey): TapeKeyResult {
+            val running = live() ?: return TapeKeyResult.Refused(error)
+            return when (val pressed = running.pressTapeKey(key)) {
+                MediaResult.Done -> TapeKeyResult.Pressed
+                is MediaResult.Refused -> TapeKeyResult.Refused(pressed.reason).also { error = pressed.reason }
+                MediaResult.Gone -> TapeKeyResult.Refused(STOPPED).also { error = STOPPED }
+            }
+        }
+
+        override fun now(): TapeDeckNow? = process?.takeUnless { it.gone }?.tapeDeck()
     }
 
     /** VIEW → VIDEO: the running model's mode [index], by the core's options; refused when it isn't one of the model's. */

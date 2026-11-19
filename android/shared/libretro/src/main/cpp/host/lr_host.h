@@ -19,6 +19,7 @@
 #include <stdint.h>
 
 #include "frame_buffer.h"
+#include "pocket_libretro.h"
 
 // What a host call did. The bridge turns these into named results.
 typedef enum {
@@ -112,6 +113,17 @@ lr_result lr_insert_file(const char *path);
 lr_result lr_eject(void);
 // The image's label (or "" if the core gives none) into `out`.
 void lr_disk_label(unsigned index, char *out, size_t size);
+
+// ---- the tape deck: the core's, when it has one (pocket_libretro.h) ----
+
+// The core handed over a tape deck.
+bool lr_has_tape_deck(void);
+// Presses the deck's `key`: LR_OK, or LR_REFUSED when the core has no deck
+// or no tape in it.
+lr_result lr_press_tape_key(enum pocket_tape_key key);
+// What the deck's doing and its counter (0 to 999) now; false, setting
+// neither, when the core has no deck.
+bool lr_tape_deck(enum pocket_tape_motion *motion, unsigned *counter);
 
 // ---- save states ----
 // A core may run its machine briefly to make one (vice-libretro does).

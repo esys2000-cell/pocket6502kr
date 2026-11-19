@@ -34,6 +34,8 @@ import com.rainbowdev.pocket.core.PowerOnKeys
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.SoundCardUi
+import com.rainbowdev.pocket.core.TapeDeckShown
+import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.core.UiFeedback
 import com.rainbowdev.pocket.core.keptControlPorts
 import com.rainbowdev.pocket.core.part
@@ -63,6 +65,7 @@ import com.rainbowdev.pocket.media.DocumentDiskFolder
 import com.rainbowdev.pocket.media.DriveDisplay
 import com.rainbowdev.pocket.media.Drives
 import com.rainbowdev.pocket.media.DrivesUi
+import com.rainbowdev.pocket.media.TapeDeckControls
 import com.rainbowdev.pocket.roms.AppRoms
 import com.rainbowdev.pocket.roms.RomScreen
 import com.rainbowdev.pocket.roms.RomUi
@@ -105,6 +108,8 @@ import kotlinx.coroutines.plus
 data class EmulatorUiState(
     val machine: MachineUi,
     val drives: DrivesUi = DrivesUi(),
+    /** The tape deck in its light's menu, as the machine has it; null when no machine with a deck runs ([TapeDeckControls]). */
+    val tapeDeck: TapeDeckShown? = null,
     val roms: RomUi = RomUi(),
     val session: SessionUi = SessionUi(),
     /**
@@ -173,6 +178,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val machineUi = screenState.part({ it.machine }) { s, part -> s.copy(machine = part) }
     private val drivesUi = screenState.part({ it.drives }) { s, part -> s.copy(drives = part) }
+    private val tapeDeckUi = screenState.part({ it.tapeDeck }) { s, part -> s.copy(tapeDeck = part) }
     private val romUi = screenState.part({ it.roms }) { s, part -> s.copy(roms = part) }
     private val sessionUi = screenState.part({ it.session }) { s, part -> s.copy(session = part) }
     private val runningGame = screenState.part({ it.runningGame }) { s, part -> s.copy(runningGame = part) }
@@ -281,6 +287,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Machine operations the screen starts, one at a time (see [MachineJobs]). */
     private val jobs = MachineJobs(machine, viewModelScope)
+    /** The tape deck in its light's menu. */
+    private val tapeDeck = TapeDeckControls(machine, tapeDeckUi, AppLog.android("TapeDeck"))
 
     /** The machine's mouse, shared by every touchpad, mouse button and the captured mouse. */
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
@@ -336,6 +344,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         alive = { nativeAlive },
         onDiskActivity = driveDisplay::showActivity,
         onKeyboard = { now -> screenState.update { it.copy(keyboardNow = now) } },
+        onTapeDeck = tapeDeck::show,
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
     )
@@ -480,6 +489,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** See [DiskOperations.setWriteProtect]. */
     fun setWriteProtect(drive: SlotId, on: Boolean) {
         jobs.launch { disks.setWriteProtect(drive, on) }
+    }
+
+    fun pressTapeKey(key: TapeKey) {
+        jobs.launch { tapeDeck.press(key) }
     }
 
     fun ejectDrive(drive: SlotId) {

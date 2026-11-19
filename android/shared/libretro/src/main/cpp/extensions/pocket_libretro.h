@@ -1,0 +1,50 @@
+// Pocket6502's extensions to libretro.h: what a core patched for the app
+// (tools/patches/<core>/) gives the host beyond libretro's own interfaces.
+// The host (lr_host.c) and those cores both include this one file, so the
+// two sides can't drift apart. Each extension is an environment call in
+// libretro's range for frontends' own (RETRO_ENVIRONMENT_PRIVATE), made by
+// the core the way it hands over its disk control: once, in retro_init or
+// retro_set_environment. A core that doesn't make it hasn't the extension.
+//
+// This folder holds only this file: a core's build adds it to its include
+// path, and the "libretro.h" below is then the core's own, not the host's.
+#pragma once
+
+#include <stdbool.h>
+
+#include "libretro.h"
+
+// ---- the tape deck ----
+// A machine's cassette deck with its keys, as a player presses them: a core
+// with a deck hands its control over with POCKET_ENVIRONMENT_SET_TAPE_CONTROL
+// (data: a const struct pocket_tape_control *, copied by the host).
+
+#define POCKET_ENVIRONMENT_SET_TAPE_CONTROL (1 | RETRO_ENVIRONMENT_PRIVATE)
+
+// The deck's keys. STOP lets every other key up; RESET_COUNTER zeroes the counter.
+enum pocket_tape_key {
+    POCKET_TAPE_STOP = 0,
+    POCKET_TAPE_PLAY = 1,
+    POCKET_TAPE_FORWARD = 2,
+    POCKET_TAPE_REWIND = 3,
+    POCKET_TAPE_RESET_COUNTER = 4,
+};
+
+// What the deck's doing: the key down, or none.
+enum pocket_tape_motion {
+    POCKET_TAPE_STOPPED = 0,
+    POCKET_TAPE_PLAYING = 1,
+    POCKET_TAPE_FORWARDING = 2,
+    POCKET_TAPE_REWINDING = 3,
+    POCKET_TAPE_RECORDING = 4,
+};
+
+// Called on the core's thread, between frames, as every other core call.
+struct pocket_tape_control {
+    // Presses `key` (enum pocket_tape_key); false when the deck has no tape in.
+    bool (*press)(unsigned key);
+    // What the deck's doing now (enum pocket_tape_motion).
+    unsigned (*motion)(void);
+    // The deck's counter now, 0 to 999, as the machine's own shows it.
+    unsigned (*counter)(void);
+};

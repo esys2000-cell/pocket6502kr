@@ -68,6 +68,12 @@ interface LibretroMachine {
     val writeProtectable: Set<SlotId> get() = emptySet()
     /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
     val textScreen: CoreTextScreen? get() = null
+    /**
+     * The slot whose tapes the core's deck plays: the core hands the host its
+     * tape deck (pocket_libretro.h, from the app's patch to the core). Null
+     * when it has none to hand over.
+     */
+    val tapeDeckSlot: SlotId? get() = null
     /** VIEW → VIDEO: how the core shows its models' colour modes; null when they have none. */
     val videoModes: CoreVideoModes? get() = null
 

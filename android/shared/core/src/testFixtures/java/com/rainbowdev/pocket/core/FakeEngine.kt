@@ -116,6 +116,9 @@ open class FakeEngine(
 
     // Clipboard paste: [pasteRemaining] is what the paste capability's remaining() returns.
     var pasteAccepted = true
+    /** The tape deck's ([OrbSlots.TAPE]'s): what [TapeDeck.now] answers, and [TapeDeck.press]'s result. */
+    @Volatile var deck: TapeDeckNow? = null
+    var tapeKeyResult: TapeKeyResult = TapeKeyResult.Pressed
     var pasteRemaining = -1
     var pasteCancelled = false
 
@@ -143,6 +146,11 @@ open class FakeEngine(
         textScreen = TextScreenPort { textScreen },
         mediaActivity = MediaActivity { null },
         writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
+        tapeDeck = object : TapeDeck {
+            override val slot = OrbSlots.TAPE.id
+            override fun press(key: TapeKey): TapeKeyResult = tapeKeyResult.also { record("tape $key") }
+            override fun now(): TapeDeckNow? = deck
+        },
         border = BorderPort(::showBorder),
         fastLoading = FastLoadingPort(::setFastLoading),
         controlPortWiring = ControlPortWiring(::wire),

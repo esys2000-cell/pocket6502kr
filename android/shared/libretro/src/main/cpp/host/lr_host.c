@@ -53,6 +53,8 @@ static struct retro_keyboard_callback keyboard_cb;
 // The core's disk control; a core with only the older interface fills the
 // first seven callbacks.
 static struct retro_disk_control_ext_callback disk_cb;
+// The core's tape deck (pocket_libretro.h); all NULL when it has none.
+static struct pocket_tape_control tape_cb;
 
 static void logf_(lr_log_level level, const char *fmt, ...) {
     char buf[1024];
@@ -526,6 +528,9 @@ static bool environment(unsigned cmd, void *data) {
         };
         return true;
     }
+    case POCKET_ENVIRONMENT_SET_TAPE_CONTROL:
+        tape_cb = *(const struct pocket_tape_control *)data;
+        return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
         return true;
@@ -768,6 +773,31 @@ void lr_disk_label(unsigned index, char *out, size_t size) {
     if (disk_cb.get_image_label) disk_cb.get_image_label(index, out, size);
 }
 
+// ---- the tape deck ----
+
+bool lr_has_tape_deck(void) {
+    return tape_cb.press && tape_cb.motion && tape_cb.counter;
+}
+
+lr_result lr_press_tape_key(enum pocket_tape_key key) {
+    if (!lr_has_tape_deck()) {
+        logf_(LR_LOG_ERROR, "the core has no tape deck");
+        return LR_REFUSED;
+    }
+    if (!tape_cb.press(key)) {
+        logf_(LR_LOG_ERROR, "the tape deck didn't take key %d: no tape in", (int)key);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
+bool lr_tape_deck(enum pocket_tape_motion *motion, unsigned *counter) {
+    if (!lr_has_tape_deck()) return false;
+    *motion = (enum pocket_tape_motion)tape_cb.motion();
+    *counter = tape_cb.counter();
+    return true;
+}
+
 size_t lr_state_size(void) {
     return core.serialize_size();
 }
@@ -794,6 +824,7 @@ void lr_close(void) {
     core.lib = NULL;
     keyboard_cb = (struct retro_keyboard_callback){0};
     disk_cb = (struct retro_disk_control_ext_callback){0};
+    tape_cb = (struct pocket_tape_control){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();
