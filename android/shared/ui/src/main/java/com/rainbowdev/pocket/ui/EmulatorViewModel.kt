@@ -40,6 +40,7 @@ import com.rainbowdev.pocket.core.part
 import com.rainbowdev.pocket.design.hints.HintController
 import com.rainbowdev.pocket.family.FamilyScreens
 import com.rainbowdev.pocket.family.FamilyWiring
+import com.rainbowdev.pocket.input.AppTicker
 import com.rainbowdev.pocket.input.Buzzer
 import com.rainbowdev.pocket.input.CapturedMouse
 import com.rainbowdev.pocket.input.ClipboardPaste
@@ -215,7 +216,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         engine = engine,
         keyboard = { machineUi.current.keyboard },
         stickPort = { machineUi.current.stickPort },
-        touchHaptic = haptics::keyPressed
+        touchHaptic = haptics::keyPressed,
+        ticker = AppTicker()
     )
 
     /** The on-screen keyboards' keys (FULL, SPLIT), through [keyInput]: held, tapped for the next key, held to lock. */

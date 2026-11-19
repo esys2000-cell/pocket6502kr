@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.input.TouchpadFeel
+import com.rainbowdev.pocket.input.Turbo
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
@@ -41,8 +42,11 @@ import java.util.UUID
  * - 5: "mouse_button" may carry "buttonIndex" (default 0, the left button),
  *   for a mouse of two buttons. An older app would press the left button
  *   instead, so a profile with any other is written as version 5.
+ * - 6: "paddle_button" may carry "turbo", presses a second while held
+ *   ([Turbo]). An older app would hold the fire down instead, so a profile
+ *   with a turbo button is written as version 6.
  */
-const val CUSTOM_SCHEMA_VERSION = 5
+const val CUSTOM_SCHEMA_VERSION = 6
 const val CUSTOM_PROFILE_EXPORT_VERSION = 1
 const val CUSTOM_CANVAS_WIDTH = 12f
 const val CUSTOM_CANVAS_HEIGHT = 32f
@@ -166,9 +170,14 @@ sealed interface ControlSettings {
         override val type get() = CustomControlType.JOYSTICK
     }
 
-    /** One of the keyboard's fire buttons, by index ([com.rainbowdev.pocket.core.KeyboardLayout.fireButtons]). */
-    data class PaddleButton(val index: Int) : ControlSettings {
+    /**
+     * One of the keyboard's fire buttons, by index ([com.rainbowdev.pocket.core.KeyboardLayout.fireButtons]),
+     * and its TURBO: null when it's off, and the fire is down for as long as the button is held.
+     */
+    data class PaddleButton(val index: Int, val turbo: Turbo? = null) : ControlSettings {
         override val type get() = CustomControlType.PADDLE_BUTTON
+
+        override val schemaVersion get() = if (turbo != null) 6 else type.sinceSchema
 
         override val button get() = index
     }
@@ -396,8 +405,10 @@ object CustomInputValidator {
         return when (val settings = control.settings) {
             is ControlSettings.Key, is ControlSettings.Dpad -> null
             is ControlSettings.Joystick -> settings.shape.rangeProblems("Joystick").firstOrNull()
-            is ControlSettings.PaddleButton ->
-                if (settings.index !in family.fireButtons) "Fire button must be ${family.fireButtons.choices}" else null
+            is ControlSettings.PaddleButton -> when {
+                settings.index !in family.fireButtons -> "Fire button must be ${family.fireButtons.choices}"
+                else -> settings.turbo?.rangeProblems("Fire button")?.firstOrNull()
+            }
             is ControlSettings.Touchpad -> settings.feel.rangeProblems("Touchpad").firstOrNull()
             is ControlSettings.MouseButton -> {
                 val names = family.deviceControls?.mouseButtons.orEmpty()

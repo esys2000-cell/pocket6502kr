@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
 import com.rainbowdev.pocket.input.KeyInputHandler
+import com.rainbowdev.pocket.input.ManualTicker
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +16,7 @@ class ControllerInputTest {
     private val engine = FakeInputEngine()
     private var family = OrbKeyboard.FULL
     private var buzzes = 0
-    private val keys = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ })
+    private val keys = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ }, ticker = ManualTicker())
     private val pad = ControllerInput(keys)
 
     private val defaultMap get() = ControllerMap.default(family)

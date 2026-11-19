@@ -481,6 +481,16 @@ fun CustomInputEditor(
                     )
                     }
                 }
+                SlideOverlay(target = settingsControl?.settings as? ControlSettings.PaddleButton) { button ->
+                    HintCover {
+                    FireSettingsPanel(
+                        button = button,
+                        onButtonChange = { changeSettings(it) },
+                        onDone = { settingsControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    }
+                }
                 SlideOverlay(target = settingsControl?.settings as? ControlSettings.Touchpad) { touchpad ->
                     HintCover {
                     TouchpadSettingsPanel(

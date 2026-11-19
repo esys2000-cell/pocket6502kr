@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.has
 import com.rainbowdev.pocket.input.TouchpadFeel
+import com.rainbowdev.pocket.input.Turbo
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -470,6 +471,38 @@ class CustomInputModelsTest {
     }
 
     @Test
+    fun aTurboFireButtonExportsAsVersionSixAndComesBack() {
+        val plain = CustomInputProfile(controls = listOf(fireButton("f", turbo = null)))
+        val turbo = CustomInputProfile(controls = listOf(fireButton("f", turbo = Turbo(12))))
+        val format = OrbModel.CATALOG.keyboards.profileFormat
+
+        assertEquals(1, ProfileCodec.encodeExport(format, OrbKeyboard.FULL, plain).exportedProfileVersion)
+        // An older app would hold the fire down for it, so it must say "please update" instead.
+        val exported = ProfileCodec.encodeExport(format, OrbKeyboard.FULL, turbo)
+        assertEquals(6, exported.exportedProfileVersion)
+        val (_, imported) = CustomInputProfileStore.parseExport(exported.toString(), OrbModel.CATALOG.keyboards)
+        assertEquals(turbo.controls, imported.controls)
+    }
+
+    @Test
+    fun aVersionSixTurboProfileLoads() {
+        val json = requireNotNull(javaClass.classLoader?.getResource("custominput/profile-v6-turbo.json")).readText()
+        val profile = ProfileCodec.decode(json)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, OrbKeyboard.FULL))
+        val byId = profile.controls.associateBy { it.id }
+
+        assertEquals(ControlSettings.PaddleButton(0), byId.getValue("plain-fire").settings)
+        assertEquals(ControlSettings.PaddleButton(1, Turbo(12)), byId.getValue("turbo-fire").settings)
+        assertEquals(profile, ProfileCodec.decode(ProfileCodec.encode(profile).toString()))
+    }
+
+    @Test
+    fun aTurboRateOutOfItsRangeIsRefused() {
+        val profile = CustomInputProfile(controls = listOf(fireButton("f", turbo = Turbo(40))))
+        assertEquals(listOf("Fire button turbo must be between 5 and 15 presses a second"), CustomInputValidator.validate(profile, OrbKeyboard.FULL))
+    }
+
+    @Test
     fun aMouseButtonTheMouseHasntGotIsRefused() {
         val profile = CustomInputProfile(controls = listOf(mouseButton("r", CustomSide.RIGHT, LogicalBounds(0f, 0f, 4f, 4f), index = 1)))
 
@@ -599,6 +632,9 @@ class CustomInputModelsTest {
 
     private fun touchpad(id: String, side: CustomSide, bounds: LogicalBounds, feel: TouchpadFeel = TouchpadFeel.DEFAULT) =
         CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.Touchpad(feel))
+
+    private fun fireButton(id: String, turbo: Turbo?) =
+        CustomControl(id = id, side = CustomSide.RIGHT, bounds = LogicalBounds(0f, 8f, 4f, 4f), settings = ControlSettings.PaddleButton(0, turbo))
 
     private fun mouseButton(id: String, side: CustomSide, bounds: LogicalBounds, index: Int = 0) =
         CustomControl(id = id, side = side, bounds = bounds, settings = ControlSettings.MouseButton(index))

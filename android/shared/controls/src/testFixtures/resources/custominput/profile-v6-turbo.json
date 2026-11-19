@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 6,
+  "id": "sample-v6-turbo",
+  "name": "Sample v6 turbo",
+  "canvas": {
+    "widthUnits": 12,
+    "heightUnits": 32,
+    "snapUnits": 0.25
+  },
+  "controls": [
+    {
+      "id": "plain-fire",
+      "type": "paddle_button",
+      "side": "right",
+      "bounds": { "x": 0, "y": 8, "width": 4, "height": 4 },
+      "buttonIndex": 0
+    },
+    {
+      "id": "turbo-fire",
+      "type": "paddle_button",
+      "side": "right",
+      "bounds": { "x": 6, "y": 8, "width": 4, "height": 4 },
+      "buttonIndex": 1,
+      "turbo": 12
+    }
+  ]
+}

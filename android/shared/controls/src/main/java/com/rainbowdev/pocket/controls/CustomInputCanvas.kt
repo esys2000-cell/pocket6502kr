@@ -512,12 +512,13 @@ internal fun CustomEditStrip(
                         }
                     )
                 }
-                // D-pad and touchpad ⚙: in the corner, outside the clip above
-                // (inside the D-pad's circle, the corner would be cut off).
-                // Green once its settings are changed from the defaults.
+                // D-pad, touchpad and fire button ⚙: in the corner, outside the
+                // clip above (inside a round control, the corner would be cut
+                // off). Green once its settings are changed from the defaults.
                 val cornerSettings = when (val settings = control.settings) {
                     is ControlSettings.Dpad -> "D-pad settings" to settings.hasCustomCentre
                     is ControlSettings.Touchpad -> "Touchpad settings" to (settings.feel != TouchpadFeel.DEFAULT)
+                    is ControlSettings.PaddleButton -> "Fire button settings" to (settings.turbo != null)
                     else -> null
                 }
                 cornerSettings?.let { (description, changed) ->

@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.storage.FormatUpgrade
 import com.rainbowdev.pocket.core.storage.StoredJson
 import com.rainbowdev.pocket.core.storage.VersionedFormat
 import com.rainbowdev.pocket.input.TouchpadFeel
+import com.rainbowdev.pocket.input.Turbo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,9 +22,11 @@ import kotlinx.serialization.json.jsonObject
 object ProfileCodec {
     private val profiles = VersionedFormat(
         StoredProfile.serializer(), CUSTOM_SCHEMA_VERSION,
-        // No step converts anything: 2 added optional D-pad fields, 3 and 4 new control types, 5 an optional mouse button field.
+        // No step converts anything: 2 added optional D-pad fields, 3 and 4 new control types,
+        // 5 an optional mouse button field, 6 an optional fire button field.
         listOf(
-            FormatUpgrade.unchanged(1), FormatUpgrade.unchanged(2), FormatUpgrade.unchanged(3), FormatUpgrade.unchanged(4)
+            FormatUpgrade.unchanged(1), FormatUpgrade.unchanged(2), FormatUpgrade.unchanged(3), FormatUpgrade.unchanged(4),
+            FormatUpgrade.unchanged(5)
         ),
         newer = VersionedFormat.Newer.Refused(CustomProfileVersions.NEWER_VERSION_MESSAGE),
         label = "custom profile schema",
@@ -130,7 +133,9 @@ private data class StoredControl(
     val sensitivity: Float? = null,
     val responseCurve: Float? = null,
     val acceleration: Float? = null,
-    val buttonIndex: Int? = null
+    val buttonIndex: Int? = null,
+    /** A fire button's TURBO, presses a second; written only when it's on (version 6). */
+    val turbo: Int? = null
 ) {
     @Serializable
     data class Bounds(val x: Float, val y: Float, val width: Float, val height: Float)
@@ -168,7 +173,7 @@ private data class StoredControl(
             val d = JoystickShape.DEFAULT
             ControlSettings.Joystick(JoystickShape(deadZone ?: d.deadZone, sensitivity ?: d.sensitivity, responseCurve ?: d.responseCurve))
         }
-        CustomControlType.PADDLE_BUTTON -> ControlSettings.PaddleButton(required(buttonIndex, "buttonIndex"))
+        CustomControlType.PADDLE_BUTTON -> ControlSettings.PaddleButton(required(buttonIndex, "buttonIndex"), turbo?.let(::Turbo))
         CustomControlType.TOUCHPAD -> {
             val d = TouchpadFeel.DEFAULT
             ControlSettings.Touchpad(TouchpadFeel(sensitivity = sensitivity ?: d.sensitivity, acceleration = acceleration ?: d.acceleration))
@@ -193,7 +198,7 @@ private data class StoredControl(
                 )
                 is ControlSettings.Joystick ->
                     base.copy(deadZone = s.shape.deadZone, sensitivity = s.shape.sensitivity, responseCurve = s.shape.responseCurve)
-                is ControlSettings.PaddleButton -> base.copy(buttonIndex = s.index)
+                is ControlSettings.PaddleButton -> base.copy(buttonIndex = s.index, turbo = s.turbo?.pressesPerSecond)
                 is ControlSettings.Touchpad -> base.copy(sensitivity = s.feel.sensitivity, acceleration = s.feel.acceleration)
                 // Written only for a button other than the left (version 5), so a left one exports as version 3.
                 is ControlSettings.MouseButton -> base.copy(buttonIndex = s.index.takeIf { it != 0 })

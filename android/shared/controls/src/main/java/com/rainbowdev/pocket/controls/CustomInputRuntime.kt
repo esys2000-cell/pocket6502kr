@@ -55,6 +55,7 @@ import com.rainbowdev.pocket.input.PhysicalKeyTokens
 import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.TouchpadFeel
+import com.rainbowdev.pocket.input.Turbo
 import com.rainbowdev.pocket.input.followTouchpad
 import com.rainbowdev.pocket.input.rememberPictureTouchpad
 import kotlin.math.abs
@@ -72,7 +73,8 @@ fun CustomInputStrip(
     keyboard: KeyboardLayout,
     onKeyDown: (Long, KeyDef) -> Unit,
     onKeyUp: (Long) -> Unit,
-    onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
+    /** A fire button pressed or let go, with its TURBO (null: off). */
+    onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean, turbo: Turbo?) -> Unit,
     onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
     onPaddleAxesRelease: (source: String) -> Unit,
     /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
@@ -143,6 +145,7 @@ fun CustomInputStrip(
                 is ControlSettings.PaddleButton -> RuntimePaddleButton(
                     source = control.id,
                     button = keyboard.fireButtons[settings.index],
+                    turbo = settings.turbo,
                     onPressedChange = onPaddleButtonChange,
                     cancellationKey = cancellationKey,
                     modifier = controlModifier
@@ -706,23 +709,24 @@ private fun RuntimeJoystick(
 private fun RuntimePaddleButton(
     source: String,
     button: FireButton,
-    onPressedChange: (buttonMask: Int, source: String, pressed: Boolean) -> Unit,
+    turbo: Turbo?,
+    onPressedChange: (buttonMask: Int, source: String, pressed: Boolean, turbo: Turbo?) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
     var pressed by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .pointerInput(button, cancellationKey) {
+            .pointerInput(button, turbo, cancellationKey) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
-                    onPressedChange(button.held, source, true)
+                    onPressedChange(button.held, source, true, turbo)
                     try {
                         awaitEveryFingerUp()
                     } finally {
                         pressed = false
-                        onPressedChange(button.held, source, false)
+                        onPressedChange(button.held, source, false, turbo)
                     }
                 }
             },
