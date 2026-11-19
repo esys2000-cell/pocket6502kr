@@ -30,13 +30,14 @@ enum pocket_tape_key {
     POCKET_TAPE_RESET_COUNTER = 4,
 };
 
-// What the deck's doing: the key down, or none.
+// What the deck's doing: the key down, or none; EMPTY with no tape in, when its keys do nothing.
 enum pocket_tape_motion {
     POCKET_TAPE_STOPPED = 0,
     POCKET_TAPE_PLAYING = 1,
     POCKET_TAPE_FORWARDING = 2,
     POCKET_TAPE_REWINDING = 3,
     POCKET_TAPE_RECORDING = 4,
+    POCKET_TAPE_EMPTY = 5,
 };
 
 // Called on the core's thread, between frames, as every other core call.

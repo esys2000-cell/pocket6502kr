@@ -18,11 +18,12 @@ C64 DTV nor the SuperCPU, as the core's own datasette hotkeys).
 
 - press: datasette_control() on tape port 1, as the core's hotkeys do;
   false when no tape is in (tape_enabled).
-- motion: the datasette's control as the status bar has it (tape_control).
+- motion: the datasette's control as the status bar has it (tape_control),
+  or EMPTY when no tape is in, so the frontend offers no keys.
 - counter: the datasette's counter as the status bar has it (tape_counter).
 
 diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
-index 79dc1bbf3..a754cf1a6 100644
+index 79dc1bbf3..d1958ec3e 100644
 --- a/libretro/libretro-core.c
 +++ b/libretro/libretro-core.c
 @@ -1,4 +1,5 @@
@@ -31,7 +32,7 @@ index 79dc1bbf3..a754cf1a6 100644
  #include "libretro-core.h"
  #include "libretro-mapper.h"
  #include "libretro-graph.h"
-@@ -7859,6 +7860,49 @@ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
+@@ -7859,6 +7860,51 @@ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
     va_end(va);
  }
  
@@ -56,6 +57,8 @@ index 79dc1bbf3..a754cf1a6 100644
 +
 +static unsigned pocket_tape_motion(void)
 +{
++   if (!tape_enabled)
++      return POCKET_TAPE_EMPTY;
 +   switch (tape_control)
 +   {
 +      case DATASETTE_CONTROL_START:   return POCKET_TAPE_PLAYING;
@@ -81,7 +84,7 @@ index 79dc1bbf3..a754cf1a6 100644
  void retro_init(void)
  {
     struct retro_log_callback log;
-@@ -7890,6 +7934,11 @@ void retro_init(void)
+@@ -7890,6 +7936,11 @@ void retro_init(void)
     else
        environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &disk_interface);
  

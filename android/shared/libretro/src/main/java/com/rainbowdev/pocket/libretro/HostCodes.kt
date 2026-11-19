@@ -19,6 +19,8 @@ internal object HostCodes {
     const val ALREADY_LOADED = 5
     const val NO_SUCH_DISK = 6
     const val NO_FRAME_MEMORY = 100
+    /** pocket_libretro.h's POCKET_TAPE_EMPTY: no tape in the deck. */
+    private const val TAPE_EMPTY = 5
 
     const val STATE_DONE = 0
     const val STATE_NO_FILE = 1
@@ -49,9 +51,10 @@ internal object HostCodes {
         TapeKey.RESET_COUNTER -> 4
     }
 
-    /** The host's tape deck read ([deck]: its enum pocket_tape_motion, then its counter), or null for none. */
+    /** The host's tape deck read ([deck]: its enum pocket_tape_motion, then its counter); null for none, or no tape in it. */
     fun tapeDeck(deck: IntArray?): TapeDeckNow? {
         val (motion, counter) = deck ?: return null
+        if (motion == TAPE_EMPTY) return null
         val named = when (motion) {
             0 -> TapeMotion.STOPPED
             1 -> TapeMotion.PLAYING

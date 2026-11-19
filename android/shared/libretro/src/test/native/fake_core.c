@@ -133,7 +133,7 @@ static bool press_tape_key(unsigned key) {
     default: return false;
     }
 }
-static unsigned get_tape_motion(void) { return tape_motion; }
+static unsigned get_tape_motion(void) { return tape_in ? tape_motion : POCKET_TAPE_EMPTY; }
 static unsigned get_tape_counter(void) { return tape_counter; }
 
 static void run_tape(void) {

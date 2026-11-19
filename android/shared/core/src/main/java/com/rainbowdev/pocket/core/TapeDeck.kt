@@ -10,7 +10,7 @@ interface TapeDeck {
     /** The slot whose tapes the deck plays: its light's menu has the deck's keys. */
     val slot: SlotId
     fun press(key: TapeKey): TapeKeyResult
-    /** What the deck's doing and its counter now; null when nothing runs. */
+    /** What the deck's doing and its counter now; null when nothing runs or no tape is in it, and its keys would do nothing. */
     fun now(): TapeDeckNow?
 }
 

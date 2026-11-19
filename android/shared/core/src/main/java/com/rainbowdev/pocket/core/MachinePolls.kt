@@ -19,7 +19,7 @@ class MachinePolls(
     private val onDiskActivity: (DriveActivity) -> Unit,
     /** The keyboard, when it changes; null once the machine stops. */
     private val onKeyboard: (KeyboardNow?) -> Unit,
-    /** The tape deck, when it changes; null once the machine stops, or when it has none. */
+    /** The tape deck, when it changes; null once the machine stops, or when it has none or no tape in it. */
     private val onTapeDeck: (TapeDeckShown?) -> Unit,
     /** A toast over the game. */
     private val onNotice: (text: String) -> Unit,

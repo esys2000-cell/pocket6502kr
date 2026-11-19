@@ -200,6 +200,8 @@ static void a_deck_with_no_tape_in_refuses_its_keys(void) {
     start("disk-a\n");
     CHECK(lr_has_tape_deck());
     CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_REFUSED);
+    unsigned counter;
+    CHECK(deck(&counter) == POCKET_TAPE_EMPTY);
 }
 
 static void a_core_without_a_deck_has_none(void) {

@@ -9,8 +9,9 @@ import com.rainbowdev.pocket.core.TapeKeyResult
 
 /**
  * The tape deck in its light's menu: PLAY, STOP, REWIND, FORWARD and the
- * COUNTER. What it shows ([TapeDeckShown], null when no machine with a deck
- * runs) is the machine's own: the drive-light poll ([com.rainbowdev.pocket.core.MachinePolls])
+ * COUNTER. What it shows ([TapeDeckShown]; null when no machine with a
+ * deck runs, or its deck has no tape in, and the menu offers no keys) is the
+ * machine's own: the drive-light poll ([com.rainbowdev.pocket.core.MachinePolls])
  * shows it as it changes ([show]), and a key pressed shows the deck as the
  * machine has it straight after, so the menu needn't wait for the poll.
  */

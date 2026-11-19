@@ -33,7 +33,7 @@ interface EngineProcess {
     fun eject(): MediaResult
     /** Presses the core's tape deck's [key]: refused when it has no deck, or no tape in it. */
     fun pressTapeKey(key: TapeKey): MediaResult
-    /** The core's tape deck now, read between frames; null when it has none (or the process has gone). */
+    /** The core's tape deck now, read between frames; null when it has none, no tape is in it, or the process has gone. */
     fun tapeDeck(): TapeDeckNow?
     fun saveState(path: String): SaveStateResult
     fun loadState(path: String): SaveStateResult
