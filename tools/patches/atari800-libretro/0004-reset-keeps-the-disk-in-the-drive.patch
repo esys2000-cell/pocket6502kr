@@ -1,0 +1,37 @@
+Reset the Atari with the disk that's in its drive now.
+
+retro_reset put the first disk of the list back and reopened the file
+the game started from. After a disk was swapped in during play, as a
+multi-disk game asks, a reset started the game over from its first
+disk, which switching a real Atari off and on never does: the disk in
+the drive stays in.
+
+A reset now cold-starts the machine with the drive as it is when the
+list has a disk in it, and cold-starts a machine started with no
+content as it is. A cartridge, a program or a tape are reloaded from
+their file as before.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1581,6 +1581,21 @@
+ 
+ void retro_reset(void) {
+ 
++    /* A disk in the drive: switch the Atari off and on with it still in,
++     * as on the real machine, whichever disk of the list was swapped in. */
++    if (dc && dc->count > 0 && get_image_unit() == DC_IMAGE_TYPE_FLOPPY)
++    {
++        Atari800_Coldstart();
++        return;
++    }
++
++    /* Started with no content: switch it off and on, still empty. */
++    if (RPATH[0] == '\0')
++    {
++        Atari800_Coldstart();
++        return;
++    }
++
+     if (dc)
+     {
+         retro_set_eject_state(TRUE);

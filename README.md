@@ -226,6 +226,10 @@ libretro-atari800 is built with patches of ours too, in
   nothing in it, at its OS or its BASIC. The app hands the core a list of
   files (`.m3u`), and an empty one crashed it; it now starts the machine
   bare, as it does with no file at all.
+- `0004-reset-keeps-the-disk-in-the-drive.patch` makes a reset switch the
+  Atari off and on with the disk that's in its drive now, as the real
+  machine does. It put the game's first disk back, even after another
+  was swapped in, and didn't restart a machine started with nothing in it.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
