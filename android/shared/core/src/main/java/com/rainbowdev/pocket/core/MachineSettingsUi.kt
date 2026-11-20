@@ -18,12 +18,13 @@ class MachineSettingsUi(
     /**
      * [model] is the machine from now on: kept, and SYS → SPEED and VIEW →
      * VIDEO show its choices with the picks it keeps (each machine has its
-     * own, [MachineSpeeds], [VideoModes]).
+     * own, [MachineSpeeds], [VideoModes]). [use] says whether its group's
+     * games on AUTO start on it from now on ([LastModels]).
      * Every change of model goes through here.
      */
-    fun useModel(model: MachineModel) {
+    fun useModel(model: MachineModel, use: ModelUse) {
         store.setModel(model)
-        store.setLastModel(model)
+        if (use == ModelUse.GROUPS_FROM_NOW_ON) store.setLastModel(model)
         settings.rejectedSpeedPresets(model).takeIf { it.isNotEmpty() }?.let { rejected ->
             log.warn(
                 "${model.label} speed presets $rejected are outside its engine's " +
@@ -32,7 +33,7 @@ class MachineSettingsUi(
         }
         shown.update { it.copy(
             model = model,
-            lastModels = it.lastModels.using(model),
+            lastModels = if (use == ModelUse.GROUPS_FROM_NOW_ON) it.lastModels.using(model) else it.lastModels,
             speedPresets = settings.speedPresets(model),
             speedPercent = settings.speedPercent(model),
             videoMode = settings.videoMode(model),
@@ -138,4 +139,12 @@ class MachineSettingsUi(
             MachineSettings.Change.Saved -> shown.update(saved)
         }
     }
+}
+
+/** What making a model current ([MachineSettingsUi.useModel]) does to the model its group's games start on ([LastModels]). */
+enum class ModelUse {
+    /** It becomes the group's: SYS → MODEL, a game on AUTO, a save. */
+    GROUPS_FROM_NOW_ON,
+    /** The group's stays: a game started on its own model, or the app coming back to the model it was left on. */
+    GROUPS_UNCHANGED
 }

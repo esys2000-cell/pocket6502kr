@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -70,8 +71,8 @@ fun GamePage(
     drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The ROM choices in the ROM folder ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
-    availableRoms: Set<RomChoice>,
+    /** The ROM choices there for a model ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
+    availableRoms: (MachineModel) -> Set<RomChoice>,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -266,9 +267,13 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
+                    val models = library.models.modelsOf(game.group)
+                    if (models.size > 1) {
+                        ModelChoiceRow(models, chosen = game.model, startsOn = startsOn) { library.setModel(game, it) }
+                    }
                     val romChoices = library.roms.choicesFor(game.group)
                     if (romChoices.isNotEmpty()) {
-                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, files = { library.roms.filesOf(it, startsOn) }) {
+                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn), files = { library.roms.filesOf(it, startsOn) }) {
                             library.setRomChoice(game, it)
                         }
                     }
@@ -398,6 +403,45 @@ private fun Notice(text: String) {
     )
 }
 
+/**
+ * A row of choices on a game's page: [title], AUTO (null, nothing chosen),
+ * then each of [choices] by its [label], the [chosen] one lit; it wraps
+ * onto more lines when they don't fit.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChoiceRow(
+    title: String,
+    choices: List<T>,
+    chosen: T?,
+    label: (T) -> String,
+    modifier: Modifier = Modifier,
+    onChoose: (T?) -> Unit
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier.padding(top = 4.dp)) {
+        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
+            modifier = Modifier.align(Alignment.CenterVertically))
+        SmallButton("AUTO", active = chosen == null) { onChoose(null) }
+        for (choice in choices) SmallButton(label(choice), active = chosen == choice) { onChoose(choice) }
+    }
+}
+
+/**
+ * MODEL on the page of a game whose group has several [models] (an Atari
+ * game, a C64 game, an Apple II game): AUTO (none chosen), the model the
+ * group's games start on, as SYS → MODEL left it; or the one BOOT always
+ * starts this game on. On AUTO it says which model that is now ([startsOn]).
+ */
+@Composable
+private fun ModelChoiceRow(models: List<MachineModel>, chosen: MachineModel?, startsOn: MachineModel, onChoose: (MachineModel?) -> Unit) {
+    ChoiceRow("MODEL", models, chosen, MachineModel::label, onChoose = onChoose)
+    if (chosen == null) {
+        Text("AUTO starts it on the ${startsOn.label}", color = PocketTheme.colors.PhosphorMuted,
+            fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+    }
+}
+
 /** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
 private fun either(files: List<String>): String =
     if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
@@ -420,23 +464,18 @@ private fun RomChoiceRow(
     files: (RomChoice) -> List<String>,
     onChoose: (RomChoice?) -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_ROM_CHOICE)) {
-        Text("ROM", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
-        SmallButton("AUTO", active = chosen == null) { onChoose(null) }
-        for (rom in choices) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
-    }
+    ChoiceRow("ROM", choices, chosen, RomChoice::label, Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE), onChoose)
     val auto = choices.firstOrNull { it in available }
     when {
         chosen != null && chosen !in available ->
-            Notice("ROM ${chosen.label} isn't in your ROM folder (${either(files(chosen))}). Add it in SYS → ROMS, or choose AUTO.")
+            Notice("${chosen.title} isn't in your ROM folder (${either(files(chosen))}). Add it in SYS → ROMS, or choose AUTO.")
         chosen == null && needs != null && needs !in available ->
-            Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${either(files(needs))}). Add it in SYS → ROMS.")
+            Notice("This game only runs on ${needs.title}, which isn't in your ROM folder (${either(files(needs))}). Add it in SYS → ROMS.")
         chosen == null && needs != null ->
-            Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
+            Text("AUTO starts it on ${needs.title}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
         chosen == null && auto != null ->
-            Text("AUTO starts it on ROM ${auto.label}", color = PocketTheme.colors.PhosphorMuted,
+            Text("AUTO starts it on ${auto.title}", color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
     }
 }

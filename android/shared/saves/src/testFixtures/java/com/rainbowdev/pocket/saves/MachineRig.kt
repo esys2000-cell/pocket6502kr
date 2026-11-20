@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.ScreenPart
@@ -38,9 +39,14 @@ class MachineRig(
     var stepWarnings = emptyList<String>()
     var stepRuns = 0
     var gameDrive = D1
-    /** Models made current, in order. */
+    /** Models made current, in order, and whether each became its group's ([ModelUse]). */
     val models = mutableListOf<MachineModel>()
-    val useModel: (MachineModel) -> Unit = { model -> models += model; this.machineUi.update { it.switchedTo(model) } }
+    val modelUses = mutableListOf<ModelUse>()
+    val useModel: (MachineModel, ModelUse) -> Unit = { model, use ->
+        models += model
+        modelUses += use
+        this.machineUi.update { it.switchedTo(model).let { ui -> if (use == ModelUse.GROUPS_FROM_NOW_ON) ui.copy(lastModels = ui.lastModels.using(model)) else ui } }
+    }
     var starts = 0
 
     val boot = MachineBoot(

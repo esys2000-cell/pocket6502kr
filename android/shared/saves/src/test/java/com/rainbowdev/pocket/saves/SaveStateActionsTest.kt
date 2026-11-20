@@ -2,11 +2,14 @@ package com.rainbowdev.pocket.saves
 
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.MachineJobs
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.media.DiskFolderAccess
 import com.rainbowdev.pocket.media.DiskSnapshots
 import com.rainbowdev.pocket.media.FakeDiskFolder
 import com.rainbowdev.pocket.roms.OrbRoms
+import java.io.File
+import java.util.concurrent.Executors
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +26,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.util.concurrent.Executors
 
 class SaveStateActionsTest {
     @get:Rule
@@ -54,7 +55,7 @@ class SaveStateActionsTest {
         val saves = GameSaves(
             machine, rig.boot, rig.disks, rig.machineUi, session, rig.ui, rig.display, MemoryShader(), list,
             SaveStateCapture(rig.drives, files), SaveStateDisks(rig.drives, files),
-            models = OrbModel.CATALOG, roms = OrbRoms.catalog, useModel = rig.useModel,
+            models = OrbModel.CATALOG, roms = OrbRoms.catalog, useModel = { model -> rig.useModel(model, ModelUse.GROUPS_FROM_NOW_ON) },
             sessionSetting = object : SessionSetting { override var mode = SessionOnStart.CONTINUE },
             io = Dispatchers.Unconfined
         )

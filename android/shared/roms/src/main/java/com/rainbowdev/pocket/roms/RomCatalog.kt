@@ -162,9 +162,9 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
     fun choice(model: MachineModel, label: String?): RomChoice? =
         label?.let { kept -> choicesFor(model).firstOrNull { it.label == kept } }
 
-    /** The ROM [model] starts on when nothing chose one (AUTO): the first of its choices valid in [statuses]. */
+    /** The ROM [model] starts on when nothing chose one (AUTO): the first of its choices there for it in [statuses]. */
     fun autoChoice(model: MachineModel, statuses: List<RomStatus>): RomChoice? {
-        val valid = validChoices(statuses)
+        val valid = validChoices(statuses, model)
         return choicesFor(model).firstOrNull { it in valid }
     }
 
@@ -231,10 +231,16 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
         /** The stand-in a game can choose over this ROM; null when there's none. */
         private val RomSpec.standInChoice: RomChoice? get() = (need as? RomNeed.Optional)?.choice
 
-        /** The [RomChoice]s that are there: valid in [statuses], or built in (a stand-in). */
-        fun validChoices(statuses: List<RomStatus>): Set<RomChoice> =
-            statuses.filter { it.state == RomValidationState.VALID }.mapNotNullTo(HashSet()) { it.spec.choice } +
-                statuses.mapNotNull { it.spec.standInChoice }
+        /**
+         * The [RomChoice]s there for [model]: one of its ROMs with that choice
+         * valid in [statuses] (the XL's own OS isn't the 400/800's), or a
+         * stand-in, built in.
+         */
+        fun validChoices(statuses: List<RomStatus>, model: MachineModel): Set<RomChoice> {
+            val its = statuses.filter { model in it.spec.models }
+            return its.filter { it.state == RomValidationState.VALID }.mapNotNullTo(HashSet()) { it.spec.choice } +
+                its.mapNotNull { it.spec.standInChoice }
+        }
 
         fun validate(file: File, spec: RomSpec): RomValidationState {
             if (!file.isFile) return RomValidationState.MISSING

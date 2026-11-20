@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.RomChoices
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -12,6 +11,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.media.AppDiskFolderStore
@@ -41,6 +42,8 @@ class DiskBrowserViewModel(
     rules: GameRules,
     /** The app's ROMs: which ones a game can be started on. */
     roms: RomChoices,
+    /** The app's models: which ones a game can be started on. */
+    models: ModelCatalog,
     /** The family's: where BOOT puts each game's disk; the files the list shows are those they take. */
     private val slots: List<MediaSlot>,
     /** The family's: its disks' programs. */
@@ -83,7 +86,7 @@ class DiskBrowserViewModel(
     private val store = LibraryStore(application, snapshots, programs)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope, rules, roms, slots, programs, store)
+    val library = GameLibrary(application, viewModelScope, rules, roms, models, slots, programs, store)
 
     /** The plain list's RENAME and DELETE. */
     private val editor = DiskFolderEditor(store, library::cardIds)
@@ -271,6 +274,7 @@ class DiskBrowserViewModel(
             folderStore: AppDiskFolderStore,
             rules: GameRules,
             roms: RomChoices,
+            models: ModelCatalog,
             slots: List<MediaSlot>,
             programs: ProgramReaders,
             snapshots: SnapshotCodec
@@ -279,7 +283,7 @@ class DiskBrowserViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, roms, slots, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, roms, models, slots, programs, snapshots) as T
                 }
             }
     }

@@ -142,7 +142,7 @@ class AppleRomsIigsTest {
             RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID),
             RomStatus(spec("DISK2.rom"), RomValidationState.VALID)
         )
-        assertEquals(setOf<RomChoice>(IigsRom.ROM_01), RomCatalog.validChoices(statuses))
+        assertEquals(setOf<RomChoice>(IigsRom.ROM_01), RomCatalog.validChoices(statuses, iigs))
     }
 
     @Test

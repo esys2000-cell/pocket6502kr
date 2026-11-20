@@ -34,8 +34,8 @@ class EditsCodec(private val programs: ProgramReaders) {
          * The edits file's format. 0 = no number (0.6.0 and before), the same
          * keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). `boots`
          * (the disk BOOT starts, picked by the user) and `roms` (a game's ROM
-         * label, the IIgs's "03" or "01") came later without a new number:
-         * older apps ignore them. Raise it, with an upgrade step, whenever a
+         * label, the IIgs's "03" or "01") and `models` (a game's model, its
+         * stored id) came later without a new number: older apps ignore them. Raise it, with an upgrade step, whenever a
          * key's meaning changes; a new key that older apps can ignore doesn't
          * need it.
          */
@@ -52,6 +52,7 @@ private data class StoredEdits(
     val cards: Map<String, String> = emptyMap(),
     val boots: Map<String, String> = emptyMap(),
     val roms: Map<String, String> = emptyMap(),
+    val models: Map<String, Int> = emptyMap(),
     /** Card → the programs it contains (the user's PROGRAMS list). */
     val titles: Map<String, List<String>> = emptyMap(),
     /** Card → program title → the file START A PROGRAM starts. */
@@ -74,13 +75,14 @@ private data class StoredEdits(
             }.toMap()
         }.filterValues { it.isNotEmpty() },
         boots = boots.mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() },
-        roms = roms
+        roms = roms,
+        models = models
     )
 
     companion object {
         fun of(e: LibraryEdits) = StoredEdits(
             moves = e.moves, asDisk = e.asDisk, renames = e.renames, cards = e.cards,
-            boots = e.boots, roms = e.roms, titles = e.programs,
+            boots = e.boots, roms = e.roms, models = e.models, titles = e.programs,
             starts = e.starts.mapValues { (_, byTitle) ->
                 byTitle.mapValues { (_, f) -> Start(f.disk, f.file, f.type.token) }
             }

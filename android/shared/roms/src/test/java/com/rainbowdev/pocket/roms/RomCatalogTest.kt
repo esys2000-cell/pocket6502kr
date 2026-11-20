@@ -125,13 +125,23 @@ class RomCatalogTest {
         assertEquals("built in: no file", emptyList<String>(), osCatalog.filesOf(FreeOs, OrbModel.MARK_III))
 
         val none = listOf(RomStatus(ownOsRev1, RomValidationState.MISSING), RomStatus(ownOsRev2, RomValidationState.MISSING))
-        assertEquals(setOf<RomChoice>(FreeOs), RomCatalog.validChoices(none))
+        assertEquals(setOf<RomChoice>(FreeOs), RomCatalog.validChoices(none, OrbModel.MARK_III))
         assertEquals("with no file, AUTO is the stand-in", FreeOs, osCatalog.autoChoice(OrbModel.MARK_III, none))
         assertEquals("the ROM screen names it by its label", "FREE OS", none.first().standingIn)
 
         val rev2 = listOf(RomStatus(ownOsRev1, RomValidationState.MISSING), RomStatus(ownOsRev2, RomValidationState.VALID))
-        assertEquals(setOf(OwnOs, FreeOs), RomCatalog.validChoices(rev2))
+        assertEquals(setOf(OwnOs, FreeOs), RomCatalog.validChoices(rev2, OrbModel.MARK_III))
         assertEquals("with one revision there, AUTO is the model's own", OwnOs, osCatalog.autoChoice(OrbModel.MARK_III, rev2))
+    }
+
+    @Test
+    fun aModelsOwnOsIsThereOnlyWhenOneOfItsOwnRomsIs() {
+        val markTwosOs = machineRom("own-os-mark2.rom", OrbModel.MARK_II, RomNeed.Optional(FreeOs)).copy(choice = OwnOs)
+        val catalog = RomCatalog(listOf(ownOsRev1, markTwosOs))
+        val onlyTheMarkThrees = listOf(RomStatus(ownOsRev1, RomValidationState.VALID), RomStatus(markTwosOs, RomValidationState.MISSING))
+        assertEquals(setOf(OwnOs, FreeOs), RomCatalog.validChoices(onlyTheMarkThrees, OrbModel.MARK_III))
+        assertEquals("the Mark III's OS isn't the Mark II's", setOf<RomChoice>(FreeOs), RomCatalog.validChoices(onlyTheMarkThrees, OrbModel.MARK_II))
+        assertEquals(FreeOs, catalog.autoChoice(OrbModel.MARK_II, onlyTheMarkThrees))
     }
 
     @Test

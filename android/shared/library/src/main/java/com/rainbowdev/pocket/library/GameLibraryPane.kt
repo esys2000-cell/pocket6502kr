@@ -72,8 +72,8 @@ fun GameLibraryPane(
     drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The ROM choices in the ROM folder, for a game's ROM row ([RomCatalog.validChoices]). */
-    availableRoms: Set<RomChoice>,
+    /** The ROM choices there for a model, for a game's ROM row ([RomCatalog.validChoices]). */
+    availableRoms: (MachineModel) -> Set<RomChoice>,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {

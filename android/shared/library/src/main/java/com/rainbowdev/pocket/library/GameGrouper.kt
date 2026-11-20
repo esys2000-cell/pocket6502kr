@@ -1,12 +1,14 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.DiskNames
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
 
@@ -77,7 +79,9 @@ data class LibraryGame(
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
     /** The ROM the user chose for it ([RomChoices]); null: AUTO, and always when there's no choice. */
-    val romChoice: RomChoice? = null
+    val romChoice: RomChoice? = null,
+    /** The model the user chose for it, one of [group]'s ([ModelCatalog.modelsOf]); null: AUTO, the group's. */
+    val model: MachineModel? = null
 ) {
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
@@ -173,7 +177,12 @@ data class LibraryEdits(
      * [GameRules.romChoice]); none: AUTO. A label this version doesn't know
      * is AUTO here, and kept.
      */
-    val roms: Map<String, String> = emptyMap()
+    val roms: Map<String, String> = emptyMap(),
+    /**
+     * Game id → the stored id of the model the user chose for it (MODEL on
+     * its page); none: AUTO. An id not of the game's group is AUTO here, and kept.
+     */
+    val models: Map<String, Int> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -259,6 +268,7 @@ object GameGrouper {
         catalog: DiskCatalog,
         rules: GameRules,
         roms: RomChoices,
+        models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
         diskGroups: Map<String, ModelGroup> = emptyMap(),
@@ -299,7 +309,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, slots, edits, diskGroups, disks) }
+            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, models, slots, edits, diskGroups, disks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -314,6 +324,7 @@ object GameGrouper {
         catalog: DiskCatalog,
         rules: GameRules,
         roms: RomChoices,
+        models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits,
         diskGroups: Map<String, ModelGroup>,
@@ -410,7 +421,8 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = roms.choice(group, edits.roms[id])
+            romChoice = roms.choice(group, edits.roms[id]),
+            model = edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group }
         )
     }
 

@@ -46,6 +46,9 @@ class ModelCatalog(
     fun defaultOf(group: ModelGroup): MachineModel =
         default.takeIf { it.group == group } ?: all.first { it.group == group }
 
+    /** [group]'s models (one of [groups]), in menu order: what a game of it can choose to start on. */
+    fun modelsOf(group: ModelGroup): List<MachineModel> = all.filter { it.group == group }
+
     /** The model kept as [id] in settings and saves, or null if none is. */
     fun byStoredId(id: Int): MachineModel? = all.firstOrNull { it.storedId == id }
 

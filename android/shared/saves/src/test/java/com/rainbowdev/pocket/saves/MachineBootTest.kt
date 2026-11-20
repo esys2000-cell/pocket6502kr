@@ -4,6 +4,8 @@ import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
@@ -13,13 +15,13 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.media.WriteBackResult
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlinx.coroutines.runBlocking
 
 class MachineBootTest {
     private val rig = MachineRig()
@@ -230,6 +232,17 @@ class MachineBootTest {
         assertEquals(listOf(OrbModel.GRAND), models)
         assertTrue(machine.alive)
         assertEquals(OrbModel.GRAND.storedId, machineUi.current.model.storedId)
+    }
+
+    @Test
+    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheGroups() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(model = OrbModel.MARK_I))
+        assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
+        assertEquals("the game's own: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+
+        boot.bootGame(game("Ultima.dsk"))
+        assertEquals("a game on AUTO starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
     }
 
     @Test

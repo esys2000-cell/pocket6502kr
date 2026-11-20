@@ -33,7 +33,7 @@ class GamePicturesTest {
         )
     }
 
-    private fun find(path: String) = GamePictures.find(docs, path, DiskCatalog(emptyMap(), emptyMap()), store, rules, TEST_ROM_CHOICES, slots)
+    private fun find(path: String) = GamePictures.find(docs, path, DiskCatalog(emptyMap(), emptyMap()), store, rules, TEST_ROM_CHOICES, OrbModel.CATALOG, slots)
 
     private fun disksOf(lookup: GamePictures.Lookup) =
         (lookup as GamePictures.Lookup.Found).target.game.presentDisks.map { it.fileName }

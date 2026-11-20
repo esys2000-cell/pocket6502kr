@@ -1,11 +1,12 @@
 package com.pocket6502.apple.disk.library
 
-import com.pocket6502.apple.core.AsimovNaming
 import com.pocket6502.apple.core.AppleLibrary
-import com.pocket6502.apple.core.AppleRoms
-import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.apple.core.AppleModel.Companion.IIGS_GROUP
+import com.pocket6502.apple.core.AppleRoms
+import com.pocket6502.apple.core.AppleSlots
+import com.pocket6502.apple.core.AsimovNaming
 import com.pocket6502.apple.core.IigsRom
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
@@ -14,12 +15,12 @@ import com.rainbowdev.pocket.library.DiskCatalog
 import com.rainbowdev.pocket.library.GameGrouper
 import com.rainbowdev.pocket.library.LibraryDisk
 import com.rainbowdev.pocket.library.LibraryEdits
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /** The library's cards on Pocket6502's catalogs and disk names: Asimov's Apple II and IIgs games as players have them. */
 class GameGrouperTest {
@@ -33,10 +34,10 @@ class GameGrouperTest {
     private val rules = AppleLibrary.rules
 
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names.toList(), catalog, rules, AppleRoms.catalog, AppleSlots.ALL, edits)
+        GameGrouper.build(names.toList(), catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, edits)
 
     private fun buildWithGroups(names: List<String>, diskGroups: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names, catalog, rules, AppleRoms.catalog, AppleSlots.ALL, edits, diskGroups)
+        GameGrouper.build(names, catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, edits, diskGroups)
 
     @Test
     fun catalogLoads() {
@@ -73,7 +74,7 @@ class GameGrouperTest {
     @Test
     fun aZipsKindIsItsDisks() {
         val disks = DiskNames(mapOf("Total Replay.zip" to "Total Replay.hdv"))
-        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleRoms.catalog, AppleSlots.ALL, disks = disks).single()
+        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, disks = disks).single()
         assertEquals(MediaKind.HARD_DISK, card.bootKind)
         assertEquals("Total Replay.hdv", card.disks.single().holds)
         assertNull(build("Karateka.zip").single().bootKind)
@@ -94,6 +95,17 @@ class GameGrouperTest {
         assertEquals(IigsRom.ROM_03, chosen.romChoiceFor("Alien Mind Dk1.2mg"))
         // Another release of the same game, with no mark: AUTO.
         assertNull(build("alien mind GS PRODOS (san inc pack).po").single().romChoiceFor("alien mind GS PRODOS (san inc pack).po"))
+    }
+
+    /** A game's MODEL is the one chosen on its page, of its own group; any other reads as AUTO (null). */
+    @Test
+    fun aGameStartsOnTheModelChosenForItOfItsGroup() {
+        val game = build("Karateka.dsk").single()
+        assertNull("AUTO until one is chosen", game.model)
+        val chosen = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.II_PLUS.storedId))).single()
+        assertEquals(AppleModel.II_PLUS, chosen.model)
+        val ofTheIigs = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.IIGS.storedId))).single()
+        assertNull("the IIgs isn't an Apple II game's model", ofTheIigs.model)
     }
 
     /** "and" is where a compilation splits, never a title of its own. */
