@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a> and <a href="https://github.com/libretro/vice-libretro">VICE</a> · GPLv3
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a> and <a href="https://github.com/libretro/libretro-atari800">atari800</a> · GPLv3
 </p>
 
 ---
@@ -81,8 +81,10 @@ android/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
 │   ├── apple-asimov/  Asimov, the Apple family's online archive, for the browser in online/
-│   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
-│                      vice-libretro, built here with an Android.mk of ours
+│   ├── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
+│   │                  vice-libretro, built here with an Android.mk of ours
+│   └── atari/         The Atari family (com.rainbowdev.pocket.atari): the 800XL, 130XE and
+│                      400/800 on libretro-atari800, with AltirraOS built in
 └── apps/
     └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
                        settings migration steps
@@ -143,7 +145,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -171,7 +173,7 @@ ours, listed below.
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
-| libretro-atari800 (atari800's libretro port; the Atari 8-bit, in no release yet) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
+| libretro-atari800 (atari800's libretro port; the Atari 8-bit, from the next release) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
