@@ -274,6 +274,10 @@ The rate is the same at any [SPEED](system.md). You can place two fire buttons,
 one with turbo and one without, for games where holding fire also matters.
 A profile with a turbo button needs this version of the app or a newer one.
 
+<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile: TURBO ON, with Rapid fire while the button is held under it, then RATE at 10/S on its slider, the note on games that miss fast presses, and DONE. The FIRE button on the right has a green gear in its middle" src="screenshots/45-fire-settings.jpg"/></div>
+
+<p class="caption">Above: <strong>TURBO</strong> on for the Joystick profile's FIRE, at 10 presses a second.</p>
+
 ### Setting a controller's buttons {#controller-buttons}
 
 Switch the editor to **CONTROLLER**. The strips turn into the controller: L2,
