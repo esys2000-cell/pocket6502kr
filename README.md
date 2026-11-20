@@ -246,6 +246,11 @@ libretro-atari800 is built with patches of ours too, in
 - `0008-the-tape-runs-on-the-machines-own-clock.patch` lets a PAL Atari
   read tapes: the core timed every tape by the NTSC Atari's faster CPU
   clock, so a PAL one's OS read it wrong (BOOT ERROR).
+- `0009-a-tape-deck-for-the-frontend.patch` gives the Atari's tape
+  recorder its keys and counter, for the TAPE menu: PLAY, STOP, REWIND,
+  FORWARD, and a counter that counts the take-up reel's turns. As on the
+  410 and 1010, the Atari powers the recorder's motor, so the tape moves,
+  winding too, only when the Atari has the motor on.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

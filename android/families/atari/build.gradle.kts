@@ -14,6 +14,7 @@ android {
         externalNativeBuild {
             ndkBuild {
                 arguments += "ATARI800_SRC=${atari800Source.absolutePath}"
+                arguments += "POCKET_EXTENSIONS=${pocketLibretroExtensions.absolutePath}"
             }
         }
     }
@@ -67,6 +68,7 @@ val buildPcCore = tasks.register<Exec>("buildPcCore") {
         "make", "-s", "-j${Runtime.getRuntime().availableProcessors()}",
         "-f", file("src/test/cpp/atari800/Makefile").path,
         "CORE_DIR=" + atari800Source.path,
+        "POCKET_EXTENSIONS=" + pocketLibretroExtensions.path,
         "OBJDIR=" + layout.buildDirectory.dir("pc-core/objects").get().asFile.path,
         "TARGET=" + pcCore.get().asFile.path
     )

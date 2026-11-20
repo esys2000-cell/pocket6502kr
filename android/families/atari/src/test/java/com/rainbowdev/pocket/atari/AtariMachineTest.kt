@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -70,6 +71,14 @@ class AtariMachineTest {
         assertEquals("enabled", game.options["atari800_cassboot"])
         assertEquals("the core's fast tape misses AltirraOS's boot", "disabled", game.options["atari800_sioaccel"])
         assertNull("a disk would take the tape out of the core's one list", game.swap)
+    }
+
+    @Test
+    fun everyTapeGoesIntoTheRecorderDuringPlay() {
+        val deck = checkNotNull(machine.tapeDeck) { "the Atari has a tape recorder" }
+        assertEquals(TAPE.id, deck.slot)
+        assertTrue("a tape is a cassette in the recorder", deck.takes("/games/frogger.cas"))
+        assertFalse("a disk goes in D1, not the recorder", deck.takes("/games/frogger.atr"))
     }
 
     @Test

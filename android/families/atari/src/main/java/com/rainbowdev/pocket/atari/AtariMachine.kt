@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
+import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
@@ -55,6 +56,13 @@ class AtariMachine(
 
     /** The tape light is on while the tape plays: a tape loads at the recorder's speed. */
     override val loadingLights = setOf(LED_TAPE)
+
+    /**
+     * The tape recorder's keys and counter (patch 0008), every tape going in
+     * during play. A start with a tape presses PLAY; the Atari runs the
+     * recorder's motor, for winding too, as on the 410 and 1010.
+     */
+    override val tapeDeck = CoreTapeDeck(AtariSlots.TAPE.id, AtariSlots.TAPES)
 
     /**
      * Its reset switches the Atari off and on with D1's disk as it is now

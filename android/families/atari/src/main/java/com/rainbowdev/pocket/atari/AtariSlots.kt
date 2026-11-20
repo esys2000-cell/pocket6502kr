@@ -16,6 +16,9 @@ object AtariSlots {
     /** A program (a DOS binary), loaded straight into memory: only ever at the start. */
     val PROGRAMS = setOf("xex", "com")
 
+    /** A tape's records as the recorder plays them: they go into it during play too. */
+    val TAPES = setOf("cas")
+
     /** A `.car` names its type; a raw `.rom` the core types by its size ([AtariLibrary]). */
     val CARTRIDGES = setOf("car", "rom")
 
@@ -26,9 +29,12 @@ object AtariSlots {
         SlotId(20), MediaKind.FLOPPY, "D1", DISKS, boots = true,
         hasLight = false, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_atari_d1", unnamedFile = "disk.atr"
     )
-    /** A tape boots only at a start: the core can't change it during play yet (stage 4, a tape deck patch). */
+    /**
+     * A tape boots only at a start, with START held as the Atari powers on;
+     * during play it goes into the recorder as a cassette does ([AtariMachine.tapeDeck]).
+     */
     val TAPE = MediaSlot(
-        SlotId(21), MediaKind.TAPE, "TAPE", setOf("cas"), boots = true, onlyAtStart = true,
+        SlotId(21), MediaKind.TAPE, "TAPE", TAPES, boots = true, onlyAtStart = true,
         hasLight = true, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_atari_tape", unnamedFile = "tape.cas"
     )
     /** A cartridge is mapped at power on. */

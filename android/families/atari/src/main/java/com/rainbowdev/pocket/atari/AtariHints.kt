@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.design.hints.FamilyHints
+import com.rainbowdev.pocket.design.hints.HintGesture
 import com.rainbowdev.pocket.design.hints.HintId
 import com.rainbowdev.pocket.design.hints.HintSpec
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -10,10 +11,12 @@ import com.rainbowdev.pocket.design.hints.PlacedHint
 /**
  * The Atari family's part of the hints ([FAMILY]): its texts for the shared
  * hints it writes ([WRITTEN]; none about a mouse, which it hasn't got), and
- * its own ([PLACED]): the strip's joystick when no joystick port has it.
+ * its own ([PLACED]): the strip's joystick when no joystick port has it, and
+ * the tape recorder ([TAPE_DECK]).
  */
 object AtariHints {
     private val PORTS = AtariPorts.XL
+    private val TAPE = AtariSlots.TAPE.label
 
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
@@ -40,6 +43,34 @@ object AtariHints {
         )
     )
 
+    /**
+     * The tape recorder, in two steps: on the drive lights the first time a
+     * game runs with a tape in, where its keys are (before the shared quick
+     * swap hint on the same lights); then, the first time its menu opens,
+     * that the Atari runs its motor, so the tape moves only when it lets it.
+     */
+    private val TAPE_DECK = listOf(
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("atari_tape_deck"), HintTarget.DRIVE_LIGHTS,
+                title = "THE TAPE RECORDER",
+                text = "Tap $TAPE for the recorder's keys and counter.",
+                gesture = HintGesture.TAP,
+                due = { it.tapeInDeck }
+            )
+        ),
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("atari_tape_keys"), HintTarget.TAPE_DECK_KEYS,
+                title = "THE RECORDER'S KEYS",
+                text = "The Atari runs the recorder's motor, as on the real one: the tape moves only when it's on, " +
+                    "winding too. The $TAPE light shows when the tape plays."
+            )
+        )
+    )
+
     /** Seen apart from the other machines' texts for the same hints. */
-    val FAMILY = FamilyHints(WRITTEN, PLACED, seenTag = "atari")
+    val FAMILY = FamilyHints(WRITTEN, PLACED + TAPE_DECK, seenTag = "atari")
 }

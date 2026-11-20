@@ -43,4 +43,19 @@ class AtariHintsTest {
         assertTrue("in amber: something isn't working", spec.warning)
         assertTrue(spec.text, "SYS → JOYSTICK PORTS plugs it in: most games read PORT 1." in spec.text)
     }
+
+    @Test
+    fun theRecordersHintComesWithATapeInThenItsKeysSayTheAtariRunsTheMotor() {
+        fun due(tapeIn: Boolean) = HintRules.next(
+            HintSignals(front = HintLayer.GAME, running = true, playingDisk = true, tapeInDeck = tapeIn),
+            setOf(HintTarget.DRIVE_LIGHTS), emptySet(), catalog
+        )?.id
+        assertEquals("before SWAP QUICKLY on the same lights", HintId("atari_tape_deck"), due(tapeIn = true))
+        assertEquals("no tape: its keys aren't in the menu", HintId.QUICK_SWAP, due(tapeIn = false))
+
+        val inTheMenu = HintRules.next(HintSignals(front = HintLayer.DIALOG), setOf(HintTarget.TAPE_DECK_KEYS), emptySet(), catalog)?.id
+        assertEquals("the keys' own, once the menu shows them", HintId("atari_tape_keys"), inTheMenu)
+        val text = catalog.single { it.id.key == "atari_tape_keys" }.text
+        assertTrue("it says the real recorder's rule: $text", "the tape moves only when it's on, winding too" in text)
+    }
 }

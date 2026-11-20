@@ -8,7 +8,10 @@
 # jni/Android.mk's, but for FRONTEND_SUPPORTS_RGB565: without it the core
 # gives XRGB8888, as on the PC.
 #
-# ATARI800_SRC, the checkout, comes from build.gradle.kts.
+# The host's extensions to libretro.h (POCKET_EXTENSIONS, its folder with
+# pocket_libretro.h alone) are on the include path for our patches.
+#
+# ATARI800_SRC, the checkout, and POCKET_EXTENSIONS come from build.gradle.kts.
 
 LOCAL_PATH := $(call my-dir)
 
@@ -25,7 +28,7 @@ include $(CORE_DIR)/Makefile.common
 include $(CLEAR_VARS)
 LOCAL_MODULE    := atari800_libretro_android
 LOCAL_SRC_FILES := $(SOURCES_C)
-LOCAL_CFLAGS    := -D__LIBRETRO__ $(INCFLAGS) -O2
+LOCAL_CFLAGS    := -D__LIBRETRO__ $(INCFLAGS) -I$(POCKET_EXTENSIONS) -O2
 LOCAL_LDFLAGS   := -Wl,-version-script=$(CORE_DIR)/link.T
 LOCAL_LDLIBS    := -llog
 include $(BUILD_SHARED_LIBRARY)
