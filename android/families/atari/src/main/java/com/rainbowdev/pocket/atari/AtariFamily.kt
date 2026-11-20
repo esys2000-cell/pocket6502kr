@@ -27,6 +27,7 @@ object AtariFamily {
         val saveFolder = File(folder, "saves")
         return MachineFamily(
             id = "atari",
+            maker = "ATARI",
             machines = FamilyMachines(
                 models = AtariModel.CATALOG,
                 slots = AtariSlots.ALL,

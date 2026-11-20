@@ -59,6 +59,7 @@ class AppMachinesTest {
         powerOnFronts: PowerOnFronts = PowerOnFronts.NONE
     ) = MachineFamily(
         id = id,
+        maker = id.uppercase(),
         machines = FamilyMachines(models, slots, RomCatalog(emptyList()), FrameSize(320, 200), createEngine, powerOnFronts),
         library = FamilyLibrary(games, programs, snapshotUpgrades = emptyList()),
         hints = FamilyHints(HintCatalog.FAMILY_WRITTEN.associateWith { "$id: ${it.key}" }, emptyList(), seenTag = id),
@@ -101,6 +102,13 @@ class AppMachinesTest {
         assertEquals(OrbModel.CATALOG.keyboards.profileFormat, machines.models.keyboards.profileFormat)
         assertSame(orb, machines.familyOf(OrbModel.GRAND))
         assertEquals("kit", machines.familyOf(KitModel.ONE).id)
+    }
+
+    /** SYS → MODEL lists each family's models under its maker, in the families' order. */
+    @Test
+    fun theModelsAreListedUnderTheirMakers() {
+        assertEquals(listOf("ORB", "KIT"), machines.makers.map { it.maker })
+        assertEquals(listOf(OrbModel.entries, KitModel.entries), machines.makers.map { it.models })
     }
 
     @Test

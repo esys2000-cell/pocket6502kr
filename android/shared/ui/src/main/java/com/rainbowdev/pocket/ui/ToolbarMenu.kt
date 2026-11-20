@@ -55,8 +55,8 @@ fun EmulatorToolbar(
     emuState: EmulatorUiState,
     /** The drives with a light on the drive pill. */
     driveLights: List<MediaSlot>,
-    /** SYS → MODEL's models. */
-    models: List<MachineModel>,
+    /** SYS → MODEL's models, under their makers. */
+    makers: List<MakerModels>,
     inputMode: InputMode,
     /** FULL with its keys hidden by the keyboard button. */
     fullKeyboardHidden: Boolean = false,
@@ -146,7 +146,7 @@ fun EmulatorToolbar(
                     SystemMenuContent(
                         page = systemMenuPage,
                         emuState = emuState,
-                        models = models,
+                        makers = makers,
                         onPageChange = { systemMenuPage = it },
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
@@ -525,7 +525,7 @@ private val MIN_LIST_HEIGHT = 48.dp
 private fun SystemMenuContent(
     page: SystemMenuPage,
     emuState: EmulatorUiState,
-    models: List<MachineModel>,
+    makers: List<MakerModels>,
     onPageChange: (SystemMenuPage) -> Unit,
     onReset: () -> Unit,
     onPowerOff: () -> Unit,
@@ -650,11 +650,14 @@ private fun SystemMenuContent(
         }
         SystemMenuPage.MODEL -> {
             CommandMenuItem("<  SYSTEM") { onPageChange(SystemMenuPage.ROOT) }
-            models.forEach { model ->
-                CommandMenuItem(
-                    label = model.label,
-                    value = if (model == emuState.machine.model) "ACTIVE" else ""
-                ) { onSelectModel(model) }
+            makers.forEach { maker ->
+                CommandMenuSectionHeader(maker.maker)
+                maker.models.forEach { model ->
+                    CommandMenuItem(
+                        label = model.label,
+                        value = if (model == emuState.machine.model) "ACTIVE" else ""
+                    ) { onSelectModel(model) }
+                }
             }
         }
     }

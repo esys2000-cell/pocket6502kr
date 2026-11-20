@@ -141,8 +141,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, machines.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
 
-    /** The models the app runs: SYS → MODEL, and what stored model ids name. */
+    /** The models the app runs: what stored model ids name. */
     val models: ModelCatalog = machines.models
+
+    /** SYS → MODEL's models, under their makers. */
+    val makers: List<MakerModels> = machines.makers
 
     /** The native emulator: the one that runs the machine started last. */
     private val engine: Engine = machines.createEngine()

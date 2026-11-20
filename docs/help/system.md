@@ -12,7 +12,7 @@ Tap <span class="kbd">SYS</span> on the toolbar:
 <tr><td>FAST LOADING</td><td>Only on the C64, whose tapes and disks can take minutes to load. <strong>ON</strong>: while the C64 is loading from tape or disk, it runs as fast as your phone can, with the sound off, so a game is ready in seconds. Some games load again while you play, for example their next level; those loads are fast too. <strong>OFF</strong> (the default): loading runs at the speed set in <strong>SPEED</strong> (1X is a real C64's speed), so you hear the music some games play while they load. Kept until you change it</td></tr>
 <tr><td>AUDIO &gt;</td><td>MUTE and the SPEAKER volume, plus the machine's sound card where it has one (see your machine's page)</td></tr>
 <tr><td>Ports &gt;</td><td>On a machine with ports for a joystick, mouse or paddles, named as on the machine: what's plugged into each. Your machine's page lists them</td></tr>
-<tr><td>MODEL &gt;</td><td>Every model of every machine; your machines' pages list them</td></tr>
+<tr><td>MODEL &gt;</td><td>Every model of every machine, under its maker (APPLE, COMMODORE, ATARI); your machines' pages list them</td></tr>
 <tr><td>ROMS &gt;</td><td>Opens <a href="#roms">ROM Setup</a></td></tr>
 </table>
 

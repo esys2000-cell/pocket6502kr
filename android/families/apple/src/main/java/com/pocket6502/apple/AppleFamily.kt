@@ -32,6 +32,7 @@ object AppleFamily {
         val engines = AppleEngines(KegsBridge(File(filesDir, "kegs")))
         return MachineFamily(
             id = "apple",
+            maker = "APPLE",
             machines = FamilyMachines(
                 models = AppleModel.CATALOG,
                 slots = AppleSlots.ALL,

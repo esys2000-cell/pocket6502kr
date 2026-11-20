@@ -58,6 +58,9 @@ class AppMachines(val families: List<MachineFamily>) {
         first.machines.models.keyboards.profileFormat
     )
 
+    /** SYS → MODEL's models, each family's under its maker, in the families' order. */
+    val makers: List<MakerModels> = families.map { MakerModels(it.maker, it.machines.models.all) }
+
     /** Every drive any model has, as the drives keep them. */
     val slots: List<MediaSlot> = families.flatMap { it.machines.slots }
 
@@ -155,3 +158,6 @@ private class CombinedScreens(
     @Composable
     override fun dialogShowing(): Boolean = all.map { it.dialogShowing() }.any { it }
 }
+
+/** The models one maker made ([AppMachines.makers]): SYS → MODEL lists them under [maker]. */
+class MakerModels(val maker: String, val models: List<MachineModel>)

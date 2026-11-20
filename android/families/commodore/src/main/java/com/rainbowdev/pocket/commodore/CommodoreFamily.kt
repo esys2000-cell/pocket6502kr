@@ -25,6 +25,7 @@ object CommodoreFamily {
         val saveFolder = File(folder, "saves")
         return MachineFamily(
             id = "commodore",
+            maker = "COMMODORE",
             machines = FamilyMachines(
                 models = C64Model.CATALOG,
                 slots = C64Slots.ALL,
