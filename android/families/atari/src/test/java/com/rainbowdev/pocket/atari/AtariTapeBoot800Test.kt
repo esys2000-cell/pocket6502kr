@@ -8,8 +8,8 @@ import org.junit.experimental.categories.Category
 /**
  * libretro-atari800 on the PC boots a tape (.cas) of the test's own on the
  * 400/800, whose AltirraOS reads the console keys once at power-on: the
- * core presses a key for the OS's beep only because it holds START for a
- * time, not for two reads (patch 0001). Its fast tape loading works here.
+ * core presses a key for the OS's beep because it holds START until the
+ * beep, not for two reads (patch 0001). Its fast tape loading works here.
  */
 @Category(PcHostTest::class)
 class AtariTapeBoot800Test {

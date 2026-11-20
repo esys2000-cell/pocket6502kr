@@ -215,11 +215,13 @@ short:
 libretro-atari800 is built with patches of ours too, in
 `tools/patches/atari800-libretro/`:
 
-- `0001-hold-console-keys-for-frames.patch` lets a tape boot by itself
-  on the Atari 400/800. The core holds START at power-on and then
-  presses a key for you, but it let go after the OS had read the keys
-  twice, as Atari's own OS does; the free AltirraOS the core uses reads
-  them once. It now holds them for a second.
+- `0001-hold-start-until-the-beep.patch` lets a tape boot by itself on
+  every model and OS. The core holds START at power-on and then presses
+  a key for you, but it let go after the OS had read the keys twice:
+  AltirraOS's 400/800 OS reads them once, and Atari's own XL OS takes
+  START only at its second look, a second in. Now START is held until the
+  OS beeps for the tape, as a player holds it, and OPTION (BASIC off) for
+  a second.
 - `0002-report-the-tape-light.patch` tells the app when the tape is
   playing, through libretro's LED interface, as VICE does for its
   datasette. The app runs the emulator flat out while it is, so a tape

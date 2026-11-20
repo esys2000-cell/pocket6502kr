@@ -1,0 +1,195 @@
+Hold START at power-on until the OS beeps for the tape, as a player does.
+
+To boot a tape, a real Atari is switched on with START held down. The OS
+sees it, beeps, and waits for a key: the player lets go of START at the
+beep and presses one, and the tape starts. XL and XE machines also leave
+BASIC out when OPTION is held at power-on.
+
+atari800 does this for the player. After a cold start it makes the console
+register (CONSOL, $D01F) read as if OPTION and START were held, and then
+presses SPACE. It let go after the OS had read the register twice, which
+is how often Atari's own OS ROMs read it at power-on. But the OSes don't
+read it alike, nor decide at the same read:
+
+- Atari's 800XL OS reads it at frame 5 ($C51F), when it takes OPTION, and
+  at frame 70 ($C928), when it takes START.
+- Atari's OS B (400/800) reads it once, at frame 19 ($E46B).
+- AltirraOS, the free OS built into the core, reads it at frames 5 and 22
+  on the 800XL ($EF9F, $C18A), and once on the 400/800 (frame 17, $E4F5):
+  counting two reads, SPACE was never pressed, and the OS waited for a key
+  forever.
+
+So no count of reads, nor of frames, fits every OS. What every OS does
+after taking START is beep, through the console speaker (CONSOL's bit 3),
+1 to 9 frames later on each. Now:
+
+- START is held until the OS's first click since power-on: the speaker
+  switched on after the OS has switched it off (at power-on the OS clears
+  GTIA, the speaker with it, which isn't a click). Then START is let go
+  and SPACE pressed, as a player does.
+- OPTION is held for 60 frames, past each OS's read of it.
+
+GTIA_HoldConsoleKeys() starts both holds (Atari800_Coldstart) and
+GTIA_LetGoOfConsoleKeys() ends both at once, where GTIA_consol_override
+was set to 0: a state loaded (afile.c, statesav.c, atari.c), or a program,
+not the OS, reading the keys (a diagnostic cartridge mustn't see them).
+The counter is now gtia.c's own.
+
+--- a/atari800/src/atari.c
++++ b/atari800/src/atari.c
+@@ -288,7 +288,7 @@
+ 	MEMORY_dPutByte(0x244, 1);
+ 	/* handle Option key (disable BASIC in XL/XE)
+ 	   and Start key (boot from cassette) */
+-	GTIA_consol_override = 2;
++	GTIA_HoldConsoleKeys();
+ #ifdef AF80
+ 	if (AF80_enabled) {
+ 		AF80_Reset();
+@@ -1115,7 +1115,7 @@
+ 	if (state_file != NULL) {
+ 		if (StateSav_ReadAtariState(state_file, "rb"))
+ 			/* Don't press Start nor Option */
+-			GTIA_consol_override = 0;
++			GTIA_LetGoOfConsoleKeys();
+ 	}
+ #endif
+ 
+--- a/atari800/src/gtia.c
++++ b/atari800/src/gtia.c
+@@ -81,7 +81,42 @@
+ /* Internal GTIA state ----------------------------------------------------- */
+ 
+ int GTIA_speaker;
+-int GTIA_consol_override = 0;
++
++/* The console keys held at power-on (GTIA_HoldConsoleKeys): the frames left
++   of OPTION's hold; START's hold, which lasts until the OS beeps; and whether
++   the OS has switched its speaker off since, so that switching it on again
++   is a click. */
++static int option_frames_left = 0;
++static int start_until_beep = FALSE;
++static int speaker_switched_off = FALSE;
++
++/* How long OPTION is held: past the OS's read of it at power-on (Atari's XL
++   OS reads it at frame 5, AltirraOS's 800XL OS at frames 5 and 22). */
++#define OPTION_HOLD_FRAMES 60
++
++void GTIA_HoldConsoleKeys(void)
++{
++	option_frames_left = OPTION_HOLD_FRAMES;
++	start_until_beep = TRUE;
++	speaker_switched_off = FALSE;
++}
++
++void GTIA_LetGoOfConsoleKeys(void)
++{
++	option_frames_left = 0;
++	start_until_beep = FALSE;
++}
++
++/* The OS's first click since power-on: with a tape to boot, its beep for
++   the tape. As a player does, let go of START and press a key, SPACE. */
++static void StartLetGoAtTheBeep(void)
++{
++	start_until_beep = FALSE;
++	if (CASSETTE_hold_start && Atari800_machine_type != Atari800_MACHINE_5200) {
++		CASSETTE_press_space = 1;
++		CASSETTE_hold_start = CASSETTE_hold_start_on_reboot;
++	}
++}
+ static UBYTE consol;
+ UBYTE consol_mask;
+ UBYTE GTIA_TRIG[4];
+@@ -417,6 +452,9 @@
+ 
+ void GTIA_Frame(void)
+ {
++	if (option_frames_left > 0)
++		--option_frames_left;
++
+ #ifdef BASIC
+ 	consol = 0xf;
+ #else
+@@ -560,26 +598,19 @@
+ 	case GTIA_OFFSET_CONSOL:
+ 		{
+ 			UBYTE byte = consol & consol_mask;
+-			if (!no_side_effects && GTIA_consol_override > 0) {
++			if (!no_side_effects && (option_frames_left > 0 || start_until_beep)) {
+ 				/* Check if we're called from outside OS. This avoids sending
+ 				   console keystrokes to diagnostic cartridges. */
+ 				if (CPU_regPC < 0xc000)
+ 					/* Not from OS. Disable console override. */
+-					GTIA_consol_override = 0;
++					GTIA_LetGoOfConsoleKeys();
+ 				else {
+-				--GTIA_consol_override;
+-					if (Atari800_builtin_basic && Atari800_disable_basic && !BINLOAD_loading_basic)
++					if (option_frames_left > 0 && Atari800_builtin_basic && Atari800_disable_basic && !BINLOAD_loading_basic)
+ 						/* Only for XL/XE - hold Option during reboot. */
+ 						byte &= ~INPUT_CONSOL_OPTION;
+-					if (CASSETTE_hold_start && Atari800_machine_type != Atari800_MACHINE_5200) {
++					if (start_until_beep && CASSETTE_hold_start && Atari800_machine_type != Atari800_MACHINE_5200)
+ 						/* Only for the computers - hold Start during reboot. */
+ 						byte &= ~INPUT_CONSOL_START;
+-						if (GTIA_consol_override == 0) {
+-							/* press Space after Start to start cassette boot. */
+-							CASSETTE_press_space = 1;
+-							CASSETTE_hold_start = CASSETTE_hold_start_on_reboot;
+-						}
+-					}
+ 				}
+ 			}
+ 			return byte;
+@@ -615,6 +646,10 @@
+ 
+ 	switch (addr & 0x1f) {
+ 	case GTIA_OFFSET_CONSOL:
++		if (byte & 0x08)
++			speaker_switched_off = TRUE;
++		else if (start_until_beep && speaker_switched_off)
++			StartLetGoAtTheBeep();
+ 		GTIA_speaker = !(byte & 0x08);
+ #ifdef CONSOLE_SOUND
+ 		POKEYSND_UpdateConsol(1);
+--- a/atari800/src/gtia.h
++++ b/atari800/src/gtia.h
+@@ -121,7 +121,14 @@
+ extern UBYTE GTIA_TRIG[4];
+ extern UBYTE GTIA_TRIG_latch[4];
+ 
+-extern int GTIA_consol_override;
++/* Holds the console keys as a player does at power-on, the OS reading them
++   as held: OPTION, to leave out BASIC on the XL/XE, for a second; START, to
++   boot a tape (CASSETTE_hold_start), until the OS beeps for the tape, when
++   START is let go and SPACE pressed. */
++void GTIA_HoldConsoleKeys(void);
++/* Lets go of them at once: a state or a program loaded, or a program, not
++   the OS, reading them. */
++void GTIA_LetGoOfConsoleKeys(void);
+ extern int GTIA_speaker;
+ 
+ int GTIA_Initialise(int *argc, char *argv[]);
+--- a/atari800/src/afile.c
++++ b/atari800/src/afile.c
+@@ -302,7 +302,7 @@
+ 		if (!StateSav_ReadAtariState(filename, "rb"))
+ 			return AFILE_ERROR;
+ 		/* Don't press Start nor Option */
+-		GTIA_consol_override = 0;
++		GTIA_LetGoOfConsoleKeys();
+ 		break;
+ #endif
+ 	default:
+--- a/atari800/src/statesav.c
++++ b/atari800/src/statesav.c
+@@ -595,7 +595,7 @@
+ 
+ 	memstream_close(state_stream); state_stream = NULL;
+ 	if (state_stream_error) return FALSE;
+-	GTIA_consol_override = 0;
++	GTIA_LetGoOfConsoleKeys();
+ 	return Retro_SaveState_Size;
+ 
+ error:
