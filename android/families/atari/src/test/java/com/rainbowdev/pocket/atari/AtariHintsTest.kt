@@ -39,10 +39,10 @@ class AtariHintsTest {
         fun next(ports: ControlPorts) =
             HintRules.next(HintSignals(front = HintLayer.GAME, unplugged = ports.unplugged), setOf(HintTarget.STRIP_JOYSTICK), emptySet(), catalog)?.id
         assertEquals(HintId("atari_joystick_unplugged"), next(nothing))
-        assertNull("as the Atari starts, it's in jack 1", next(AtariPorts.XL.default))
+        assertNull("as the Atari starts, it's in port 1", next(AtariPorts.XL.default))
         val spec = catalog.single { it.id.key == "atari_joystick_unplugged" }
         assertTrue("in amber: something isn't working", spec.warning)
-        assertTrue(spec.text, "SYS → CONTROLLER JACKS plugs it in: most games read JACK 1." in spec.text)
+        assertTrue(spec.text, "SYS → CONTROLLER PORTS plugs it in: most games read PORT 1." in spec.text)
     }
 
     @Test
@@ -54,7 +54,7 @@ class AtariHintsTest {
         assertEquals("plugged in, the shared hint says how the dial turns", HintId.STRIP_DIAL, next(plugged))
         val spec = catalog.single { it.id.key == "atari_paddles_unplugged" }
         assertTrue("in amber: something isn't working", spec.warning)
-        assertTrue(spec.text, "SYS → CONTROLLER JACKS plugs them in: most paddle games read JACK 1." in spec.text)
+        assertTrue(spec.text, "SYS → CONTROLLER PORTS plugs them in: most paddle games read PORT 1." in spec.text)
     }
 
     @Test
