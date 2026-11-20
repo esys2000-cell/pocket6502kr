@@ -114,7 +114,10 @@ class HintKeysTest {
             // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard
             "hold_to_lock",
             // 2026-11 (feat/c64-game-profiles): a strip control whose stick, mouse or paddles aren't plugged in
-            "c64_joystick_unplugged", "c64_mouse_unplugged", "c64_paddles_unplugged"
+            "c64_joystick_unplugged", "c64_mouse_unplugged", "c64_paddles_unplugged",
+            // 2026-11 (feat/atari-family): the Atari's texts for the shared hints, and its unplugged joystick
+            "words_layer_key.atari", "words_lists.atari", "strip_touchpad.atari", "mouse_on_picture.atari",
+            "rom_help.atari", "dialog_paste_long_line.atari", "atari_joystick_unplugged"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

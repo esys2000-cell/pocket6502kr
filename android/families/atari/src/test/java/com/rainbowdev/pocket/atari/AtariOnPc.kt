@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.libretro.EngineProcess
+import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LoadResult
@@ -60,8 +62,17 @@ class AtariOnPc : ExternalResource() {
         fastLoading: Boolean = false,
     ) {
         val system = File(folder, "system").apply { mkdirs() }
+        start(LibretroGame(content.path, options, system.path, null), speedPercent, loadingLights, fastLoading)
+    }
+
+    /** Starts [game], as the family's [AtariMachine] makes one ([start]'s speeds and lights). */
+    fun start(
+        game: LibretroGame,
+        speedPercent: Int = AS_FAST_AS_IT_GOES,
+        loadingLights: Set<Int> = emptySet(),
+        fastLoading: Boolean = false,
+    ) {
         val saves = File(folder, "saves").apply { mkdirs() }
-        val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
         assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, NO_TYPING, loadingLights)))
         process.setSpeedPercent(speedPercent)
@@ -89,6 +100,19 @@ class AtariOnPc : ExternalResource() {
         } catch (late: IllegalStateException) {
             throw AssertionError("\"$text\" not on screen within $timeoutMs ms:\n${screen()}", late)
         }
+    }
+
+    /** A folder of the test's own, for a start's files ([AtariMachine.game]'s folder). */
+    fun newFolder(): File = folders.newFolder()
+
+    /** The core's whole frame now; null before the first. */
+    fun frame(): Frame? = process.snapshotFrame(FrameCrop.NONE)?.let { snapshot ->
+        Frame(FrameSize(snapshot[0], snapshot[1]), snapshot.copyOfRange(2, snapshot.size))
+    }
+
+    /** A frame's [pixels], a row of [size]'s width after another. */
+    class Frame(val size: FrameSize, private val pixels: IntArray) {
+        fun at(x: Int, y: Int): Int = pixels[x + y * size.width]
     }
 
     /** The byte at [address] in the Atari's RAM. */

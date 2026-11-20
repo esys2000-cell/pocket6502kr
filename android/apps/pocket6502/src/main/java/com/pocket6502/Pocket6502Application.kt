@@ -8,7 +8,7 @@ import com.rainbowdev.pocket.libretro.AppProcessLauncher
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.ui.PocketApplication
 
-/** Pocket6502: the Apple II and Commodore families, and the only reader of its BuildConfig. */
+/** Pocket6502: the Apple II, Commodore and Atari families, and the only reader of its BuildConfig. */
 class Pocket6502Application : PocketApplication() {
 
     override val config = AppConfig(
@@ -21,25 +21,29 @@ class Pocket6502Application : PocketApplication() {
         profileExtension = ".pocket6502profile",
         splash = R.drawable.splash,
         about = AboutTexts(
-            tagline = "Apple II and Commodore 64 emulator for Android",
+            tagline = "Apple II, Commodore 64 and Atari 8-bit emulator for Android",
             licence = "This application is licensed under the GNU General Public " +
                 "License version 3 (GPLv3). It incorporates modified AppleWin " +
                 "emulation software (GPL version 2 or later), modified KEGS, the " +
                 "Apple IIgs emulator by Kent Dickey (GPLv3), and modified VICE, the " +
                 "Versatile Commodore Emulator, through its libretro port " +
-                "vice-libretro (GPL version 2 or later). You may redistribute " +
+                "vice-libretro (GPL version 2 or later), and modified atari800, " +
+                "the Atari 800 emulator, through its libretro port " +
+                "libretro-atari800 (GPL version 2 or later), with AltirraOS and " +
+                "Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an " +
+                "all-permissive licence. You may redistribute " +
                 "and/or modify it under the terms of the GPL as published by the " +
                 "Free Software Foundation. It also includes the libretro API " +
                 "header (libretro.h), Copyright (C) 2010-2024 The RetroArch team, " +
                 "under the MIT licence.",
             source = "The complete source code for this application, and the exact " +
-                "AppleWin, KEGS and VICE versions it is built from, is available at:",
+                "AppleWin, KEGS, VICE and atari800 versions it is built from, is available at:",
             sourceUrl = "https://gitlab.com/rainbowdev-studio/pocket6502#source-code",
             trademark = "Pocket6502 is an independent project and is not affiliated with, " +
                 "endorsed by, or sponsored by Apple Inc. or the owners of the " +
-                "Commodore trademarks. Apple and Apple II are trademarks of Apple " +
-                "Inc. Commodore and Commodore 64 are trademarks of their respective " +
-                "owners.",
+                "Commodore or Atari trademarks. Apple and Apple II are trademarks of " +
+                "Apple Inc. Commodore and Commodore 64, and Atari, are trademarks of " +
+                "their respective owners.",
             disclaimer = "Pocket6502 is an emulation engine only and does not include any " +
                 "copyrighted software. Users are solely responsible for ensuring " +
                 "that any software they load or download complies with applicable " +

@@ -1,0 +1,197 @@
+package com.rainbowdev.pocket.atari
+
+import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.EngineStart
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CorePorts
+import com.rainbowdev.pocket.libretro.FrameCrop
+import com.rainbowdev.pocket.libretro.GamePlan
+import com.rainbowdev.pocket.libretro.LibretroGame
+import com.rainbowdev.pocket.libretro.LibretroMachine
+import com.rainbowdev.pocket.libretro.MediaSwap
+import com.rainbowdev.pocket.libretro.ScreenBorder
+import com.rainbowdev.pocket.libretro.ZippedDisks
+import java.io.File
+
+/**
+ * libretro-atari800's Atari 8-bit for the libretro engine (SHARED_MODULES_DESIGN.md 15.11).
+ *
+ * The core loads one file. A cartridge or a program is that file, and D1's
+ * disk goes in once the core has loaded ([MediaSwap.inAfterLoad]); with
+ * neither, it's an `.m3u` of D1's disk, the core's list of disks to swap,
+ * or of nothing, which starts the Atari bare (patch 0003); a tape is the
+ * file itself. BASIC is in only when the Atari starts bare (A-c), and the
+ * OS and BASIC are the core's own, AltirraOS and Altirra BASIC.
+ */
+class AtariMachine(
+    /** The core: the library packed in the app, or the PC tests' build of it. */
+    override val coreLibrary: String = CORE_LIBRARY
+) : LibretroMachine {
+    /** The stick goes in any joystick port (SYS → JOYSTICK PORTS). */
+    override val wiresControlPorts: Boolean get() = true
+
+    /**
+     * The core's four joystick ports, each its RetroPad of the same number:
+     * the stick drives the port it's in. The XL's and XE's ports 3 and 4 are
+     * always empty; with no ports given, the stick is in port 1.
+     */
+    override fun ports(ports: ControlPorts?): CorePorts {
+        val occupants = ports?.occupants ?: AtariModel.DEFAULT.controlPorts.default.occupants
+        val pads = List(CORE_PORTS) { port -> port.takeIf { occupants.getOrNull(port) is PortOccupant.Joystick } }
+        return CorePorts(options = emptyMap(), joystickPads = pads)
+    }
+
+    /** ANTIC's 320×192 screen in the core's whole 384×240 frame ([frameSize]), measured (`AtariScreenTest`). */
+    override val border = ScreenBorder { SCREEN }
+
+    /** The core's one light, the tape's (patch 0002): it has no drive light. */
+    override val lights = mapOf(LED_TAPE to listOf(AtariSlots.TAPE.id))
+
+    /** The tape light is on while the tape plays: a tape loads at the recorder's speed. */
+    override val loadingLights = setOf(LED_TAPE)
+
+    /**
+     * Its reset switches the Atari off and on with D1's disk as it is now
+     * (patch 0004); a cartridge, program or tape, which only a start puts
+     * in, starts again from its file.
+     */
+    override val resetStartsMedia = true
+
+    /** The core opens a read-only disk write-protected (atari800's `SIO_Mount`), afresh at each insert. */
+    override val writeProtectable = setOf(AtariSlots.D1.id)
+
+    override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
+
+    /** atari800's whole frame, border and all (`atari800_resolution` 384x240), PAL or NTSC. */
+    override fun frameSize(model: MachineModel): FrameSize = FRAME
+
+    /** The core shows every frame at 4:3 (`retro_get_system_av_info`). */
+    override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * FRAME.height / FRAME.width
+
+    override fun game(start: EngineStart, folder: File): GamePlan {
+        val model = atari(start.model)
+        val slots = InSlots(start.media)
+        slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
+        val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        val options = OPTIONS + model.options() + slots.options()
+        return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap), AtariStartKeyboard)
+    }
+
+    /** A zip's disk, unpacked and write-protected ([ZippedDisks]): the core opens no zips. */
+    override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
+        ZIPPED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
+
+    private fun atari(model: MachineModel): AtariModel =
+        model as? AtariModel ?: error("${model.fullName} isn't an Atari")
+
+    /** The model's machine and its TV. */
+    private fun AtariModel.options() = mapOf(SYSTEM to system, TV to if (ntsc) NTSC else PAL)
+
+    /** What a start put in D1, the program slot, the tape recorder and the cartridge slot, as the core's game. */
+    private class InSlots(media: Map<SlotId, String>) {
+        private val disk = media[AtariSlots.D1.id]
+        private val program = media[AtariSlots.PROGRAM.id]
+        private val tape = media[AtariSlots.TAPE.id]
+        private val cartridge = media[AtariSlots.CARTRIDGE.id]
+
+        /** What the core loads itself, which starts the Atari: the cartridge, else the program; else D1's list. */
+        private val loaded = cartridge ?: program
+
+        /** Nothing in at all: the Atari starts at BASIC's prompt (A-c). */
+        private val bare = disk == null && program == null && tape == null && cartridge == null
+
+        /**
+         * D1 swaps during play unless a tape is the core's game: the core's
+         * one list holds the tape then, and a disk put in would take it out.
+         */
+        val swap = MediaSwap(AtariSlots.D1.id, AtariSlots.DISKS, inAfterLoad = disk.takeIf { loaded != null })
+            .takeIf { tape == null }
+
+        /** Why the core can't start these, or null. */
+        fun problem(): String? = when {
+            cartridge != null && program != null ->
+                "A program doesn't start with a cartridge in. Take the cartridge out to run it."
+            tape != null && cartridge != null -> "A tape doesn't load with a cartridge in. Take the cartridge out to load it."
+            tape != null && program != null -> "A tape doesn't load with a program in. Take the program out to load it."
+            tape != null && disk != null -> "A tape loads with D1 empty. Take the disk out to load it."
+            else -> null
+        }
+
+        /** The file the core loads, written in [folder] when it's a list. */
+        fun content(folder: File): File = when {
+            loaded != null -> File(loaded)
+            tape != null -> File(tape)
+            else -> File(folder, GAME_FILE).apply { writeText(listOfNotNull(disk).joinToString("") { "$it\n" }) }
+        }
+
+        /**
+         * BASIC, and how the core reads its drive: a tape needs the core's
+         * START held at power-on and the tape at its own speed (its fast
+         * loading misses AltirraOS's 800XL tape boot); a copy-protected `.atx`
+         * needs the drive's own timing.
+         */
+        fun options(): Map<String, String> {
+            val atOwnSpeed = tape != null || disk?.let(::fileExtension) == COPY_PROTECTED
+            return mapOf(
+                INTERNAL_BASIC to on(bare),
+                CASSETTE_BOOT to on(tape != null),
+                SIO_ACCELERATION to on(!atOwnSpeed)
+            )
+        }
+
+        private fun on(enabled: Boolean) = if (enabled) ENABLED else DISABLED
+    }
+
+    companion object {
+        const val CORE_LIBRARY = "libatari800_libretro_android.so"
+        const val GAME_FILE = "game.m3u"
+        const val SYSTEM_FOLDER = "system"
+
+        private val ZIPPED = ZippedDisks(AtariModel.TERMS)
+
+        /** The core's joystick ports, whatever the model has (`MXjoy[4]`). */
+        private const val CORE_PORTS = 4
+        /** A copy-protected disk, read at the drive's own timing. */
+        private const val COPY_PROTECTED = "atx"
+
+        /** The core's RETRO_LED_TAPE (patch 0002). */
+        private const val LED_TAPE = 0
+
+        private val FRAME = FrameSize(384, 240)
+        private val SCREEN = FrameCrop(left = 32, top = 24, right = 32, bottom = 24)
+        private const val DISPLAY_ASPECT = 4f / 3f
+
+        private const val SYSTEM = "atari800_system"
+        private const val TV = "atari800_ntscpal"
+        private const val NTSC = "NTSC"
+        private const val PAL = "PAL"
+        private const val INTERNAL_BASIC = "atari800_internalbasic"
+        private const val CASSETTE_BOOT = "atari800_cassboot"
+        private const val SIO_ACCELERATION = "atari800_sioaccel"
+        private const val ENABLED = "enabled"
+        private const val DISABLED = "disabled"
+
+        /**
+         * Every start: the whole frame, border and all; the core's own OS and
+         * BASIC (stage 2 brings the player's); no lights drawn into the
+         * picture; the keyboard read by polling (its callback loses SHIFT
+         * and CTRL); no atari800.cfg of a user's own.
+         */
+        val OPTIONS = mapOf(
+            "atari800_resolution" to "384x240",
+            "atari800_os_xl" to "AltirraOS",
+            "atari800_os_800" to "AltirraOS",
+            "atari800_basic_version" to "Altirra BASIC",
+            "atari800_show_diskled" to DISABLED,
+            "atari800_show_1200leds" to DISABLED,
+            "atari800_keyboard" to "poll",
+            "atari800_cfg" to DISABLED
+        )
+    }
+}

@@ -1,0 +1,24 @@
+package com.rainbowdev.pocket.atari
+
+import com.rainbowdev.pocket.core.ControlPortHardware
+import com.rainbowdev.pocket.core.PortOccupant
+
+/**
+ * The Atari's joystick ports, as SYS → JOYSTICK PORTS shows them. Each port
+ * is the core's RetroPad of the same number ([AtariMachine.ports]); the
+ * app's one stick goes in any of them, and starts in port 1, which nearly
+ * every game reads.
+ */
+object AtariPorts {
+    /** The XL's and XE's two, on the side of the machine. */
+    val XL = ControlPortHardware(
+        id = "atari_xl", title = "JOYSTICK PORTS", portNames = listOf("PORT 1", "PORT 2"), sticks = 1,
+        devices = emptyList(), startsWith = listOf(PortOccupant.Joystick(0), PortOccupant.Empty)
+    )
+
+    /** The 400's and 800's four, along the front. */
+    val ORIGINAL = ControlPortHardware(
+        id = "atari_800", title = "JOYSTICK PORTS", portNames = listOf("PORT 1", "PORT 2", "PORT 3", "PORT 4"), sticks = 1,
+        devices = emptyList(), startsWith = listOf(PortOccupant.Joystick(0), PortOccupant.Empty, PortOccupant.Empty, PortOccupant.Empty)
+    )
+}

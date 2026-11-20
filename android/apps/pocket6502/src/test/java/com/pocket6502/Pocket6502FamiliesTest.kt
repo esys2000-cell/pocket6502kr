@@ -2,6 +2,7 @@ package com.pocket6502
 
 import com.pocket6502.apple.core.APPLEWIN_FRAME
 import com.pocket6502.apple.core.AppleModel
+import com.rainbowdev.pocket.atari.AtariModel
 import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.ProcessLauncher
@@ -11,16 +12,17 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Pocket6502 takes both its families as one ([AppMachines] refuses any clash), the Apple's as the app's. */
+/** Pocket6502 takes its families as one ([AppMachines] refuses any clash), the Apple's as the app's. */
 class Pocket6502FamiliesTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val app by lazy { AppMachines(Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))) }
 
     @Test
-    fun theAppTakesTheAppleThenTheCommodore() {
-        assertEquals(listOf("apple", "commodore"), app.families.map { it.id })
+    fun theAppTakesTheAppleThenTheCommodoreThenTheAtari() {
+        assertEquals(listOf("apple", "commodore", "atari"), app.families.map { it.id })
         assertEquals("commodore", app.familyOf(C64Model.C64).id)
+        assertEquals("atari", app.familyOf(AtariModel.XE_130).id)
     }
 
     @Test
@@ -33,5 +35,10 @@ class Pocket6502FamiliesTest {
     @Test
     fun aC64DiskIsTheC64s() {
         assertEquals(C64Model.GROUP, app.games.gamesGroupFor("Boulder Dash (1984)(First Star).d64"))
+    }
+
+    @Test
+    fun anAtariDiskIsTheAtaris() {
+        assertEquals(AtariModel.GROUP, app.games.gamesGroupFor("Winter Games.atr"))
     }
 }

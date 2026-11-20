@@ -1,0 +1,6 @@
+ataribasic.txt - Atari BASIC's commands and functions
+
+Written by hand for Pocket6502 from the statements and functions Atari
+BASIC takes (Altirra BASIC, built into the app, takes the same); each
+word's score (0-1) is only how soon it is suggested. Part of Pocket6502,
+under the GNU GPL version 3.

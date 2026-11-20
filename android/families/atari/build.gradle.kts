@@ -27,9 +27,29 @@ android {
 }
 
 dependencies {
-    testImplementation(project(":shared:libretro"))
+    api(project(":shared:core"))
+    api(project(":shared:design"))
+    api(project(":shared:family"))
+    api(project(":shared:library"))
+    api(project(":shared:libretro"))
+    api(project(":shared:roms"))
+    api(project(":shared:words"))
+    implementation(project(":shared:media"))
     testImplementation(libs.junit)
+    // The family as an app takes it (AppMachines), and its profiles and controls as the shared code reads them.
+    testImplementation(project(":shared:controls"))
+    testImplementation(project(":shared:input"))
+    testImplementation(project(":shared:ui"))
+    testImplementation(testFixtures(project(":shared:core")))
     testImplementation(testFixtures(project(":shared:libretro")))
+}
+
+// The word list and profile tests read the assets from disk: they're the
+// tests' inputs, so a change to any of them runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("assets")
 }
 
 // The core built for the PC, for pcTest, by a makefile of ours

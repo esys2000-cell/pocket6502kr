@@ -1,0 +1,129 @@
+package com.rainbowdev.pocket.atari
+
+import com.rainbowdev.pocket.atari.AtariSlots.CARTRIDGE
+import com.rainbowdev.pocket.atari.AtariSlots.D1
+import com.rainbowdev.pocket.atari.AtariSlots.PROGRAM
+import com.rainbowdev.pocket.atari.AtariSlots.TAPE
+import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.engineStart
+import com.rainbowdev.pocket.libretro.GamePlan
+import com.rainbowdev.pocket.libretro.LibretroGame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/** A start as libretro-atari800's game: the file it loads, the disk that swaps, and the options ([AtariMachine]). */
+class AtariMachineTest {
+    @get:Rule val folders = TemporaryFolder()
+
+    private val machine = AtariMachine()
+
+    // Each start's own empty folder, as the engine gives it.
+    private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): GamePlan =
+        machine.game(engineStart(model = model, media = media), folders.newFolder())
+
+    private fun ready(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): LibretroGame =
+        (plan(media, model) as GamePlan.Ready).game
+
+    private fun refusal(media: Map<SlotId, String>): String =
+        ((plan(media) as GamePlan.CantStart).problem as StartProblem.Failed).reason
+
+    @Test
+    fun withNothingInTheAtariStartsBareAtBasic() {
+        val game = ready(emptyMap())
+        assertEquals("an empty list: the core starts bare (patch 0003)", "", File(game.content).readText())
+        assertEquals("enabled", game.options["atari800_internalbasic"])
+        assertEquals("D1 takes a disk during play", D1.id, game.swap?.slot)
+    }
+
+    @Test
+    fun aDiskIsTheCoresListAndBootsWithBasicOut() {
+        val game = ready(mapOf(D1.id to DISK))
+        assertEquals("$DISK\n", File(game.content).readText())
+        assertEquals("as if OPTION were held (A-c)", "disabled", game.options["atari800_internalbasic"])
+        assertEquals("enabled", game.options["atari800_sioaccel"])
+        assertNull("it's the list itself", game.swap?.inAfterLoad)
+    }
+
+    @Test
+    fun aCartridgeOrProgramIsTheCoresGameAndD1sDiskGoesInAfter() {
+        for (slot in listOf(CARTRIDGE, PROGRAM)) {
+            val file = if (slot == CARTRIDGE) CART else XEX
+            val game = ready(mapOf(slot.id to file, D1.id to DISK))
+            assertEquals(file, game.content)
+            assertEquals("${slot.label}: the disk goes in once the core has loaded", DISK, game.swap?.inAfterLoad)
+        }
+    }
+
+    @Test
+    fun aTapeLoadsAtItsOwnSpeedWithStartHeldAndNothingToSwap() {
+        val game = ready(mapOf(TAPE.id to CAS))
+        assertEquals(CAS, game.content)
+        assertEquals("enabled", game.options["atari800_cassboot"])
+        assertEquals("the core's fast tape misses AltirraOS's boot", "disabled", game.options["atari800_sioaccel"])
+        assertNull("a disk would take the tape out of the core's one list", game.swap)
+    }
+
+    @Test
+    fun aCopyProtectedDiskIsReadAtTheDrivesOwnTiming() {
+        assertEquals("disabled", ready(mapOf(D1.id to "/games/Protected.atx")).options["atari800_sioaccel"])
+    }
+
+    @Test
+    fun theModelIsTheCoresMachineAndTv() {
+        val pal = ready(emptyMap(), AtariModel.XL_800).options
+        assertEquals("800XL (64K)", pal["atari800_system"])
+        assertEquals("PAL", pal["atari800_ntscpal"])
+        val ntsc = ready(emptyMap(), AtariModel.ORIGINAL_800_NTSC).options
+        assertEquals("400/800 (OS B)", ntsc["atari800_system"])
+        assertEquals("NTSC", ntsc["atari800_ntscpal"])
+    }
+
+    @Test
+    fun theOsAndBasicAreAltirrasAndNothingIsDrawnOverThePicture() {
+        val options = ready(emptyMap()).options
+        assertEquals("AltirraOS", options["atari800_os_xl"])
+        assertEquals("AltirraOS", options["atari800_os_800"])
+        assertEquals("Altirra BASIC", options["atari800_basic_version"])
+        assertEquals("disabled", options["atari800_show_diskled"])
+        assertEquals("the whole frame, border and all", "384x240", options["atari800_resolution"])
+    }
+
+    @Test
+    fun whatCantGoInTogetherIsRefusedSayingWhy() {
+        assertTrue(refusal(mapOf(CARTRIDGE.id to CART, PROGRAM.id to XEX)).startsWith("A program doesn't start with a cartridge in"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, D1.id to DISK)).startsWith("A tape loads with D1 empty"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, CARTRIDGE.id to CART)).startsWith("A tape doesn't load with a cartridge in"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, PROGRAM.id to XEX)).startsWith("A tape doesn't load with a program in"))
+    }
+
+    @Test
+    fun theStickDrivesTheCorePortItsInAndTheCoreAlwaysHasFour() {
+        assertEquals(listOf(0, null, null, null), machine.ports(null).joystickPads)
+        val inPort2 = ControlPorts(AtariPorts.XL, listOf(PortOccupant.Empty, PortOccupant.Joystick(0)))
+        assertEquals(listOf(null, 1, null, null), machine.ports(inPort2).joystickPads)
+        val inPort4 = ControlPorts(AtariPorts.ORIGINAL, listOf(PortOccupant.Empty, PortOccupant.Empty, PortOccupant.Empty, PortOccupant.Joystick(0)))
+        assertEquals(listOf(null, null, null, 3), machine.ports(inPort4).joystickPads)
+    }
+
+    @Test
+    fun itsTapeLightIsItsLoadingLight() {
+        assertTrue(AtariModel.entries.all { it.loadsFast })
+        assertEquals(listOf(TAPE.id), machine.loadingLights.flatMap { machine.lights.getValue(it) })
+    }
+
+    private companion object {
+        const val DISK = "/games/Winter Games.atr"
+        const val CART = "/games/Bruce X.car"
+        const val XEX = "/games/Connector 26.xex"
+        const val CAS = "/games/Tape.cas"
+    }
+}
