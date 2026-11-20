@@ -111,7 +111,8 @@ fun GamePage(
 
     // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (those a disk reader reads) when the page opens.
-    val startsPrograms = actions.startsPrograms(game.group)
+    val startsOn = actions.startsOn(game)
+    val startsPrograms = startsOn.startsPrograms
     val startSaved = library.starts(game)
     val readable = game.presentDisks.any { library.programs.forDisk(it.fileName) != null }
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
@@ -267,7 +268,7 @@ fun GamePage(
                     }
                     val romChoices = library.roms.choicesFor(game.group)
                     if (romChoices.isNotEmpty()) {
-                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, fileOf = library.roms::fileOf) {
+                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, files = { library.roms.filesOf(it, startsOn) }) {
                             library.setRomChoice(game, it)
                         }
                     }
@@ -397,13 +398,18 @@ private fun Notice(text: String) {
     )
 }
 
+/** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
+private fun either(files: List<String>): String =
+    if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
+
 /**
- * ROM on the page of a game that has [choices] (a IIgs game): AUTO (no
- * choice), or the one ROM BOOT always starts the game on. AUTO is the ROM
- * the boot disk's release [needs] (the catalog's: it only runs on that one),
- * else the first of [choices] that's there (the IIgs's ROM 03, else 01).
+ * ROM on the page of a game that has [choices] (a IIgs game, an Atari
+ * game): AUTO (no choice), or the one ROM BOOT always starts the game on.
+ * AUTO is the ROM the boot disk's release [needs] (the catalog's: it only
+ * runs on that one), else the first of [choices] that's there (the IIgs's
+ * ROM 03, else 01; Atari's OS, else the AltirraOS built in).
  * Says which ROM AUTO will use, and when the one BOOT needs isn't in the
- * ROM folder ([fileOf]: a choice's file; BOOT will open SYS → ROMS then).
+ * ROM folder ([files]: a choice's files, any one enough; BOOT will open SYS → ROMS then).
  */
 @Composable
 private fun RomChoiceRow(
@@ -411,7 +417,7 @@ private fun RomChoiceRow(
     chosen: RomChoice?,
     needs: RomChoice?,
     available: Set<RomChoice>,
-    fileOf: (RomChoice) -> String,
+    files: (RomChoice) -> List<String>,
     onChoose: (RomChoice?) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -423,9 +429,9 @@ private fun RomChoiceRow(
     val auto = choices.firstOrNull { it in available }
     when {
         chosen != null && chosen !in available ->
-            Notice("ROM ${chosen.label} isn't in your ROM folder (${fileOf(chosen)}). Add it in SYS → ROMS, or choose AUTO.")
+            Notice("ROM ${chosen.label} isn't in your ROM folder (${either(files(chosen))}). Add it in SYS → ROMS, or choose AUTO.")
         chosen == null && needs != null && needs !in available ->
-            Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${fileOf(needs)}). Add it in SYS → ROMS.")
+            Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${either(files(needs))}). Add it in SYS → ROMS.")
         chosen == null && needs != null ->
             Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)

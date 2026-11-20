@@ -20,7 +20,7 @@ class AppleRomsIigsTest {
     val temporaryFolder = TemporaryFolder()
 
     private val iigs = AppleModel.IIGS
-    private fun spec(rom: IigsRom) = catalog.specOf(rom)
+    private fun spec(rom: IigsRom) = catalog.specsOf(rom, iigs).single()
     private val iigsNames = IigsRom.entries.map { spec(it).canonicalName }.toSet()
     private fun spec(name: String) = requireNotNull(catalog.find(name))
 

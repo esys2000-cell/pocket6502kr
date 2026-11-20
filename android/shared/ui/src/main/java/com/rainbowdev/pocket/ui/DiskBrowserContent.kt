@@ -134,7 +134,7 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    startsPrograms = { group -> emuState.machine.lastModels.forGame(group).startsPrograms },
+                    startsOn = { game -> emuState.machine.lastModels.forGame(game.group) },
                     onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },

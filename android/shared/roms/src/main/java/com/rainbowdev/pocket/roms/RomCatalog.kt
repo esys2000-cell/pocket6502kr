@@ -24,7 +24,9 @@ data class RomSpec(
     val forSlot: SlotId? = null,
     /**
      * One of alternatives: a model needs only one ROM of its
-     * [RomChoice.group] (the IIgs runs with ROM 01 or ROM 03).
+     * [RomChoice.group] (the IIgs runs with ROM 01 or ROM 03). Several
+     * ROMs of a model can be one choice, any of them enough (the XL's
+     * Atari OS: rev 2 or rev 3).
      */
     val choice: RomChoice? = null,
     /** Built into bundled builds (AppleWin's own copy). */
@@ -45,8 +47,16 @@ sealed interface RomNeed {
     /** Its models don't start without it. */
     data object Required : RomNeed
 
-    /** Its models start without it on [standIn], a free ROM built into their engine ("ALTIRRAOS"); on it when it's there. */
-    data class Optional(val standIn: String) : RomNeed
+    /**
+     * Its models start without it on [standIn], a free ROM built into their
+     * engine ("ALTIRRA BASIC"); on it when it's there. When a game can
+     * choose the stand-in over it ([RomSpec.choice]'s alternative), the
+     * stand-in is that [choice] too, shown by its label ("ALTIRRAOS").
+     */
+    data class Optional(val standIn: String, val choice: RomChoice? = null) : RomNeed {
+        /** A stand-in a game can choose: [choice], built into the engine. */
+        constructor(choice: RomChoice) : this(choice.label, choice)
+    }
 }
 
 /** Where a model's ROMs come from ([RomCatalog.originOf]): SYS → ROMS. */
@@ -117,19 +127,22 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
         return RomSearch(found, complete)
     }
 
-    /** [choice]'s ROM: its file is the spec's [RomSpec.canonicalName]. */
-    fun specOf(choice: RomChoice): RomSpec = specs.single { it.choice == choice }
+    /** The ROMs that give [model] [choice], any one of them enough; none for a stand-in. */
+    fun specsOf(choice: RomChoice, model: MachineModel): List<RomSpec> =
+        specs.filter { model in it.models && it.choice == choice }
 
     /**
      * The ROMs [model] needs to start with media in the slots [withMedia].
      * Of a [RomChoice.group] any one will do, unless [choice] says which (a
-     * game card's choice): then only that one.
+     * game card's choice): then only that one, optional or not, as the game
+     * asked for it; none when it's a stand-in, built in.
      */
     fun requiredFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomSpec> =
         specs.filter { spec ->
-            model in spec.models && spec.need == RomNeed.Required &&
+            val chosen = choice != null && spec.choice == choice
+            model in spec.models && (spec.need == RomNeed.Required || chosen) &&
                 (spec.forSlot == null || spec.forSlot in withMedia) &&
-                (choice == null || spec.choice?.group != choice.group || spec.choice == choice)
+                (choice == null || spec.choice?.group != choice.group || chosen)
         }
 
     /** The slots whose media make [model] need firmware of their own. */
@@ -137,15 +150,13 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
         specs.filter { model in it.models }.mapNotNullTo(HashSet()) { it.forSlot }
 
     /** The alternatives a game of [group] can start on: its models', in AUTO's order (the catalog's). */
-    override fun choicesFor(group: ModelGroup): List<RomChoice> =
-        specs.filter { it.group == group }.mapNotNull { it.choice }.distinct()
+    override fun choicesFor(group: ModelGroup): List<RomChoice> = choicesAmong(specs.filter { it.group == group })
 
-    /** [choice]'s file: its ROM's name. */
-    override fun fileOf(choice: RomChoice): String = specOf(choice).canonicalName
+    override fun filesOf(choice: RomChoice, model: MachineModel): List<String> =
+        specsOf(choice, model).map { it.canonicalName }
 
     /** The alternatives [model] can start on, in AUTO's order (empty for most models). */
-    fun choicesFor(model: MachineModel): List<RomChoice> =
-        specs.filter { model in it.models }.mapNotNull { it.choice }
+    fun choicesFor(model: MachineModel): List<RomChoice> = choicesAmong(specs.filter { model in it.models })
 
     /** Of [model]'s alternatives, the one kept as [label] (in a save); null for none or one it doesn't have. */
     fun choice(model: MachineModel, label: String?): RomChoice? =
@@ -213,9 +224,17 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
     }
 
     companion object {
-        /** The [RomChoice]s that are there and valid in [statuses]. */
+        /** [among]'s choices, in AUTO's order: those of files, in the catalog's order, then the stand-ins built in. */
+        private fun choicesAmong(among: List<RomSpec>): List<RomChoice> =
+            (among.mapNotNull { it.choice } + among.mapNotNull { it.standInChoice }).distinct()
+
+        /** The stand-in a game can choose over this ROM; null when there's none. */
+        private val RomSpec.standInChoice: RomChoice? get() = (need as? RomNeed.Optional)?.choice
+
+        /** The [RomChoice]s that are there: valid in [statuses], or built in (a stand-in). */
         fun validChoices(statuses: List<RomStatus>): Set<RomChoice> =
-            statuses.filter { it.state == RomValidationState.VALID }.mapNotNullTo(HashSet()) { it.spec.choice }
+            statuses.filter { it.state == RomValidationState.VALID }.mapNotNullTo(HashSet()) { it.spec.choice } +
+                statuses.mapNotNull { it.spec.standInChoice }
 
         fun validate(file: File, spec: RomSpec): RomValidationState {
             if (!file.isFile) return RomValidationState.MISSING

@@ -19,7 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.FindState
@@ -49,10 +49,11 @@ class LibraryActions(
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     /**
-     * START A PROGRAM is offered for a game of [group]: the model it starts on
-     * ([com.rainbowdev.pocket.core.LastModels.forGame]) can ([com.rainbowdev.pocket.core.MachineModel.startsPrograms]).
+     * The model BOOT starts [game] on ([com.rainbowdev.pocket.core.LastModels.forGame]):
+     * whether START A PROGRAM is offered ([com.rainbowdev.pocket.core.MachineModel.startsPrograms]),
+     * and which ROM files its ROM choices need.
      */
-    val startsPrograms: (group: ModelGroup) -> Boolean,
+    val startsOn: (game: LibraryGame) -> MachineModel,
     /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
     val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
                         target: FamilyStart) -> Unit,

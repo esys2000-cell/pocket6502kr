@@ -25,6 +25,6 @@ class FakeBootRomsTest {
 
     @Test
     fun aChosenRomIsMissingAsItsCatalogFile() {
-        for (rom in OrbRom.entries) assertEquals(OrbRoms.catalog.specOf(rom).canonicalName, rom.file)
+        for (rom in OrbRom.entries) assertEquals(OrbRoms.catalog.filesOf(rom, OrbModel.GRAND).single(), rom.file)
     }
 }

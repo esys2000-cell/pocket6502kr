@@ -40,8 +40,8 @@ class AppleLibraryTest {
 
     @Test
     fun aRomChoicesFileIsItsCatalogSpecs() {
-        assertEquals("AppleIIgs_ROM03.rom", AppleRoms.catalog.fileOf(IigsRom.ROM_03))
-        assertEquals("AppleIIgs_ROM01.rom", AppleRoms.catalog.fileOf(IigsRom.ROM_01))
+        assertEquals("AppleIIgs_ROM03.rom", AppleRoms.catalog.filesOf(IigsRom.ROM_03, AppleModel.IIGS).single())
+        assertEquals("AppleIIgs_ROM01.rom", AppleRoms.catalog.filesOf(IigsRom.ROM_01, AppleModel.IIGS).single())
     }
 
     @Test
