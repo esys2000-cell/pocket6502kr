@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.RomChoices
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -36,8 +37,10 @@ import kotlinx.coroutines.withContext
 class DiskBrowserViewModel(
     application: Application,
     private val folderStore: AppDiskFolderStore,
-    /** The family's: which machine a game starts on, and its ROM choices. */
+    /** The families': which machine a game starts on. */
     rules: GameRules,
+    /** The app's ROMs: which ones a game can be started on. */
+    roms: RomChoices,
     /** The family's: where BOOT puts each game's disk; the files the list shows are those they take. */
     private val slots: List<MediaSlot>,
     /** The family's: its disks' programs. */
@@ -80,7 +83,7 @@ class DiskBrowserViewModel(
     private val store = LibraryStore(application, snapshots, programs)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope, rules, slots, programs, store)
+    val library = GameLibrary(application, viewModelScope, rules, roms, slots, programs, store)
 
     /** The plain list's RENAME and DELETE. */
     private val editor = DiskFolderEditor(store, library::cardIds)
@@ -267,6 +270,7 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
+            roms: RomChoices,
             slots: List<MediaSlot>,
             programs: ProgramReaders,
             snapshots: SnapshotCodec
@@ -275,7 +279,7 @@ class DiskBrowserViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, slots, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, roms, slots, programs, snapshots) as T
                 }
             }
     }

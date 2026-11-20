@@ -32,7 +32,7 @@ class AtariFamilyTest {
         val rules = family.library.games
         assertEquals(AtariModel.GROUP, rules.gamesGroupFor("Winter Games.atr"))
         assertEquals(AtariModel.GROUP, rules.group(AtariModel.GROUP.id))
-        assertEquals(emptyList<Any>(), rules.romChoices(AtariModel.GROUP))
+        assertEquals(emptyList<Any>(), family.machines.roms.choicesFor(AtariModel.GROUP))
         val roms = family.machines.roms
         assertTrue("Atari's own ROMs are optional", roms.specs.all { it.need is RomNeed.Optional })
         AtariModel.entries.forEach { model ->

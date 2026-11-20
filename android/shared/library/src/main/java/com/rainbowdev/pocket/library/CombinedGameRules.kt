@@ -3,7 +3,6 @@ package com.rainbowdev.pocket.library
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
@@ -56,13 +55,6 @@ class CombinedGameRules(
     override fun groupByContents(fileName: String, channel: FileChannel): ModelGroup? =
         ofFile(fileName).groupByContents(fileName, channel)
 
-    override fun romChoices(group: ModelGroup): List<RomChoice> = ofGroup(group).romChoices(group)
-
-    override fun romFile(choice: RomChoice): String {
-        val family = families.firstOrNull { family -> family.groups.any { choice in family.rules.romChoices(it) } }
-            ?: error("No family has the ROM ${choice.title}")
-        return family.rules.romFile(choice)
-    }
 
     override fun startProblem(fileName: String, open: () -> InputStream): String? = ofFile(fileName).startProblem(fileName, open)
 

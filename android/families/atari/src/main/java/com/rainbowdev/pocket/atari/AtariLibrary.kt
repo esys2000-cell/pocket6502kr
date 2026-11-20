@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.media.ArchiveDiskNaming
@@ -31,9 +30,6 @@ object AtariLibrary {
 
         override fun groupByContents(fileName: String, channel: FileChannel): ModelGroup? = null
 
-        override fun romChoices(group: ModelGroup): List<RomChoice> = emptyList()
-
-        override fun romFile(choice: RomChoice): String = error("the Atari's ROMs are built in: it has no ROM choices")
 
         override fun startProblem(fileName: String, open: () -> InputStream): String? =
             if (fileExtension(fileName) == RAW_CARTRIDGE) RawCartridge.problem(open().use(RawCartridge::size)) else null

@@ -1,26 +1,21 @@
 package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.KitModel
-import com.rainbowdev.pocket.core.KitRom
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.OrbModel
-import com.rainbowdev.pocket.core.OrbRom
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
 import java.nio.channels.FileChannel
 
 /**
  * A family's game rules whose every answer says whose they are, [who]:
- * every game is of [home], a catalog's [machine] names it, and [roms] are
- * each group's. Its naming takes every name it's given as one game, so names
+ * every game is of [home], and a catalog's [machine] names it. Its naming takes every name it's given as one game, so names
  * it shouldn't get would show.
  */
 class FakeGameRules(
     private val who: String,
     private val home: ModelGroup,
-    private val machine: String,
-    private val roms: Map<ModelGroup, List<RomChoice>>
+    private val machine: String
 ) : GameRules {
     override val catalogAssets = listOf("$who.json")
     override val naming = object : DiskNaming {
@@ -37,13 +32,11 @@ class FakeGameRules(
     override fun group(id: String) = home.takeIf { it.id == id }
     override fun groupBySize(fileName: String, size: Long) = home
     override fun groupByContents(fileName: String, channel: FileChannel) = home
-    override fun romChoices(group: ModelGroup) = roms[group].orEmpty()
-    override fun romFile(choice: RomChoice) = "$who.rom"
     override fun startProblem(fileName: String, open: () -> InputStream) = who
 }
 
-/** The Orb's games: of the Marks, with the Grand's ROMs. */
-val ORB_GAMES = FakeGameRules("orb", OrbModel.MARK_GROUP, "Mark", mapOf(OrbModel.GRAND_GROUP to OrbRom.entries))
+/** The Orb's games: of the Marks. */
+val ORB_GAMES = FakeGameRules("orb", OrbModel.MARK_GROUP, "Mark")
 
-/** The Kit's games, with its ROM. */
-val KIT_GAMES = FakeGameRules("kit", KitModel.GROUP, "Kit", mapOf(KitModel.GROUP to listOf(KitRom)))
+/** The Kit's games. */
+val KIT_GAMES = FakeGameRules("kit", KitModel.GROUP, "Kit")

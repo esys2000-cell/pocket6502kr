@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.roms
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 import java.security.MessageDigest
@@ -87,7 +88,7 @@ enum class RomValidationState {
 }
 
 /** The ROMs a family's models start from ([specs]), and which of them each model needs. */
-class RomCatalog(val specs: List<RomSpec>) {
+class RomCatalog(val specs: List<RomSpec>) : RomChoices {
     private val byLowercaseName = specs.associateBy { it.canonicalName.lowercase() }
 
     fun find(name: String?): RomSpec? = name
@@ -134,6 +135,13 @@ class RomCatalog(val specs: List<RomSpec>) {
     /** The slots whose media make [model] need firmware of their own. */
     fun firmwareSlots(model: MachineModel): Set<SlotId> =
         specs.filter { model in it.models }.mapNotNullTo(HashSet()) { it.forSlot }
+
+    /** The alternatives a game of [group] can start on: its models', in AUTO's order (the catalog's). */
+    override fun choicesFor(group: ModelGroup): List<RomChoice> =
+        specs.filter { it.group == group }.mapNotNull { it.choice }.distinct()
+
+    /** [choice]'s file: its ROM's name. */
+    override fun fileOf(choice: RomChoice): String = specOf(choice).canonicalName
 
     /** The alternatives [model] can start on, in AUTO's order (empty for most models). */
     fun choicesFor(model: MachineModel): List<RomChoice> =

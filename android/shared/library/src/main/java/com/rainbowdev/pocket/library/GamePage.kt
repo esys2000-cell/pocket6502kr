@@ -265,9 +265,9 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    val romChoices = library.rules.romChoices(game.group)
+                    val romChoices = library.roms.choicesFor(game.group)
                     if (romChoices.isNotEmpty()) {
-                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, fileOf = library.rules::romFile) {
+                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, fileOf = library.roms::fileOf) {
                             library.setRomChoice(game, it)
                         }
                     }

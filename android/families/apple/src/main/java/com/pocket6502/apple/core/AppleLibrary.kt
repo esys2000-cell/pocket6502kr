@@ -2,7 +2,6 @@ package com.pocket6502.apple.core
 
 import com.pocket6502.apple.disk.TwoImgHeader
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.storage.FormatUpgrade
 import com.rainbowdev.pocket.library.DiskFile
 import com.rainbowdev.pocket.library.FileType
@@ -44,12 +43,6 @@ object AppleLibrary {
 
         override fun gamesGroupFor(fileName: String): ModelGroup = AppleModel.CATALOG.gamesGroup
 
-        override fun romChoices(group: ModelGroup): List<RomChoice> =
-            AppleModel.entries.filter { it.group == group }
-                .flatMap(AppleRoms.catalog::choicesFor)
-                .distinct()
-
-        override fun romFile(choice: RomChoice) = AppleRoms.catalog.specOf(choice).canonicalName
 
         /** A `.2mg` whose header is written backwards ([TwoImgHeader.isBackwards]): no emulator starts it. */
         override fun startProblem(fileName: String, open: () -> InputStream): String? {

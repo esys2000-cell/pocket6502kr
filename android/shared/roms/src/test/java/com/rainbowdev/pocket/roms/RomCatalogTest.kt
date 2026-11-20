@@ -1,8 +1,10 @@
 package com.rainbowdev.pocket.roms
 
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.OrbRom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,6 +87,18 @@ class RomCatalogTest {
         val catalog = RomCatalog(listOf(optional, bundled))
         assertFalse("its own OS can only come from the folder", catalog.allBuiltIn(OrbModel.MARK_III, emptySet(), bundledBuild = true))
         assertTrue(catalog.allBuiltIn(OrbModel.MARK_I, emptySet(), bundledBuild = true))
+    }
+
+    @Test
+    fun aGroupsRomChoicesAndTheirFilesAreTheCatalogs() {
+        val a = machineRom("grand-a.rom", OrbModel.GRAND).copy(choice = OrbRom.ROM_A)
+        val b = machineRom("grand-b.rom", OrbModel.GRAND).copy(choice = OrbRom.ROM_B)
+        val catalog = RomCatalog(listOf(a, b, machineRom("mark.rom", OrbModel.MARK_I)))
+        assertEquals("in the catalog's order, AUTO's", listOf(OrbRom.ROM_A, OrbRom.ROM_B), catalog.choicesFor(OrbModel.GRAND_GROUP))
+        assertEquals(emptyList<OrbRom>(), catalog.choicesFor(OrbModel.MARK_GROUP))
+        assertEquals("grand-b.rom", catalog.fileOf(OrbRom.ROM_B))
+        assertEquals(OrbRom.ROM_B, catalog.choice(OrbModel.GRAND_GROUP, OrbRom.ROM_B.label))
+        assertNull("a Mark game has no ROM choice", catalog.choice(OrbModel.MARK_GROUP, OrbRom.ROM_B.label))
     }
 
     @Test

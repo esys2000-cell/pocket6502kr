@@ -2,6 +2,7 @@ package com.pocket6502.apple.disk.library
 
 import com.pocket6502.apple.core.AsimovNaming
 import com.pocket6502.apple.core.AppleLibrary
+import com.pocket6502.apple.core.AppleRoms
 import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.apple.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.apple.core.AppleModel.Companion.IIGS_GROUP
@@ -32,10 +33,10 @@ class GameGrouperTest {
     private val rules = AppleLibrary.rules
 
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names.toList(), catalog, rules, AppleSlots.ALL, edits)
+        GameGrouper.build(names.toList(), catalog, rules, AppleRoms.catalog, AppleSlots.ALL, edits)
 
     private fun buildWithGroups(names: List<String>, diskGroups: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names, catalog, rules, AppleSlots.ALL, edits, diskGroups)
+        GameGrouper.build(names, catalog, rules, AppleRoms.catalog, AppleSlots.ALL, edits, diskGroups)
 
     @Test
     fun catalogLoads() {
@@ -72,7 +73,7 @@ class GameGrouperTest {
     @Test
     fun aZipsKindIsItsDisks() {
         val disks = DiskNames(mapOf("Total Replay.zip" to "Total Replay.hdv"))
-        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleSlots.ALL, disks = disks).single()
+        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleRoms.catalog, AppleSlots.ALL, disks = disks).single()
         assertEquals(MediaKind.HARD_DISK, card.bootKind)
         assertEquals("Total Replay.hdv", card.disks.single().holds)
         assertNull(build("Karateka.zip").single().bootKind)

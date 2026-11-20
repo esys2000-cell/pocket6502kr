@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.RomChoices
 import android.content.Context
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaSlot
@@ -41,7 +42,7 @@ object GamePictures {
      * relative to [disks]). Uses the folder's saved file list if its cards
      * are built ([store]), else reads the folder once. Call off the main thread.
      */
-    fun find(disks: DiskFolder, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules, slots: List<MediaSlot>): Lookup {
+    fun find(disks: DiskFolder, diskPath: String, catalog: DiskCatalog, store: LibraryStore, rules: GameRules, roms: RomChoices, slots: List<MediaSlot>): Lookup {
         val parts = diskPath.split('/').filter { it.isNotEmpty() }
         val fileName = parts.lastOrNull() ?: return Lookup.Problem("This file isn't in your library folder")
         var folder = DiskPlace.root(disks)
@@ -60,7 +61,7 @@ object GamePictures {
             ?: return Lookup.Problem("Can't read your library folder")
         if (fileName !in names) return Lookup.Problem("This file isn't in your library folder")
         val disksIn = snapshot?.diskNames ?: DiskNames.BY_NAME
-        val game = GameGrouper.build(names, catalog, rules, slots, store.edits(folder.libraryKey), disks = disksIn)
+        val game = GameGrouper.build(names, catalog, rules, roms, slots, store.edits(folder.libraryKey), disks = disksIn)
             .firstOrNull { g -> g.presentDisks.any { it.fileName == fileName } }
             ?: return Lookup.Problem("This file isn't in your library folder")
         return Lookup.Found(Target(folder.libraryKey, game, game.title))

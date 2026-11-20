@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.RomChoices
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -34,6 +35,8 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
+    /** The ROMs a game can be started on (the IIgs's): its page's ROM row. */
+    val roms: RomChoices,
     /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
     private val slots: List<MediaSlot>,
     /** The family's: its disks' programs, by disk system (PROGRAMS ON DISK, START A PROGRAM). */
@@ -151,7 +154,7 @@ class GameLibrary(
     suspend fun setPicture(disks: DiskFolder, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, slots) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, roms, slots) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -397,7 +400,7 @@ class GameLibrary(
     /** ROM on a game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
     fun setRomChoice(game: LibraryGame, rom: RomChoice?) {
         val key = folder?.libraryKey ?: return
-        val choices = rules.romChoices(game.group)
+        val choices = roms.choicesFor(game.group)
         if (choices.isEmpty() || (rom != null && rom !in choices)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
@@ -503,7 +506,7 @@ class GameLibrary(
         edits: LibraryEdits,
         names: List<String> = snapshot.files.map { it.first },
         diskGroups: Map<String, ModelGroup> = snapshot.diskGroups(rules)
-    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, slots, edits, diskGroups, snapshot.diskNames)
+    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, roms, slots, edits, diskGroups, snapshot.diskNames)
 
     /**
      * The model group [game] starts on. For a card whose group isn't sure

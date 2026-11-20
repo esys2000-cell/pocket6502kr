@@ -33,7 +33,7 @@ class CommodoreFamilyTest {
         val rules = family.library.games
         assertEquals(C64Model.GROUP, rules.gamesGroupFor("Boulder Dash (1984)(First Star).d64"))
         assertEquals(C64Model.GROUP, rules.group(C64Model.GROUP.id))
-        assertEquals(emptyList<Any>(), rules.romChoices(C64Model.GROUP))
+        assertEquals(emptyList<Any>(), family.machines.roms.choicesFor(C64Model.GROUP))
         assertEquals(emptyList<String>(), rules.catalogAssets)
     }
 

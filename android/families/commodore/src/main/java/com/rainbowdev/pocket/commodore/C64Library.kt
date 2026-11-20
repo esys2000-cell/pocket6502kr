@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.media.ArchiveDiskNaming
 import com.rainbowdev.pocket.media.ArchiveWords
@@ -30,12 +29,6 @@ object C64Library {
 
         override fun groupByContents(fileName: String, channel: FileChannel): ModelGroup? = null
 
-        override fun romChoices(group: ModelGroup): List<RomChoice> =
-            C64Model.entries.filter { it.group == group }
-                .flatMap(C64Roms.catalog::choicesFor)
-                .distinct()
-
-        override fun romFile(choice: RomChoice) = C64Roms.catalog.specOf(choice).canonicalName
 
         override fun startProblem(fileName: String, open: () -> InputStream): String? = null
     }

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
@@ -75,7 +76,7 @@ data class LibraryGame(
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
-    /** The ROM the user chose for it ([GameRules.romChoices]); null: AUTO, and always when there's no choice. */
+    /** The ROM the user chose for it ([RomChoices]); null: AUTO, and always when there's no choice. */
     val romChoice: RomChoice? = null
 ) {
     /**
@@ -257,6 +258,7 @@ object GameGrouper {
         fileNames: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        roms: RomChoices,
         slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
         diskGroups: Map<String, ModelGroup> = emptyMap(),
@@ -297,7 +299,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, folderRules, slots, edits, diskGroups, disks) }
+            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, slots, edits, diskGroups, disks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -311,6 +313,7 @@ object GameGrouper {
         files: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        roms: RomChoices,
         slots: List<MediaSlot>,
         edits: LibraryEdits,
         diskGroups: Map<String, ModelGroup>,
@@ -327,7 +330,7 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom),
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = roms.choice(group, entry.rom),
                     holds = disks.of(name))
             } else {
                 LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true, holds = disks.of(name))
@@ -347,7 +350,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = rules.romChoice(group, it.rom), holds = disks.of(it.fileName))
+                        release = game.releaseName(it.set), rom = roms.choice(group, it.rom), holds = disks.of(it.fileName))
                 }
         }
 
@@ -407,7 +410,7 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = rules.romChoice(group, edits.roms[id])
+            romChoice = roms.choice(group, edits.roms[id])
         )
     }
 
