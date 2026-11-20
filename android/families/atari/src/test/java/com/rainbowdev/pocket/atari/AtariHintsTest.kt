@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.deviceInputs
 import com.rainbowdev.pocket.design.hints.HintCatalog
 import com.rainbowdev.pocket.design.hints.HintCatalogs
 import com.rainbowdev.pocket.design.hints.HintId
@@ -18,8 +19,11 @@ class AtariHintsTest {
     private val catalog = HintCatalogs(listOf(HintCatalogs.Family(AtariModel.CATALOG, AtariHints.FAMILY)), emptyList()).of(AtariModel.XE_130)
 
     @Test
-    fun itWritesEveryHintLeftToAFamilyAndNoOther() {
-        assertEquals(HintCatalog.FAMILY_WRITTEN, AtariHints.FAMILY.written.keys)
+    fun itWritesTheHintsItsMachinesCanShowAndNoMouses() {
+        val inputs = AtariModel.CATALOG.all.flatMapTo(HashSet()) { it.deviceInputs }
+        assertEquals("the Atari has no mouse", emptySet<Any>(), inputs)
+        assertEquals(HintCatalog.writtenBy(inputs), AtariHints.FAMILY.written.keys)
+        assertTrue(catalog.none { it.id == HintId.STRIP_TOUCHPAD || it.id == HintId.MOUSE_ON_PICTURE })
     }
 
     @Test

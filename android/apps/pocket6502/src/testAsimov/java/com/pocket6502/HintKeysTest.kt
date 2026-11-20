@@ -125,7 +125,9 @@ class HintKeysTest {
             // 2026-11: WORDS got a key per letter, so no NEXT and no holding a big key
             "words_spell", "words_hold_key",
             // 2026-11: SPLIT's strips have no camera, so nothing to unlock, scroll or zoom
-            "split_padlock"
+            "split_padlock",
+            // 2026-11-20 (feat/atari-family): the Atari has no mouse, so its catalogue has no mouse hints
+            "strip_touchpad.atari", "mouse_on_picture.atari"
         )
     }
 }
