@@ -44,6 +44,11 @@ typedef struct {
 
 static core_api core;
 static lr_config config;
+// The folders the core is given (GET_SYSTEM_DIRECTORY, GET_SAVE_DIRECTORY):
+// the host's own copies, kept until lr_close. A core may keep the pointer as
+// long as it runs (atari800 searches its system folder for ROMs as the game
+// loads), after the caller's strings are gone.
+static char *system_dir, *save_dir;
 static bool game_loaded;
 // The game has run a frame since it was loaded.
 static bool game_ran;
@@ -564,6 +569,15 @@ static void *must_find(const char *name, int *missing) {
     return f;
 }
 
+// A copy of [path] the host keeps until lr_close; NULL, said in the log, when
+// there's no memory for it (the core then has no such folder).
+static char *owned_path(const char *path, const char *what) {
+    if (!path) return NULL;
+    char *copy = strdup(path);
+    if (!copy) logf_(LR_LOG_WARN, "out of memory: the core is given no %s", what);
+    return copy;
+}
+
 lr_result lr_open(const lr_config *c) {
     config = *c;
     config.options = NULL;
@@ -611,6 +625,8 @@ lr_result lr_open(const lr_config *c) {
     logf_(LR_LOG_INFO, "core: %s %s", info.library_name, info.library_version);
 
     for (size_t i = 0; i < c->n_options; i++) set_in(overrides, &n_overrides, c->options[i].key, c->options[i].value);
+    config.system_dir = system_dir = owned_path(c->system_dir, "system folder");
+    config.save_dir = save_dir = owned_path(c->save_dir, "save folder");
     core.set_environment(environment);
     core.set_video_refresh(video_refresh);
     core.set_audio_sample(audio_sample);
@@ -853,6 +869,10 @@ void lr_close(void) {
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();
+    free(system_dir);
+    free(save_dir);
+    system_dir = save_dir = NULL;
+    config.system_dir = config.save_dir = NULL;
     options_changed = false;
     atomic_store(&mouse_dx_since, 0);
     atomic_store(&mouse_dy_since, 0);

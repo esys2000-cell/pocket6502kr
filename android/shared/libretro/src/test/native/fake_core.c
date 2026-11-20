@@ -193,7 +193,14 @@ RETRO_API void retro_set_controller_port_device(unsigned port, unsigned device) 
     if (port < FAKE_PORTS) ram.port_device[port] = device;
 }
 
-RETRO_API void retro_init(void) { memset(&ram, 0, sizeof ram); }
+// The system folder's pointer, kept from retro_init as atari800 keeps it.
+static const char *system_folder;
+
+RETRO_API void retro_init(void) {
+    memset(&ram, 0, sizeof ram);
+    system_folder = NULL;
+    environment(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system_folder);
+}
 RETRO_API void retro_deinit(void) {}
 
 RETRO_API void retro_get_system_info(struct retro_system_info *info) {
@@ -219,6 +226,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     }
     fclose(f);
     if (n_disks > 0 && strcmp(disks[0], "refuse") == 0) return false;
+    snprintf(ram.system_dir, sizeof ram.system_dir, "%s", system_folder ? system_folder : "");
     tape_in = false;
     for (unsigned i = 0; i < n_disks; i++) tape_in |= strcmp(disks[i], FAKE_TAPE) == 0;
     tape_motion = POCKET_TAPE_STOPPED;

@@ -45,8 +45,8 @@ typedef struct {
 
 typedef struct {
     const char *core_path;     // the core library
-    const char *system_dir;    // the core's ROMs and data
-    const char *save_dir;      // what the core writes
+    const char *system_dir;    // the core's ROMs and data; copied by lr_open
+    const char *save_dir;      // what the core writes; copied by lr_open
     lr_log_fn log;             // required
     lr_audio_fn audio;         // may be NULL: sound is dropped
     // The options the machine starts with; copied by lr_open. A core reads

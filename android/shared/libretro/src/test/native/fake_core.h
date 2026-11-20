@@ -75,4 +75,5 @@ typedef struct {
     int32_t mouse_x_all[FAKE_MOUSE_PORTS];    // every move read since the game loaded
     int32_t mouse_y_all[FAKE_MOUSE_PORTS];
     int16_t analog[FAKE_PORTS][2][2];      // each stick's position read on the last frame, [port][stick][x, y] (only a JOYPAD port is read)
+    char system_dir[128];                  // the system folder, read as the game loaded through the pointer retro_init was given
 } fake_ram;

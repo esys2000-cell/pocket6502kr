@@ -88,6 +88,18 @@ static void opens_and_loads(void) {
     CHECK(lr_pixel_aspect() == FAKE_PIXEL_ASPECT);
 }
 
+// The core keeps the system folder's pointer from retro_init and reads it as
+// the game loads; the caller's string is gone by then.
+static void the_core_reads_its_system_folder_after_the_callers_string_is_gone(void) {
+    char folder[128];
+    snprintf(folder, sizeof folder, "%s", scratch);
+    lr_config config = {.core_path = core_path, .system_dir = folder, .save_dir = folder, .log = log_message, .audio = play};
+    CHECK(lr_open(&config) == LR_OK);
+    memset(folder, 'x', sizeof folder - 1);
+    CHECK(lr_load_game(game("game.txt", "disk-a\n")) == LR_OK);
+    CHECK(strcmp(ram()->system_dir, scratch) == 0);
+}
+
 static void a_missing_core_is_no_core(void) {
     CHECK(open_with("/nowhere/fake_core.so", NULL, 0) == LR_NO_CORE);
 }
@@ -542,6 +554,7 @@ typedef struct {
 
 #define CASE(f) {#f, f}
 static const test_case cases[] = {
+    CASE(the_core_reads_its_system_folder_after_the_callers_string_is_gone),
     CASE(opens_and_loads),
     CASE(a_missing_core_is_no_core),
     CASE(a_library_that_is_not_a_core_is_said_so),
