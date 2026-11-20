@@ -28,8 +28,8 @@ class AtariMachineTest {
     private val machine = AtariMachine()
 
     // Each start's own empty folder, as the engine gives it.
-    private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130, romDirectory: String? = null): GamePlan =
-        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory), folders.newFolder())
+    private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130, romDirectory: String? = null, os: AtariOs? = null): GamePlan =
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, romChoice = os), folders.newFolder())
 
     private fun ready(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): LibretroGame =
         (plan(media, model) as GamePlan.Ready).game
@@ -115,6 +115,15 @@ class AtariMachineTest {
         assertEquals(setOf("ATARIXL.ROM", "ATARIBAS.ROM"), File(game.systemFolder).list().orEmpty().toSet())
         val none = (plan(emptyMap()) as GamePlan.Ready).game
         assertEquals("no ROM folder: the core's own", emptySet<String>(), File(none.systemFolder).list().orEmpty().toSet())
+    }
+
+    @Test
+    fun aGameOnTheAltirraOsGetsNoneOfAtarisOsButKeepsAtariBasic() {
+        val roms = folders.newFolder("roms")
+        listOf(AtariRoms.XL_OS, AtariRoms.XE_OS, AtariRoms.BASIC).forEach { File(roms, it.canonicalName).writeText(it.usage) }
+        fun system(os: AtariOs) = File((plan(emptyMap(), romDirectory = roms.path, os = os) as GamePlan.Ready).game.systemFolder).list().orEmpty().toSet()
+        assertEquals("the core falls back to the AltirraOS", setOf("ATARIBAS.ROM"), system(AtariOs.ALTIRRA))
+        assertEquals(setOf("ATARIXL.ROM", "ATARIXE.ROM", "ATARIBAS.ROM"), system(AtariOs.ATARI))
     }
 
     @Test

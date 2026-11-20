@@ -32,12 +32,22 @@ class AtariFamilyTest {
         val rules = family.library.games
         assertEquals(AtariModel.GROUP, rules.gamesGroupFor("Winter Games.atr"))
         assertEquals(AtariModel.GROUP, rules.group(AtariModel.GROUP.id))
-        assertEquals(emptyList<Any>(), family.machines.roms.choicesFor(AtariModel.GROUP))
         val roms = family.machines.roms
         assertTrue("Atari's own ROMs are optional", roms.specs.all { it.need is RomNeed.Optional })
         AtariModel.entries.forEach { model ->
             assertEquals("${model.label} needs none: AltirraOS is built in", emptyList<Any>(), roms.requiredFor(model, withMedia = emptySet()))
         }
+    }
+
+    @Test
+    fun aGameStartsOnAtarisOwnOsWhenItsThereElseTheAltirraOsAndCanChoose() {
+        val roms = family.machines.roms
+        assertEquals("AUTO's order", listOf(AtariOs.ATARI, AtariOs.ALTIRRA), roms.choicesFor(AtariModel.GROUP))
+        assertEquals("either XL revision", listOf("ATARIXL.ROM", "ATARIXE.ROM"), roms.filesOf(AtariOs.ATARI, AtariModel.XL_800))
+        assertEquals("OS B or OS A", listOf("ATARIOSB.ROM", "ATARIOSA.ROM"), roms.filesOf(AtariOs.ATARI, AtariModel.ORIGINAL_800_NTSC))
+        assertEquals(emptyList<String>(), roms.filesOf(AtariOs.ALTIRRA, AtariModel.XE_130))
+        assertEquals("a game that chose Atari's OS needs one", listOf(AtariRoms.XL_OS, AtariRoms.XE_OS),
+            roms.requiredFor(AtariModel.XE_130, withMedia = emptySet(), choice = AtariOs.ATARI))
     }
 
     @Test

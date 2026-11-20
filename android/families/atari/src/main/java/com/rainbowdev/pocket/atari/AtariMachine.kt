@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
@@ -103,7 +104,7 @@ class AtariMachine(
         val slots = InSlots(start.media)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
-        start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system) }
+        start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system, start.romChoice) }
         val options = OPTIONS + model.options() + slots.options()
         return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap), AtariStartKeyboard)
     }
@@ -116,10 +117,12 @@ class AtariMachine(
      * The player's own Atari ROMs, those in [roms] (the ROM folder's copies,
      * each checked on import), into the core's [system] folder: the core
      * takes each model's own from there by its checksum, its options at
-     * `auto`, and AltirraOS and Altirra BASIC when none is there.
+     * `auto`, and AltirraOS and Altirra BASIC when none is there. A game
+     * started on the AltirraOS ([os]) gets none of Atari's OS ROMs, so the
+     * core falls back to it; BASIC is Atari's whatever the OS.
      */
-    private fun copyOwnRoms(roms: File, system: File) {
-        for (rom in AtariRoms.catalog.specs) {
+    private fun copyOwnRoms(roms: File, system: File, os: RomChoice?) {
+        for (rom in AtariRoms.catalog.specs.filterNot { os == AtariOs.ALTIRRA && it.choice == AtariOs.ATARI }) {
             File(roms, rom.canonicalName).takeIf { it.isFile }?.copyTo(File(system, rom.canonicalName))
         }
     }
