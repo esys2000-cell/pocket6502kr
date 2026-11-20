@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.CoreMemory
 import com.rainbowdev.pocket.libretro.EngineProcess
@@ -112,9 +113,24 @@ class AtariOnPc : ExternalResource() {
      * with [options] changed over its own.
      */
     fun startBare(model: AtariModel, roms: File?, options: Map<String, String> = emptyMap()) {
-        val plan = AtariMachine().game(engineStart(model = model, media = emptyMap(), romDirectory = roms?.path), newFolder())
+        startGame(model, media = emptyMap(), roms = roms, options = options)
+    }
+
+    /**
+     * [model] started with [media] in its slots, as [AtariMachine] starts it
+     * with [roms] as the ROM folder (null: none), with [options] changed over its own.
+     */
+    fun startGame(model: AtariModel, media: Map<SlotId, String>, roms: File? = null, options: Map<String, String> = emptyMap()) {
+        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path), newFolder())
         val ready = plan as GamePlan.Ready
         start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
+    }
+
+    /** Returns once the Atari has shown [frames] more frames (at most 255), by its own clock (RTCLOK). */
+    fun awaitFrames(frames: Int) {
+        require(frames in 1..MAX_JIFFIES) { "RTCLOK's last byte counts $MAX_JIFFIES frames" }
+        val from = peek(JIFFIES)
+        eventually { Unit.takeIf { (peek(JIFFIES) - from) and MAX_JIFFIES >= frames } }
     }
 
     /** The bytes from [address] to the top of the Atari's 64K, as its CPU sees them. */
@@ -153,6 +169,10 @@ class AtariOnPc : ExternalResource() {
 
         /** Nothing typed: these tests press no keys. */
         private val NO_TYPING = TypingTable.of(emptyMap())
+
+        /** RTCLOK's last byte, which the OS counts up each frame. */
+        private const val JIFFIES = 0x14
+        private const val MAX_JIFFIES = 0xFF
 
         /** SDLSTL, where the OS keeps the display list's address for ANTIC. */
         private const val DISPLAY_LIST = 0x230

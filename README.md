@@ -243,6 +243,9 @@ libretro-atari800 is built with patches of ours too, in
 - `0007-a-memory-map-for-the-frontend.patch` lets the app read the Atari's
   screen for WORDS: the core now describes its memory to the app, the
   CPU's 64K and the video chip ANTIC's registers, as VICE does the C64's.
+- `0008-the-tape-runs-on-the-machines-own-clock.patch` lets a PAL Atari
+  read tapes: the core timed every tape by the NTSC Atari's faster CPU
+  clock, so a PAL one's OS read it wrong (BOOT ERROR).
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

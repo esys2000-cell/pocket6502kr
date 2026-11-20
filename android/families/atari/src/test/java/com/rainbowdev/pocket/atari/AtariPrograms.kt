@@ -204,10 +204,11 @@ object AtariPrograms {
     private const val DISK_SECTORS = 720
 
     // A tape at 600 baud: records of 128 bytes after a leader, full ones and then the end.
-    // The leader is a real tape's: the OS waits through most of it before listening.
+    // The leader is as long as the OS writes one: it waits through most of it
+    // before listening, counting frames, so longer on a PAL Atari.
     private const val BAUD = 600
     private const val RECORD = 128
-    private const val LEADER_MS = 10_000
+    private const val LEADER_MS = 19_200
     private const val GAP_MS = 250
     private const val FULL_RECORD = 0xFC
     private const val END_OF_FILE = 0xFE
