@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 import com.rainbowdev.pocket.libretro.KeyStroke
+import com.rainbowdev.pocket.libretro.TypingTable
 
 /**
  * The Atari's keyboard: the XL's keys, and the console keys START, SELECT,
@@ -114,6 +115,27 @@ internal object AtariKeyTable {
     val CHARACTERS: Map<Char, KeyStroke> =
         UNSHIFTED.mapValues { KeyStroke(it.value) } +
             SHIFTED.entries.associate { (key, shifted) -> shifted to KeyStroke(UNSHIFTED.getValue(key), Retrok.LSHIFT) }
+
+    /** ATASCII's end of line: what RETURN types. */
+    const val EOL = 0x9B
+
+    /**
+     * How each ATASCII code is typed ([AtariPaste]'s codes): a small letter
+     * is its key, a capital the key with SHIFT (with the OS's caps on, both
+     * type the capital, as on the Atari); every other character its keys;
+     * [EOL] RETURN.
+     */
+    val TYPING: TypingTable = TypingTable.of(buildMap {
+        for ((character, stroke) in CHARACTERS) {
+            if (character in 'A'..'Z') {
+                put(character.lowercaseChar().code, stroke)
+                put(character.code, KeyStroke(stroke.key, Retrok.LSHIFT))
+            } else {
+                put(character.code, stroke)
+            }
+        }
+        put(EOL, KeyStroke(Retrok.RETURN))
+    })
 }
 
 /** libretro's key codes (libretro.h) that the Atari's keys use. */

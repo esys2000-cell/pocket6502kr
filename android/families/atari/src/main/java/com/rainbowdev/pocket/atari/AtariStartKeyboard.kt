@@ -1,18 +1,30 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.KeyboardNow
+import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.libretro.CoreKeyboard
 import com.rainbowdev.pocket.libretro.CoreMemory
-import com.rainbowdev.pocket.libretro.TypingTable
 
 /**
- * An Atari start's keyboard. Its keys don't change with what runs (their
- * fronts are printed, [AtariFronts]), so it never shows a keyboard of its
- * own; and it types nothing for a paste yet: pasting ATASCII comes with
- * reading the Atari's screen (SHARED_MODULES_DESIGN.md 15.11, stage 3).
+ * An Atari start's keyboard: ATASCII typed with the Atari's keys
+ * ([AtariKeyTable.TYPING]), and the keyboard as the OS's caps lock has it
+ * now (SHFLOK, read from the core's memory): what a letter key types, and
+ * how a paste's letters type. Its fronts are printed ([AtariFronts]).
  */
 internal object AtariStartKeyboard : CoreKeyboard {
-    override val typing: TypingTable = TypingTable.of(emptyMap())
+    override val typing = AtariKeyTable.TYPING
 
-    override fun now(memory: CoreMemory): KeyboardNow? = null
+    private val CAPS_ON = KeyboardNow(AtariFronts.PRINTED, AtariPaste(capitals = true), LetterCase.CAPITALS)
+    private val CAPS_OFF = KeyboardNow(AtariFronts.PRINTED, AtariPaste(capitals = false), LetterCase.SMALL)
+
+    /** Either of two keyboards, by the OS's caps lock: the same instance until it changes. Null when memory can't be read. */
+    override fun now(memory: CoreMemory): KeyboardNow? {
+        val shflok = memory.read(AtariDisplayList.RAM, SHFLOK, 1)?.let { it[0].toInt() and 0xFF } ?: return null
+        // 0 small letters; $40 capitals; $80 CTRL's lock, whose letters are graphics: not small letters either.
+        return if (shflok == SMALL_LETTERS) CAPS_OFF else CAPS_ON
+    }
+
+    /** The OS's note of the caps lock. */
+    private const val SHFLOK = 0x2BEL
+    private const val SMALL_LETTERS = 0
 }

@@ -63,6 +63,9 @@ class AtariMachine(
      */
     override val resetStartsMedia = true
 
+    /** INPUT → WORDS: the text ANTIC draws, read through the core's memory map (patch 0007). */
+    override val textScreen get() = AtariTextScreen
+
     /** The core opens a read-only disk write-protected (atari800's `SIO_Mount`), afresh at each insert. */
     override val writeProtectable = setOf(AtariSlots.D1.id)
 
@@ -176,7 +179,8 @@ class AtariMachine(
         /** The core's RETRO_LED_TAPE (patch 0002). */
         private const val LED_TAPE = 0
 
-        private val FRAME = FrameSize(336, 240)
+        /** The Atari's whole screen, as a TV showed it: what the core draws, from the display list's first scanline. */
+        internal val FRAME = FrameSize(336, 240)
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val SYSTEM = "atari800_system"

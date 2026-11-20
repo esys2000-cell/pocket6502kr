@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.engineStart
+import com.rainbowdev.pocket.libretro.CoreMemory
 import com.rainbowdev.pocket.libretro.EngineProcess
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -73,10 +74,11 @@ class AtariOnPc : ExternalResource() {
         speedPercent: Int = AS_FAST_AS_IT_GOES,
         loadingLights: Set<Int> = emptySet(),
         fastLoading: Boolean = false,
+        typing: TypingTable = NO_TYPING,
     ) {
         val saves = File(folder, "saves").apply { mkdirs() }
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, NO_TYPING, loadingLights)))
+        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, typing, loadingLights)))
         process.setSpeedPercent(speedPercent)
         process.setFastLoading(fastLoading)
         process.run()
@@ -111,8 +113,8 @@ class AtariOnPc : ExternalResource() {
      */
     fun startBare(model: AtariModel, roms: File?, options: Map<String, String> = emptyMap()) {
         val plan = AtariMachine().game(engineStart(model = model, media = emptyMap(), romDirectory = roms?.path), newFolder())
-        val game = (plan as GamePlan.Ready).game
-        start(game.copy(options = game.options + options))
+        val ready = plan as GamePlan.Ready
+        start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
     }
 
     /** The bytes from [address] to the top of the Atari's 64K, as its CPU sees them. */
@@ -120,6 +122,9 @@ class AtariOnPc : ExternalResource() {
 
     /** A folder of the test's own, for a start's files ([AtariMachine.game]'s folder). */
     fun newFolder(): File = folders.newFolder()
+
+    /** The core's memory as the app reads it: through the host's memory map (patch 0007). */
+    val memory = CoreMemory { space, address, size -> process.readMemory(space, address, size) }
 
     /** The core's whole frame now; null before the first. */
     fun frame(): Frame? = process.snapshotFrame(FrameCrop.NONE)?.let { snapshot ->

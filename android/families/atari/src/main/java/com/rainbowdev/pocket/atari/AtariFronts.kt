@@ -12,14 +12,14 @@ import com.rainbowdev.pocket.core.PowerOnFronts
  * SHIFT and CTRL make them do (CLEAR on `<`, the cursor arrows on `-` `=`
  * `+` `*`), lit while the modifier is held. Printed on the keys, not drawn
  * by the machine, so the same for every model, before a start and during
- * one (no running Atari gives fronts of its own).
+ * one ([AtariStartKeyboard] gives them too).
  */
 internal object AtariFronts : PowerOnFronts {
     private val SHIFT = setOf("LSHIFT", "RSHIFT")
     private val CTRL = setOf("CTRL")
 
     /** What's printed for SHIFT, then CTRL, on each key that has it; the same word for both where either does it. */
-    private val FRONTS = KeyFronts(
+    val PRINTED = KeyFronts(
         mapOf(
             "<" to front("CLEAR" to SHIFT + CTRL),
             ">" to front("INSERT" to SHIFT + CTRL),
@@ -32,7 +32,7 @@ internal object AtariFronts : PowerOnFronts {
         )
     )
 
-    override fun read(model: MachineModel, romDirectory: String?): KeyFronts = FRONTS
+    override fun read(model: MachineModel, romDirectory: String?): KeyFronts = PRINTED
 
     private fun front(vararg marks: Pair<String, Set<String>>) =
         KeyFront(marks.map { (word, keys) -> FrontMark(MarkLook.Word(word), keys) })
