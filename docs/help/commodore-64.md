@@ -78,6 +78,9 @@ The keys latch, as the real deck's do: the one that's down sits pushed in
 until STOP lifts it, or the tape's end does. Unlike the other menus, this one
 doesn't pause the game, so you can watch the counter move.
 
+<div class="screenshot"><img alt="The TAPE light's menu open over a game loading from tape: under the word TAPE, ▶ pushed in and darker, ■, ◀◀ and ▶▶ standing up beside it, and the counter at 007; below, TAPE-DECK-TEST.tap marked IN DRIVE, two .T64 tapes and BROWSE FILES. Behind it the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck.jpg"/></div>
+<p class="caption">Above: PLAY down while the tape loads, the counter at 007.</p>
+
 A key down doesn't mean the tape is moving. The C64 runs the deck's motor
 itself, only while it reads the tape; the **TAPE** light on the toolbar is on
 while it does. So PLAY stays down after a load, the tape still, and the game's
