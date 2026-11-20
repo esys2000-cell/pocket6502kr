@@ -59,7 +59,7 @@ fun RomSetupOverlay(
     fun modelIsReady(model: MachineModel): Boolean =
         catalog.readyFor(model, statuses, bundledRomsAvailable)
     fun isBuiltIn(status: RomStatus): Boolean = bundledRomsAvailable && status.spec.bundled
-    fun isUsable(status: RomStatus): Boolean = isBuiltIn(status) || status.state == RomValidationState.VALID
+    fun isUsable(status: RomStatus): Boolean = status.usable(bundledRomsAvailable)
     val sections = romSections(models.map { it.group }.distinct(), statuses)
     val inScreenOrder = sections.flatMap { section -> section.kinds.flatMap { it.statuses } }
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
@@ -224,7 +224,7 @@ fun RomSetupOverlay(
                                 source = when {
                                     status.state == RomValidationState.VALID -> "PRESENT"
                                     isBuiltIn(status) -> "BUNDLED"
-                                    else -> status.state.displayLabel()
+                                    else -> status.standingIn ?: status.state.displayLabel()
                                 },
                                 usable = isUsable(status),
                                 unusableHint = status.spec.canonicalName == firstUnusable,

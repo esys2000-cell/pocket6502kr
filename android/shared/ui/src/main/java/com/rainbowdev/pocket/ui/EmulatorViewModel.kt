@@ -68,6 +68,8 @@ import com.rainbowdev.pocket.media.DrivesUi
 import com.rainbowdev.pocket.media.TapeDeckControls
 import com.rainbowdev.pocket.roms.AppRoms
 import com.rainbowdev.pocket.roms.RomScreen
+import com.rainbowdev.pocket.roms.RomStatus
+import com.rainbowdev.pocket.roms.RomOrigin
 import com.rainbowdev.pocket.roms.RomUi
 import com.rainbowdev.pocket.saves.AppSaveFiles
 import com.rainbowdev.pocket.saves.AppSaveList
@@ -265,6 +267,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
+
+    /** Where [model]'s ROMs come from with [statuses] (the ROM screen's): SYS → ROMS. */
+    fun romOrigin(model: MachineModel, statuses: List<RomStatus>): RomOrigin = machines.roms.originOf(model, statuses)
 
     /** [model]'s picture with VIEW → BORDER at [showBorder], in its screen's shape ([com.rainbowdev.pocket.ui.GameLayout]). */
     fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape = machine.pictureShape(model, showBorder)

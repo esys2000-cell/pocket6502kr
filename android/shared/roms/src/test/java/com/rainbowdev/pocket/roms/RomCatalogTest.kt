@@ -37,6 +37,56 @@ class RomCatalogTest {
         )
     }
 
+    /** A machine ROM for [model], optional ([RomNeed.Optional]) or not. */
+    private fun machineRom(name: String, model: OrbModel, need: RomNeed = RomNeed.Required) = RomSpec(
+        canonicalName = name, size = 3, sha256 = "00", models = setOf(model), usage = "FIXTURE", kind = RomKind.MACHINE, need = need
+    )
+
+    @Test
+    fun anOptionalRomIsNeverNeededSoItsModelIsReadyWithout() {
+        val optional = machineRom("own-os.rom", OrbModel.MARK_III, RomNeed.Optional("FREE OS"))
+        val catalog = RomCatalog(listOf(optional))
+        assertEquals(emptyList<RomSpec>(), catalog.requiredFor(OrbModel.MARK_III, withMedia = emptySet()))
+        assertTrue(catalog.readyFor(OrbModel.MARK_III, listOf(RomStatus(optional, RomValidationState.MISSING)), bundledBuild = false))
+    }
+
+    @Test
+    fun aModelsRomsComeFromItsEngineUntilThePlayerHasOne() {
+        val optional = machineRom("own-os.rom", OrbModel.MARK_III, RomNeed.Optional("FREE OS"))
+        val needed = machineRom("needed.rom", OrbModel.MARK_I)
+        val catalog = RomCatalog(listOf(optional, needed))
+        val without = listOf(RomStatus(optional, RomValidationState.MISSING), RomStatus(needed, RomValidationState.MISSING))
+        assertEquals(RomOrigin.BUILT_IN, catalog.originOf(OrbModel.MARK_III, without))
+        val withItsOwn = listOf(RomStatus(optional, RomValidationState.VALID))
+        assertEquals(RomOrigin.USER_SUPPLIED, catalog.originOf(OrbModel.MARK_III, withItsOwn))
+        assertEquals("a wrong copy isn't used", RomOrigin.BUILT_IN,
+            catalog.originOf(OrbModel.MARK_III, listOf(RomStatus(optional, RomValidationState.INVALID_HASH))))
+        assertEquals("a model that needs one is the player's, there or not", RomOrigin.USER_SUPPLIED, catalog.originOf(OrbModel.MARK_I, without))
+    }
+
+    @Test
+    fun anOptionalRomThatIsntThereIsUsableAndSaysWhatRunsInstead() {
+        val optional = machineRom("own-os.rom", OrbModel.MARK_III, RomNeed.Optional("FREE OS"))
+        val missing = RomStatus(optional, RomValidationState.MISSING)
+        assertEquals("FREE OS", missing.standingIn)
+        assertTrue(missing.usable(bundledBuild = false))
+        val wrong = RomStatus(optional, RomValidationState.INVALID_HASH)
+        assertEquals("a wrong copy is shown as wrong", null, wrong.standingIn)
+        assertFalse("the player put it there to be used", wrong.usable(bundledBuild = false))
+        val needed = RomStatus(machineRom("needed.rom", OrbModel.MARK_I), RomValidationState.MISSING)
+        assertEquals(null, needed.standingIn)
+        assertFalse(needed.usable(bundledBuild = false))
+    }
+
+    @Test
+    fun aBundledBuildStillReadsTheFolderForAModelsOptionalRoms() {
+        val optional = machineRom("own-os.rom", OrbModel.MARK_III, RomNeed.Optional("FREE OS"))
+        val bundled = machineRom("bundled.rom", OrbModel.MARK_I).copy(bundled = true)
+        val catalog = RomCatalog(listOf(optional, bundled))
+        assertFalse("its own OS can only come from the folder", catalog.allBuiltIn(OrbModel.MARK_III, emptySet(), bundledBuild = true))
+        assertTrue(catalog.allBuiltIn(OrbModel.MARK_I, emptySet(), bundledBuild = true))
+    }
+
     @Test
     fun aRomInASubfolderIsFound() {
         val basic = file("basic.bin")

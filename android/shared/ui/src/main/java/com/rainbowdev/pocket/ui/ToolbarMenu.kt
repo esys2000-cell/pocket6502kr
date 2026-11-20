@@ -27,6 +27,7 @@ import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.components.CommandMenuItem
 import com.rainbowdev.pocket.design.components.CommandMenuNote
 import com.rainbowdev.pocket.design.components.CommandMenuSectionHeader
+import com.rainbowdev.pocket.roms.RomOrigin
 import com.rainbowdev.pocket.design.components.CommandMenuSlider
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.DiskActivityChip
@@ -57,6 +58,8 @@ fun EmulatorToolbar(
     driveLights: List<MediaSlot>,
     /** SYS → MODEL's models, under their makers. */
     makers: List<MakerModels>,
+    /** Where the model's ROMs come from: SYS → ROMS. */
+    romOrigin: RomOrigin,
     inputMode: InputMode,
     /** FULL with its keys hidden by the keyboard button. */
     fullKeyboardHidden: Boolean = false,
@@ -147,6 +150,7 @@ fun EmulatorToolbar(
                         page = systemMenuPage,
                         emuState = emuState,
                         makers = makers,
+                        romOrigin = romOrigin,
                         onPageChange = { systemMenuPage = it },
                         onReset = { showSystemMenu = false; actions.system.onReset() },
                         onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
@@ -526,6 +530,7 @@ private fun SystemMenuContent(
     page: SystemMenuPage,
     emuState: EmulatorUiState,
     makers: List<MakerModels>,
+    romOrigin: RomOrigin,
     onPageChange: (SystemMenuPage) -> Unit,
     onReset: () -> Unit,
     onPowerOff: () -> Unit,
@@ -582,7 +587,10 @@ private fun SystemMenuContent(
             if (!LocalAppConfig.current.bundledRoms) {
                 CommandMenuItem(
                     label = "ROMS",
-                    value = "USER SUPPLIED",
+                    value = when (romOrigin) {
+                        RomOrigin.USER_SUPPLIED -> "USER SUPPLIED"
+                        RomOrigin.BUILT_IN -> "BUILT IN"
+                    },
                     opensPage = true
                 ) { onShowRoms() }
             }

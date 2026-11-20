@@ -11,7 +11,7 @@ data class RomSpec(
     val canonicalName: String,
     val size: Long,
     val sha256: String,
-    /** The models that need it. */
+    /** The models it's for: that need it, or run on it when it's there ([need]). */
     val models: Set<MachineModel>,
     /** What the ROM screen says it's for ("IIe ENHANCED"). */
     val usage: String,
@@ -27,7 +27,9 @@ data class RomSpec(
      */
     val choice: RomChoice? = null,
     /** Built into bundled builds (AppleWin's own copy). */
-    val bundled: Boolean = false
+    val bundled: Boolean = false,
+    /** Whether its models start without it. */
+    val need: RomNeed = RomNeed.Required
 ) {
     init {
         require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
@@ -35,6 +37,23 @@ data class RomSpec(
 
     /** The group whose models need it: the system the ROM screen lists it under. */
     val group: ModelGroup get() = models.first().group
+}
+
+/** Whether a ROM's models need it ([RomSpec.need]). */
+sealed interface RomNeed {
+    /** Its models don't start without it. */
+    data object Required : RomNeed
+
+    /** Its models start without it on [standIn], a free ROM built into their engine ("ALTIRRAOS"); on it when it's there. */
+    data class Optional(val standIn: String) : RomNeed
+}
+
+/** Where a model's ROMs come from ([RomCatalog.originOf]): SYS → ROMS. */
+enum class RomOrigin {
+    /** The player's ROM folder. */
+    USER_SUPPLIED,
+    /** Its engine: it needs none, and the player has none of those it can use. */
+    BUILT_IN
 }
 
 /** Where the ROM screen lists a ROM. */
@@ -47,7 +66,18 @@ enum class RomKind(val section: String) {
 data class RomStatus(
     val spec: RomSpec,
     val state: RomValidationState
-)
+) {
+    /** The free ROM its models run on instead while it isn't there ([RomNeed.Optional]); null otherwise. */
+    val standingIn: String? get() = (spec.need as? RomNeed.Optional)?.standIn?.takeIf { state == RomValidationState.MISSING }
+
+    /**
+     * Its models can start as it is: it's valid, built into a [bundledBuild],
+     * or optional and not there (its stand-in runs). A wrong copy of an
+     * optional ROM isn't: the player put it there to be used.
+     */
+    fun usable(bundledBuild: Boolean): Boolean =
+        state == RomValidationState.VALID || (bundledBuild && spec.bundled) || standingIn != null
+}
 
 enum class RomValidationState {
     MISSING,
@@ -96,7 +126,7 @@ class RomCatalog(val specs: List<RomSpec>) {
      */
     fun requiredFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomSpec> =
         specs.filter { spec ->
-            model in spec.models &&
+            model in spec.models && spec.need == RomNeed.Required &&
                 (spec.forSlot == null || spec.forSlot in withMedia) &&
                 (choice == null || spec.choice?.group != choice.group || spec.choice == choice)
         }
@@ -143,9 +173,25 @@ class RomCatalog(val specs: List<RomSpec>) {
         }).isEmpty()
     }
 
-    /** Whether a [bundledBuild] has every ROM [model] needs with [withMedia] built in, so it needs no ROM folder. */
+    /**
+     * Where [model]'s ROMs come from with [statuses] (the ROM screen's): the
+     * player's folder when it needs one, or has one of its optional ROMs
+     * there; else its engine's own.
+     */
+    fun originOf(model: MachineModel, statuses: List<RomStatus>): RomOrigin {
+        val valid = statuses.filter { it.state == RomValidationState.VALID }.map { it.spec }.toSet()
+        val fromFolder = specs.any { spec -> model in spec.models && (spec.need == RomNeed.Required || spec in valid) }
+        return if (fromFolder) RomOrigin.USER_SUPPLIED else RomOrigin.BUILT_IN
+    }
+
+    /**
+     * Whether a [bundledBuild] has every ROM [model] can use with [withMedia]
+     * built in, needed or optional, so it reads no ROM folder: a model whose
+     * optional ROMs the player supplies reads one.
+     */
     fun allBuiltIn(model: MachineModel, withMedia: Set<SlotId>, bundledBuild: Boolean): Boolean =
-        bundledBuild && requiredFor(model, withMedia).all { it.bundled }
+        bundledBuild && specs.filter { spec -> model in spec.models && (spec.forSlot == null || spec.forSlot in withMedia) }
+            .all { it.bundled }
 
     /** Of the required ROMs [checked], the ones still missing (see [RomSpec.choice]). */
     fun missingAmong(checked: List<RomStatus>): List<RomStatus> {
