@@ -135,6 +135,25 @@ class AtariMachineTest {
     }
 
     @Test
+    fun paddlesTellTheCoreTheirPortAndTakeTheDialThere() {
+        val paddles = PortOccupant.Device(AtariPortDevice.PADDLES)
+        assertEquals("nothing takes the dial as the Atari starts", null, machine.ports(null).dialPad)
+        assertEquals(List(4) { "joystick" }, devices(machine.ports(null).options))
+
+        val inPort2 = ControlPorts(AtariPorts.XL, listOf(PortOccupant.Joystick(0), paddles))
+        val wired = machine.ports(inPort2)
+        assertEquals(listOf("joystick", "paddles", "joystick", "joystick"), devices(wired.options))
+        assertEquals("the dial turns port 2's RetroPad", 1, wired.dialPad)
+        assertEquals("the stick stays in port 1", listOf(0, null, null, null), wired.joystickPads)
+
+        val inPort4 = ControlPorts(AtariPorts.ORIGINAL, listOf(PortOccupant.Empty, PortOccupant.Empty, PortOccupant.Empty, paddles))
+        assertEquals(3, machine.ports(inPort4).dialPad)
+    }
+
+    /** Each core port's `atari800_portN_device`, port 1 first. */
+    private fun devices(options: Map<String, String>) = (1..4).map { options.getValue("atari800_port${it}_device") }
+
+    @Test
     fun itsTapeLightIsItsLoadingLight() {
         assertTrue(AtariModel.entries.all { it.loadsFast })
         assertEquals(listOf(TAPE.id), machine.loadingLights.flatMap { machine.lights.getValue(it) })

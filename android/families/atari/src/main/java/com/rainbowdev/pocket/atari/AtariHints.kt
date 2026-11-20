@@ -11,8 +11,8 @@ import com.rainbowdev.pocket.design.hints.PlacedHint
 /**
  * The Atari family's part of the hints ([FAMILY]): its texts for the shared
  * hints it writes ([WRITTEN]; none about a mouse, which it hasn't got), and
- * its own ([PLACED]): the strip's joystick when no joystick port has it, and
- * the tape recorder ([TAPE_DECK]).
+ * its own ([PLACED]): the strip's joystick and DIAL when no joystick port has
+ * what they drive, and the tape recorder ([TAPE_DECK]).
  */
 object AtariHints {
     private val PORTS = AtariPorts.XL
@@ -28,7 +28,11 @@ object AtariHints {
             "so it cuts this one short. Split it first if you can."
     )
 
-    /** In amber on the strip's joystick, until a joystick port has it (it starts in port 1). */
+    /**
+     * In amber on the strip's joystick and DIAL, until a joystick port has
+     * what they drive (the stick starts in port 1, the paddles in none);
+     * before the shared DIAL hint, which waits for that.
+     */
     private val PLACED = listOf(
         PlacedHint(
             before = HintId.STRIP_DIAL,
@@ -39,6 +43,17 @@ object AtariHints {
                     "most games read ${PORTS.portNames.first()}.",
                 warning = true,
                 due = { PortInput.Stick(0) in it.unplugged }
+            )
+        ),
+        PlacedHint(
+            before = HintId.STRIP_DIAL,
+            HintSpec(
+                HintId("atari_paddles_unplugged"), HintTarget.STRIP_DIAL,
+                title = "THE PADDLES AREN'T PLUGGED IN",
+                text = "This DIAL turns the paddles, but no joystick port has them. " +
+                    "SYS → ${PORTS.title} plugs them in: most paddle games read ${PORTS.portNames.first()}.",
+                warning = true,
+                due = { PortInput.Dial in it.unplugged }
             )
         )
     )

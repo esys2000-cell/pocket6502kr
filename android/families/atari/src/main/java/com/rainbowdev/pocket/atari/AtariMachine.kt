@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
@@ -34,19 +35,30 @@ class AtariMachine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
     override val coreLibrary: String = CORE_LIBRARY
 ) : LibretroMachine {
-    /** The stick goes in any joystick port (SYS → JOYSTICK PORTS). */
+    /** The stick and the paddles go in any joystick port (SYS → JOYSTICK PORTS). */
     override val wiresControlPorts: Boolean get() = true
 
     /**
      * The core's four joystick ports, each its RetroPad of the same number:
-     * the stick drives the port it's in. The XL's and XE's ports 3 and 4 are
-     * always empty; with no ports given, the stick is in port 1.
+     * the stick drives the port it's in, and the dial the paddles' port,
+     * whose `atari800_portN_device` says paddles are in (patch 0010); every
+     * other port's says joystick, which with no pad driving it reads as an
+     * empty port does. The XL's and XE's ports 3 and 4 are always empty;
+     * with no ports given, the stick is in port 1.
      */
     override fun ports(ports: ControlPorts?): CorePorts {
-        val occupants = ports?.occupants ?: AtariModel.DEFAULT.controlPorts.default.occupants
-        val pads = List(CORE_PORTS) { port -> port.takeIf { occupants.getOrNull(port) is PortOccupant.Joystick } }
-        return CorePorts(options = emptyMap(), joystickPads = pads)
+        val wired = ports ?: AtariModel.DEFAULT.controlPorts.default
+        val occupants = List(CORE_PORTS) { port -> wired.occupants.getOrElse(port) { PortOccupant.Empty } }
+        return CorePorts(
+            options = occupants.mapIndexed { port, occupant -> "atari800_port${port + 1}_device" to coreDevice(occupant) }.toMap(),
+            joystickPads = occupants.mapIndexed { port, occupant -> if (occupant is PortOccupant.Joystick) port else null },
+            dialPad = wired.portOf(PortInput.Dial)
+        )
     }
+
+    /** The core's device for [occupant]: a device's own, else a joystick's. */
+    private fun coreDevice(occupant: PortOccupant): String =
+        (occupant as? PortOccupant.Device)?.let { AtariPortDevice.of(it.choice.index).coreDevice } ?: JOYSTICK
 
     /** None to hide ([AtariModel.hasBorder]): a game draws as much of the Atari's screen as it likes. */
     override val border: ScreenBorder? = null
@@ -181,6 +193,8 @@ class AtariMachine(
 
         /** The core's joystick ports, whatever the model has (`MXjoy[4]`). */
         private const val CORE_PORTS = 4
+        /** `atari800_portN_device` for a port with a joystick in, or nothing (patch 0010). */
+        private const val JOYSTICK = "joystick"
         /** A copy-protected disk, read at the drive's own timing. */
         private const val COPY_PROTECTED = "atx"
 

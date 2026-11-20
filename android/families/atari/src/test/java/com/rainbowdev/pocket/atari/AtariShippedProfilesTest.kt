@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.controls.BuiltInProfiles
+import com.rainbowdev.pocket.controls.ControlSettings
 import com.rainbowdev.pocket.controls.ControllerMap
 import com.rainbowdev.pocket.controls.CustomInputValidator
 import org.junit.Assert.assertEquals
@@ -14,7 +15,7 @@ class AtariShippedProfilesTest {
      * Every built-in ID that has ever shipped. Bookmarks and the "profile in
      * use" setting store these, so one must never be renamed or removed.
      */
-    private val shippedIds = setOf("game-controller-atari", "game-joystick-atari")
+    private val shippedIds = setOf("game-controller-atari", "game-joystick-atari", "game-paddles-atari")
 
     private val bundled = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")
         .listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
@@ -27,6 +28,14 @@ class AtariShippedProfilesTest {
         assertEquals(AtariKeyboard.gamepadProfileId, profile.id)
         assertEquals(ControllerMap.default(AtariKeyboard), profile.controller)
         assertTrue("no touch controls", profile.controls.isEmpty())
+    }
+
+    @Test
+    fun thePaddlesBuiltInHoldsTheDialAndItsFire() {
+        assertEquals(
+            listOf(ControlSettings.Dial, ControlSettings.DialFire),
+            bundled.getValue("paddles-atari.json").second.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
+        )
     }
 
     @Test

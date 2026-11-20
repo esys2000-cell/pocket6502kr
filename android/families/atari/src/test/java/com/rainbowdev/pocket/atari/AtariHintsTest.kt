@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.deviceInputs
 import com.rainbowdev.pocket.design.hints.HintCatalog
@@ -21,7 +22,7 @@ class AtariHintsTest {
     @Test
     fun itWritesTheHintsItsMachinesCanShowAndNoMouses() {
         val inputs = AtariModel.CATALOG.all.flatMapTo(HashSet()) { it.deviceInputs }
-        assertEquals("the Atari has no mouse", emptySet<Any>(), inputs)
+        assertEquals("the Atari has paddles, and no mouse", setOf(PortInput.Dial), inputs)
         assertEquals(HintCatalog.writtenBy(inputs), AtariHints.FAMILY.written.keys)
         assertTrue(catalog.none { it.id == HintId.STRIP_TOUCHPAD || it.id == HintId.MOUSE_ON_PICTURE })
     }
@@ -42,6 +43,18 @@ class AtariHintsTest {
         val spec = catalog.single { it.id.key == "atari_joystick_unplugged" }
         assertTrue("in amber: something isn't working", spec.warning)
         assertTrue(spec.text, "SYS → JOYSTICK PORTS plugs it in: most games read PORT 1." in spec.text)
+    }
+
+    @Test
+    fun paddlesInNoPortSayWhereToPlugThemInBeforeHowToTurnTheDial() {
+        fun next(ports: ControlPorts) =
+            HintRules.next(HintSignals(front = HintLayer.GAME, unplugged = ports.unplugged), setOf(HintTarget.STRIP_DIAL), emptySet(), catalog)?.id
+        assertEquals("as the Atari starts, no port has them", HintId("atari_paddles_unplugged"), next(AtariPorts.XL.default))
+        val plugged = AtariPorts.XL.default.with(1, PortOccupant.Device(AtariPortDevice.PADDLES))
+        assertEquals("plugged in, the shared hint says how the dial turns", HintId.STRIP_DIAL, next(plugged))
+        val spec = catalog.single { it.id.key == "atari_paddles_unplugged" }
+        assertTrue("in amber: something isn't working", spec.warning)
+        assertTrue(spec.text, "SYS → JOYSTICK PORTS plugs them in: most paddle games read PORT 1." in spec.text)
     }
 
     @Test

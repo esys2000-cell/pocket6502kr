@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyActionBehavior
@@ -11,6 +12,7 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.PhysicalKeyResult
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.libretro.KeyStroke
 import com.rainbowdev.pocket.libretro.TypingTable
 
@@ -43,7 +45,8 @@ object AtariKeyboard : KeyboardLayout {
 
     override val id: String = "ATARI"
     override val hasLowerCase: Boolean = true
-    override val deviceControls = null
+    /** The dial and PADDLE FIRE, for the paddles ([AtariPortDevice]). */
+    override val deviceControls = DeviceControls(AtariPortDevice.TITLE, setOf(PortInput.Dial))
     override val title: String = "Atari 8-bit"
     override val tabLabel: String = "ATARI"
     override val gamepadProfileId: String = "game-controller-atari"

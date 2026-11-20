@@ -75,7 +75,7 @@ interface MousePort {
     fun sync()
 }
 
-/** What takes the dial ([PortInput.Dial]): the C64's paddles. */
+/** What takes the dial ([PortInput.Dial]): a machine's paddles (the C64's, the Atari's). */
 fun interface DialPort {
     /** Turned to [turn], from 0 (what's in reads its lowest) to 1 (its highest), with its fire [firing]. */
     fun set(turn: Float, firing: Boolean)

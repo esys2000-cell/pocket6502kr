@@ -119,7 +119,9 @@ class HintKeysTest {
             "words_layer_key.atari", "words_lists.atari", "strip_touchpad.atari", "mouse_on_picture.atari",
             "rom_help.atari", "dialog_paste_long_line.atari", "atari_joystick_unplugged",
             // 2026-11 (feat/atari-family): the Atari's tape recorder in its light's menu
-            "atari_tape_deck", "atari_tape_keys"
+            "atari_tape_deck", "atari_tape_keys",
+            // 2026-11 (feat/atari-family): the strips' DIAL when no joystick port has the Atari's paddles
+            "atari_paddles_unplugged"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
