@@ -94,7 +94,7 @@ class AtariMachineTest {
         assertEquals("AltirraOS", options["atari800_os_800"])
         assertEquals("Altirra BASIC", options["atari800_basic_version"])
         assertEquals("disabled", options["atari800_show_diskled"])
-        assertEquals("the whole frame, border and all", "384x240", options["atari800_resolution"])
+        assertEquals("the Atari's whole screen", "336x240", options["atari800_resolution"])
     }
 
     @Test

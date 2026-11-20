@@ -23,7 +23,7 @@ class AtariFamilyTest {
         assertEquals("the 130XE first (A-b)", AtariModel.XE_130, app.models.default)
         assertEquals(listOf(AtariWordLists.BASIC), app.wordLists)
         assertNull(app.settings.soundCardVolumeKey)
-        assertEquals(FrameSize(384, 240), app.startFrame)
+        assertEquals(FrameSize(336, 240), app.startFrame)
     }
 
     @Test

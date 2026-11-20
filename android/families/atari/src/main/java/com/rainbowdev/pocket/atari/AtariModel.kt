@@ -44,7 +44,12 @@ enum class AtariModel(
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = AtariKeyboard
     override val videoModes: VideoModes? get() = null
-    override val hasBorder: Boolean get() = true
+    /**
+     * No border to hide: the Atari draws as many lines and as wide as each
+     * game's display list says, the rest in the background colour, so its
+     * whole screen is the picture ([AtariMachine.frameSize]).
+     */
+    override val hasBorder: Boolean get() = false
     /** Its tapes ([AtariMachine.loadingLights]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null

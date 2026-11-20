@@ -10,7 +10,6 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
-import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
@@ -47,8 +46,8 @@ class AtariMachine(
         return CorePorts(options = emptyMap(), joystickPads = pads)
     }
 
-    /** ANTIC's 320×192 screen in the core's whole 384×240 frame ([frameSize]), measured (`AtariScreenTest`). */
-    override val border = ScreenBorder { SCREEN }
+    /** None to hide ([AtariModel.hasBorder]): a game draws as much of the Atari's screen as it likes. */
+    override val border: ScreenBorder? = null
 
     /** The core's one light, the tape's (patch 0002): it has no drive light. */
     override val lights = mapOf(LED_TAPE to listOf(AtariSlots.TAPE.id))
@@ -68,7 +67,7 @@ class AtariMachine(
 
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
-    /** atari800's whole frame, border and all (`atari800_resolution` 384x240), PAL or NTSC. */
+    /** The Atari's whole screen as a TV showed it, 336×240 (`atari800_resolution`; atari800's `screen.h`), PAL or NTSC. */
     override fun frameSize(model: MachineModel): FrameSize = FRAME
 
     /** The core shows every frame at 4:3 (`retro_get_system_av_info`). */
@@ -163,8 +162,7 @@ class AtariMachine(
         /** The core's RETRO_LED_TAPE (patch 0002). */
         private const val LED_TAPE = 0
 
-        private val FRAME = FrameSize(384, 240)
-        private val SCREEN = FrameCrop(left = 32, top = 24, right = 32, bottom = 24)
+        private val FRAME = FrameSize(336, 240)
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val SYSTEM = "atari800_system"
@@ -178,13 +176,13 @@ class AtariMachine(
         private const val DISABLED = "disabled"
 
         /**
-         * Every start: the whole frame, border and all; the core's own OS and
+         * Every start: the Atari's whole screen ([FRAME]); the core's own OS and
          * BASIC (stage 2 brings the player's); no lights drawn into the
          * picture; the keyboard read by polling (its callback loses SHIFT
          * and CTRL); no atari800.cfg of a user's own.
          */
         val OPTIONS = mapOf(
-            "atari800_resolution" to "384x240",
+            "atari800_resolution" to "${FRAME.width}x${FRAME.height}",
             "atari800_os_xl" to "AltirraOS",
             "atari800_os_800" to "AltirraOS",
             "atari800_basic_version" to "Altirra BASIC",
