@@ -61,7 +61,7 @@ enum class AtariModel(
         val TERMS = MachineTerms(machine = "Atari", machineInFull = "Atari 8-bit")
 
         /** Multiples of the Atari's own clock, as the other machines'. */
-        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_atari") { "${it / 100f}X".replace(".0X", "X") }
+        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_atari", MachineSpeeds::multiple)
 
         /** One group: every Atari game runs on the model last used. */
         val GROUP = ModelGroup("atari", "ATARI 8-BIT", settingKey = "atari_model", tag = "ATARI")
