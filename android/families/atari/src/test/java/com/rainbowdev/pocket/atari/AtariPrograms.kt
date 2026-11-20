@@ -18,6 +18,25 @@ object AtariPrograms {
         }.toByteArray()
     }
 
+    /**
+     * A DOS binary (.xex) that prints [line], then copies [CONSOL] (the
+     * console keys, a register the core's RAM doesn't show) to [CONSOL_SEEN]
+     * for ever, for a test to read. STICK0, STRIG0 and CH are the OS's own
+     * copies in RAM already.
+     */
+    fun watcher(line: String): ByteArray {
+        val printer = printer(line, XEX_ORIGIN) {
+            val loop = here
+            copy(CONSOL, CONSOL_SEEN)
+            jmp(loop)
+        }
+        return ByteArrayOutputStream().apply {
+            word(0xFFFF)
+            segment(XEX_ORIGIN, printer.bytes)
+            segment(RUNAD, little(printer.entry))
+        }.toByteArray()
+    }
+
     /** A single-density disk (.atr) the OS boots: the program in its boot sectors. */
     fun bootDisk(line: String): ByteArray {
         val sectors = boot(line, SECTOR).asList().chunked(SECTOR)
@@ -74,7 +93,7 @@ object AtariPrograms {
     }
 
     /** The program laid out at [origin]: the device's name, the line, then the code from [Printer.entry]. */
-    private fun printer(line: String, origin: Int): Printer {
+    private fun printer(line: String, origin: Int, then: Code.() -> Unit = { waitForever() }): Printer {
         require(line.all { it in ' '..'_' }) { "the line is upper-case ATASCII" }
         val editor = origin
         val message = editor + EDITOR.size
@@ -82,7 +101,7 @@ object AtariPrograms {
             cio(command = CLOSE)
             cio(command = OPEN, buffer = editor, aux1 = READ_WRITE)
             cio(command = PUT_CHARACTERS, buffer = message, length = line.length + 1)
-            waitForever()
+            then()
         }
         return Printer(EDITOR + line.toByteArray(Charsets.US_ASCII) + EOL + code.bytes(), code.origin)
     }
@@ -137,7 +156,8 @@ object AtariPrograms {
     /** 6502 code assembled at [origin], as few instructions as the tests need. */
     private class Code(val origin: Int) {
         private val out = ByteArrayOutputStream()
-        private val here get() = origin + out.size()
+        /** Where the next instruction goes. */
+        val here get() = origin + out.size()
 
         fun bytes(): ByteArray = out.toByteArray()
 
@@ -154,6 +174,12 @@ object AtariPrograms {
         fun waitForever() = jmp(here)
 
         fun jmp(address: Int) = emit(0x4C, address and 0xFF, address shr 8)
+
+        /** The byte at [from] to [to]. */
+        fun copy(from: Int, to: Int) {
+            emit(0xAD, from and 0xFF, from shr 8)       // LDA from
+            emit(0x8D, to and 0xFF, to shr 8)           // STA to
+        }
 
         private fun store(address: Int, value: Int) {
             emit(0xA9, value)                           // LDA #value
@@ -193,6 +219,10 @@ object AtariPrograms {
     private const val CART_START_NO_BOOT = 0x04
 
     // The OS's addresses (the Atari OS's equates).
+    /** Where [watcher] keeps CONSOL: page 6, which the OS leaves to programs. */
+    const val CONSOL_SEEN = 0x0600
+    /** GTIA's console keys: bit 0 START, 1 SELECT, 2 OPTION, each 0 while held. */
+    private const val CONSOL = 0xD01F
     private const val RUNAD = 0x02E0
     private const val ICCOM = 0x0342
     private const val ICBAL = 0x0344
