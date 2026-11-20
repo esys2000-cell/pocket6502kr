@@ -222,6 +222,10 @@ libretro-atari800 is built with patches of ours too, in
   playing, through libretro's LED interface, as VICE does for its
   datasette. The app runs the emulator flat out while it is, so a tape
   loads in seconds rather than minutes.
+- `0003-start-empty-from-an-empty-list.patch` lets the machine start with
+  nothing in it, at its OS or its BASIC. The app hands the core a list of
+  files (`.m3u`), and an empty one crashed it; it now starts the machine
+  bare, as it does with no file at all.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
