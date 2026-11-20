@@ -1,0 +1,27 @@
+Start the machine on the TV its option names.
+
+The core read atari800_ntscpal into CURRENT_TV but switched atari800's own
+Atari800_tv_mode only at the first frame (ToggleTV), so the machine was set
+up as PAL whatever the option said. What atari800 decides as it sets
+itself up saw PAL: an NTSC 400/800 given Atari's ROMs chose the OS a PAL
+one would (OS A PAL before OS B NTSC, sysrom.c's autochoose orders).
+
+Before the machine runs, the option now sets Atari800_tv_mode itself;
+during play it still switches at the next frame, as before.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -933,7 +933,12 @@
+             CURRENT_TV = Atari800_TV_PAL;
+         }
+ 
+-        if(CURRENT_TV != Atari800_tv_mode)
++        /* Before the machine starts, it starts on this TV: atari800 sets
++         * itself up for its TV mode (the OS it chooses for a 400/800 among
++         * them), so switching at the first frame is too late. */
++        if (!libretro_runloop_active)
++            Atari800_tv_mode = CURRENT_TV;
++        else if(CURRENT_TV != Atari800_tv_mode)
+ 			ToggleTV=1;
+     
+         retro_fps = CURRENT_TV == Atari800_TV_PAL ? Atari800_FPS_PAL : Atari800_FPS_NTSC;  // Just in case.
