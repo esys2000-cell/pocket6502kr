@@ -51,7 +51,7 @@ class NoMachineNamesTest {
         )
 
         val MACHINE = Regex(
-            """apple|iigs|kegs|prodos|mockingboard|commodore|c64|amiga|kickstart|\b(?:iie|vice|uae)\b|dos 3\.3""",
+            """apple|iigs|kegs|prodos|mockingboard|commodore|c64|amiga|kickstart|atari|altirra|atascii|\b(?:iie|vice|uae|antic|pokey|gtia)\b|dos 3\.3""",
             RegexOption.IGNORE_CASE
         )
     }
