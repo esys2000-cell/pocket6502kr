@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.core.KeyActionBehavior
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyActionCategory
 import com.rainbowdev.pocket.core.KeyActionMetadata
 import com.rainbowdev.pocket.core.KeyActionRegistry
@@ -45,8 +46,10 @@ object C64Keyboard : KeyboardLayout {
     override val title: String = "Commodore 64"
     override val tabLabel: String = "C64"
     override val gamepadProfileId: String = "game-controller-c64"
-    override val stopKey: String = "RUN_STOP"
+    override val padStartKey: String = "RET"
+    override val padSelectKey: String = "RUN_STOP"
     override val fireButtons: FireButtons = FireButtons.FIRE
+    override val joystick: JoystickKind = JoystickKind.DIGITAL
     override val hintedKey: String? = null
 
     override val actions = KeyActions(KeyActionRegistry.SHARED.filter { it.action !in setOf("ESC", "TAB", "CAPS") } + C64_ACTIONS)

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.has
 
@@ -46,8 +47,8 @@ enum class PadDirectional { DPAD, LEFT_STICK, RIGHT_STICK }
 
 /**
  * The D-pad or a stick. As KEYS, each of the 8 directions may hold a key
- * (like the touch D-pad; there's no centre). As JOYSTICK it drives the Apple
- * joystick; the shaping settings apply to sticks only (the D-pad is digital).
+ * (like the touch D-pad; there's no centre). As JOYSTICK it drives the
+ * machine's joystick; the shaping settings apply to sticks only (the D-pad is digital).
  */
 data class PadDirectionalMap(
     val mode: PadDirectionalMode = PadDirectionalMode.NONE,
@@ -82,38 +83,49 @@ data class ControllerMap(
         PadDirectional.RIGHT_STICK -> copy(rightStick = value)
     }
 
-    /** The one set to JOYSTICK, if any (only one may be). */
-    val joystick: PadDirectional?
-        get() = PadDirectional.entries.firstOrNull { this[it].mode == PadDirectionalMode.JOYSTICK }
+    /**
+     * Those set to JOYSTICK, the D-pad first: at most one for an analogue
+     * joystick, any for a digital one ([ControllerMapValidator]).
+     */
+    val joysticks: List<PadDirectional>
+        get() = PadDirectional.entries.filter { this[it].mode == PadDirectionalMode.JOYSTICK }
 
     companion object {
         /**
          * The built-in default, used when the active profile has no
          * controller section: things that are safe in most games. A and B
-         * are the keyboard's first two fire buttons, or both its one. SELECT
-         * is the keyboard's stop key. The II / II+ has no ↑ / ↓, so its
-         * D-pad has only ← / →.
+         * are the keyboard's first two fire buttons, or both its one; START
+         * and SELECT press its [KeyboardLayout.padStartKey] and
+         * [KeyboardLayout.padSelectKey]. The left stick is the joystick. The
+         * D-pad presses the cursor keys the keyboard has (the II / II+ has
+         * no ↑ / ↓); with none, it drives a digital joystick beside the left
+         * stick, and does nothing with an analogue one, which one input holds.
          */
         fun default(family: KeyboardLayout): ControllerMap {
             val secondFire = if (1 in family.fireButtons) 1 else 0
-            val arrows = buildMap {
-                put(DpadSector.WEST, "←")
-                put(DpadSector.EAST, "→")
-                if (family.has("↑")) {
-                    put(DpadSector.NORTH, "↑")
-                    put(DpadSector.SOUTH, "↓")
-                }
+            val arrows = CURSOR_KEYS.filter { pair -> pair.values.all(family::has) }
+                .flatMap { it.entries }.associate { it.toPair() }
+            val dpad = when {
+                arrows.isNotEmpty() -> PadDirectionalMap(mode = PadDirectionalMode.KEYS, keys = arrows)
+                family.joystick == JoystickKind.DIGITAL -> PadDirectionalMap.JOYSTICK
+                else -> PadDirectionalMap.NONE
             }
             return ControllerMap(
                 buttons = mapOf(
                     PadButton.A to PadButtonAction.Fire(0),
                     PadButton.B to PadButtonAction.Fire(secondFire),
-                    PadButton.START to PadButtonAction.Key("RET"),
-                    PadButton.SELECT to PadButtonAction.Key(family.stopKey)
+                    PadButton.START to PadButtonAction.Key(family.padStartKey),
+                    PadButton.SELECT to PadButtonAction.Key(family.padSelectKey)
                 ),
-                dpad = PadDirectionalMap(mode = PadDirectionalMode.KEYS, keys = arrows),
+                dpad = dpad,
                 leftStick = PadDirectionalMap.JOYSTICK
             )
         }
+
+        /** Each pair of cursor keys on the D-pad, which a keyboard has both of or neither. */
+        private val CURSOR_KEYS = listOf(
+            mapOf(DpadSector.WEST to "←", DpadSector.EAST to "→"),
+            mapOf(DpadSector.NORTH to "↑", DpadSector.SOUTH to "↓")
+        )
     }
 }

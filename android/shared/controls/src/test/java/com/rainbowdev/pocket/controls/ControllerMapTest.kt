@@ -1,6 +1,10 @@
 package com.rainbowdev.pocket.controls
 
 import com.rainbowdev.pocket.core.FireButtons
+import com.rainbowdev.pocket.core.JoystickKind
+import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KeyActions
+import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbModel
@@ -59,13 +63,49 @@ class ControllerMapTest {
     }
 
     @Test
-    fun selectIsTheKeyboardsStopKey() {
-        val stopsWithTab = object : KeyboardLayout by OrbKeyboard.FULL {
-            override val stopKey = "TAB"
+    fun startAndSelectAreTheKeyboardsPadKeys() {
+        val consoleKeys = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val padStartKey = "SPC"
+            override val padSelectKey = "TAB"
         }
-        val map = ControllerMap.default(stopsWithTab)
+        val map = ControllerMap.default(consoleKeys)
+        assertEquals(PadButtonAction.Key("SPC"), map.buttons[PadButton.START])
         assertEquals(PadButtonAction.Key("TAB"), map.buttons[PadButton.SELECT])
-        assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), stopsWithTab))
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), consoleKeys))
+    }
+
+    /** A keyboard with no cursor keys, as the Atari's, of either joystick. */
+    private fun noCursorKeys(joystick: JoystickKind) = object : KeyboardLayout by OrbKeyboard.FULL {
+        override val joystick = joystick
+        override fun encode(action: String, modifiers: Modifiers): Int? =
+            if (action in setOf("←", "→", "↑", "↓")) null else OrbKeyboard.FULL.encode(action, modifiers)
+        override val actions = KeyActions(KeyActionRegistry.SHARED.filter { it.action !in setOf("←", "→", "↑", "↓") })
+    }
+
+    @Test
+    fun withNoCursorKeysTheDpadDrivesADigitalJoystickBesideTheStick() {
+        val digital = noCursorKeys(JoystickKind.DIGITAL)
+        val map = ControllerMap.default(digital)
+        assertEquals(listOf(PadDirectional.DPAD, PadDirectional.LEFT_STICK), map.joysticks)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(CustomInputProfile(controller = map), digital))
+    }
+
+    @Test
+    fun withNoCursorKeysTheDpadOfAnAnalogueJoystickDoesNothing() {
+        val map = ControllerMap.default(noCursorKeys(JoystickKind.ANALOGUE))
+        assertEquals(PadDirectionalMap.NONE, map.dpad)
+        assertEquals(listOf(PadDirectional.LEFT_STICK), map.joysticks)
+    }
+
+    @Test
+    fun onlyAnAnalogueJoystickRefusesTwoInputs() {
+        val both = ControllerMap(dpad = PadDirectionalMap.JOYSTICK, leftStick = PadDirectionalMap.JOYSTICK)
+        val profile = CustomInputProfile(controller = both)
+        assertEquals(emptyList<String>(), CustomInputValidator.validate(profile, noCursorKeys(JoystickKind.DIGITAL)))
+        assertEquals(
+            listOf("Only one of the D-pad and sticks can be the joystick"),
+            CustomInputValidator.validate(profile, noCursorKeys(JoystickKind.ANALOGUE))
+        )
     }
 
     @Test

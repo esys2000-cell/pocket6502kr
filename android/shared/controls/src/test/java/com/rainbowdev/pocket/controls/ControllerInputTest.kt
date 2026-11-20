@@ -82,6 +82,20 @@ class ControllerInputTest {
         assertEquals(OrbKeyCodes.RIGHT_ARROW, keyDowns().single().code)
     }
 
+    /** A digital joystick's D-pad and stick both drive it (the Atari's default): whichever is pushed moves it. */
+    @Test
+    fun aDigitalJoystickMovesWithTheDpadOrTheStick() {
+        pad.setMap(ControllerMap(dpad = PadDirectionalMap.JOYSTICK, leftStick = PadDirectionalMap.JOYSTICK))
+        down(codeRight, dpadRight)
+        assertEquals(Call.PaddleAxes(1f, 0f), lastAxes())
+        up(codeRight)
+        assertEquals("let go: centred", Call.PaddleAxes(0f, 0f), lastAxes())
+        pad.motion(1, PadAxes(leftX = -1f), gameScreen = true)
+        assertTrue("the stick pushes it left", checkNotNull(lastAxes()).x < 0f)
+        down(codeUp, dpadUp)
+        assertEquals("the D-pad, pushed too, comes first", Call.PaddleAxes(0f, -1f), lastAxes())
+    }
+
     // --- Off: FULL, SPLIT, pulled-down keyboard ---------------------------
 
     @Test

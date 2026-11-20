@@ -22,8 +22,10 @@ enum class OrbKeyboard(
     GRAND("Orb Grand", "GRAND", hasLowerCase = true, "orb-pad-grand", deviceControls = DeviceControls.MOUSE, hintedKey = "RESET", lacks = setOf("REPT", "SHIFT_LOCK"));
 
     override val id: String get() = name
-    override val stopKey: String get() = "ESC"
+    override val padStartKey: String get() = "RET"
+    override val padSelectKey: String get() = "ESC"
     override val fireButtons: FireButtons get() = TWO_BUTTONS_AND_BOTH
+    override val joystick: JoystickKind get() = JoystickKind.ANALOGUE
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + ORB_ACTIONS).filter { it.action !in lacks })
 

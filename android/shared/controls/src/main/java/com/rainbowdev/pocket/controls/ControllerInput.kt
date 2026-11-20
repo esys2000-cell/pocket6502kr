@@ -338,18 +338,13 @@ class ControllerInput(private val keys: KeyInputHandler) {
         return ControllerSectors.stickSector(x, y, deadZone, previous)
     }
 
+    /**
+     * The joystick from [device], when it's the one driving it: the first of
+     * its D-pad and sticks set to JOYSTICK that's pushed (a digital joystick's
+     * may be several; an analogue one's, one), centred when none is.
+     */
     private fun updateJoystick(device: Device, map: ControllerMap?) {
-        val which = map?.joystick?.takeIf { joystickDeviceId == device.id }
-        val (x, y) = when {
-            map == null || which == null -> 0f to 0f
-            which == PadDirectional.DPAD -> position(device, which)
-            else -> {
-                val (rawX, rawY) = position(device, which)
-                val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
-                val shape = map[which].shape
-                JoystickResponse.apply(cx, cy, shape.deadZone, shape.sensitivity, shape.responseCurve)
-            }
-        }
+        val (x, y) = map?.takeIf { joystickDeviceId == device.id }?.let { pushed(device, it) } ?: CENTRED
         if (x == 0f && y == 0f) {
             // Not driving it, or at rest: let go, so a resting stick never
             // takes the joystick from touch.
@@ -359,6 +354,19 @@ class ControllerInput(private val keys: KeyInputHandler) {
             keys.setPaddleAxesSource(joystickSource(device), x, y, haptic = false)
             device.holdsJoystick = true
         }
+    }
+
+    /** Where [device]'s first pushed joystick input in [map] puts it; null when none is pushed. */
+    private fun pushed(device: Device, map: ControllerMap): Pair<Float, Float>? =
+        map.joysticks.asSequence().map { joystickPosition(device, it, map) }.firstOrNull { it != CENTRED }
+
+    /** Where [which] puts the joystick: the D-pad as it is, a stick shaped by its settings in [map]. */
+    private fun joystickPosition(device: Device, which: PadDirectional, map: ControllerMap): Pair<Float, Float> {
+        if (which == PadDirectional.DPAD) return position(device, which)
+        val (rawX, rawY) = position(device, which)
+        val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
+        val shape = map[which].shape
+        return JoystickResponse.apply(cx, cy, shape.deadZone, shape.sensitivity, shape.responseCurve)
     }
 
     private fun position(device: Device, directional: PadDirectional): Pair<Float, Float> = when (directional) {
@@ -426,6 +434,9 @@ class ControllerInput(private val keys: KeyInputHandler) {
         const val PICK_THRESHOLD = 0.5f
     }
 }
+
+/** A joystick at rest. */
+private val CENTRED = 0f to 0f
 
 /** Stick maths shared by keys and joystick; plain functions for tests. */
 internal object ControllerSectors {

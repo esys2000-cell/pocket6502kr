@@ -294,9 +294,10 @@ share the profile.
     and tap the tile. Drag it back to the middle to clear it. Pressing a real
     button on the controller selects it
 - **The D-pad and sticks:** tap the gear (⚙) to choose **JOYSTICK**,
-    **KEYBOARD** or **NOTHING**. Only one of them can be the joystick. With
-    KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. Fire buttons
-    go on buttons only
+    **KEYBOARD** or **NOTHING**. The Apple II's joystick is analogue, so only
+    one of them can be its joystick; on the C64 and the Atari, any of them can.
+    With KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. Fire
+    buttons go on buttons only
 - A small arrow on a tile (← → ↔) shows that it's already on the
     controller's left side, right side, or both
 - If something can't go where you dropped it, nothing changes and the

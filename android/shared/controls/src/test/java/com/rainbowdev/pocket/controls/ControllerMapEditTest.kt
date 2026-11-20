@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.JoystickKind
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.OrbKeyboard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,6 +12,8 @@ import org.junit.Test
 class ControllerMapEditTest {
     private val default = ControllerMap.default(OrbKeyboard.FULL)
     private val fire = OrbKeyboard.FULL.fireButtons
+    /** The Orb's joystick is analogue, as the Apple's: one input holds it. */
+    private val analogue = OrbKeyboard.FULL.joystick
 
     @Test
     fun theDpadCrossReadsItsThreeByThreeGrid() {
@@ -50,7 +54,7 @@ class ControllerMapEditTest {
 
     @Test
     fun aKeyCantBeDroppedOnTheWholeDpad() {
-        val noKeys = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.NONE).map!!
+        val noKeys = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.NONE, analogue).map!!
         val edit = ControllerMapEdit.drop(noKeys, ControllerSlot.DPAD, SlotValue.Action(PadButtonAction.Key("A")), fire)
         assertNull(edit.map)
         assertTrue(edit.isError)
@@ -63,7 +67,7 @@ class ControllerMapEditTest {
     @Test
     fun aFireButtonNeverGoesOnTheDpadOrAStickWhateverItsMode() {
         for (mode in PadDirectionalMode.entries) {
-            val map = ControllerMapEdit.setMode(default, PadDirectional.LEFT_STICK, mode).map!!
+            val map = ControllerMapEdit.setMode(default, PadDirectional.LEFT_STICK, mode, analogue).map!!
             for ((index, label) in listOf(0 to "B0", 1 to "B1", 2 to "B0+B1")) {
                 val edit = ControllerMapEdit.drop(
                     map, ControllerSlot.LEFT_STICK, SlotValue.Action(PadButtonAction.Fire(index)), fire
@@ -77,7 +81,7 @@ class ControllerMapEditTest {
 
     @Test
     fun theJoystickMovesAndSaysFromWhere() {
-        val edit = ControllerMapEdit.setMode(default, PadDirectional.RIGHT_STICK, PadDirectionalMode.JOYSTICK)
+        val edit = ControllerMapEdit.setMode(default, PadDirectional.RIGHT_STICK, PadDirectionalMode.JOYSTICK, analogue)
         val map = edit.map!!
         assertEquals(PadDirectionalMode.JOYSTICK, map.rightStick.mode)
         assertEquals(PadDirectionalMode.NONE, map.leftStick.mode)
@@ -86,18 +90,30 @@ class ControllerMapEditTest {
     }
 
     @Test
+    fun aDigitalJoystickTakesTheDpadBesideTheStick() {
+        val edit = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.JOYSTICK, JoystickKind.DIGITAL)
+        val map = edit.map!!
+        assertEquals(listOf(PadDirectional.DPAD, PadDirectional.LEFT_STICK), map.joysticks)
+        assertEquals("nothing moved", "", edit.message)
+        val digital = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val joystick = JoystickKind.DIGITAL
+        }
+        assertTrue(CustomInputValidator.validate(CustomInputProfile(controller = map), digital).isEmpty())
+    }
+
+    @Test
     fun directionKeysNeedKeysMode() {
         val refused = ControllerMapEdit.dropOnDirection(default, PadDirectional.RIGHT_STICK, DpadSector.NORTH, "I")
         assertNull(refused.map)
-        val keys = ControllerMapEdit.setMode(default, PadDirectional.RIGHT_STICK, PadDirectionalMode.KEYS).map!!
+        val keys = ControllerMapEdit.setMode(default, PadDirectional.RIGHT_STICK, PadDirectionalMode.KEYS, analogue).map!!
         val edit = ControllerMapEdit.dropOnDirection(keys, PadDirectional.RIGHT_STICK, DpadSector.NORTH, "I")
         assertEquals("I", edit.map!!.rightStick.keys[DpadSector.NORTH])
     }
 
     @Test
     fun keysAreKeptWhenSwitchingModeAndBack() {
-        val noKeys = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.NONE).map!!
-        val back = ControllerMapEdit.setMode(noKeys, PadDirectional.DPAD, PadDirectionalMode.KEYS).map!!
+        val noKeys = ControllerMapEdit.setMode(default, PadDirectional.DPAD, PadDirectionalMode.NONE, analogue).map!!
+        val back = ControllerMapEdit.setMode(noKeys, PadDirectional.DPAD, PadDirectionalMode.KEYS, analogue).map!!
         assertEquals(default.dpad.keys, back.dpad.keys)
     }
 

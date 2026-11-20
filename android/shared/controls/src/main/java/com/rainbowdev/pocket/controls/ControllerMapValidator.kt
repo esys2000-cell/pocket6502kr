@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyboardLayout
 
 /** The checks a profile's controller map must pass (part of [CustomInputValidator]). */
@@ -20,8 +21,8 @@ internal object ControllerMapValidator {
             if (DpadSector.CENTRE in directional.keys) add("$name has no centre key")
             addAll(directional.shape.rangeProblems(name))
         }
-        // The Apple joystick has one X and one Y, so only one input can drive it.
-        if (directionals.count { it.second.mode == PadDirectionalMode.JOYSTICK } > 1) {
+        // An analogue joystick is one position (the Apple's X and Y): one input holds it.
+        if (family.joystick == JoystickKind.ANALOGUE && map.joysticks.size > 1) {
             add("Only one of the D-pad and sticks can be the joystick")
         }
     }

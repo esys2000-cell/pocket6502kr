@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyboardLayout
 
@@ -59,6 +60,8 @@ internal class ControllerViewState(
 
     /** The keyboard's fire buttons: the palette's and the slots' names for them. */
     val fire: FireButtons get() = family.value.fireButtons
+    /** The joystick the D-pad and sticks drive: how many can at once. */
+    val joystick: JoystickKind get() = family.value.joystick
 
     /** What [slot] shows ([ControllerMapEdit.slotText]). */
     fun slotText(slot: ControllerSlot): String = ControllerMapEdit.slotText(map, slot, fire)
@@ -147,7 +150,7 @@ internal class ControllerViewState(
     }
 
     fun setMode(which: PadDirectional, mode: PadDirectionalMode) =
-        apply(ControllerMapEdit.setMode(map, which, mode))
+        apply(ControllerMapEdit.setMode(map, which, mode, joystick))
 
     fun tune(which: PadDirectional, shape: JoystickShape) =
         apply(SlotEdit(ControllerMapEdit.tune(map, which, shape)))

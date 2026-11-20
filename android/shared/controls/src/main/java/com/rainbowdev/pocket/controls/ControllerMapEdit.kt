@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.controls
 
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyboardLayout
@@ -77,7 +78,7 @@ object ControllerMapEdit {
         slot.button?.let { return dropOnButton(map, it, value) }
         val which = checkNotNull(slot.directional)
         return when (value) {
-            SlotValue.Clear -> setMode(map, which, PadDirectionalMode.NONE)
+            SlotValue.Clear -> SlotEdit(doingNothing(map, which))
             is SlotValue.Action -> when (val action = value.action) {
                 is PadButtonAction.Fire -> fireNeedsAButton(fire.label(action.index), which)
                 is PadButtonAction.Key ->
@@ -98,15 +99,21 @@ object ControllerMapEdit {
     }
 
     /**
-     * Sets the D-pad or a stick to [mode]. Only one input can be the
-     * joystick: one that had it becomes NOTHING, and the note says so.
+     * Sets the D-pad or a stick to [mode]. Only one input can hold an
+     * analogue [joystick]: one that had it becomes NOTHING, and the note says
+     * so. Any of them can push a digital one.
      */
-    fun setMode(map: ControllerMap, which: PadDirectional, mode: PadDirectionalMode): SlotEdit {
-        val previous = map.joystick?.takeIf { mode == PadDirectionalMode.JOYSTICK && it != which }
-        var next = map.with(which, map[which].copy(mode = mode))
-        if (previous != null) next = next.with(previous, next[previous].copy(mode = PadDirectionalMode.NONE))
-        return SlotEdit(next, previous?.let { "JOYSTICK MOVED FROM ${it.label}" }.orEmpty())
+    fun setMode(map: ControllerMap, which: PadDirectional, mode: PadDirectionalMode, joystick: JoystickKind): SlotEdit {
+        val previous = map.joysticks.singleOrNull()
+            ?.takeIf { joystick == JoystickKind.ANALOGUE && mode == PadDirectionalMode.JOYSTICK && it != which }
+        val set = map.with(which, map[which].copy(mode = mode))
+        if (previous == null) return SlotEdit(set)
+        return SlotEdit(doingNothing(set, previous), "JOYSTICK MOVED FROM ${previous.label}")
     }
+
+    /** [map] with [which] set to NOTHING. */
+    private fun doingNothing(map: ControllerMap, which: PadDirectional): ControllerMap =
+        map.with(which, map[which].copy(mode = PadDirectionalMode.NONE))
 
     /** Puts [action] on one direction of the D-pad or a stick (set to KEYS). */
     fun dropOnDirection(map: ControllerMap, which: PadDirectional, sector: DpadSector, action: String): SlotEdit {

@@ -1,6 +1,7 @@
 package com.pocket6502.apple.input
 
 import com.rainbowdev.pocket.core.KeyActionBehavior
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyActionCategory
 import com.rainbowdev.pocket.core.KeyActionMetadata
 import com.rainbowdev.pocket.core.KeyActionRegistry
@@ -66,8 +67,10 @@ enum class AppleKeyboardFamily(
     );
 
     override val id: String get() = name
-    override val stopKey: String get() = "ESC"
+    override val padStartKey: String get() = "RET"
+    override val padSelectKey: String get() = "ESC"
     override val fireButtons: FireButtons get() = PADDLE_BUTTONS
+    override val joystick: JoystickKind get() = JoystickKind.ANALOGUE
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 

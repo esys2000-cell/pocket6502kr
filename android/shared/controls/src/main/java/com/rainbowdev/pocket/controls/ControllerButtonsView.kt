@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.design.LocalMachineTerms
@@ -570,6 +571,8 @@ internal fun crossSector(position: Offset, width: Int, height: Int): DpadSector 
 internal fun DirectionalSettingsSection(
     which: PadDirectional,
     map: ControllerMap,
+    /** The joystick it drives: whether the D-pad and sticks share it. */
+    joystick: JoystickKind,
     onModeChange: (PadDirectionalMode) -> Unit,
     onTune: (JoystickShape) -> Unit,
     /** With two or more connected, a JOYSTICK setting picks which one drives it. */
@@ -610,8 +613,8 @@ internal fun DirectionalSettingsSection(
         }
         val side = if (ControllerSlot.of(which).left) "LEFT" else "RIGHT"
         val help = when (setting.mode) {
-            PadDirectionalMode.JOYSTICK ->
-                "DRIVES THE ${LocalMachineTerms.current.machine.uppercase()} JOYSTICK. ONLY ONE OF THE D-PAD AND STICKS CAN."
+            PadDirectionalMode.JOYSTICK -> "DRIVES THE ${LocalMachineTerms.current.machine.uppercase()} JOYSTICK." +
+                if (joystick == JoystickKind.ANALOGUE) " ONLY ONE OF THE D-PAD AND STICKS CAN." else ""
             PadDirectionalMode.KEYS ->
                 "DRAG A KEY FROM BELOW ONTO ONE OF THE $label'S ARROWS ON THE $side STRIP. " +
                     "TAP AN ARROW TO TAKE ITS KEY OFF."
