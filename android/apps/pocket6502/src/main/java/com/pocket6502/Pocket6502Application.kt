@@ -44,8 +44,11 @@ class Pocket6502Application : PocketApplication() {
                 "Commodore or Atari trademarks. Apple and Apple II are trademarks of " +
                 "Apple Inc. Commodore and Commodore 64, and Atari, are trademarks of " +
                 "their respective owners.",
-            disclaimer = "Pocket6502 is an emulation engine only and does not include any " +
-                "copyrighted software. Users are solely responsible for ensuring " +
+            disclaimer = "Pocket6502 is an emulation engine. It includes none of the " +
+                "original machines' software" +
+                (if (BuildConfig.BUNDLED_ROMS) ", except the Apple II ROMs that come with AppleWin" else "") +
+                ", and no games. The Atari 8-bit runs on AltirraOS and Altirra BASIC, " +
+                "free replacements for its own. Users are solely responsible for ensuring " +
                 "that any software they load or download complies with applicable " +
                 "copyright laws in their jurisdiction. The developers do not condone " +
                 "or encourage piracy."
