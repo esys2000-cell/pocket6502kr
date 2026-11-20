@@ -11,8 +11,8 @@ import com.rainbowdev.pocket.design.hints.PlacedHint
 /**
  * The Atari family's part of the hints ([FAMILY]): its texts for the shared
  * hints it writes ([WRITTEN]; none about a mouse, which it hasn't got), and
- * its own ([PLACED]): the strip's joystick and DIAL when no joystick port has
- * what they drive, and the tape recorder ([TAPE_DECK]).
+ * its own ([PLACED]): the strip's joystick and DIAL when no controller jack
+ * has what they drive, and the tape recorder ([TAPE_DECK]).
  */
 object AtariHints {
     private val PORTS = AtariPorts.XL
@@ -29,8 +29,8 @@ object AtariHints {
     )
 
     /**
-     * In amber on the strip's joystick and DIAL, until a joystick port has
-     * what they drive (the stick starts in port 1, the paddles in none);
+     * In amber on the strip's joystick and DIAL, until a controller jack has
+     * what they drive (the stick starts in jack 1, the paddles in none);
      * before the shared DIAL hint, which waits for that.
      */
     private val PLACED = listOf(
@@ -39,7 +39,7 @@ object AtariHints {
             HintSpec(
                 HintId("atari_joystick_unplugged"), HintTarget.STRIP_JOYSTICK,
                 title = "THE JOYSTICK ISN'T PLUGGED IN",
-                text = "No joystick port has this joystick, so it does nothing. SYS → ${PORTS.title} plugs it in: " +
+                text = "No controller jack has this joystick, so it does nothing. SYS → ${PORTS.title} plugs it in: " +
                     "most games read ${PORTS.portNames.first()}.",
                 warning = true,
                 due = { PortInput.Stick(0) in it.unplugged }
@@ -50,7 +50,7 @@ object AtariHints {
             HintSpec(
                 HintId("atari_paddles_unplugged"), HintTarget.STRIP_DIAL,
                 title = "THE PADDLES AREN'T PLUGGED IN",
-                text = "This DIAL turns the paddles, but no joystick port has them. " +
+                text = "This DIAL turns the paddles, but no controller jack has them. " +
                     "SYS → ${PORTS.title} plugs them in: most paddle games read ${PORTS.portNames.first()}.",
                 warning = true,
                 due = { PortInput.Dial in it.unplugged }

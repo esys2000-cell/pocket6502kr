@@ -26,7 +26,7 @@ enum class AtariModel(
     val system: String,
     /** An American machine: 60 fields a second. */
     val ntsc: Boolean,
-    /** Its joystick ports: two on the XL and XE, four on the 400/800. */
+    /** Its controller jacks: two on the XL and XE, four on the 400/800. */
     override val controlPorts: ControlPortHardware
 ) : MachineModel {
     XL_800(80, "800XL", "Atari 800XL", "800XL (64K)", ntsc = false, AtariPorts.XL),

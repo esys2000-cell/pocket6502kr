@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.atari
 import com.rainbowdev.pocket.core.PortDeviceChoice
 import com.rainbowdev.pocket.core.PortInput
 
-/** What SYS → JOYSTICK PORTS plugs into an Atari's port beside the joystick ([AtariPorts]). */
+/** What SYS → CONTROLLER JACKS plugs into an Atari's jack beside the joystick ([AtariPorts]). */
 enum class AtariPortDevice(
     override val index: Int,
     override val storedName: String,

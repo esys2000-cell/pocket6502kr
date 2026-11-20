@@ -35,16 +35,17 @@ class AtariMachine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
     override val coreLibrary: String = CORE_LIBRARY
 ) : LibretroMachine {
-    /** The stick and the paddles go in any joystick port (SYS → JOYSTICK PORTS). */
+    /** The stick and the paddles go in any controller jack (SYS → CONTROLLER JACKS). */
     override val wiresControlPorts: Boolean get() = true
 
     /**
-     * The core's four joystick ports, each its RetroPad of the same number:
-     * the stick drives the port it's in, and the dial the paddles' port,
-     * whose `atari800_portN_device` says paddles are in (patch 0010); every
-     * other port's says joystick, which with no pad driving it reads as an
-     * empty port does. The XL's and XE's ports 3 and 4 are always empty;
-     * with no ports given, the stick is in port 1.
+     * The core's four ports, the controller jacks, each its RetroPad of the
+     * same number: the stick drives the jack it's in, and the dial the
+     * paddles' jack, whose `atari800_portN_device` says paddles are in
+     * (patch 0010); every other jack's says joystick, which with no pad
+     * driving it reads as an empty jack does. The XL's and XE's jacks 3 and
+     * 4 don't exist, so they're always empty; with no jacks given, the
+     * stick is in jack 1.
      */
     override fun ports(ports: ControlPorts?): CorePorts {
         val wired = ports ?: AtariModel.DEFAULT.controlPorts.default
