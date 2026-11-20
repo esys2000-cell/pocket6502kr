@@ -230,6 +230,11 @@ libretro-atari800 is built with patches of ours too, in
   Atari off and on with the disk that's in its drive now, as the real
   machine does. It put the game's first disk back, even after another
   was swapped in, and didn't restart a machine started with nothing in it.
+- `0005-the-atari-keys-shift-and-ctrl.patch` makes SHIFT and CTRL with the
+  Atari's own keys do what they do on the real keyboard: SHIFT and `<`
+  clears the screen, SHIFT and `>` inserts a line, CTRL and `-` moves the
+  cursor up, SHIFT and BACK S deletes the line. The core typed the PC's
+  characters for some of them. Either Shift or Ctrl key now counts.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
