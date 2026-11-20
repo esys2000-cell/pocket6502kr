@@ -10,8 +10,7 @@ class FamilyLibrary(
     val games: GameRules,
     /**
      * What a disk's programs are: a reader for each of its disk systems;
-     * empty when it reads none (its models don't start programs). The app
-     * reads at least one, across its families ([com.rainbowdev.pocket.library.ProgramReaders]).
+     * empty when it reads none (its models don't start programs).
      */
     val programs: List<ProgramReader>,
     /** Its steps upgrading its own fields in the library's snapshots ([com.rainbowdev.pocket.library.SnapshotCodec]). */

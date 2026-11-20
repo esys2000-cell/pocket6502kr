@@ -66,7 +66,9 @@ class ProgramReadersTest {
     }
 
     @Test
-    fun aFamilyWithNoReaderIsRefused() {
-        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(emptyList()) }
+    fun withNoReadersNoDiskIsRead() {
+        val none = ProgramReaders(emptyList())
+        assertNull(none.forDisk("Lode.dsk"))
+        assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }
 }

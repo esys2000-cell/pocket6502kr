@@ -4,16 +4,12 @@ import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.fileExtension
 
 /**
- * A family's [ProgramReader]s, one per disk system, each disk read by the
- * one its extension names. A [StartFile]'s type is its disk's reader's, so
+ * [ProgramReader]s, one per disk system, each disk read by the one its
+ * extension names; none when no machine starts a disk's programs. A [StartFile]'s type is its disk's reader's, so
  * what's asked about a file goes to that reader; a saved start keeps its
  * disk's name, so nothing more is stored.
  */
 class ProgramReaders(val readers: List<ProgramReader>) {
-
-    init {
-        require(readers.isNotEmpty()) { "A family reads at least one disk system" }
-    }
 
     private val byExtension: Map<String, ProgramReader> = readers.flatMap { r -> r.extensions.map { it to r } }
         .groupBy({ it.first }, { it.second })
