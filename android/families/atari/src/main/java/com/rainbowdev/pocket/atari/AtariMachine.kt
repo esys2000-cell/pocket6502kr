@@ -77,9 +77,9 @@ class AtariMachine(
     override val tapeDeck = CoreTapeDeck(AtariSlots.TAPE.id, AtariSlots.TAPES)
 
     /**
-     * Its reset switches the Atari off and on with D1's disk as it is now
-     * (patch 0004); a cartridge, program or tape, which only a start puts
-     * in, starts again from its file.
+     * Its reset switches the Atari off and on with D1's disk and the
+     * cartridge as they are now (patches 0004 and 0011); a program or tape,
+     * which only a start puts in, starts again from its file.
      */
     override val resetStartsMedia = true
 
