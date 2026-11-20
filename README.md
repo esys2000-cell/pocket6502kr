@@ -240,6 +240,9 @@ libretro-atari800 is built with patches of ours too, in
 - `0006-start-on-the-chosen-tv.patch` starts an NTSC Atari as one. The core
   set the machine up as PAL and switched at its first frame, so an NTSC
   400/800 given Atari's ROMs chose a PAL one's OS.
+- `0007-a-memory-map-for-the-frontend.patch` lets the app read the Atari's
+  screen for WORDS: the core now describes its memory to the app, the
+  CPU's 64K and the video chip ANTIC's registers, as VICE does the C64's.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
