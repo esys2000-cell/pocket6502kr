@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.roms.RomNeed
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.ProcessLauncher
 import com.rainbowdev.pocket.ui.AppMachines
@@ -27,12 +28,16 @@ class AtariFamilyTest {
     }
 
     @Test
-    fun everyGameStartsInTheOneGroupWithNoRomToSetUp() {
+    fun everyGameStartsInTheOneGroupAndNeedsNoRom() {
         val rules = family.library.games
         assertEquals(AtariModel.GROUP, rules.gamesGroupFor("Winter Games.atr"))
         assertEquals(AtariModel.GROUP, rules.group(AtariModel.GROUP.id))
         assertEquals(emptyList<Any>(), rules.romChoices(AtariModel.GROUP))
-        assertTrue("its OS and BASIC are built into the core", family.machines.roms.specs.isEmpty())
+        val roms = family.machines.roms
+        assertTrue("Atari's own ROMs are optional", roms.specs.all { it.need is RomNeed.Optional })
+        AtariModel.entries.forEach { model ->
+            assertEquals("${model.label} needs none: AltirraOS is built in", emptyList<Any>(), roms.requiredFor(model, withMedia = emptySet()))
+        }
     }
 
     @Test

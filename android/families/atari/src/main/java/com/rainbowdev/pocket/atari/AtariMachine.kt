@@ -25,8 +25,9 @@ import java.io.File
  * disk goes in once the core has loaded ([MediaSwap.inAfterLoad]); with
  * neither, it's an `.m3u` of D1's disk, the core's list of disks to swap,
  * or of nothing, which starts the Atari bare (patch 0003); a tape is the
- * file itself. BASIC is in only when the Atari starts bare (A-c), and the
- * OS and BASIC are the core's own, AltirraOS and Altirra BASIC.
+ * file itself. BASIC is in only when the Atari starts bare (A-c). The OS
+ * and BASIC are Atari's own when the player's ROM folder has them
+ * ([AtariRoms]), else the core's AltirraOS and Altirra BASIC.
  */
 class AtariMachine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
@@ -78,6 +79,7 @@ class AtariMachine(
         val slots = InSlots(start.media)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system) }
         val options = OPTIONS + model.options() + slots.options()
         return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap), AtariStartKeyboard)
     }
@@ -85,6 +87,18 @@ class AtariMachine(
     /** A zip's disk, unpacked and write-protected ([ZippedDisks]): the core opens no zips. */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
         ZIPPED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
+
+    /**
+     * The player's own Atari ROMs, those in [roms] (the ROM folder's copies,
+     * each checked on import), into the core's [system] folder: the core
+     * takes each model's own from there by its checksum, its options at
+     * `auto`, and AltirraOS and Altirra BASIC when none is there.
+     */
+    private fun copyOwnRoms(roms: File, system: File) {
+        for (rom in AtariRoms.catalog.specs) {
+            File(roms, rom.canonicalName).takeIf { it.isFile }?.copyTo(File(system, rom.canonicalName))
+        }
+    }
 
     private fun atari(model: MachineModel): AtariModel =
         model as? AtariModel ?: error("${model.fullName} isn't an Atari")
@@ -172,20 +186,23 @@ class AtariMachine(
         private const val INTERNAL_BASIC = "atari800_internalbasic"
         private const val CASSETTE_BOOT = "atari800_cassboot"
         private const val SIO_ACCELERATION = "atari800_sioaccel"
+        private const val AUTO = "auto"
         private const val ENABLED = "enabled"
         private const val DISABLED = "disabled"
 
         /**
-         * Every start: the Atari's whole screen ([FRAME]); the core's own OS and
-         * BASIC (stage 2 brings the player's); no lights drawn into the
-         * picture; the keyboard read by polling (its callback loses SHIFT
-         * and CTRL); no atari800.cfg of a user's own.
+         * Every start: the Atari's whole screen ([FRAME]); the OS and BASIC
+         * chosen by the core (`auto`: the player's own in the system folder,
+         * else AltirraOS and Altirra BASIC; never a revision of ours, as a
+         * missing one leaves no OS at all); no lights drawn into the picture;
+         * the keyboard read by polling (its callback loses SHIFT and CTRL);
+         * no atari800.cfg of a user's own.
          */
         val OPTIONS = mapOf(
             "atari800_resolution" to "${FRAME.width}x${FRAME.height}",
-            "atari800_os_xl" to "AltirraOS",
-            "atari800_os_800" to "AltirraOS",
-            "atari800_basic_version" to "Altirra BASIC",
+            "atari800_os_xl" to AUTO,
+            "atari800_os_800" to AUTO,
+            "atari800_basic_version" to AUTO,
             "atari800_show_diskled" to DISABLED,
             "atari800_show_1200leds" to DISABLED,
             "atari800_keyboard" to "poll",

@@ -27,8 +27,8 @@ class AtariMachineTest {
     private val machine = AtariMachine()
 
     // Each start's own empty folder, as the engine gives it.
-    private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): GamePlan =
-        machine.game(engineStart(model = model, media = media), folders.newFolder())
+    private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130, romDirectory: String? = null): GamePlan =
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory), folders.newFolder())
 
     private fun ready(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): LibretroGame =
         (plan(media, model) as GamePlan.Ready).game
@@ -88,13 +88,24 @@ class AtariMachineTest {
     }
 
     @Test
-    fun theOsAndBasicAreAltirrasAndNothingIsDrawnOverThePicture() {
+    fun theCoreChoosesTheOsAndBasicAndNothingIsDrawnOverThePicture() {
         val options = ready(emptyMap()).options
-        assertEquals("AltirraOS", options["atari800_os_xl"])
-        assertEquals("AltirraOS", options["atari800_os_800"])
-        assertEquals("Altirra BASIC", options["atari800_basic_version"])
+        assertEquals("the player's own, else Altirra's", "auto", options["atari800_os_xl"])
+        assertEquals("auto", options["atari800_os_800"])
+        assertEquals("auto", options["atari800_basic_version"])
         assertEquals("disabled", options["atari800_show_diskled"])
         assertEquals("the Atari's whole screen", "336x240", options["atari800_resolution"])
+    }
+
+    @Test
+    fun thePlayersOwnRomsGoInTheCoresSystemFolderAndNothingElse() {
+        val roms = folders.newFolder("roms")
+        listOf(AtariRoms.XL_OS, AtariRoms.BASIC).forEach { File(roms, it.canonicalName).writeText(it.usage) }
+        File(roms, "Apple2.rom").writeText("not the Atari's")
+        val game = (plan(emptyMap(), romDirectory = roms.path) as GamePlan.Ready).game
+        assertEquals(setOf("ATARIXL.ROM", "ATARIBAS.ROM"), File(game.systemFolder).list().orEmpty().toSet())
+        val none = (plan(emptyMap()) as GamePlan.Ready).game
+        assertEquals("no ROM folder: the core's own", emptySet<String>(), File(none.systemFolder).list().orEmpty().toSet())
     }
 
     @Test

@@ -37,10 +37,13 @@ the [library](library.md) and tap **BOOT** to start afresh.
 ## ROM files {#roms}
 
 Pocket6502 doesn't include any machine's ROMs; you supply your own. Only use
-ROMs from hardware you own. The **ROM SETUP** screen opens by itself whenever
-the model you've chosen is missing ROMs, and you can open it any time with
-<span class="kbd">SYS</span> → **ROMS**. Each machine's page lists the files
-it needs: [Apple II](apple-ii.md#roms) (and the IIgs) and
+ROMs from hardware you own. The Atari 8-bit needs none: it runs on AltirraOS
+and Altirra BASIC, free replacements built in, and uses Atari's own when you
+have them. The **ROM SETUP** screen opens by itself whenever the model you've
+chosen is missing ROMs, and you can open it any time with
+<span class="kbd">SYS</span> → **ROMS**, which says **USER SUPPLIED**, or
+**BUILT IN** on an Atari with none of its own. Each machine's page lists the
+files it needs: [Apple II](apple-ii.md#roms) (and the IIgs) and
 [Commodore 64](commodore-64.md#roms).
 
 <div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, above the instructions and the ROM folder, 2 beside the APPLE II models II, II Plus, IIe Original and IIe Enhanced, all READY, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its models, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
@@ -63,9 +66,11 @@ it needs: [Apple II](apple-ii.md#roms) (and the IIgs) and
     match the known ROM exactly; dates and other file details don't matter.
     Each ROM shows **PRESENT**, **MISSING**, **WRONG SIZE** (the file is the
     wrong length) or **WRONG HASH** (the right length, but different contents:
-    a different ROM or version)
+    a different ROM or version). An Atari ROM you don't have shows what runs
+    instead, **ALTIRRAOS** or **ALTIRRA BASIC**
 
-The list is grouped by machine (**APPLE II**, **APPLE IIgs**, **COMMODORE 64**).
+The list is grouped by machine (**APPLE II**, **APPLE IIgs**, **COMMODORE 64**,
+**ATARI 8-BIT**).
 Under each machine's name are its models, each READY or MISSING, then its
 ROMs, grouped into **MACHINE ROMS**, **CHARACTER ROMS** and, where
 the machine has them, **CONTROLLER FIRMWARE** (needed for disk drives and hard

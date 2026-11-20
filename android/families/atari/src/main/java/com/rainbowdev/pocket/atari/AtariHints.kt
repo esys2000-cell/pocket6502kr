@@ -21,8 +21,8 @@ object AtariHints {
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and Atari BASIC.",
         HintId.STRIP_TOUCHPAD to "The Atari has no mouse, so this touchpad does nothing on it.",
         HintId.MOUSE_ON_PICTURE to "The Atari has no mouse, so clicking its screen does nothing.",
-        HintId.ROM_HELP to "HELP opens the online help. The Atari needs no ROMs: it starts on AltirraOS and " +
-            "Altirra BASIC, free versions of its OS and BASIC built into the app.",
+        HintId.ROM_HELP to "HELP opens the online help. The Atari needs no ROMs: it runs on AltirraOS and " +
+            "Altirra BASIC, built in. Atari's own OS and BASIC, under the names shown here, are used instead when they're there.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Atari's BASIC takes a line of at most three screen rows, " +
             "so it cuts this one short. Split it first if you can."
     )

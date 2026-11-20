@@ -1,8 +1,10 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.EngineProcess
 import com.rainbowdev.pocket.libretro.FrameCrop
+import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LoadResult
@@ -101,6 +103,20 @@ class AtariOnPc : ExternalResource() {
             throw AssertionError("\"$text\" not on screen within $timeoutMs ms:\n${screen()}", late)
         }
     }
+
+    /**
+     * [model] started bare, as [AtariMachine] starts it with [roms] as the
+     * ROM folder (null: none): BASIC in, the core choosing the OS and BASIC;
+     * with [options] changed over its own.
+     */
+    fun startBare(model: AtariModel, roms: File?, options: Map<String, String> = emptyMap()) {
+        val plan = AtariMachine().game(engineStart(model = model, media = emptyMap(), romDirectory = roms?.path), newFolder())
+        val game = (plan as GamePlan.Ready).game
+        start(game.copy(options = game.options + options))
+    }
+
+    /** The bytes from [address] to the top of the Atari's 64K, as its CPU sees them. */
+    fun top(address: Int): List<Int> = (address..0xFFFF).map(::peek)
 
     /** A folder of the test's own, for a start's files ([AtariMachine.game]'s folder). */
     fun newFolder(): File = folders.newFolder()

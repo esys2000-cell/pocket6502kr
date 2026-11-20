@@ -7,14 +7,13 @@ import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.family.NoFamilyScreens
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.LibretroEngine
-import com.rainbowdev.pocket.roms.RomCatalog
 import java.io.File
 
 /**
  * The Atari 8-bit family (the 800XL, the 130XE and the 400/800) as a
  * [MachineFamily]: its parts, wired. Its OS and BASIC are built into the
- * core, so it has no ROMs to set up; nothing stored yet, so no upgrades; no
- * start steps and no screens of its own.
+ * core, and Atari's own optional ([AtariRoms]); nothing stored yet, so no
+ * upgrades; no start steps and no screens of its own.
  */
 object AtariFamily {
     /**
@@ -31,7 +30,7 @@ object AtariFamily {
             machines = FamilyMachines(
                 models = AtariModel.CATALOG,
                 slots = AtariSlots.ALL,
-                roms = RomCatalog(emptyList()),
+                roms = AtariRoms.catalog,
                 startFrame = AtariMachine().frameSize(AtariModel.DEFAULT),
                 createEngine = { LibretroEngine(AtariMachine(), processes, gameFolder, saveFolder) },
                 powerOnFronts = AtariFronts
