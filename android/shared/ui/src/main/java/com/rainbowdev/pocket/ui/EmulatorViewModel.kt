@@ -34,12 +34,15 @@ import com.rainbowdev.pocket.core.PowerOnKeys
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.SoundCardUi
+import com.rainbowdev.pocket.core.TapeDeckShown
+import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.core.UiFeedback
 import com.rainbowdev.pocket.core.keptControlPorts
 import com.rainbowdev.pocket.core.part
 import com.rainbowdev.pocket.design.hints.HintController
 import com.rainbowdev.pocket.family.FamilyScreens
 import com.rainbowdev.pocket.family.FamilyWiring
+import com.rainbowdev.pocket.input.AppTicker
 import com.rainbowdev.pocket.input.Buzzer
 import com.rainbowdev.pocket.input.CapturedMouse
 import com.rainbowdev.pocket.input.ClipboardPaste
@@ -62,6 +65,7 @@ import com.rainbowdev.pocket.media.DocumentDiskFolder
 import com.rainbowdev.pocket.media.DriveDisplay
 import com.rainbowdev.pocket.media.Drives
 import com.rainbowdev.pocket.media.DrivesUi
+import com.rainbowdev.pocket.media.TapeDeckControls
 import com.rainbowdev.pocket.roms.AppRoms
 import com.rainbowdev.pocket.roms.RomScreen
 import com.rainbowdev.pocket.roms.RomUi
@@ -88,10 +92,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,6 +105,8 @@ import kotlinx.coroutines.plus
 data class EmulatorUiState(
     val machine: MachineUi,
     val drives: DrivesUi = DrivesUi(),
+    /** The tape deck in its light's menu, as the machine has it; null when no machine with a deck runs ([TapeDeckControls]). */
+    val tapeDeck: TapeDeckShown? = null,
     val roms: RomUi = RomUi(),
     val session: SessionUi = SessionUi(),
     /**
@@ -154,8 +157,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
                 soundCard = SoundCardUi(volumePercent = machineStore.soundCardVolumePercent),
                 model = model,
                 lastModels = LastModels.of(models, machineStore::lastModelId, machineStore.modelId),
-                videoMode = models.videoModeOf(machineStore.videoModeIndex)
-                    ?: checkNotNull(models.defaultVideoMode) { "the app's machines have no video modes" },
+                videoMode = model.videoModes?.let(machineStore::videoMode),
                 showBorder = machineStore.showBorder,
                 pickedControlPorts = machineStore.keptControlPorts(model)
             ) },
@@ -173,6 +175,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     private val machineUi = screenState.part({ it.machine }) { s, part -> s.copy(machine = part) }
     private val drivesUi = screenState.part({ it.drives }) { s, part -> s.copy(drives = part) }
+    private val tapeDeckUi = screenState.part({ it.tapeDeck }) { s, part -> s.copy(tapeDeck = part) }
+    private val keyboardNowUi = screenState.part({ it.keyboardNow }) { s, part -> s.copy(keyboardNow = part) }
     private val romUi = screenState.part({ it.roms }) { s, part -> s.copy(roms = part) }
     private val sessionUi = screenState.part({ it.session }) { s, part -> s.copy(session = part) }
     private val runningGame = screenState.part({ it.runningGame }) { s, part -> s.copy(runningGame = part) }
@@ -216,7 +220,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         engine = engine,
         keyboard = { machineUi.current.keyboard },
         stickPort = { machineUi.current.stickPort },
-        touchHaptic = haptics::keyPressed
+        touchHaptic = haptics::keyPressed,
+        ticker = AppTicker()
     )
 
     /** The on-screen keyboards' keys (FULL, SPLIT), through [keyInput]: held, tapped for the next key, held to lock. */
@@ -280,6 +285,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** Machine operations the screen starts, one at a time (see [MachineJobs]). */
     private val jobs = MachineJobs(machine, viewModelScope)
+    /** The tape deck in its light's menu. */
+    private val tapeDeck = TapeDeckControls(machine, tapeDeckUi, AppLog.android("TapeDeck"))
 
     /** The machine's mouse, shared by every touchpad, mouse button and the captured mouse. */
     val machineMouse = MachineMouse(send = ::mouseMove, sync = ::mouseSync)
@@ -334,7 +341,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         scope = viewModelScope + Dispatchers.Default,
         alive = { nativeAlive },
         onDiskActivity = driveDisplay::showActivity,
-        onKeyboard = { now -> screenState.update { it.copy(keyboardNow = now) } },
+        onKeyboard = { now -> keyboardNowUi.update { now } },
+        onTapeDeck = tapeDeck::show,
         onNotice = { text -> ui.notice(text, long = true) },
         log = AppLog.android("MachinePolls")
     )
@@ -481,6 +489,10 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         jobs.launch { disks.setWriteProtect(drive, on) }
     }
 
+    fun pressTapeKey(key: TapeKey) {
+        jobs.launch { tapeDeck.press(key) }
+    }
+
     fun ejectDrive(drive: SlotId) {
         jobs.launch { disks.eject(drive) }
     }
@@ -551,10 +563,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
         roms.showIfMissing(machineUi.current.model)
-        // The keys before a start: read again when the chosen model or its ROMs change.
-        state.map { it.machine.model to it.roms.statuses }.distinctUntilChanged()
-            .onEach { (model, _) -> jobs.launch { powerOnKeys.read(model) } }
-            .launchIn(viewModelScope)
+        powerOnKeys.follow(viewModelScope, chosen = state.map { it.machine.model }, roms = state.map { it.roms.statuses }, queue = jobs::launch)
         // A new ViewModel means the app was closed: offer the last session.
         saveStates.offerSession(OfferOccasion.APP_START)
     }

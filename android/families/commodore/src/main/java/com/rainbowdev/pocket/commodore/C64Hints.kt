@@ -1,12 +1,26 @@
 package com.rainbowdev.pocket.commodore
 
 import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.design.hints.FamilyHints
+import com.rainbowdev.pocket.design.hints.HintGesture
 import com.rainbowdev.pocket.design.hints.HintId
+import com.rainbowdev.pocket.design.hints.HintSpec
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.PlacedHint
 
-/** The C64 family's part of the hints ([FAMILY]): its texts for the shared hints it writes; none of its own yet. */
+/**
+ * The C64 family's part of the hints ([FAMILY]): its texts for the shared
+ * hints it writes ([WRITTEN]), and its own ([PLACED]): a strip control whose
+ * stick, mouse or paddles nothing in the control ports takes.
+ */
 object C64Hints {
     private val LEFT_BUTTON = DeviceControlNames.inText(C64Keyboard.deviceControls.mouseButton(0))
+    private val PORTS = C64Model.PORTS
+    private val PLUG_IN = "SYS → ${PORTS.title}"
+    private val TAPE = C64Slots.TAPE.label
+    /** Where the joystick starts: the port most games read. */
+    private val STICK_STARTS_IN = PORTS.portNames[checkNotNull(PORTS.default.portOf(PortInput.Stick(0))) { "the C64 starts with its joystick in" }]
 
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
@@ -23,6 +37,66 @@ object C64Hints {
             "per line (two screen rows), so it cuts this one short. Split it first if you can."
     )
 
+    /**
+     * In amber on the strip control that does nothing, until its port has
+     * something in; before the shared touchpad and DIAL hints, which wait
+     * for that (the C64 starts with the joystick in port 2 and nothing else).
+     */
+    private val PLACED = listOf(
+        unplugged(
+            PortInput.Stick(0), "c64_joystick_unplugged", HintTarget.STRIP_JOYSTICK,
+            title = "THE JOYSTICK ISN'T PLUGGED IN",
+            text = "Nothing in the C64's control ports takes this joystick, so it does nothing. $PLUG_IN " +
+                "plugs it in: most games read $STICK_STARTS_IN."
+        ),
+        unplugged(
+            PortInput.Mouse, "c64_mouse_unplugged", HintTarget.STRIP_TOUCHPAD,
+            title = "THE ${C64PortDevice.MOUSE_1351.label} ISN'T PLUGGED IN",
+            text = "This touchpad moves the ${C64PortDevice.MOUSE_1351.label}, and it isn't in a control port, " +
+                "so it does nothing. $PLUG_IN plugs it in."
+        ),
+        unplugged(
+            PortInput.Dial, "c64_paddles_unplugged", HintTarget.STRIP_DIAL,
+            title = "THE ${C64PortDevice.PADDLES.label} AREN'T PLUGGED IN",
+            text = "This DIAL turns the ${C64PortDevice.PADDLES.label.lowercase()}, and they aren't in a control " +
+                "port, so it does nothing. $PLUG_IN plugs them in."
+        )
+    )
+
+    /**
+     * The datasette, in two steps: on the drive lights the first time a game
+     * runs with a tape in, where its keys are (before the shared quick swap
+     * hint on the same lights); then, the first time its menu opens, how its
+     * keys work. They latch, and the C64 starts the motor only when it sees
+     * them let go: STOP before winding, as on the real deck.
+     */
+    private val TAPE_DECK = listOf(
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("c64_tape_deck"), HintTarget.DRIVE_LIGHTS,
+                title = "THE DATASETTE",
+                text = "Tap $TAPE for the datasette's keys and counter.",
+                gesture = HintGesture.TAP,
+                due = { it.tapeInDeck }
+            )
+        ),
+        PlacedHint(
+            before = HintId.QUICK_SWAP,
+            HintSpec(
+                HintId("c64_tape_keys"), HintTarget.TAPE_DECK_KEYS,
+                title = "THE DATASETTE'S KEYS",
+                text = "A key stays down until STOP, as on the real deck: press STOP before rewinding or winding on. " +
+                    "The $TAPE light shows when the tape moves."
+            )
+        )
+    )
+
+    private fun unplugged(input: PortInput, key: String, target: HintTarget, title: String, text: String) = PlacedHint(
+        before = HintId.STRIP_TOUCHPAD,
+        HintSpec(HintId(key), target, title, text, warning = true, due = { input in it.unplugged })
+    )
+
     /** Seen apart from the Apple's texts for the same hints. */
-    val FAMILY = FamilyHints(WRITTEN, placed = emptyList(), seenTag = "c64")
+    val FAMILY = FamilyHints(WRITTEN, PLACED + TAPE_DECK, seenTag = "c64")
 }

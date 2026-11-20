@@ -142,6 +142,8 @@ class GameSaves(
         if (bookmark.modelId != null) useModel(model)
         // A speed the model doesn't offer (a bookmark from another machine) keeps the model's own.
         val bookmarkSpeed = bookmark.speedPercent?.takeIf { it in machineUi.current.speedPresets }
+        // So does a video mode none of its modes is: before each machine kept its own, a save recorded the app's one pick.
+        val bookmarkMode = bookmark.videoModeIndex?.let { index -> machineUi.current.model.videoModes?.of(index) }
         val statePath = bookmark.saveStatePath
         val game = boot.gameFromBookmark(bookmark)
         // A save from before the ports were recorded keeps those in use (C4-d2).
@@ -155,7 +157,7 @@ class GameSaves(
                         "from the beginning. (${loadFailure(result)})"
                 }
             }
-            bookmark.videoModeIndex?.let { capabilities.videoModes?.set(it) }
+            bookmarkMode?.let { capabilities.videoModes?.set(it.index) }
             bookmarkSpeed?.let { setSpeedPercent(it) }
             bookmark.speakerVolume?.let { setVolume(it) }
             bookmark.soundCardVolume?.let { capabilities.soundCard?.setVolume(it) }
@@ -181,7 +183,7 @@ class GameSaves(
         warnings += bootWarnings
         if (machine.alive) {
             machineUi.update { it.copy(
-                videoMode = bookmark.videoModeIndex?.let { idx -> it.model.videoModes.firstOrNull { mode -> mode.index == idx } } ?: it.videoMode,
+                videoMode = bookmarkMode ?: it.videoMode,
                 speedPercent = bookmarkSpeed ?: it.speedPercent,
                 speakerVolumePercent = bookmark.speakerVolume ?: it.speakerVolumePercent,
                 soundCard = bookmark.soundCardVolume?.let { volume -> it.soundCard.copy(volumePercent = volume) } ?: it.soundCard,
@@ -323,7 +325,7 @@ class GameSaves(
         val settings = SavedSettings(
             modelId = s.model.storedId,
             romChoice = machine.romChoice,
-            videoModeIndex = s.videoMode.index,
+            videoModeIndex = s.videoMode?.index,
             videoShaderId = shader.id,
             speedPercent = s.speedPercent,
             speakerVolume = s.speakerVolumePercent,

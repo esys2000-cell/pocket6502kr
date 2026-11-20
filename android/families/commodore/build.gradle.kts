@@ -6,6 +6,8 @@ plugins {
 
 // vice-libretro, put in the repository root by tools/fetch-engines.sh.
 val viceSource: File = rootDir.parentFile.resolve("vice-libretro")
+// The libretro host's extensions to libretro.h (pocket_libretro.h), which our patches to the core use.
+val pocketExtensions: File = rootDir.resolve("shared/libretro/src/main/cpp/extensions")
 
 android {
     namespace = "com.rainbowdev.pocket.commodore"
@@ -14,6 +16,7 @@ android {
         externalNativeBuild {
             ndkBuild {
                 arguments += "VICE_SRC=${viceSource.absolutePath}"
+                arguments += "POCKET_EXTENSIONS=${pocketExtensions.absolutePath}"
             }
         }
     }
@@ -51,7 +54,7 @@ val pcCore: Provider<RegularFile> = layout.buildDirectory.file("pc-core/vice_x64
 val buildPcCore = tasks.register<Exec>("buildPcCore") {
     description = "Builds vice-libretro's x64sc for the PC, for pcTest."
     onlyIf("vice-libretro is fetched (tools/fetch-engines.sh)") { viceSource.isDirectory }
-    val ours = "-I" + file("src/main/cpp/include").absolutePath
+    val ours = "-I" + file("src/main/cpp/include").absolutePath + " -I" + pocketExtensions.absolutePath
     environment("CFLAGS", ours)
     environment("CXXFLAGS", ours)
     workingDir(viceSource)

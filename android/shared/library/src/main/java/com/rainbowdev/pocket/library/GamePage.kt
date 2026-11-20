@@ -334,18 +334,18 @@ fun GamePage(
             ChoiceDialog(
                 title = if (d.remember) "Which one do you want to start from? BOOT will start it from now on."
                 else "Which one do you want to start from?",
-                choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) } + "CANCEL",
+                choices = options.map { (disk, r) -> chooseLabel(disk, r, game, bootRow) },
                 hintChoice = options.indexOfFirst { (disk, _) -> disk == bootRow }.takeIf { it >= 0 },
                 onChoice = { i ->
                     close()
-                    options.getOrNull(i)?.let { (disk, r) ->
-                        // Only one of the card's own disks, here, is remembered.
-                        if (d.remember && disk in game.bootChoices && r.elsewhere == null) {
-                            library.setBoot(game, disk.fileName)
-                        }
-                        boot(r)
+                    val (disk, r) = options[i]
+                    // Only one of the card's own disks, here, is remembered.
+                    if (d.remember && disk in game.bootChoices && r.elsewhere == null) {
+                        library.setBoot(game, disk.fileName)
                     }
-                }
+                    boot(r)
+                },
+                onCancel = ::close
             )
         }
         PageDialog.StartProgram -> StartProgramDialog(
@@ -523,9 +523,8 @@ private fun DiskRow(
         // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
         bootMark?.let { mark ->
             val boots = mark == BootMark.BOOTS
-            Box(Modifier.hintTarget(HintTarget.PAGE_BOOT_MARK, enabled = hintBootMark)) {
-                SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots, onClick = onMakeBoot)
-            }
+            SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots,
+                hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, onClick = onMakeBoot)
         }
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
@@ -533,13 +532,11 @@ private fun DiskRow(
             drives.forEachIndexed { index, drive ->
                 val id = drive.slot.id
                 val inThat = isIn(drive)
-                Box(Modifier.hintTarget(HintTarget.PAGE_DRIVE, enabled = hintsHere && index == 0)) {
-                    SmallButton(drive.slot.label, active = inThat) { if (inThat) onEject(id) else onInsert(target, id) }
+                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && index == 0 }) {
+                    if (inThat) onEject(id) else onInsert(target, id)
                 }
             }
         }
-        if (!missing) Box(Modifier.hintTarget(HintTarget.PAGE_MOVE, enabled = hintsHere)) {
-            SmallButton("MOVE TO TITLE", onClick = onMove)
-        }
+        if (!missing) SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, onClick = onMove)
     }
 }

@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.TextGrid
+import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
 
@@ -67,6 +68,10 @@ interface LibretroMachine {
     val writeProtectable: Set<SlotId> get() = emptySet()
     /** INPUT → WORDS: the text on the machine's screen, read from its core's memory; null when the machine has none to read. */
     val textScreen: CoreTextScreen? get() = null
+    /** The core's tape deck (pocket_libretro.h, from the app's patch to the core); null when it has none to hand over. */
+    val tapeDeck: CoreTapeDeck? get() = null
+    /** VIEW → VIDEO: how the core shows its models' colour modes; null when they have none. */
+    val videoModes: CoreVideoModes? get() = null
 
     /**
      * How the core's joystick ports are wired with [ports] in them; with
@@ -117,6 +122,21 @@ data class CorePorts(
     /** The RetroPad the dial's device reads ([LibretroEngine]'s dial); null when nothing in takes the dial. */
     val dialPad: Int? = null
 )
+
+/**
+ * A core's tape deck: the [slot] whose tapes it plays, and the [formats] (by
+ * extension) that go into it during play, as a cassette does: recordings.
+ * Anything else put in the slot waits for the next start.
+ */
+data class CoreTapeDeck(val slot: SlotId, val formats: Set<String>) {
+    fun takes(path: String): Boolean = Packing.diskName(path)?.let { fileExtension(it) in formats } == true
+}
+
+/** How a core shows a machine's colour modes ([LibretroMachine.videoModes]): by its options, which it takes during play. */
+fun interface CoreVideoModes {
+    /** The core options that show [mode], one of [model]'s ([MachineModel.videoModes]); every mode sets the same ones. */
+    fun options(model: MachineModel, mode: VideoModeChoice): Map<String, String>
+}
 
 /** The text on a machine's screen, as its core's memory has it ([LibretroMachine.textScreen]). */
 fun interface CoreTextScreen {

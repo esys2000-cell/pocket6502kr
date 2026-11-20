@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModeChoice
+import com.rainbowdev.pocket.core.VideoModes
 
 enum class AppleModel(
     val nativeId: Int,
@@ -22,7 +23,7 @@ enum class AppleModel(
     /** The Mockingboard in slot 4 (SYS → AUDIO). */
     override val soundCard: SoundCard? = AppleSoundCards.MOCKINGBOARD,
     /** AppleWin's CRT colour modes ([VideoMode]). */
-    override val videoModes: List<VideoModeChoice> = VideoMode.entries,
+    override val videoModes: VideoModes? = VideoMode.MODES,
     override val hasBorder: Boolean = false,
     override val loadsFast: Boolean = false,
     override val startsPrograms: Boolean = true,
@@ -44,7 +45,7 @@ enum class AppleModel(
      */
     IIGS(
         4, "IIgs", AppleKeyboardFamily.APPLE_IIGS, AppleSpeeds.IIGS,
-        soundCard = AppleSoundCards.IIGS_MOCKINGBOARD, videoModes = emptyList(), hasBorder = true,
+        soundCard = AppleSoundCards.IIGS_MOCKINGBOARD, videoModes = null, hasBorder = true,
         startsPrograms = false, mouse = MouseHardware.BuiltIn
     );
 
@@ -91,9 +92,7 @@ enum class AppleModel(
         val TERMS = MachineTerms(machine = "Apple", machineInFull = "Apple II")
 
         /** SYS → MODEL's models, and their keyboards (the PROFILES tabs). */
-        val CATALOG = ModelCatalog(
-            entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = VideoMode.DEFAULT
-        )
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
     }
 }
 
@@ -135,11 +134,9 @@ enum class VideoMode(override val index: Int, override val label: String) : Vide
     WHITE(6, "WHITE");
 
     companion object {
-        fun fromIndex(index: Int): VideoMode? = entries.find { it.index == index }
-
-        fun fromIndexOrDefault(index: Int): VideoMode =
-            fromIndex(index) ?: DEFAULT
-
         val DEFAULT = TV
+
+        /** VIEW → VIDEO on the II, II Plus and IIe, kept under the Apple's old `video_mode`. */
+        val MODES = VideoModes(entries, DEFAULT, settingKey = "video_mode")
     }
 }

@@ -5,32 +5,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.Executors
 
 class MachineSettingsTest {
-    private class MemoryStore : MachineSettingsStore {
-        val speeds = mutableMapOf<MachineSpeeds, Int>()
-        override fun speedPercent(speeds: MachineSpeeds): Int =
-            speeds.validOrStock(this.speeds[speeds] ?: MachineSpeeds.STOCK_PERCENT)
-        override fun setSpeedPercent(speeds: MachineSpeeds, percent: Int) { this.speeds[speeds] = percent }
-        override var audioMuted = false
-        override var speakerVolumePercent = 50
-        override var soundCardVolumePercent = 50
-        override var videoModeIndex = 0
-        override var showBorder = true
-        override var fastLoading = false
-        /** What's kept in each ports' [ControlPortHardware.id]. */
-        val controlPorts = mutableMapOf<String, List<String>>()
-        override fun controlPorts(hardware: ControlPortHardware) = controlPorts[hardware.id]
-        override fun setControlPorts(ports: ControlPorts) { controlPorts[ports.hardware.id] = ports.stored }
-        override var modelId: Int? = null
-        override fun setModel(model: MachineModel) { modelId = model.storedId }
-        override fun lastModelId(group: ModelGroup): Int? = null
-        override fun setLastModel(model: MachineModel) = Unit
-    }
-
     /**
      * A machine that refuses speeds over 400 % (the real core stops at 390),
      * with each model's engine limits as the engines report them: AppleWin
@@ -51,7 +31,7 @@ class MachineSettingsTest {
     private val executor = Executors.newSingleThreadExecutor()
     private val engine = PickyEngine()
     private val machine = MachineController(engine, executor.asCoroutineDispatcher())
-    private val store = MemoryStore()
+    private val store = MemoryMachineSettingsStore()
     private val settings = MachineSettings(machine, store)
     private val full = OrbModel.MARK_III_PLUS
     private val grand = OrbModel.GRAND
@@ -105,8 +85,22 @@ class MachineSettingsTest {
     @Test
     fun theVideoModeIsStoredEvenIfRefused() {
         startMachine()
-        assertTrue(settings.videoMode(9) is MachineSettings.Change.Failed)
-        assertEquals(9, store.videoModeIndex)
+        assertTrue("the engine refuses modes past 3", settings.videoMode(OrbVideoMode.MODES, OrbVideoMode.AMBER) is MachineSettings.Change.Failed)
+        assertEquals("kept for the next start all the same", OrbVideoMode.AMBER, store.videoMode(OrbVideoMode.MODES))
+    }
+
+    @Test
+    fun eachSetOfModesKeepsItsOwnPick() {
+        settings.videoMode(OrbVideoMode.MODES, OrbVideoMode.TV)
+        assertEquals("the Kit's LCD, though it shares the Orb's index 0", KitVideoMode.LCD, settings.videoMode(KitModel.ONE))
+        settings.videoMode(KitVideoMode.MODES, KitVideoMode.LCD)
+        assertEquals("the Orb's TV, not forgotten for the Kit's pick", OrbVideoMode.TV, settings.videoMode(OrbModel.MARK_I))
+        assertEquals("a model without modes has none", null, settings.videoMode(OrbModel.GRAND))
+    }
+
+    @Test
+    fun aModeOfAnotherSetIsRefused() {
+        assertThrows(IllegalArgumentException::class.java) { settings.videoMode(OrbVideoMode.MODES, KitVideoMode.LCD) }
     }
 
     @Test

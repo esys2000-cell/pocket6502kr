@@ -37,6 +37,27 @@ class MachineSettingsUiTest {
     }
 
     @Test
+    fun aModelShowsTheVideoModeItsModesKeep() {
+        store.videoModes[OrbVideoMode.MODES.settingKey] = OrbVideoMode.AMBER.index
+        settings.useModel(KitModel.ONE)
+        assertEquals("the Kit's own, not the Orb's AMBER", KitVideoMode.LCD, machineUi.current.videoMode)
+        settings.useModel(OrbModel.GRAND)
+        assertNull("the Grand has no modes", machineUi.current.videoMode)
+        settings.useModel(mark)
+        assertEquals("back on a Mark, its AMBER", OrbVideoMode.AMBER, machineUi.current.videoMode)
+    }
+
+    @Test
+    fun aVideoModeIsShownAndKeptForItsModels() {
+        settings.useModel(mark)
+        settings.selectVideoMode(OrbVideoMode.TV.index)
+        assertEquals(OrbVideoMode.TV, machineUi.current.videoMode)
+        assertEquals(OrbVideoMode.TV, store.videoMode(OrbVideoMode.MODES))
+        settings.selectVideoMode(3)
+        assertEquals("no Orb mode is 3: nothing changes", OrbVideoMode.TV, machineUi.current.videoMode)
+    }
+
+    @Test
     fun aSpeedIsShownAndKeptForItsModel() = runBlocking {
         settings.useModel(OrbModel.DEFAULT)
         val preset = machineUi.current.speedPresets.last { it != machineUi.current.speedPercent }
@@ -79,7 +100,7 @@ class MachineSettingsUiTest {
 
     @Test
     fun whatsPluggedInIsShownKeptAndWired() = runBlocking {
-        machineUi.update { it.copy(model = KitModel.ONE) }
+        machineUi.update { it.switchedTo(KitModel.ONE) }
         rig.start()
         settings.plug(0, mouse)
         assertEquals(listOf(mouse, stick), machineUi.current.controlPorts?.occupants)
@@ -94,7 +115,7 @@ class MachineSettingsUiTest {
 
     @Test
     fun whatsAlreadyInOrCantGoInChangesNothing() {
-        machineUi.update { it.copy(model = KitModel.ONE) }
+        machineUi.update { it.switchedTo(KitModel.ONE) }
         settings.plug(1, stick)
         settings.plug(2, stick)
         assertEquals(emptyMap<String, List<String>>(), store.controlPorts)
@@ -103,7 +124,7 @@ class MachineSettingsUiTest {
 
     @Test
     fun aRefusedChangeIsKeptForTheNextStartAndReported() = runBlocking {
-        machineUi.update { it.copy(model = KitModel.ONE) }
+        machineUi.update { it.switchedTo(KitModel.ONE) }
         rig.start()
         engine.wireTaken = false
         settings.plug(0, mouse)

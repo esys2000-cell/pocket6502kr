@@ -18,6 +18,8 @@ class Capabilities(
     val textScreen: TextScreenPort? = null,
     val mediaActivity: MediaActivity? = null,
     val writeProtect: WriteProtect? = null,
+    /** The tape's deck, in the TAPE light's menu. */
+    val tapeDeck: TapeDeck? = null,
     val border: BorderPort? = null,
     val videoModes: VideoModePort? = null,
     val soundCard: SoundCardPort? = null,

@@ -32,8 +32,13 @@ import com.rainbowdev.pocket.core.ScreenGrab
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TapeDeck
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
+import com.rainbowdev.pocket.core.TapeKeyResult
 import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.TextScreenPort
+import com.rainbowdev.pocket.core.VideoModePort
 import com.rainbowdev.pocket.core.WriteProtect
 import com.rainbowdev.pocket.core.WriteProtectResult
 import java.io.File
@@ -200,9 +205,13 @@ class LibretroEngine(
         return set
     }
 
-    /** The core swaps it in if it can; otherwise it waits for the next start, if one will take it. */
+    /**
+     * The core swaps it in if it can (a disk into its tray, a recording into
+     * its tape deck); otherwise it waits for the next start, if one will take it.
+     */
     override fun insert(slot: SlotId, path: String): Int {
         val running = live() ?: return NOT_RUNNING
+        machine.tapeDeck?.takeIf { it.slot == slot }?.let { deck -> intoDeck(running, deck, path)?.let { return it } }
         val swap = game?.swap
         if (swap == null || slot != swap.slot) {
             return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
@@ -220,10 +229,32 @@ class LibretroEngine(
         return codeFor(result)
     }
 
-    /** As [insert]: the core takes it out if it can, and has it. */
+    /**
+     * A recording into the core's [deck] during play, as a cassette goes in:
+     * the machine runs on. Null when it isn't one the deck takes, so it waits
+     * for the next start as before.
+     */
+    private fun intoDeck(running: EngineProcess, deck: CoreTapeDeck, path: String): Int? {
+        val file = try {
+            machine.coreFile(deck.slot, path, gameFolder)
+        } catch (e: IOException) {
+            return refuse(e.message ?: CANT_OPEN)
+        }
+        if (!deck.takes(file.path)) return null
+        val result = running.insertTape(file.path)
+        if (result == MediaResult.Done) inSlots += deck.slot to InSlot(file, writeProtected = false)
+        return codeFor(result)
+    }
+
+    /** As [insert]: the core takes it out if it can, and has it (a tape comes out of its deck). */
     override fun eject(slot: SlotId): Int {
         val running = live() ?: return NOT_RUNNING
         if (slot !in inSlots) return 0
+        if (slot == machine.tapeDeck?.slot) {
+            val result = running.ejectTape()
+            if (result == MediaResult.Done) inSlots -= slot
+            return codeFor(result)
+        }
         if (slot != game?.swap?.slot) return if (waitsForStart(slot)) 0 else refuse(SLOT_ONLY_AT_START)
         val result = running.eject()
         if (result == MediaResult.Done) inSlots -= slot
@@ -348,7 +379,9 @@ class LibretroEngine(
         mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
+        tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
         border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
         keyboardNow = KeyboardNowPort(::readKeyboard),
         paste = object : PastePort {
@@ -396,6 +429,28 @@ class LibretroEngine(
         wiring = now
         now.dialPad?.takeIf { it != was }?.let { turnDial(running, it) }
         return true
+    }
+
+    /** The core's tape deck, playing [slot]'s tapes; a core that never handed it over refuses its keys and shows none. */
+    private inner class DeckPort(override val slot: SlotId) : TapeDeck {
+        override fun press(key: TapeKey): TapeKeyResult {
+            val running = live() ?: return TapeKeyResult.Refused(error)
+            return when (val pressed = running.pressTapeKey(key)) {
+                MediaResult.Done -> TapeKeyResult.Pressed
+                is MediaResult.Refused -> TapeKeyResult.Refused(pressed.reason).also { error = pressed.reason }
+                MediaResult.Gone -> TapeKeyResult.Refused(STOPPED).also { error = STOPPED }
+            }
+        }
+
+        override fun now(): TapeDeckNow? = process?.takeUnless { it.gone }?.tapeDeck()
+    }
+
+    /** VIEW → VIDEO: the running model's mode [index], by the core's options; refused when it isn't one of the model's. */
+    private fun showVideoMode(modes: CoreVideoModes, index: Int): Int {
+        val running = live() ?: return NOT_RUNNING
+        val shown = model ?: return NOT_RUNNING
+        val mode = shown.videoModes?.of(index) ?: return refuse("${shown.label} has no video mode $index.")
+        return if (running.setOptions(modes.options(shown, mode))) index else refuse(CANT_SHOW_MODE)
     }
 
     /** [pad]'s left stick across where the dial is turned ([dialTurn]), its Y in the middle. */
@@ -486,6 +541,7 @@ class LibretroEngine(
         const val CANT_PROTECT = "The disk couldn't be write-protected."
         const val NOTHING_IN_SLOT = "There's nothing in that drive."
         const val CANT_PLUG = "The machine wouldn't take the device."
+        const val CANT_SHOW_MODE = "The machine wouldn't change its colours."
         /** In the game folder: the read-only copies write-protected media are given as, a folder for each slot. */
         const val PROTECTED_FOLDER = "protected"
 

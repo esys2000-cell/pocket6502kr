@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitPortDevice
+import com.rainbowdev.pocket.core.KitVideoMode
+import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.ModelCatalog
@@ -10,6 +12,7 @@ import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.roms.OrbRoms
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,7 +33,7 @@ class GameSavesTest {
     /** An app with the Orb and the Kit (as [com.rainbowdev.pocket.ui.AppMachines] wires them), running the Orb. */
     private val rig = MachineRig(slots = OrbSlots.ALL + KitSlots.ALL)
     private val models = ModelCatalog(
-        OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, OrbModel.CATALOG.keyboards.profileFormat, OrbModel.CATALOG.defaultVideoMode
+        OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, OrbModel.CATALOG.keyboards.profileFormat
     )
     private val engine = rig.engine
     private val machine = rig.machine
@@ -97,7 +100,7 @@ class GameSavesTest {
 
     @Test
     fun aGrandSaveRecordsTheRomItRunsOn() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         rig.roms.grandRoms = setOf(OrbRom.ROM_A)
         runGame("Gate.2mg")
         saves.saveGame(controls)
@@ -107,7 +110,7 @@ class GameSavesTest {
     /** A Grand started with empty drives runs no game, but still runs on a ROM. */
     @Test
     fun aGrandStartedWithNoGameRecordsTheRomItRunsOn() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         rig.roms.grandRoms = setOf(OrbRom.ROM_A)
         boot.bootFromDrives()
         drives.insert(D1, "Gate.2mg", "Games/Gate.2mg")
@@ -125,7 +128,7 @@ class GameSavesTest {
 
     @Test
     fun aSaveRecordsWhatsInThePorts() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND, pickedControlPorts = grandStickInPort1) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND).copy(pickedControlPorts = grandStickInPort1) }
         runGame("Gate.2mg")
         saves.saveGame(controls)
         assertEquals(listOf("joystick-1", "empty"), list.saved.single().controlPorts)
@@ -353,6 +356,21 @@ class GameSavesTest {
         engine.wireTaken = false
         saves.launch(kitSave().copy(controlPorts = listOf("kit-dials", "joystick-1")), allowRollback = false, confirmedMissing = emptyList())
         assertTrue(rig.dialog.current, "What the save had in its kit ports couldn't be plugged in." in rig.dialog.current)
+    }
+
+    @Test
+    fun aSaveLoadsWithItsVideoMode() = runBlocking {
+        saves.launch(kitSave().copy(videoModeIndex = KitVideoMode.LCD.index), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals(KitVideoMode.LCD, machineUi.current.videoMode)
+        assertEquals("the start's mode, then the save's", 2, engine.calls.count { it == "video" })
+    }
+
+    @Test
+    fun aSavesVideoModeOfAnotherMachineIsLeftOut() = runBlocking {
+        // Before each machine kept its own, a save recorded the app's one pick: an Orb's AMBER on a Kit.
+        saves.launch(kitSave().copy(videoModeIndex = OrbVideoMode.AMBER.index), allowRollback = false, confirmedMissing = emptyList())
+        assertEquals("the Kit's own mode stays", KitVideoMode.LCD, machineUi.current.videoMode)
+        assertEquals("the start's mode alone: no Kit mode is AMBER's number", 1, engine.calls.count { it == "video" })
     }
 
     @Test

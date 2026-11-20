@@ -4,7 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** START A PROGRAM's watch: the notice, then the outcome in the log. */
+/** START A PROGRAM's watch: the notice, then the outcome in the log; and the tape deck watched with the lights. */
 class MachinePollsTest {
     private val target = OrbStart("Hello")
 
@@ -15,7 +15,7 @@ class MachinePollsTest {
     }
 
     private fun watch(engine: FakeEngine, log: Log, notices: MutableList<String>) = runBlocking {
-        val polls = MachinePolls(engine, this, { true }, {}, {}, { notices += it }, log)
+        val polls = MachinePolls(engine, this, { true }, {}, {}, {}, { notices += it }, log)
         polls.watchProgramStart(target)
     }
 
@@ -38,5 +38,23 @@ class MachinePollsTest {
         watch(engine, log, mutableListOf())
         assertEquals(0, engine.programStartPolls)
         assertEquals(listOf("start a program $target: this machine has no START A PROGRAM"), log.lines)
+    }
+
+    @Test
+    fun theTapeDeckIsShownWhenItChangesAndNoneOnceStopped() = runBlocking {
+        val engine = FakeEngine()
+        val shown = mutableListOf<TapeDeckShown?>()
+        var polls = 0
+        val watcher = MachinePolls(engine, this, { polls++ < 3 }, {}, {}, { shown += it }, {}, Log())
+        engine.deck = TapeDeckNow(TapeMotion.PLAYING, 7)
+        watcher.startWatching()
+        kotlinx.coroutines.yield()
+        while (polls < 4) kotlinx.coroutines.delay(10)
+        watcher.stop()
+        assertEquals(
+            "once while it stays the same, then none",
+            listOf(TapeDeckShown(OrbSlots.TAPE.id, TapeDeckNow(TapeMotion.PLAYING, 7)), null),
+            shown
+        )
     }
 }

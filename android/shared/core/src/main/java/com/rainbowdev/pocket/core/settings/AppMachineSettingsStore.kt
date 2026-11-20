@@ -9,6 +9,8 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.PocketConstants
+import com.rainbowdev.pocket.core.VideoModeChoice
+import com.rainbowdev.pocket.core.VideoModes
 
 /**
  * [MachineSettingsStore] in the app's settings, under the [family]'s names
@@ -18,7 +20,7 @@ import com.rainbowdev.pocket.core.PocketConstants
  * |---|---|---|---|
  * | Model | input_system | machine_model (Pocket6502's `apple_model` before its settings step 6) | none: the catalog's default ([ModelCatalog.default]) |
  * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.rainbowdev.pocket.core.LastModels.of] |
- * | Video mode | input_system | video_mode | none: the catalog's ([ModelCatalog.defaultVideoMode]) |
+ * | Video mode, for each set of modes | input_system | [VideoModes.settingKey] (`video_mode`, `video_mode_c64`) | [VideoModes.default] |
  * | Border | input_system | show_border | on |
  * | What's in each control port | input_system | `<ports' id>_control_port_<n>` (`c64_control_port_1`), [ControlPorts.stored]'s names | none: what the ports start with ([ControlPortHardware.default]) |
  * | Fast loading | emulator_settings | fast_loading | off |
@@ -45,9 +47,12 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
         input.save { putInt(key, model.storedId) }
     }
 
-    override var videoModeIndex: Int
-        get() = input.getInt(VIDEO_MODE, NONE_CHOSEN)
-        set(value) = input.save { putInt(VIDEO_MODE, value) }
+    /** Each set's pick under its own key ([VideoModes.settingKey]); the Apple II's is the old `video_mode`. */
+    override fun videoMode(modes: VideoModes): VideoModeChoice =
+        modes.keptOrDefault(input.getInt(modes.settingKey, NONE_CHOSEN).takeIf { it >= 0 })
+
+    override fun setVideoMode(modes: VideoModes, mode: VideoModeChoice) =
+        input.save { putInt(modes.settingKey, mode.index) }
 
     override var showBorder: Boolean
         get() = input.getBoolean(SHOW_BORDER, true)
@@ -94,7 +99,6 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
     private companion object {
         // Changing a key loses that setting unless a migration step moves it.
         const val MODEL = "machine_model"
-        const val VIDEO_MODE = "video_mode"
         const val SHOW_BORDER = "show_border"
         const val AUDIO_MUTED = "audio_muted"
         const val FAST_LOADING = "fast_loading"

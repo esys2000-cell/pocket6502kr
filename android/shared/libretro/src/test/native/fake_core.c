@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "libretro.h"
+#include "pocket_libretro.h"
 
 static retro_environment_t environment;
 static retro_video_refresh_t video_refresh;
@@ -112,6 +113,67 @@ static const struct retro_disk_control_ext_callback disk_control = {
     .get_image_label = get_image_label,
 };
 
+// ---- the tape deck (pocket_libretro.h) ----
+// A tape is in when the game lists FAKE_TAPE. Its counter moves each frame
+// the deck runs: FAKE_TAPE_PLAY_STEP playing, FAKE_TAPE_WIND_STEP winding,
+// and rewinding stops the deck at 0, as a real deck's end of tape does.
+
+static bool tape_in;
+static enum pocket_tape_motion tape_motion;
+static unsigned tape_counter;
+
+static bool press_tape_key(unsigned key) {
+    if (!tape_in) return false;
+    switch (key) {
+    case POCKET_TAPE_STOP: tape_motion = POCKET_TAPE_STOPPED; return true;
+    case POCKET_TAPE_PLAY: tape_motion = POCKET_TAPE_PLAYING; return true;
+    case POCKET_TAPE_FORWARD: tape_motion = POCKET_TAPE_FORWARDING; return true;
+    case POCKET_TAPE_REWIND: tape_motion = POCKET_TAPE_REWINDING; return true;
+    case POCKET_TAPE_RESET_COUNTER: tape_counter = 0; return true;
+    default: return false;
+    }
+}
+static unsigned get_tape_motion(void) { return tape_in ? tape_motion : POCKET_TAPE_EMPTY; }
+static unsigned get_tape_counter(void) { return tape_counter; }
+
+static void run_tape(void) {
+    switch (tape_motion) {
+    case POCKET_TAPE_PLAYING: tape_counter = (tape_counter + FAKE_TAPE_PLAY_STEP) % 1000; break;
+    case POCKET_TAPE_FORWARDING: tape_counter = (tape_counter + FAKE_TAPE_WIND_STEP) % 1000; break;
+    case POCKET_TAPE_REWINDING:
+        if (tape_counter <= FAKE_TAPE_WIND_STEP) {
+            tape_counter = 0;
+            tape_motion = POCKET_TAPE_STOPPED;
+        } else {
+            tape_counter -= FAKE_TAPE_WIND_STEP;
+        }
+        break;
+    default: break;
+    }
+}
+
+// A cassette put in during play: any file, as the deck takes it; FAKE_CRASH crashes the core.
+static bool insert_tape(const char *path) {
+    const char *slash = strrchr(path, '/');
+    if (strcmp(slash ? slash + 1 : path, FAKE_CRASH) == 0) abort();
+    tape_in = true;
+    tape_motion = POCKET_TAPE_STOPPED;
+    tape_counter = 0;
+    return true;
+}
+static void eject_tape(void) {
+    tape_in = false;
+    tape_motion = POCKET_TAPE_STOPPED;
+}
+
+static const struct pocket_tape_control tape_control = {
+    .press = press_tape_key,
+    .motion = get_tape_motion,
+    .counter = get_tape_counter,
+    .insert = insert_tape,
+    .eject = eject_tape,
+};
+
 // ---- the libretro API ----
 
 RETRO_API unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -157,12 +219,17 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     }
     fclose(f);
     if (n_disks > 0 && strcmp(disks[0], "refuse") == 0) return false;
+    tape_in = false;
+    for (unsigned i = 0; i < n_disks; i++) tape_in |= strcmp(disks[i], FAKE_TAPE) == 0;
+    tape_motion = POCKET_TAPE_STOPPED;
+    tape_counter = 0;
 
     enum retro_pixel_format format = RETRO_PIXEL_FORMAT_XRGB8888;
     environment(RETRO_ENVIRONMENT_SET_PIXEL_FORMAT, &format);
     struct retro_keyboard_callback keyboard = {keyboard_event};
     environment(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard);
     environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
+    environment(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&tape_control);
     struct retro_led_interface led = {0};
     set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
     drive_light = -1;
@@ -217,6 +284,7 @@ RETRO_API void retro_run(void) {
     if (!started) ram.frames = 0;
     started = true;
     ram.frames++;
+    run_tape();
     draw();
     video_refresh(picture, FAKE_WIDTH, FAKE_HEIGHT, PITCH_PIXELS * sizeof picture[0]);
     for (unsigned i = 0; i < FAKE_SAMPLES_PER_FRAME * 2; i++) sound[i] = (int16_t)ram.frames;

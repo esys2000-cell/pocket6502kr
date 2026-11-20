@@ -15,7 +15,10 @@ class C64ShippedProfilesTest {
      * Every built-in ID that has ever shipped. Bookmarks and the "profile in
      * use" setting store these, so one must never be renamed or removed.
      */
-    private val shippedIds = setOf("game-controller-c64", "game-joystick-c64", "game-mouse-c64", "game-paddles-c64")
+    private val shippedIds = setOf(
+        "game-controller-c64", "game-joystick-c64", "game-mouse-c64", "game-paddles-c64",
+        "game-elite-c64", "game-last-ninja-c64"
+    )
 
     private val bundled = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")
         .listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }

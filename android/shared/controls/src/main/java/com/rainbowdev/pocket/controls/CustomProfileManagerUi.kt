@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -29,11 +28,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.design.FindState
+import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.FindBar
+import com.rainbowdev.pocket.design.components.NoticeDialog
+import com.rainbowdev.pocket.design.components.PopupMessage
 import com.rainbowdev.pocket.design.components.rememberUniqueKeys
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
@@ -364,6 +365,8 @@ fun ProfileNameDialog(
     title: String,
     value: String,
     error: String,
+    /** What an import found that the player should know ([ProfileNotices.text]); empty for none. */
+    notice: String,
     existingProfileName: String?,
     family: KeyboardLayout,
     keyboards: KeyboardCatalog,
@@ -383,122 +386,103 @@ fun ProfileNameDialog(
         focusRequester.requestFocus()
         keyboardController?.show()
     }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-                .width(if (existingProfileName != null) 500.dp else 360.dp)
-                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+    ConfirmDialog(
+        title = title,
+        titleColor = PocketTheme.colors.PhosphorBright,
+        content = {
+            Text(
+                text = if (familyEditable) "PROFILE FAMILY" else "PROFILE FAMILY · FIXED",
+                color = PocketTheme.colors.PhosphorMuted,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 9.sp
+            )
+            Spacer(Modifier.height(5.dp))
+            if (familyEditable) {
+                ProfileFamilyTabs(
+                    keyboards = keyboards,
+                    selected = family,
+                    enabled = !busy,
+                    onSelect = onFamilyChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(32.dp)
+                )
+            } else {
                 Text(
-                    text = title,
+                    text = family.tabLabel,
                     color = PocketTheme.colors.PhosphorBright,
                     fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = if (familyEditable) "PROFILE FAMILY" else "PROFILE FAMILY · FIXED",
-                    color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 9.sp
-                )
-                Spacer(Modifier.height(5.dp))
-                if (familyEditable) {
-                    ProfileFamilyTabs(
-                        keyboards = keyboards,
-                        selected = family,
-                        enabled = !busy,
-                        onSelect = onFamilyChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(32.dp)
-                    )
-                } else {
-                    Text(
-                        text = family.tabLabel,
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(
-                                1.dp,
-                                PocketTheme.colors.Divider,
-                                RoundedCornerShape(4.dp)
-                            )
-                            .background(PocketTheme.colors.PanelRaised)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    )
-                }
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    text = keyboards.worksWith(family),
-                    color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 9.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                BasicTextField(
-                    value = value,
-                    onValueChange = {
-                        onValueChange(it.take(CUSTOM_PROFILE_NAME_MAX_LENGTH))
-                    },
-                    singleLine = true,
-                    enabled = !busy,
-                    textStyle = TextStyle(
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 12.sp
-                    ),
-                    cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                    fontSize = 11.sp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
-                        .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
-                        .padding(horizontal = 10.dp, vertical = 9.dp)
-                        .focusRequester(focusRequester)
+                        .border(
+                            1.dp,
+                            PocketTheme.colors.Divider,
+                            RoundedCornerShape(4.dp)
+                        )
+                        .background(PocketTheme.colors.PanelRaised)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
-                if (error.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = error,
-                        color = PocketTheme.colors.Error,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 10.sp
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Button(onClick = onDismiss, enabled = !busy) {
-                        Text("CANCEL", fontFamily = PocketTheme.fontFamily)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    if (existingProfileName != null) {
-                        Button(onClick = onUseExisting, enabled = !busy) {
-                            Text("SELECT EXISTING", fontFamily = PocketTheme.fontFamily)
-                        }
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Button(
-                        onClick = onConfirm,
-                        enabled = !busy && existingProfileName == null
-                    ) {
-                        Text(confirmLabel, fontFamily = PocketTheme.fontFamily)
-                    }
-                }
             }
-        }
-    }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = keyboards.worksWith(family),
+                color = PocketTheme.colors.PhosphorMuted,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 9.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = {
+                    onValueChange(it.take(CUSTOM_PROFILE_NAME_MAX_LENGTH))
+                },
+                singleLine = true,
+                enabled = !busy,
+                textStyle = TextStyle(
+                    color = PocketTheme.colors.PhosphorBright,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 12.sp
+                ),
+                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
+                    .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 10.dp, vertical = 9.dp)
+                    .focusRequester(focusRequester)
+            )
+            if (error.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    color = PocketTheme.colors.Error,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 10.sp
+                )
+            }
+            if (notice.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = notice,
+                    color = PocketTheme.colors.Amber,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 10.sp
+                )
+            }
+        },
+        confirmLabel = confirmLabel,
+        // A name another profile has: SELECT EXISTING uses that one instead.
+        confirmEnabled = existingProfileName == null,
+        extraLabel = existingProfileName?.let { "SELECT EXISTING" },
+        onExtra = onUseExisting,
+        busy = busy,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable
@@ -509,54 +493,23 @@ fun ConfirmProfileDeleteDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.border(
-                1.dp,
-                PocketTheme.colors.Divider,
-                RoundedCornerShape(8.dp)
-            )
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "DELETE PROFILE?",
-                    color = PocketTheme.colors.Error,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
-                )
+    ConfirmDialog(
+        title = "DELETE PROFILE?",
+        content = {
+            PopupMessage(profileName)
+            if (inUse) {
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = profileName,
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily
+                PopupMessage(
+                    "This is your selected profile. Custom controls will be " +
+                        "turned off until you choose another profile."
                 )
-                if (inUse) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "This is your selected profile. Custom controls will be " +
-                            "turned off until you choose another profile.",
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Button(onClick = onDismiss, enabled = !busy) {
-                        Text("CANCEL", fontFamily = PocketTheme.fontFamily)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = onConfirm, enabled = !busy) {
-                        Text("DELETE", fontFamily = PocketTheme.fontFamily)
-                    }
-                }
             }
-        }
-    }
+        },
+        confirmLabel = "DELETE",
+        busy = busy,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable
@@ -654,83 +607,19 @@ fun CopyBuiltInDialog(
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-                .width(400.dp)
-                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "BUILT-IN PROFILE",
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "\"$profileName\" comes with the app and can't be changed. " +
-                        "Make your own copy to edit? The built-in one stays as it is " +
-                        "and keeps getting updates.",
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 11.sp
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                ) {
-                    Button(onClick = onDismiss) {
-                        Text("CANCEL", fontFamily = PocketTheme.fontFamily)
-                    }
-                    Button(onClick = onCopy) {
-                        Text("MAKE A COPY", fontFamily = PocketTheme.fontFamily)
-                    }
-                }
-            }
-        }
-    }
+    ConfirmDialog(
+        title = "BUILT-IN PROFILE",
+        message = "\"$profileName\" comes with the app and can't be changed. " +
+            "Make your own copy to edit? The built-in one stays as it is " +
+            "and keeps getting updates.",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        confirmLabel = "MAKE A COPY",
+        onConfirm = onCopy,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable
 fun ProfileErrorDialog(message: String, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier.border(
-                1.dp,
-                PocketTheme.colors.Error,
-                RoundedCornerShape(8.dp)
-            )
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "CUSTOM PROFILE ERROR",
-                    color = PocketTheme.colors.Error,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = message,
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 11.sp
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Button(onClick = onDismiss) {
-                        Text("OK", fontFamily = PocketTheme.fontFamily)
-                    }
-                }
-            }
-        }
-    }
+    NoticeDialog(title = "CUSTOM PROFILE ERROR", message = message, onDismiss = onDismiss)
 }

@@ -67,6 +67,7 @@ value class HintId(val key: String) {
         val EDITOR_CONTROLLER_GEAR = HintId("editor_controller_gear")
         val EDITOR_CONTROLLER_PRESS = HintId("editor_controller_press")
         val EDITOR_TOUCHPAD_GEAR = HintId("editor_touchpad_gear")
+        val EDITOR_FIRE_GEAR = HintId("editor_fire_gear")
 
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
@@ -138,6 +139,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val VIEWPORT = HintTarget("VIEWPORT", HintLayer.GAME)
         /** The picture's touchpad: only there while a machine with a mouse runs. */
         val PICTURE_TOUCHPAD = HintTarget("PICTURE_TOUCHPAD", HintLayer.GAME)
+        /** The profile's first joystick on a strip (INPUT → TOUCHSCREEN). */
+        val STRIP_JOYSTICK = HintTarget("STRIP_JOYSTICK", HintLayer.GAME)
         /** The profile's first touchpad on a strip (INPUT → TOUCHSCREEN). */
         val STRIP_TOUCHPAD = HintTarget("STRIP_TOUCHPAD", HintLayer.GAME)
         /** The profile's first DIAL on a strip (INPUT → TOUCHSCREEN). */
@@ -224,10 +227,14 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val EDITOR_CONTROLLER_GEAR = HintTarget("EDITOR_CONTROLLER_GEAR", HintLayer.EDITOR)
         /** The ⚙ of the profile's first touchpad on a strip. */
         val EDITOR_TOUCHPAD_GEAR = HintTarget("EDITOR_TOUCHPAD_GEAR", HintLayer.EDITOR)
+        /** The ⚙ of the profile's first fire button on a strip. */
+        val EDITOR_FIRE_GEAR = HintTarget("EDITOR_FIRE_GEAR", HintLayer.EDITOR)
 
         // Inside popups
         /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */
         val DIALOG_LIKELY_DISK = HintTarget("DIALOG_LIKELY_DISK", HintLayer.DIALOG)
+        /** The tape deck's row of keys, in its light's menu. */
+        val TAPE_DECK_KEYS = HintTarget("TAPE_DECK_KEYS", HintLayer.DIALOG)
         val DIALOG_ORIGINAL_NAME = HintTarget("DIALOG_ORIGINAL_NAME", HintLayer.DIALOG)
         val DIALOG_PROGRAMS_ON_DISK = HintTarget("DIALOG_PROGRAMS_ON_DISK", HintLayer.DIALOG)
         val DIALOG_PASTE_WARNING = HintTarget("DIALOG_PASTE_WARNING", HintLayer.DIALOG)

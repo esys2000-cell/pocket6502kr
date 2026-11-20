@@ -1,0 +1,155 @@
+Let the palettes be built in without the ROMs.
+
+Pocket6502 offers the C64's colours as VIEW → VIDEO: Colodore, Pepto,
+VICE's own, and amber and green monitors. VICE has these palettes as
+tables compiled into the core, which it finds by name when its
+VICIIPaletteFile setting changes.
+
+The core compiles those tables only with USE_EMBEDDED, the same switch
+that compiles Commodore's KERNAL, BASIC and character ROMs into the
+library. The app doesn't ship Commodore's ROMs: the user gives their
+own, so our config.h turns USE_EMBEDDED off. That took the palettes out
+too, and VICE, not finding a palette by name nor as a file, quietly
+kept its internal colours: every palette looked the same.
+
+This adds a second switch, USE_EMBEDDED_PALETTES, for the palettes
+alone. In c64embedded.c the palette table and embedded_palette_load()
+are built with either switch, the ROM tables with USE_EMBEDDED only;
+embedded.h declares the loader with either; palette.c calls it with
+either. With neither defined, nothing changes. Only the C64's embedded
+file (x64, x64sc, xscpu64) has the split: the other machines' cores
+still build their palettes with USE_EMBEDDED alone.
+
+diff --git a/retrodep/embedded.h b/retrodep/embedded.h
+index 51df49696..5c790977a 100644
+--- a/retrodep/embedded.h
++++ b/retrodep/embedded.h
+@@ -40,9 +40,14 @@
+ #ifdef USE_EMBEDDED
+ extern size_t embedded_check_file(const char *name, uint8_t *dest, int minsize, int maxsize);
+ extern size_t embedded_check_extra(const char *name, uint8_t *dest, int minsize, int maxsize);
+-extern int embedded_palette_load(const char *file_name, palette_t *palette_return);
+ #else
+ #define embedded_check_file(w, x, y, z) (0)
++#endif
++
++/* The palettes can be built in without the ROMs: USE_EMBEDDED_PALETTES. */
++#if defined(USE_EMBEDDED) || defined(USE_EMBEDDED_PALETTES)
++extern int embedded_palette_load(const char *file_name, palette_t *palette_return);
++#else
+ #define embedded_palette_load(x, y) (-1)
+ #endif
+ 
+diff --git a/retrodep/embedded/c64embedded.c b/retrodep/embedded/c64embedded.c
+index a293be4c2..2f02a44f3 100644
+--- a/retrodep/embedded/c64embedded.c
++++ b/retrodep/embedded/c64embedded.c
+@@ -31,18 +31,46 @@
+ 
+ #include "vice.h"
+ 
+-#ifdef USE_EMBEDDED
++#if defined(USE_EMBEDDED) || defined(USE_EMBEDDED_PALETTES)
+ #include <string.h>
+ #include <stdio.h>
+ 
+ #include "embedded.h"
++#include "viciipalette.h"
++
++static embedded_palette_t palette_files[] = {
++    VICII_PALETTE_FILES
++    EMBEDDED_PALETTE_LIST_END
++};
++
++int embedded_palette_load(const char *fname, palette_t *p)
++{
++    int i = 0;
++    int j;
++    unsigned char *entries;
++
++    while (palette_files[i].name1 != NULL) {
++        if (!strcmp(palette_files[i].name1, fname) || !strcmp(palette_files[i].name2, fname)) {
++            entries = palette_files[i].palette;
++            for (j = 0; j < palette_files[i].num_entries; j++) {
++                p->entries[j].red = entries[(j * 4) + 0];
++                p->entries[j].green = entries[(j * 4) + 1];
++                p->entries[j].blue = entries[(j * 4) + 2];
++            }
++            return 0;
++        }
++        i++;
++    }
++    return -1;
++}
++#endif
++
++#ifdef USE_EMBEDDED
+ #include "machine.h"
+ #include "c64mem.h"
+ #include "c64rom.h"
+ #include "c64memrom.h"
+ 
+-#include "viciipalette.h"
+-
+ #include "c64basic.h"
+ #include "c64kernal.h"
+ #include "c64kernalgs.h"
+@@ -73,11 +101,6 @@ static embedded_t c64files[] = {
+     EMBEDDED_LIST_END
+ };
+ 
+-static embedded_palette_t palette_files[] = {
+-    VICII_PALETTE_FILES
+-    EMBEDDED_PALETTE_LIST_END
+-};
+-
+ static size_t embedded_match_file(const char *name, unsigned char *dest, int minsize, int maxsize, embedded_t *emb)
+ {
+     int i = 0;
+@@ -112,24 +135,4 @@ size_t embedded_check_file(const char *name, unsigned char *dest, int minsize, i
+     return 0;
+ }
+ 
+-int embedded_palette_load(const char *fname, palette_t *p)
+-{
+-    int i = 0;
+-    int j;
+-    unsigned char *entries;
+-
+-    while (palette_files[i].name1 != NULL) {
+-        if (!strcmp(palette_files[i].name1, fname) || !strcmp(palette_files[i].name2, fname)) {
+-            entries = palette_files[i].palette;
+-            for (j = 0; j < palette_files[i].num_entries; j++) {
+-                p->entries[j].red = entries[(j * 4) + 0];
+-                p->entries[j].green = entries[(j * 4) + 1];
+-                p->entries[j].blue = entries[(j * 4) + 2];
+-            }
+-            return 0;
+-        }
+-        i++;
+-    }
+-    return -1;
+-}
+ #endif
+diff --git a/vice/src/palette.c b/vice/src/palette.c
+index 69e041604..fd94e263d 100644
+--- a/vice/src/palette.c
++++ b/vice/src/palette.c
+@@ -43,7 +43,7 @@
+ #include "util.h"
+ 
+ #ifdef __LIBRETRO__
+-#ifdef USE_EMBEDDED
++#if defined(USE_EMBEDDED) || defined(USE_EMBEDDED_PALETTES)
+ #include "embedded.h"
+ #endif
+ #endif
+@@ -238,7 +238,7 @@ int palette_load(const char *file_name, const char *subpath, palette_t *palette_
+     FILE *f;
+     int rc;
+ 
+-#ifdef USE_EMBEDDED
++#if defined(USE_EMBEDDED) || defined(USE_EMBEDDED_PALETTES)
+     if (embedded_palette_load(file_name, palette_return) == 0) {
+         return 0;
+     }

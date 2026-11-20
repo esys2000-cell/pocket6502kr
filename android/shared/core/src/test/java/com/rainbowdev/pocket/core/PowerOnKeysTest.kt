@@ -1,6 +1,11 @@
 package com.rainbowdev.pocket.core
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -41,5 +46,26 @@ class PowerOnKeysTest {
         roms.directory = null
         keys.read(OrbModel.GRAND)
         assertEquals(listOf(OrbModel.GRAND to null), asked)
+    }
+
+    /** The screen as the app has it: the chosen model, the ROM list, and much else that changes. */
+    private data class Screen(val model: MachineModel, val romList: List<String>, val other: Int = 0)
+
+    @Test
+    fun theFrontsFollowTheChosenModelAndTheRoms() = runBlocking {
+        val screen = MutableStateFlow(Screen(OrbModel.GRAND, listOf("Grand_A.rom")))
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        keys.follow(scope, screen.map { it.model }, screen.map { it.romList }, queue = { read -> runBlocking { read() } })
+        screen.update { it.copy(other = 1) }
+        screen.update { it.copy(romList = listOf("Grand_A.rom", "Grand_B.rom")) }
+        screen.update { it.copy(model = OrbModel.MARK_II) }
+        scope.cancel()
+        screen.update { it.copy(model = OrbModel.GRAND) }
+        assertEquals(
+            "read at once, again for the new ROMs and the new model; not when something else changed, nor once stopped",
+            listOf(OrbModel.GRAND, OrbModel.GRAND, OrbModel.MARK_II),
+            asked.map { it.first }
+        )
+        assertEquals(KeyFronts.NONE, shown.current)
     }
 }

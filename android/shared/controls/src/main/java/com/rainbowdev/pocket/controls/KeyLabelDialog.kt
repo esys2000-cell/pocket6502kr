@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,13 +37,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
@@ -83,135 +79,107 @@ fun KeyLabelDialog(
 
     fun confirm() = onConfirm(label)
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-                .width(380.dp)
-                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = "KEY LABEL",
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "THIS KEY SENDS:  $action",
-                    color = PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 10.sp
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        LabelLineField(
-                            caption = "LINE 1",
-                            value = line1,
-                            onValueChange = { line1 = it },
-                            imeAction = ImeAction.Next,
-                            onIme = { focusManager.moveFocus(FocusDirection.Down) },
-                            onFocused = { editingLine2 = false },
-                            modifier = Modifier.focusRequester(focusRequester)
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        LabelLineField(
-                            caption = "LINE 2",
-                            value = line2,
-                            onValueChange = { line2 = it },
-                            imeAction = ImeAction.Done,
-                            onIme = { confirm() },
-                            onFocused = { editingLine2 = true }
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "PREVIEW",
-                            color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontSize = 9.sp
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(previewWidth, previewHeight)
-                                .padding(3.dp)
-                                .background(PocketTheme.colors.Panel, RoundedCornerShape(7.dp))
-                                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(7.dp))
-                        ) {
-                            KeyLabel(
-                                text = shownLabel,
-                                color = PocketTheme.colors.Phosphor.copy(alpha = 0.82f),
-                                onFit = { fit = it }
-                            )
-                        }
-                    }
+    ConfirmDialog(
+        title = "KEY LABEL",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        content = {
+            Text(
+                text = "THIS KEY SENDS:  $action",
+                color = PocketTheme.colors.PhosphorMuted,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 10.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    LabelLineField(
+                        caption = "LINE 1",
+                        value = line1,
+                        onValueChange = { line1 = it },
+                        imeAction = ImeAction.Next,
+                        onIme = { focusManager.moveFocus(FocusDirection.Down) },
+                        onFocused = { editingLine2 = false },
+                        modifier = Modifier.focusRequester(focusRequester)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    LabelLineField(
+                        caption = "LINE 2",
+                        value = line2,
+                        onValueChange = { line2 = it },
+                        imeAction = ImeAction.Done,
+                        onIme = { confirm() },
+                        onFocused = { editingLine2 = true }
+                    )
                 }
-                val warning = when (fit) {
-                    KeyLabelFit.NORMAL -> ""
-                    KeyLabelFit.SMALL ->
-                        "Shown smaller to fit. Shorten the label or widen the key to make it bigger."
-                    KeyLabelFit.TRUNCATED ->
-                        "Too long for this key. Shorten the label or widen the key."
-                }
-                if (warning.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "⚠ $warning",
-                        color = PocketTheme.colors.Amber,
+                        text = "PREVIEW",
+                        color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily,
                         fontSize = 9.sp
                     )
-                }
-                Spacer(Modifier.height(12.dp))
-                // Two rows so every button fits even on narrow screens: label
-                // tools on top, CANCEL / OK below on the right.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = {
-                        val defaults = KeyLabelRules.lines(defaultLabel)
-                        line1 = lineValue(defaults.getOrElse(0) { "" })
-                        line2 = lineValue(defaults.getOrElse(1) { "" })
-                    }) {
-                        Text("RESET", fontFamily = PocketTheme.fontFamily)
-                    }
-                    // Phone keyboards have no ⇧, so offer it here for "⇧1" style labels.
-                    Button(
-                        onClick = {
-                            if (editingLine2) line2 = insertAtCursor(line2, SHIFT_ARROW)
-                            else line1 = insertAtCursor(line1, SHIFT_ARROW)
-                        },
-                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(previewWidth, previewHeight)
+                            .padding(3.dp)
+                            .background(PocketTheme.colors.Panel, RoundedCornerShape(7.dp))
+                            .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(7.dp))
                     ) {
-                        Text(SHIFT_ARROW, fontFamily = PocketTheme.fontFamily, fontSize = 16.sp)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                ) {
-                    Button(onClick = onDismiss) {
-                        Text("CANCEL", fontFamily = PocketTheme.fontFamily)
-                    }
-                    Button(onClick = { confirm() }) {
-                        Text("OK", fontFamily = PocketTheme.fontFamily)
+                        KeyLabel(
+                            text = shownLabel,
+                            color = PocketTheme.colors.Phosphor.copy(alpha = 0.82f),
+                            onFit = { fit = it }
+                        )
                     }
                 }
             }
-        }
-    }
+            val warning = when (fit) {
+                KeyLabelFit.NORMAL -> ""
+                KeyLabelFit.SMALL ->
+                    "Shown smaller to fit. Shorten the label or widen the key to make it bigger."
+                KeyLabelFit.TRUNCATED ->
+                    "Too long for this key. Shorten the label or widen the key."
+            }
+            if (warning.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "⚠ $warning",
+                    color = PocketTheme.colors.Amber,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 9.sp
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            // Tools for the label, beside it: CANCEL and OK are the dialog's answers.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = {
+                    val defaults = KeyLabelRules.lines(defaultLabel)
+                    line1 = lineValue(defaults.getOrElse(0) { "" })
+                    line2 = lineValue(defaults.getOrElse(1) { "" })
+                }) {
+                    Text("RESET", fontFamily = PocketTheme.fontFamily)
+                }
+                // Phone keyboards have no ⇧, so offer it here for "⇧1" style labels.
+                Button(
+                    onClick = {
+                        if (editingLine2) line2 = insertAtCursor(line2, SHIFT_ARROW)
+                        else line1 = insertAtCursor(line1, SHIFT_ARROW)
+                    },
+                    contentPadding = PaddingValues(horizontal = 14.dp)
+                ) {
+                    Text(SHIFT_ARROW, fontFamily = PocketTheme.fontFamily, fontSize = 16.sp)
+                }
+            }
+        },
+        confirmLabel = "OK",
+        onConfirm = { confirm() },
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

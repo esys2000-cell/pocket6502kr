@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.PhysicalKeyResult
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.has
 import com.rainbowdev.pocket.libretro.KeyStroke
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

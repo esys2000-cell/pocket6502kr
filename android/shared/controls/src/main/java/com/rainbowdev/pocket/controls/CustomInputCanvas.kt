@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -74,6 +76,33 @@ private const val MOVE_PULSE_MS = 600
 private const val MOVE_DIM_MS = 150
 /** Pinch: fingers closer than this in a direction don't resize that way. */
 private val PINCH_MIN_SPREAD = 12.dp
+
+/**
+ * What the editor's strip shows about its controls: [selected] (picked: it
+ * can be resized and renamed, and its size shows), [flash] (the duplicate-key
+ * blink, and which D-pad slice), and [unpressable] (holding a key the
+ * keyboard can't press, [UnpressableKeys]).
+ */
+internal data class ControlMarks(
+    val selected: String?,
+    val flash: Pair<String, DpadSector?>?,
+    val unpressable: Set<String>
+)
+
+/** Picked shows over not valid, which shows over plain. */
+private fun ControlMarks.borderWidth(id: String): Dp = when (id) {
+    selected -> 3.dp
+    in unpressable -> 2.dp
+    else -> 1.dp
+}
+
+@Composable
+private fun ControlMarks.borderColor(id: String): Color = when (id) {
+    selected -> PocketTheme.colors.Phosphor
+    in unpressable -> PocketTheme.colors.Error
+    else -> PocketTheme.colors.Amber
+}
+
 @Composable
 internal fun CustomEditStrip(
     side: CustomSide,
@@ -83,11 +112,10 @@ internal fun CustomEditStrip(
     onControlPositioned: (String, Rect) -> Unit,
     onUpdateControl: (CustomControl) -> Unit,
     onRemoveControl: (String) -> Unit,
-    selectedControlId: String?,
+    /** What the strip shows about its controls: which is picked, blinking, or not valid. */
+    marks: ControlMarks,
     onSelectControl: (String?) -> Unit,
     onControlSettings: (String) -> Unit,
-    /** Control (and D-pad segment) to light up right now, for the duplicate-key blink. */
-    flash: Pair<String, DpadSector?>?,
     moveActive: Boolean,
     moveGroupIds: Set<String>,
     onToggleMoveControl: (String) -> Unit,
@@ -107,7 +135,7 @@ internal fun CustomEditStrip(
     val latestOnUpdateControl by rememberUpdatedState(onUpdateControl)
     val latestOnRemoveControl by rememberUpdatedState(onRemoveControl)
     val latestOnSelectControl by rememberUpdatedState(onSelectControl)
-    val latestSelectedControlId by rememberUpdatedState(selectedControlId)
+    val latestSelectedControlId by rememberUpdatedState(marks.selected)
     val latestMoveActive by rememberUpdatedState(moveActive)
     val latestOnToggleMoveControl by rememberUpdatedState(onToggleMoveControl)
     val latestOnExitMoveMode by rememberUpdatedState(onExitMoveMode)
@@ -434,6 +462,7 @@ internal fun CustomEditStrip(
         )
 
         val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
+        val hintedFireId = profile.controls.firstOrNull { it.settings is ControlSettings.PaddleButton }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             key(control.id) {
             val excluded = moveActive && (control.id !in moveGroupIds)
@@ -471,19 +500,16 @@ internal fun CustomEditStrip(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(controlShape)
-                        .border(
-                            width = if (selectedControlId == control.id) 3.dp else 1.dp,
-                            color = if (selectedControlId == control.id) PocketTheme.colors.Phosphor else PocketTheme.colors.Amber,
-                            shape = controlShape
-                        )
+                        .border(marks.borderWidth(control.id), marks.borderColor(control.id), controlShape)
                 ) {
                     EditControlVisual(
                         settings = control.settings,
                         keyboard = keyboard,
-                        selected = selectedControlId == control.id && !moveActive,
-                        flashing = flash?.first == control.id,
-                        flashSector = flash?.takeIf { it.first == control.id }?.second,
+                        selected = marks.selected == control.id && !moveActive,
+                        flashing = marks.flash?.first == control.id,
+                        flashSector = marks.flash?.takeIf { it.first == control.id }?.second,
                         onSettingsChange = { latestOnUpdateControl(control.copy(settings = it)) },
+                        hinted = control.id == hintedFireId,
                         onSettingsGear = {
                             onControlSettings(control.id)
                         }
@@ -546,7 +572,7 @@ internal fun CustomEditStrip(
             )
         }
         profile.controls.firstOrNull {
-            it.id == selectedControlId && it.side == side
+            it.id == marks.selected && it.side == side
         }?.let { selected ->
             Text(
                 text = "${selected.bounds.width} × ${selected.bounds.height}",
@@ -590,6 +616,8 @@ private fun EditControlVisual(
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
     onSettingsChange: (ControlSettings) -> Unit,
+    /** Its ⚙ is the one the editor's hint for its kind points at (the first fire button's). */
+    hinted: Boolean = false,
     onSettingsGear: () -> Unit = {}
 ) {
     when (settings) {
@@ -640,7 +668,12 @@ private fun EditControlVisual(
                 )
             }
         }
-        is ControlSettings.PaddleButton -> ControlFace(keyboard.fireButtons.label(settings.index), circle = true)
+        is ControlSettings.PaddleButton -> FireButtonFace(
+            label = keyboard.fireButtons.label(settings.index),
+            turbo = settings.turbo != null,
+            hinted = hinted,
+            onSettingsGear = onSettingsGear
+        )
         is ControlSettings.Touchpad -> ControlFace(checkNotNull(settings.type.label))
         is ControlSettings.MouseButton -> ControlFace(keyboard.mouseButton(settings.index))
         ControlSettings.Dial -> DialFace(turn = DialPort.MIDDLE, label = checkNotNull(settings.type.label))
@@ -722,6 +755,47 @@ internal fun primitiveUsage(
     val control = placedControl(profile, template) ?: return ""
     return sideArrow(control.side == CustomSide.LEFT, control.side == CustomSide.RIGHT)
 }
+
+/**
+ * A fire button in the editor: its label over its ⚙ in the middle, as the
+ * joystick's is, green with TURBO on. The gear shrinks with a small button.
+ */
+@Composable
+private fun FireButtonFace(label: String, turbo: Boolean, hinted: Boolean, onSettingsGear: () -> Unit) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PocketTheme.colors.PanelRaised, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        val gear = minOf(FIRE_GEAR_SIZE, maxWidth * 0.4f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = label,
+                color = PocketTheme.colors.Phosphor,
+                textAlign = TextAlign.Center,
+                fontWeight = FontWeight.Bold,
+                fontFamily = PocketTheme.fontFamily,
+                fontSize = 10.sp
+            )
+            Icon(
+                imageVector = Icons.Default.Settings,
+                contentDescription = "Fire button settings",
+                tint = if (turbo) PocketTheme.colors.Phosphor else Color.White,
+                modifier = Modifier
+                    .size(gear)
+                    .hintTarget(HintTarget.EDITOR_FIRE_GEAR, enabled = hinted)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onSettingsGear
+                    )
+            )
+        }
+    }
+}
+
+private val FIRE_GEAR_SIZE = 18.dp
 
 @Composable
 private fun ControlFace(label: String, circle: Boolean = false) {

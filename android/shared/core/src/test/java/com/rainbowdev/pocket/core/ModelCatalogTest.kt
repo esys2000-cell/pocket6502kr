@@ -31,14 +31,14 @@ class ModelCatalogTest {
     @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat, OrbVideoMode.SHARP)
+            ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat)
         }
     }
 
     @Test
     fun twoModelsCantShareAStoredId() {
         assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I, OrbModel.CATALOG.keyboards.profileFormat, OrbVideoMode.SHARP)
+            ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_I), OrbModel.MARK_I, OrbModel.CATALOG.keyboards.profileFormat)
         }
     }
 
@@ -54,11 +54,11 @@ class ModelCatalogTest {
         )
         for (model in wrong) {
             assertThrows(IllegalArgumentException::class.java) {
-                ModelCatalog(listOf(model), model, profileFormat, OrbVideoMode.SHARP)
+                ModelCatalog(listOf(model), model, profileFormat)
             }
         }
         val reordered = startingFrom(D1, TAPE, CARTRIDGE, HD)
-        assertEquals(listOf(reordered), ModelCatalog(listOf(reordered), reordered, profileFormat, OrbVideoMode.SHARP).all)
+        assertEquals(listOf(reordered), ModelCatalog(listOf(reordered), reordered, profileFormat).all)
     }
 
     @Test
@@ -76,7 +76,7 @@ class ModelCatalogTest {
         assertEquals("the Kit's keyboard has the mouse's and the dial's", setOf(PortInput.Mouse, PortInput.Dial), KitModel.ONE.deviceInputs)
         for (model in listOf(grandWithoutOne, markWithOne, grandWithDials)) {
             assertThrows(IllegalArgumentException::class.java) {
-                ModelCatalog(listOf(model), model, profileFormat, model.videoModes.firstOrNull())
+                ModelCatalog(listOf(model), model, profileFormat)
             }
         }
     }
@@ -94,34 +94,11 @@ class ModelCatalogTest {
         val builtInBesideOne = object : MachineModel by grandTakingOne {
             override val mouse: MouseHardware = MouseHardware.BuiltIn
         }
-        assertEquals(listOf(grandTakingOne), ModelCatalog(listOf(grandTakingOne), grandTakingOne, profileFormat, null).all)
+        assertEquals(listOf(grandTakingOne), ModelCatalog(listOf(grandTakingOne), grandTakingOne, profileFormat).all)
         for (model in listOf(withNoneThatTakesIt, builtInBesideOne)) {
             assertThrows(IllegalArgumentException::class.java) {
-                ModelCatalog(listOf(model), model, profileFormat, null)
+                ModelCatalog(listOf(model), model, profileFormat)
             }
-        }
-    }
-
-    @Test
-    fun theDefaultVideoModeIsOneOfTheModelsModes() {
-        assertEquals(OrbVideoMode.SHARP, orb.defaultVideoMode)
-        assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(OrbModel.entries, OrbModel.DEFAULT, profileFormat, KitVideoMode.LCD)
-        }
-    }
-
-    @Test
-    fun modelsWithVideoModesNameTheirDefault() {
-        assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(OrbModel.entries, OrbModel.DEFAULT, profileFormat, defaultVideoMode = null)
-        }
-    }
-
-    @Test
-    fun modelsWithNoVideoModesNameNone() {
-        assertNull(ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, profileFormat, null).defaultVideoMode)
-        assertThrows(IllegalArgumentException::class.java) {
-            ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, profileFormat, OrbVideoMode.SHARP)
         }
     }
 

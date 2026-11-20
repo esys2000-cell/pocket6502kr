@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.core.characters
+import com.rainbowdev.pocket.core.has
 
 /**
  * The keys of [family]'s keyboard as the screen shows them. A II / II+ has no

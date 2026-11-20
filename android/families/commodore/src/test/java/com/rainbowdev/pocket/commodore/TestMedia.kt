@@ -137,13 +137,16 @@ object TestMedia {
     // ---- .tap: a datasette recording, pulse by pulse as the KERNAL writes one ----
     // A byte a pulse: its length in C64 cycles / 8.
 
-    fun tap(program: Program): ByteArray {
-        val (start, body) = split(program.prg)
-        val header = ByteArray(TAPE_HEADER_SIZE) { ' '.code.toByte() }
-        header[0] = TAPE_PROGRAM
-        little(4).putShort(start.toShort()).putShort((start + body.size).toShort()).array().copyInto(header, 1)
-        spaced(program.name, 16).copyInto(header, 5)
-        val pulses = tapeBlock(header, HEADER_LEADER) + tapeBlock(body, DATA_LEADER)
+    /** [programs] one after another on the tape, as SAVE writes them: LOAD finds each in turn. */
+    fun tap(vararg programs: Program): ByteArray {
+        val pulses = programs.flatMap { program ->
+            val (start, body) = split(program.prg)
+            val header = ByteArray(TAPE_HEADER_SIZE) { ' '.code.toByte() }
+            header[0] = TAPE_PROGRAM
+            little(4).putShort(start.toShort()).putShort((start + body.size).toShort()).array().copyInto(header, 1)
+            spaced(program.name, 16).copyInto(header, 5)
+            tapeBlock(header, HEADER_LEADER) + tapeBlock(body, DATA_LEADER)
+        }
         val out = ByteArrayOutputStream()
         out.write("C64-TAPE-RAW".toByteArray())
         out.write(byteArrayOf(1, 0, 0, 0))

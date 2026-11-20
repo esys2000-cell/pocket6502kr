@@ -41,6 +41,20 @@ class ControlPortsTest {
     }
 
     @Test
+    fun theirInputsAreEachStickAndEachDevicesInput() {
+        assertEquals(setOf(PortInput.Stick(0), PortInput.Mouse, PortInput.Dial), kit.inputs)
+        assertEquals("the pen takes the mouse: it adds no input of its own", setOf(PortInput.Stick(0), PortInput.Stick(1), PortInput.Mouse), four.inputs)
+    }
+
+    @Test
+    fun whatNothingInTakesIsUnplugged() {
+        assertEquals("as it starts, only the stick is in", setOf(PortInput.Mouse, PortInput.Dial), kit.default.unplugged)
+        assertEquals(setOf(PortInput.Stick(0), PortInput.Mouse, PortInput.Dial), kitWith(Empty, Empty).unplugged)
+        assertEquals("the pen takes the mouse", setOf(PortInput.Stick(0), PortInput.Dial), kitWith(pen, Empty).unplugged)
+        assertEquals("both devices in leave the stick out", setOf(PortInput.Stick(0)), kitWith(mouse, dials).unplugged)
+    }
+
+    @Test
     fun theJoystickMovesAndLeavesItsPortEmpty() {
         // The user's example: the 1351 in port 1, the joystick in port 2; JOYSTICK for port 1.
         assertEquals(kitWith(stick, Empty), kitWith(mouse, stick).with(0, stick))

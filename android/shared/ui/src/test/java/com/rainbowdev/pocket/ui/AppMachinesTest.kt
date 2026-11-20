@@ -20,6 +20,7 @@ import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.PowerOnFronts
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartStep
+import com.rainbowdev.pocket.core.VideoModes
 import com.rainbowdev.pocket.design.hints.FamilyHints
 import com.rainbowdev.pocket.design.hints.HintCatalog
 import com.rainbowdev.pocket.family.FamilyLibrary
@@ -81,13 +82,15 @@ class AppMachinesTest {
     private val machines = AppMachines(listOf(orb, kit()))
 
     @Test
-    fun theDefaultVideoModeIsTheFirstFamilysThatHasModes() {
-        assertEquals(OrbVideoMode.SHARP, machines.models.defaultVideoMode)
-        val grandOnly = family(
-            "orb", ModelCatalog(listOf(OrbModel.GRAND), OrbModel.GRAND, "orb-custom-profile", defaultVideoMode = null),
-            OrbSlots.ALL, ORB_GAMES, ORB_READERS, emptyList()
+    fun twoFamiliesCantKeepTheirVideoModesUnderOneSetting() {
+        val kitUnderTheOrbsKey = object : MachineModel by KitModel.ONE {
+            override val videoModes = VideoModes(KitVideoMode.entries, KitVideoMode.LCD, OrbVideoMode.MODES.settingKey)
+        }
+        val kit = family(
+            "kit", ModelCatalog(listOf(kitUnderTheOrbsKey), kitUnderTheOrbsKey, "kit-custom-profile"),
+            KitSlots.ALL, KIT_GAMES, KIT_READERS, emptyList()
         )
-        assertEquals(KitVideoMode.LCD, AppMachines(listOf(grandOnly, kit())).models.defaultVideoMode)
+        assertThrows(IllegalArgumentException::class.java) { AppMachines(listOf(orb, kit)) }
     }
 
     @Test

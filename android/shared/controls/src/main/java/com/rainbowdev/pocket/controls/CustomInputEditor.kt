@@ -102,6 +102,8 @@ fun CustomInputEditor(
         // The profile as it was when the editor opened: anything else is unsaved.
         val openedWith = remember(profile.id) { profile }
         val latestOnProfileChange by rememberUpdatedState(onProfileChange)
+        // Keys this keyboard can't press, marked on the strips and the controller's slots.
+        val unpressable = remember(profile, profileFamily) { UnpressableKeys.of(profile, profileFamily) }
 
         // ── CONTROLLER view: the controller's slots (ControllerViewState) ──
 
@@ -359,8 +361,7 @@ fun CustomInputEditor(
                     map = controller.map,
                     fire = controller.fire,
                     usingDefault = controller.usingDefault,
-                    selected = controller.selected,
-                    flash = controller.blink.lit,
+                    marks = SlotMarks(controller.selected, controller.blink.lit, unpressable.controllerSlots),
                     callbacks = stripCallbacks,
                     modifier = stripModifier
                 )
@@ -374,10 +375,9 @@ fun CustomInputEditor(
                 onControlPositioned = { id, rect -> controlRects[id] = rect },
                 onUpdateControl = { updateControl(it) },
                 onRemoveControl = { removeControl(it) },
-                selectedControlId = selectedControlId,
+                marks = ControlMarks(selectedControlId, duplicateBlink.lit, unpressable.stripControls),
                 onSelectControl = { selectControl(it) },
                 onControlSettings = { settingsControlId = it },
-                flash = duplicateBlink.lit,
                 moveActive = moveActive && moving,
                 moveGroupIds = if (moving) moveGroup.filterValues { it }.keys else emptySet(),
                 onToggleMoveControl = { toggleMoveGroupControl(it) },
@@ -409,15 +409,13 @@ fun CustomInputEditor(
                     status = if (controllerView) controller.error.ifBlank { status } else status,
                     hint = if (controllerView) {
                         controller.hint(controllerConnected = controllers.connected.isNotEmpty())
-                    } else duplicateMessage.ifBlank {
-                        when (
-                            profile.controls.firstOrNull { it.id == selectedControlId }?.type
-                        ) {
-                            CustomControlType.KEY -> "TAP $PENCIL_TOKEN TO RENAME THE KEY"
-                            CustomControlType.DPAD -> "TAP A D-PAD KEY TO REMOVE IT · ⚙ CENTRE SETTINGS"
-                            CustomControlType.TOUCHPAD -> "⚙ SENSITIVITY AND ACCELERATION"
-                            else -> ""
-                        }
+                    } else {
+                        StripsHint.of(
+                            selected = profile.controls.firstOrNull { it.id == selectedControlId },
+                            unpressable = unpressable,
+                            duplicateMessage = duplicateMessage,
+                            machine = profileFamily.title
+                        )
                     },
                     layoutSide = layoutSide,
                     moveActive = moveActive,
@@ -478,6 +476,16 @@ fun CustomInputEditor(
                     DpadSettingsPanel(
                         dpad = dpad,
                         onDpadChange = { changeSettings(it) },
+                        onDone = { settingsControlId = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    }
+                }
+                SlideOverlay(target = settingsControl?.settings as? ControlSettings.PaddleButton) { button ->
+                    HintCover {
+                    FireSettingsPanel(
+                        button = button,
+                        onButtonChange = { changeSettings(it) },
                         onDone = { settingsControlId = null },
                         modifier = Modifier.fillMaxSize()
                     )

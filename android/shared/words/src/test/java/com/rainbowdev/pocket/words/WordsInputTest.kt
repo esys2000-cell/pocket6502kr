@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.RIGHT_LETTERS
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.has
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -16,6 +16,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.ViewTreeObserver
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -374,6 +375,26 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
+    /**
+     * Puts the phone's typing keyboard away, as back does while it shows, so
+     * what it covered (a dialog's buttons) can be tapped. A dialog asks for the
+     * keyboard as it opens, so it's given [SHORT_TIMEOUT_MS] to come up; with
+     * none (a hardware keyboard), nothing is pressed: back would close the dialog.
+     */
+    fun putAwayTypingKeyboard() {
+        val deadline = SystemClock.uptimeMillis() + SHORT_TIMEOUT_MS
+        while (!typingKeyboardShows()) {
+            if (SystemClock.uptimeMillis() >= deadline) return
+            settle(POLL_MS)
+        }
+        device.pressBack()
+        settle(STEP_MS)
+        if (typingKeyboardShows()) throw TourError("the typing keyboard stayed after back")
+    }
+
+    private fun typingKeyboardShows(): Boolean =
+        instrumentation.uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+
     /** RETURN, like a hardware keyboard: past a crack screen's "press a key". */
     fun pressReturn() {
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
@@ -453,6 +474,11 @@ class TourDriver(val shotsDir: File) {
 
     fun waitFor(text: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
         findText(text, timeoutMs) ?: throw TourError("\"$text\" never showed (on screen: ${textsOnScreen()})")
+    }
+
+    /** Waits for something described as [description] (an icon, a drawn key), as [tapDesc] finds it. */
+    fun waitForDesc(description: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
+        find(By.desc(description), timeoutMs) ?: throw TourError("nothing described \"$description\" showed")
     }
 
     // --- The disk library ---
@@ -677,6 +703,21 @@ class TourDriver(val shotsDir: File) {
         inject(MotionEvent.ACTION_POINTER_UP or second, 2, toHalfSpan)
         inject(MotionEvent.ACTION_UP, 1, toHalfSpan)
         settle(STEP_MS)
+    }
+
+    /**
+     * PROFILES → EDIT on the active built-in profile → MAKE A COPY → OPEN EDITOR,
+     * the copy's suggested name kept. The name dialog opens the typing keyboard,
+     * which covers OPEN EDITOR on a landscape phone.
+     */
+    fun editActiveBuiltIn() {
+        tap("INPUT")
+        tap("PROFILES")
+        tap("EDIT")
+        tap("MAKE A COPY")
+        putAwayTypingKeyboard()
+        tap("OPEN EDITOR")
+        waitFor("SAVE")
     }
 
     /** The toolbar's buttons and the running model's drive lights (and track), with a margin: for 02-toolbar. */

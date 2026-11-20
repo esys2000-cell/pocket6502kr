@@ -45,17 +45,63 @@ Any of these can also be in a *.zip* or *.gz*.
 <table class="gesture-table">
 <tr><th>Drive</th><th>Takes</th><th>On the toolbar</th></tr>
 <tr><td>8</td><td>A floppy disk. A disk you put in while a game runs goes in at once</td><td>Light, WRITE PROTECT</td></tr>
-<tr><td>TAPE</td><td>A tape</td><td>Light</td></tr>
+<tr><td>TAPE</td><td>A tape</td><td>Light, the <a href="#tape-deck">tape deck's keys</a></td></tr>
 <tr><td>PRG</td><td>A program, which the C64 loads straight into its memory as it starts</td><td>No light</td></tr>
 <tr><td>CART</td><td>A cartridge</td><td>No light</td></tr>
 </table>
 
-What you put in TAPE, PRG or CART while a game runs takes effect at the next
-start or RESET.
+What you put in PRG or CART while a game runs takes effect at the next start
+or RESET. A **.tap** put in TAPE goes straight into the tape deck, as a cassette
+does, and the game runs on; a **.t64** isn't a recording, so it waits for the
+next start or RESET too.
 
 <div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives: 8 with its light on, TAPE with its light off, and T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
 
 <p class="caption">Above: Drive <strong>8</strong>'s light on while the disk loads, and the tape deck's light off.</p>
+
+## The tape deck {#tape-deck}
+
+The C64's tape deck, the datasette, has keys like a cassette recorder. While a
+game runs with a tape in, tap the **TAPE** light to see them in one row at the
+top of its menu:
+
+<table class="gesture-table">
+<tr><th>Key</th><th>What it does</th></tr>
+<tr><td>▶ PLAY</td><td>Plays the tape, for the C64 to load from. When a tape game starts, PLAY is already down</td></tr>
+<tr><td>■ STOP</td><td>Stops the tape</td></tr>
+<tr><td>◀◀ REWIND</td><td>Winds the tape back. It stops by itself at the start</td></tr>
+<tr><td>▶▶ FORWARD</td><td>Winds the tape on. It stops by itself at the end</td></tr>
+<tr><td>The counter</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it, at the end of the row. Tap it to set it back to 000</td></tr>
+</table>
+
+The keys latch, as the real deck's do: the one that's down sits pushed in
+until STOP lifts it, or the tape's end does. Unlike the other menus, this one
+doesn't pause the game, so you can watch the counter move.
+
+<div class="screenshot"><img alt="The TAPE light's menu open over a game loading from tape: under the word TAPE, ▶ pushed in and darker, ■, ◀◀ and ▶▶ standing up beside it, and the counter at 007; below, TAPE-DECK-TEST.tap marked IN DRIVE, two .T64 tapes and BROWSE FILES. Behind it the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck.jpg"/></div>
+<p class="caption">Above: PLAY down while the tape loads, the counter at 007.</p>
+
+A key down doesn't mean the tape is moving. The C64 runs the deck's motor
+itself, only while it reads the tape; the **TAPE** light on the toolbar is on
+while it does. So PLAY stays down after a load, the tape still, and the game's
+next load starts it again with no key to press.
+
+To change tapes during play, as a game's "insert side 2" asks, pick another
+**.tap** in the TAPE light's menu: it goes into the deck with no key down and
+the counter at 000. Press ▶ PLAY when the game asks.
+
+As on the real deck, **press ■ STOP before ◀◀ or ▶▶** when PLAY is down: the
+C64 starts the motor only when it sees the keys let go and one pressed again.
+After REWIND or STOP, the C64 asks for PLAY again (PRESS PLAY ON TAPE).
+
+Most tape games load once. Some load each level from the tape as you reach it,
+and some need the tape rewound to start again after GAME OVER: that's what
+the keys are for. A game's instructions may say where a level starts on the
+counter, for example "level 2 starts at 042": rewind to the start, tap
+**COUNTER** to set it to 000, then wind on to 042.
+
+With [FAST LOADING](system.md) on, a load from the tape runs as fast as your
+phone can, as usual.
 
 ## What starts {#what-starts}
 
@@ -244,6 +290,12 @@ port 2.
 
 If a game's joystick does nothing, try it in the other port.
 
+The ports stay as you leave them, for every game. If a profile on the strips
+has a control that nothing in a port takes (a joystick with no JOYSTICK in
+either port, a touchpad without the 1351 MOUSE, a DIAL without the PADDLES),
+an amber [hint](getting-started.md#hints) on it says so, once. It goes when
+you plug the device in.
+
 ## Controller {#controller}
 
 With no profile in use, a [controller](input.md#controller) uses the built-in
@@ -293,6 +345,15 @@ controls, the keys games most often ask for:
 <tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
 </table>
 
+[Built-in game profiles](profiles.md#builtin-profiles) for the C64. Both play
+with the joystick in **CONTROL PORT 2**, as it starts:
+
+<table class="gesture-table">
+<tr><th>Profile</th><th>What it has</th></tr>
+<tr><td>Elite</td><td>The joystick flies the ship and FIRE is the laser. Left: SPACE and ? for speed, the four views (F1 also launches from the station), J jump, H hyperspace, C and P for the docking computer, D and O for the charts. Right: T, M and U for missiles, E for the ECM, ← for the escape pod, and 1 to 9 for the screens when docked</td></tr>
+<tr><td>The Last Ninja</td><td>The joystick and FIRE, SPACE to change weapon, F3 and F5 to change the object you hold, F7 to pause and F1 for the sound</td></tr>
+</table>
+
 <div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
 
 <p class="caption">Above: The <strong>Joystick</strong> profile. The C64's joystick has one fire button, so the controls editor offers one <strong>FIRE</strong>.</p>
@@ -313,7 +374,12 @@ The C64 has no sound card to add.
 
 ## The picture {#picture}
 
-- [VIDEO](view.md) isn't in the VIEW menu: the C64 always shows its own colours
+- [VIDEO](view.md) chooses the C64's colours: **COLODORE** (the default),
+    measured from real C64s and the closest to what they showed; **PEPTO**,
+    the colours many emulators showed before; **VICE**, the emulator's own,
+    which this app showed before there was a choice; or **AMBER** or
+    **GREEN**, a monochrome monitor. The change shows at once, while the game
+    runs. Your choice is the C64's own: the Apple II keeps its own
 - [BORDER](view.md) shows or hides the C64's border, the frame round its
     screen in a colour the program picks
 

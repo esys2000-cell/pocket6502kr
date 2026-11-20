@@ -38,6 +38,7 @@ import com.rainbowdev.pocket.design.components.PocketSliderDefaults
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.TouchpadFeel
+import com.rainbowdev.pocket.input.Turbo
 import kotlin.math.roundToInt
 
 // The editor's inspector: settings for the selected joystick, D-pad or touchpad.
@@ -218,6 +219,59 @@ private fun TuningSlider(
 }
 
 /**
+ * A fire button's TURBO: off, the fire held for as long as the button is;
+ * or on, the fire pressed again and again at its RATE while it's held.
+ */
+@Composable
+internal fun FireSettingsPanel(
+    button: ControlSettings.PaddleButton,
+    onButtonChange: (ControlSettings.PaddleButton) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier
+) {
+    val turbo = button.turbo
+    Column(
+        modifier = modifier
+            .background(Color.Black)
+            .blockTouchesBehind()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SettingsPanelHeader("FIRE SETTINGS", onDone)
+        SettingSwitch(
+            title = "TURBO",
+            detail = if (turbo != null) {
+                "Rapid fire while the button is held."
+            } else {
+                "The fire is held down for as long as the button is."
+            },
+            checked = turbo != null,
+            enabled = true,
+            onToggle = { on -> onButtonChange(button.copy(turbo = if (on) Turbo() else null)) },
+            onLockedTap = {}
+        )
+        if (turbo != null) {
+            TuningSlider(
+                title = "RATE",
+                value = turbo.pressesPerSecond.toFloat(),
+                range = Turbo.RATES.first.toFloat()..Turbo.RATES.last.toFloat(),
+                steps = Turbo.RATES.last - Turbo.RATES.first - 1,
+                shown = "${turbo.pressesPerSecond}/S",
+                onChange = { onButtonChange(button.copy(turbo = Turbo(it.roundToInt()))) }
+            )
+        }
+        Text(
+            "Rate: presses a second. Some games miss presses that come too fast; " +
+                "if shots stop coming, turn it down.",
+            color = Color.White.copy(alpha = 0.6f),
+            fontFamily = PocketTheme.fontFamily,
+            fontSize = 9.sp
+        )
+    }
+}
+
+/**
  * The D-pad's two centre-key settings. They only matter when a key is in
  * the middle; otherwise they're shown dimmed and can't be changed.
  */
@@ -271,7 +325,7 @@ internal fun DpadSettingsPanel(
                 fontSize = 10.sp
             )
         }
-        DpadSettingSwitch(
+        SettingSwitch(
             title = "PRESS ON LIFT",
             detail = if (dpad.centreOnLift) {
                 "Letting go presses the centre key once. Great for games with a stop key."
@@ -283,7 +337,7 @@ internal fun DpadSettingsPanel(
             onToggle = { onDpadChange(dpad.copy(centreOnLift = it)) },
             onLockedTap = { blinkWarning++ }
         )
-        DpadSettingSwitch(
+        SettingSwitch(
             title = "PRESS WHEN SLIDING IN",
             detail = if (dpad.centreOnSlide) {
                 "Sliding into the middle presses the centre key."
@@ -305,8 +359,9 @@ internal fun DpadSettingsPanel(
     }
 }
 
+/** A settings panel's ON / OFF row; one not [enabled] shows LOCKED, and a tap on it calls [onLockedTap]. */
 @Composable
-private fun DpadSettingSwitch(
+private fun SettingSwitch(
     title: String,
     detail: String,
     checked: Boolean,

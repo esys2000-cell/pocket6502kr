@@ -15,6 +15,7 @@ import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.OrbStart
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.ProgramStartOutcome
@@ -23,6 +24,10 @@ import com.rainbowdev.pocket.core.ScreenArea
 import com.rainbowdev.pocket.core.SlotActivity
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
+import com.rainbowdev.pocket.core.TapeKeyResult
+import com.rainbowdev.pocket.core.TapeMotion
 import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
@@ -56,6 +61,8 @@ class LibretroEngineTest {
         /** As a core that would start drive 1's disk in place of the game's own start. */
         var driveOneAfterLoad = false
         override var textScreen: CoreTextScreen? = null
+        override var videoModes: CoreVideoModes? = null
+        override var tapeDeck: CoreTapeDeck? = null
         override val coreLibrary = "liborb_libretro.so"
         /** Each start's keyboard: its typing, and the one it shows while the core's "KBD" byte is set (the core showing it). */
         val keyboard = OrbCoreKeyboard()
@@ -529,6 +536,105 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aMachineWithNoTapeDeckHasNone() {
+        assertNull(engine.capabilities.tapeDeck)
+    }
+
+    @Test
+    fun theTapeDecksKeysReachTheCoreAndItShowsAsTheCoreHasIt() {
+        machine.tapeDeck = ORB_DECK
+        val deck = engine.capabilities.tapeDeck!!
+        assertEquals(OrbSlots.TAPE.id, deck.slot)
+        assertNull("nothing running", deck.now())
+        assertEquals(TapeKeyResult.Refused(LibretroEngine.NOTHING_RUNNING), deck.press(TapeKey.PLAY))
+
+        val process = started()
+        process.deck = TapeDeckNow(TapeMotion.PLAYING, 42)
+        assertEquals(TapeKeyResult.Pressed, deck.press(TapeKey.REWIND))
+        assertEquals("tape REWIND", process.calls.last())
+        assertEquals(TapeDeckNow(TapeMotion.PLAYING, 42), deck.now())
+    }
+
+    @Test
+    fun aRecordingPutInDuringPlayGoesIntoTheDeckAndOutAgain() {
+        machine.tapeDeck = ORB_DECK
+        val process = started()
+        assertEquals(0, engine.insert(OrbSlots.TAPE.id, "/tapes/level2.tap"))
+        assertEquals("insertTape /tapes/level2.tap", process.calls.last())
+        assertEquals(0, engine.eject(OrbSlots.TAPE.id))
+        assertEquals("ejectTape", process.calls.last())
+    }
+
+    @Test
+    fun aTapeTheDeckDoesntPlayWaitsForTheNextStart() {
+        machine.tapeDeck = ORB_DECK
+        machine.resetStartsMedia = false  // as the C64's: what can't go in now goes in at the next start
+        val process = started(model = OrbModel.GRAND)
+        val calls = process.calls.size
+        assertEquals("accepted, for the next start", 0, engine.insert(OrbSlots.TAPE.id, "/tapes/archive.t64"))
+        assertEquals("nothing reaches the core now", calls, process.calls.size)
+    }
+
+    @Test
+    fun aKeyTheDeckRefusesSaysWhy() {
+        machine.tapeDeck = ORB_DECK
+        started().tapeKeyResult = MediaResult.Refused("no tape in")
+        assertEquals(TapeKeyResult.Refused("no tape in"), engine.capabilities.tapeDeck!!.press(TapeKey.PLAY))
+        assertEquals("no tape in", engine.lastError())
+    }
+
+    @Test
+    fun afterACrashTheDeckShowsNothing() {
+        machine.tapeDeck = ORB_DECK
+        val process = started()
+        process.deck = TapeDeckNow(TapeMotion.STOPPED, 0)
+        process.crash()
+        assertNull(engine.capabilities.tapeDeck!!.now())
+        assertEquals(TapeKeyResult.Refused(LibretroEngine.STOPPED), engine.capabilities.tapeDeck!!.press(TapeKey.PLAY))
+    }
+
+    @Test
+    fun aMachineWithNoColourModesHasNoVideoPort() {
+        assertNull(engine.capabilities.videoModes)
+    }
+
+    /** An Orb whose core shows its modes by [ORB_PALETTE], which a started core has. */
+    private fun startedWithPalettes(model: MachineModel = OrbModel.MARK_I): FakeEngineProcess {
+        machine.videoModes = CoreVideoModes { shown, mode -> mapOf(ORB_PALETTE to "${shown.label} ${mode.label}") }
+        return started(model = model).also { it.coreOptions = setOf(ORB_PALETTE) }
+    }
+
+    @Test
+    fun aColourModeIsShownByTheCoresOptionsForTheModelRunning() {
+        val process = startedWithPalettes()
+        assertEquals(OrbVideoMode.TV.index, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+        assertEquals("options {$ORB_PALETTE=Mark I TV}", process.calls.last())
+    }
+
+    @Test
+    fun aColourModeTheModelHasntIsRefused() {
+        startedWithPalettes()
+        assertEquals(LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(3))
+        assertEquals("Mark I has no video mode 3.", engine.lastError())
+        engine.stop()
+        startedWithPalettes(OrbModel.GRAND)
+        assertEquals("the Grand has none", LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+    }
+
+    @Test
+    fun aColourModeTheCoreWontTakeIsRefused() {
+        startedWithPalettes().coreOptions = emptySet()
+        assertEquals(LibretroEngine.REFUSED, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+        assertEquals(LibretroEngine.CANT_SHOW_MODE, engine.lastError())
+    }
+
+    @Test
+    fun aColourModeNeedsARunningMachine() {
+        machine.videoModes = CoreVideoModes { _, _ -> mapOf(ORB_PALETTE to "any") }
+        assertEquals(LibretroEngine.NOT_RUNNING, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
+    }
+
+    @Test
     fun theKeyboardIsTheStartsAsTheCoreShowsItAndAsLastShownWhenItDoesnt() {
         val keyboard = engine.capabilities.keyboardNow!!
         assertNull("nothing running", keyboard.read())
@@ -736,6 +842,9 @@ class LibretroEngineTest {
         const val ORB_PIXEL = 0.9f
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
+        const val ORB_PALETTE = "orb_palette"
+        /** The Orb's deck: TAPE, taking a .tap during play. */
+        val ORB_DECK = CoreTapeDeck(OrbSlots.TAPE.id, setOf("tap"))
         /** The Orb's 320x200 screen in its 384x272 frame. */
         val ORB_SCREEN = FrameCrop(left = 32, top = 36, right = 32, bottom = 36)
     }

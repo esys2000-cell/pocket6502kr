@@ -11,7 +11,7 @@ import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SoundCard
-import com.rainbowdev.pocket.core.VideoModeChoice
+import com.rainbowdev.pocket.core.VideoModes
 
 /**
  * The C64s vice-libretro's x64sc runs (SHARED_MODULES_DESIGN.md 9.11). The
@@ -38,7 +38,8 @@ enum class C64Model(
     override val bootOrder: List<MediaSlot> get() = BOOT_ORDER
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = C64Keyboard
-    override val videoModes: List<VideoModeChoice> get() = emptyList()
+    /** Its palettes ([C64Palette]): COLODORE until one is picked. */
+    override val videoModes: VideoModes? get() = C64Palette.MODES
     override val hasBorder: Boolean get() = true
     /** Its tapes and disks ([C64Machine.loadingLights]). */
     override val loadsFast: Boolean get() = true
@@ -68,6 +69,6 @@ enum class C64Model(
         private val BOOT_ORDER = listOf(C64Slots.CARTRIDGE, C64Slots.PROGRAM, C64Slots.DRIVE_8, C64Slots.TAPE)
 
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
-        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile", defaultVideoMode = null)
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
     }
 }

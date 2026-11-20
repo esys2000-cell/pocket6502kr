@@ -5,12 +5,14 @@
 # - Its library is libretro.so, a name other cores have too; this one is
 #   named for the machine, which the engine process opens by name.
 # - Our include/config.h comes first, so no ROMs are built in.
+# - The host's extensions to libretro.h (POCKET_EXTENSIONS, its folder with
+#   pocket_libretro.h alone) are on the include path for our patches.
 #
 # The source lists are the core's own (Makefile.common). The flags are its
 # jni/Android.mk's and jni/Application.mk's; the C++ runtime is the app's
 # shared one (the pocket.android.native convention plugin).
 #
-# VICE_SRC, the checkout, comes from build.gradle.kts.
+# VICE_SRC, the checkout, and POCKET_EXTENSIONS come from build.gradle.kts.
 
 LOCAL_PATH := $(call my-dir)
 
@@ -36,6 +38,7 @@ COREFLAGS := -DCORE_NAME=\"$(EMUTYPE)\" \
   -DANDROID \
   -I$(LOCAL_PATH)/include \
   $(INCFLAGS) $(COMMONFLAGS) \
+  -I$(POCKET_EXTENSIONS) \
   -DHAVE_INET_ATON \
   -DHAVE_7ZIP -D_7ZIP_ST \
   -DHAVE_CXX11 \

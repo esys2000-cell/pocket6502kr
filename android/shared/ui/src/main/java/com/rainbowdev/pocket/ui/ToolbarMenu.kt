@@ -31,10 +31,12 @@ import com.rainbowdev.pocket.design.components.CommandMenuSlider
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.DiskActivityChip
 import com.rainbowdev.pocket.design.components.QuickSwapDiskItem
+import com.rainbowdev.pocket.design.components.TapeDeckRow
 import com.rainbowdev.pocket.design.components.ToolbarBadge
 import com.rainbowdev.pocket.design.components.ToolbarCommandButton
 import com.rainbowdev.pocket.design.components.ToolbarKeyboardButton
 import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.PopupHintHost
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.HapticsUi
@@ -302,7 +304,7 @@ fun EmulatorToolbar(
                     ViewMenuContent(
                         page = viewMenuPage,
                         videoMode = emuState.machine.videoMode,
-                        videoModes = emuState.machine.model.videoModes,
+                        videoModes = emuState.machine.model.videoModes?.choices.orEmpty(),
                         hasBorder = emuState.machine.model.hasBorder,
                         showBorder = emuState.machine.showBorder,
                         videoShader = emuState.shader.spec,
@@ -421,6 +423,8 @@ fun EmulatorToolbar(
                     .background(PocketTheme.colors.Panel)
                     .border(1.dp, PocketTheme.colors.Divider)
             ) {
+                // The menu's own hints (the tape deck's keys) show inside it, as a popup's do.
+                PopupHintHost {
                 quickSwap?.let { menu ->
                     val drive = driveLights.first { it.id == menu.drive }
                     val writeProtected = emuState.drives.diskActivity.isProtected(menu.drive)
@@ -446,6 +450,10 @@ fun EmulatorToolbar(
                                     }
                                     CommandMenuSectionHeader("")
                                 }
+                                emuState.tapeDeck?.takeIf { it.slot == menu.drive }?.let { deck ->
+                                    TapeDeckRow(deck.now, actions.drives.onTapeKey, Modifier.hintTarget(HintTarget.TAPE_DECK_KEYS))
+                                    CommandMenuSectionHeader("")
+                                }
                             }
                         },
                         list = {
@@ -467,6 +475,7 @@ fun EmulatorToolbar(
                             }
                         }
                     )
+                }
                 }
             }
         }
@@ -773,8 +782,9 @@ private fun HapticsMenuPage(
 @Composable
 private fun ViewMenuContent(
     page: ViewMenuPage,
-    videoMode: VideoModeChoice,
-    /** The model's colour modes; none (the IIgs): VIDEO is left out. */
+    /** The model's colour mode now; null on a model with none (the IIgs), and VIDEO is left out. */
+    videoMode: VideoModeChoice?,
+    /** The model's colour modes, in menu order. */
     videoModes: List<VideoModeChoice>,
     /** The model has a border ([com.rainbowdev.pocket.core.MachineModel.hasBorder]): BORDER is offered. */
     hasBorder: Boolean,
@@ -805,10 +815,10 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
-            if (videoModes.isNotEmpty()) {
+            videoMode?.let { mode ->
                 CommandMenuItem(
                     label = "VIDEO",
-                    value = videoMode.label,
+                    value = mode.label,
                     opensPage = true
                 ) { onPageChange(ViewMenuPage.VIDEO) }
             }

@@ -12,35 +12,32 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.DialogFrame
 import com.rainbowdev.pocket.design.components.DialogItem
+import com.rainbowdev.pocket.design.components.PopupButton
 import com.rainbowdev.pocket.design.components.rememberUniqueKeys
 import com.rainbowdev.pocket.design.hints.HintTarget
-import com.rainbowdev.pocket.design.hints.PopupHintHost
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
-import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
- * A question with a few answers; [onChoice] gets the index, or the last
- * index on dismiss. [hintChoice]: the answer a hint points at (BOOT's ▶ disk).
+ * A question with a few answers; [onChoice] gets the index of the one
+ * chosen, [onCancel] runs for CANCEL (or Back, or a tap outside).
+ * [hintChoice]: the answer a hint points at (BOOT's ▶ disk).
  */
 @Composable
-fun ChoiceDialog(title: String, choices: List<String>, hintChoice: Int? = null, onChoice: (Int) -> Unit) {
-    DialogFrame(title, onDismiss = { onChoice(choices.lastIndex) }) {
+fun ChoiceDialog(title: String, choices: List<String>, hintChoice: Int? = null, onChoice: (Int) -> Unit, onCancel: () -> Unit) {
+    DialogFrame(title, onDismiss = onCancel) {
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(choices.size) { i ->
                 Box(Modifier.hintTarget(HintTarget.DIALOG_LIKELY_DISK, enabled = i == hintChoice)) {
-                    DialogItem(choices[i], color = if (i == choices.lastIndex && choices[i] == "CANCEL") PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Phosphor) {
-                        onChoice(i)
-                    }
+                    DialogItem(choices[i]) { onChoice(i) }
                 }
             }
         }
@@ -65,7 +62,14 @@ fun StartProgramDialog(
     onOpenPrograms: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    DialogFrame("Start which program?", onDismiss = onDismiss) {
+    DialogFrame(
+        "Start which program?",
+        onDismiss = onDismiss,
+        // Wherever the amber line is, the way to fix it is one tap away.
+        actions = {
+            if (unlinked.isNotEmpty()) PopupButton("PROGRAMS ON DISK", hint = HintTarget.DIALOG_PROGRAMS_ON_DISK, onClick = onOpenPrograms)
+        }
+    ) {
         // The list takes only the room the notes and CANCEL leave, and scrolls.
         LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(rows.size) { i ->
@@ -103,13 +107,6 @@ fun StartProgramDialog(
             Text(text, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
                 lineHeight = 13.sp, maxLines = 2)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("CANCEL", onClick = onDismiss)
-            // Wherever the amber line is, the way to fix it is one tap away.
-            if (unlinked.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.DIALOG_PROGRAMS_ON_DISK)) {
-                SmallButton("PROGRAMS ON DISK", onClick = onOpenPrograms)
-            }
-        }
     }
 }
 
@@ -122,19 +119,23 @@ fun StartProgramDialog(
 @Composable
 fun RenameDialog(current: String, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }
-    DialogFrame("Name shown for this title (your files aren't changed)", onDismiss = { onDone(null) }) {
-        NameBox(text) { new ->
-            text = if (new.length <= MAX_TITLE_LENGTH || new.length < text.length) new
-            else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SmallButton("SAVE", enabled = text.isNotBlank()) { onDone(if (text == current) null else text) }
-            Box(Modifier.hintTarget(HintTarget.DIALOG_ORIGINAL_NAME)) {
-                SmallButton("ORIGINAL NAME") { onDone("") }
+    ConfirmDialog(
+        title = "Name shown for this title (your files aren't changed)",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        content = {
+            NameBox(text) { new ->
+                text = if (new.length <= MAX_TITLE_LENGTH || new.length < text.length) new
+                else new.take(maxOf(MAX_TITLE_LENGTH, text.length))
             }
-            SmallButton("CANCEL") { onDone(null) }
-        }
-    }
+        },
+        confirmLabel = "SAVE",
+        confirmEnabled = text.isNotBlank(),
+        onConfirm = { onDone(if (text == current) null else text) },
+        extraLabel = "ORIGINAL NAME",
+        extraHint = HintTarget.DIALOG_ORIGINAL_NAME,
+        onExtra = { onDone("") },
+        onDismiss = { onDone(null) }
+    )
 }
 
 /**
@@ -228,22 +229,19 @@ private fun NameBox(text: String, onChange: (String) -> Unit) {
 fun FolderRenameDialog(current: String, problemOf: (String) -> String?, onDone: (String?) -> Unit) {
     var text by remember { mutableStateOf(current) }
     val problem = if (text.trim() == current) null else problemOf(text)
-    DialogFrame("New name for the folder $current", onDismiss = { onDone(null) }) {
-        NameBox(text) { text = it }
-        if (problem != null) {
-            Text(problem, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallButton("SAVE", enabled = problem == null) { onDone(text) }
-            SmallButton("CANCEL") { onDone(null) }
-        }
-    }
-}
-
-/** Something to tell the user, with OK. */
-@Composable
-fun MessageDialog(message: String, onDismiss: () -> Unit) {
-    DialogFrame(message, onDismiss = onDismiss) {
-        SmallButton("OK", onClick = onDismiss)
-    }
+    ConfirmDialog(
+        title = "New name for the folder $current",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        content = {
+            NameBox(text) { text = it }
+            if (problem != null) {
+                Spacer(Modifier.height(6.dp))
+                Text(problem, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+            }
+        },
+        confirmLabel = "SAVE",
+        confirmEnabled = problem == null,
+        onConfirm = { onDone(text) },
+        onDismiss = { onDone(null) }
+    )
 }

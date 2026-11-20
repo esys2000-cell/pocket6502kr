@@ -16,8 +16,9 @@ class MachineSettingsUi(
     private val log: AppLog
 ) {
     /**
-     * [model] is the machine from now on: kept, and SYS → SPEED shows its
-     * speeds with the pick it keeps (each machine has its own, [MachineSpeeds]).
+     * [model] is the machine from now on: kept, and SYS → SPEED and VIEW →
+     * VIDEO show its choices with the picks it keeps (each machine has its
+     * own, [MachineSpeeds], [VideoModes]).
      * Every change of model goes through here.
      */
     fun useModel(model: MachineModel) {
@@ -34,15 +35,18 @@ class MachineSettingsUi(
             lastModels = it.lastModels.using(model),
             speedPresets = settings.speedPresets(model),
             speedPercent = settings.speedPercent(model),
+            videoMode = settings.videoMode(model),
             pickedControlPorts = store.keptControlPorts(model)
         ) }
     }
 
+    /** VIEW → VIDEO: the model's mode [modeIndex] from now on, kept for the models that share its modes. */
     fun selectVideoMode(modeIndex: Int) {
-        if (modeIndex == shown.current.videoMode.index) return
-        val mode = shown.current.model.videoModes.firstOrNull { it.index == modeIndex } ?: return
+        val modes = shown.current.model.videoModes ?: return
+        val mode = modes.of(modeIndex) ?: return
+        if (mode == shown.current.videoMode) return
         shown.update { it.copy(videoMode = mode) }
-        report(settings.videoMode(modeIndex))
+        report(settings.videoMode(modes, mode))
     }
 
     fun selectSpeed(percent: Int) {

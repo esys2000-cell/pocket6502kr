@@ -34,9 +34,6 @@ interface KeyboardLayout {
     /** The actions it has keys for: the shared ones it has, and its family's own. */
     val actions: KeyActions
 
-    /** The keyboard has a key for [action]. */
-    fun has(action: String?): Boolean = actions.has(action)
-
     /** Its keys as the screen shows them: the Full keyboard, SPLIT and the editor's palette. */
     val keys: KeyboardKeys
 
@@ -52,6 +49,18 @@ interface KeyboardLayout {
      * @param ctrl a Ctrl key is held
      */
     fun physical(keyCode: Int, typedChar: Int, ctrl: Boolean, capsLock: Boolean): PhysicalKeyResult
+}
+
+/**
+ * The keyboard has a key for [action]: one of its named keys
+ * ([KeyboardLayout.actions]), or a character it can type
+ * ([KeyboardLayout.encode] sends something for it). A character it has no
+ * key for, such as `~` on a keyboard without one, is no key of this
+ * keyboard. One rule for every keyboard, so none can answer otherwise.
+ */
+fun KeyboardLayout.has(action: String?): Boolean {
+    val key = actions.metadata(action) ?: return false
+    return key.category != KeyActionCategory.CHARACTER || encode(key.action, Modifiers.NONE) != null
 }
 
 /** The modifiers in effect when a key is pressed. */

@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.core.orbMachineUi
+import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.media.DiskRig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,12 +40,12 @@ class MachineRig(
     var gameDrive = D1
     /** Models made current, in order. */
     val models = mutableListOf<MachineModel>()
-    val useModel: (MachineModel) -> Unit = { model -> models += model; this.machineUi.update { it.copy(model = model) } }
+    val useModel: (MachineModel) -> Unit = { model -> models += model; this.machineUi.update { it.switchedTo(model) } }
     var starts = 0
 
     val boot = MachineBoot(
         machine, drives, disks, this.machineUi, running, session, ui, display,
-        MachinePolls(engine, pollScope, { false }, {}, {}, {}, AppLog.NONE),
+        MachinePolls(engine, pollScope, { false }, {}, {}, {}, {}, AppLog.NONE),
         roms,
         startSteps = listOf(object : GameSlotStep {
             override fun appliesTo(model: MachineModel) = model == OrbModel.GRAND

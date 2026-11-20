@@ -12,7 +12,7 @@ import org.junit.Test
 class TouchKeysTest {
     private val engine = FakeInputEngine()
     private var family = OrbKeyboard.FULL
-    private val keys = KeyInputHandler(engine, { family })
+    private val keys = KeyInputHandler(engine, { family }, ticker = ManualTicker())
     private var buzzes = 0
     private val touch = TouchKeys(keys, buzz = { buzzes++ })
 

@@ -128,6 +128,7 @@ class ProfileCheck {
         val box = find(By.text("OPEN EDITOR"))?.let { findAllNow(By.clazz(EDIT_TEXT)).firstOrNull { it.visibleBounds !in before } }
             ?: throw TourError("no name box (on screen: ${textsOnScreen()})")
         box.text = name
+        putAwayTypingKeyboard()
         tap("OPEN EDITOR")
         waitFor("SAVE")
     }

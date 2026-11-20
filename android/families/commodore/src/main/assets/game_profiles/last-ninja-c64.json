@@ -1,0 +1,105 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 3,
+    "id": "game-last-ninja-c64",
+    "name": "The Last Ninja",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "ln-pause",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F7\nPAUSE",
+        "action": "F7"
+      },
+      {
+        "id": "ln-sound",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F1\nSOUND",
+        "action": "F1"
+      },
+      {
+        "id": "ln-stick",
+        "type": "joystick",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "ln-weapon",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 12.0,
+          "height": 5.0
+        },
+        "text": "SPACE\nWEAPON",
+        "action": "SPC"
+      },
+      {
+        "id": "ln-item3",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 6.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F3\nITEM",
+        "action": "F3"
+      },
+      {
+        "id": "ln-item5",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 6.0,
+          "y": 6.5,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "F5\nITEM",
+        "action": "F5"
+      },
+      {
+        "id": "ln-fire",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 21.0,
+          "width": 8.0,
+          "height": 8.0
+        },
+        "buttonIndex": 0
+      }
+    ]
+  }
+}

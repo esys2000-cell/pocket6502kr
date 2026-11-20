@@ -3,6 +3,7 @@ package com.pocket6502.apple.input
 import android.view.KeyEvent
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.PhysicalKeyResult
+import com.rainbowdev.pocket.core.has
 
 /**
  * Turns a key on a physical (USB or Bluetooth) keyboard into an Apple II key:

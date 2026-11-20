@@ -110,6 +110,9 @@ library. It's handy when a game asks for another disk.
     it). It goes when the disk is taken out or swapped, and when you start a
     game from the library (its disk goes in afresh). Only drives for disks
     have it
+- A tape deck's keys (PLAY, STOP, REWIND, FORWARD and its COUNTER) are at the
+    top of its light's menu while a game runs with a tape in: see
+    [The tape deck](commodore-64.md#tape-deck)
 - Some disks always stay write-protected, such as a zipped disk on a machine
     that runs it from an unzipped copy, where its saves would never reach
     your file. Switching it off says why. Your machine's page lists them
@@ -135,9 +138,7 @@ round it, and sometimes a hand showing what to do (tap, hold, slide or pinch).
 For example, the first time you pick **INPUT → CONTROLLER**, a hint points at
 both strips and says why they're empty.
 
-- Each hint shows **once**. Tap anywhere, or press a button on a controller,
-    to close it; what you tapped still happens. It also goes by itself after
-    30 seconds, or when you leave that screen
+- Each hint shows **once**. Tap it to close it, or just carry on
 - One hint at a time. If a screen has several, the next comes a moment after
     the last one goes
 - Hints show only for the screen in front: never through a menu, a popup or
@@ -153,8 +154,9 @@ Where you'll meet them:
     works alongside **TOUCHSCREEN**), Words' bar, word wheel, words on the
     screen, your own words and word lists, the keyboard button, resizing the
     machine's screen, the drive lights (swapping disks, a write-protected
-    disk), saving, picking up where you left off, the speed badge, and
-    dragging the toolbar when some of its buttons are cut off
+    disk, a tape deck's keys), saving, picking up where you left off, the speed badge,
+    dragging the toolbar when some of its buttons are cut off, and a
+    joystick, touchpad or DIAL on the strips that nothing is plugged in for
 - **The library** - building your cards, FIND, the A-Z strip, a changed
     folder, ☰ LIST, title pages (BOOT, the drive buttons, MOVE TO TITLE, a
     picture, a game's saves, compilations), and downloading from an online
@@ -167,7 +169,7 @@ Where you'll meet them:
 - **The custom input editor** - the TOUCHSCREEN and CONTROLLER views,
     dragging controls onto the strips, changing and renaming them, ⇧ SHIFT and
     CTRL keys, ARRANGE, setting controller buttons, the ⚙ on the D-pad and
-    sticks, and SAVE
+    sticks, a fire button's ⚙ (TURBO), and SAVE
 - **ROM Setup** - SELECT FOLDER, what a red ROM means, RESCAN, and **HELP
     ›**, which opens [ROM files](system.md#roms) here
 - **Popups** - which disk to start, ORIGINAL NAME, programs not yet listed,

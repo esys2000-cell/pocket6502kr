@@ -106,7 +106,7 @@ class UpgradeCheck {
         val wrong = listOfNotNull(
             mismatch("model", AppleModel.IIGS.storedId, settings.machine.modelId),
             mismatch("II / IIe model", AppleModel.II_PLUS.storedId, settings.machine.lastModelId(AppleModel.II_PLUS.group)),
-            mismatch("video mode", VideoMode.AMBER.index, settings.machine.videoModeIndex),
+            mismatch("II / IIe video mode", VideoMode.AMBER, settings.machine.videoMode(VideoMode.MODES)),
             mismatch("II / IIe speed", Seeded.Settings.SPEED_II, settings.machine.speedPercent(AppleSpeeds.II)),
             mismatch("IIgs speed", Seeded.Settings.SPEED_IIGS, settings.machine.speedPercent(AppleSpeeds.IIGS)),
             mismatch("speaker volume", Seeded.Settings.SPEAKER_VOLUME, settings.machine.speakerVolumePercent),

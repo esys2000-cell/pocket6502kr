@@ -70,7 +70,7 @@ internal fun GameSideStrip(
             keyboard = family,
             onKeyDown = keys::pressKey,
             onKeyUp = keys::releaseKey,
-            onPaddleButtonChange = keys::setPaddleButtonMaskSource,
+            onPaddleButtonChange = { mask, source, pressed, turbo -> keys.setPaddleButtonMaskSource(mask, source, pressed, turbo = turbo) },
             onPaddleAxesChange = keys::setPaddleAxesSource,
             onPaddleAxesRelease = keys::releasePaddleAxesSource,
             touchMouse = touchMouse,

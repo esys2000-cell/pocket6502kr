@@ -45,6 +45,14 @@ and choose Pocket6502. It's imported straight away.</div>
 <div class="warn">Import a profile on the tab for its keyboard. A profile made
 for one keyboard can't be imported on another's tab.</div>
 
+A profile can hold a key your machine hasn't got, such as one made on another
+model. It's still imported, and the rest of its keys work; that key does
+nothing. IMPORT PROFILE says how many keys are not valid, and how many key
+labels were shortened to fit (a label is up to 2 lines of 8 characters). In the
+editor each key that isn't valid is outlined in red (a D-pad, if any of its
+keys isn't); select it to see why. Drag a key off into the middle to delete
+it, or tap a D-pad's key to remove it.
+
 ### Built-in game profiles {#builtin-profiles}
 
 Pocket6502 comes with ready-made controls for some games. They're listed under
@@ -250,6 +258,25 @@ way.
 
 <p class="caption">Above: <strong>TOUCHPAD SETTINGS</strong> for the Mouse profile's
 touchpad, still at the defaults.</p>
+
+### Fire button settings {#fire-settings}
+
+Tap the gear (⚙) in the middle of a fire button to open **FIRE SETTINGS**. Each
+fire button keeps its own; the gear turns green once turbo is on.
+
+<table class="gesture-table">
+<tr><th>Setting</th><th>What it changes</th></tr>
+<tr><td>TURBO</td><td><strong>OFF</strong> (the default): the fire is held down for as long as you hold the button. <strong>ON</strong>: rapid fire while you hold the button, like a turbo joystick. Shooting games that want a press for every shot get a stream of them</td></tr>
+<tr><td>RATE</td><td>With turbo on: how many presses a second, from 5 to 15 (10 to start with). Some games miss presses that come too fast; if the shots stop coming, turn it down</td></tr>
+</table>
+
+The rate is the same at any [SPEED](system.md). You can place two fire buttons,
+one with turbo and one without, for games where holding fire also matters.
+A profile with a turbo button needs this version of the app or a newer one.
+
+<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile: TURBO ON, with Rapid fire while the button is held under it, then RATE at 10/S on its slider, the note on games that miss fast presses, and DONE. The FIRE button on the right has a green gear in its middle" src="screenshots/45-fire-settings.jpg"/></div>
+
+<p class="caption">Above: <strong>TURBO</strong> on for the Joystick profile's FIRE, at 10 presses a second.</p>
 
 ### Setting a controller's buttons {#controller-buttons}
 

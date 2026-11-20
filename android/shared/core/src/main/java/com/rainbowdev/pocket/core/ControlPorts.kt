@@ -88,6 +88,10 @@ class ControlPortHardware(
 
     val count: Int get() = portNames.size
 
+    /** The app's inputs something in these ports can take: each stick, and each device's input. */
+    val inputs: Set<PortInput> =
+        (0 until sticks).map { PortInput.Stick(it) }.toSet() + devices.map { it.input }
+
     /** What can go in [port], in SYS's order: the sticks, the devices that fit it, then NOTHING. */
     fun offers(port: Int): List<PortOccupant> {
         require(port in portNames.indices) { "$port isn't one of $id's ports" }
@@ -142,6 +146,12 @@ class ControlPorts(val hardware: ControlPortHardware, val occupants: List<PortOc
 
     /** What [input] drives; null when nothing in takes it. */
     fun takenBy(input: PortInput): PortOccupant? = portOf(input)?.let(occupants::get)
+
+    /**
+     * The app's inputs these ports could take but nothing in them does now:
+     * a control that drives one does nothing until SYS plugs its occupant in.
+     */
+    val unplugged: Set<PortInput> get() = hardware.inputs.filterTo(mutableSetOf()) { portOf(it) == null }
 
     /** The devices in, each with its port. */
     val devices: List<Pair<Int, PortDeviceChoice>>

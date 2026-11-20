@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +31,8 @@ import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
 
@@ -144,6 +147,86 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
         onClick = onClick
     )
 }
+
+/**
+ * A tape deck's keys in one menu row: PLAY, STOP, REWIND and FORWARD as the
+ * deck's own keys, the one down pushed in as a latched key is, and the
+ * deck's counter at the end, which a tap zeroes, as the deck's own button
+ * did. Nothing here closes the menu.
+ */
+@Composable
+fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .width(MENU_WIDTH)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        for (key in TapeKey.LATCHING) {
+            DeckKey(key, down = now.motion.key == key) { onKey(key) }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = now.counterShown,
+            color = PocketTheme.colors.Phosphor,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            modifier = Modifier
+                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
+                .clickable { onKey(TapeKey.RESET_COUNTER) }
+                .semantics {
+                    contentDescription = "Counter ${now.counterShown}: ${TapeKey.RESET_COUNTER.label}"
+                    role = Role.Button
+                }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/**
+ * One of the deck's keys, drawn as a block with a side: up, its face stands
+ * high with the side below it; [down], the face is pushed into the deck,
+ * darker, its side almost gone, as a latched key sits until STOP lifts it.
+ */
+@Composable
+private fun DeckKey(key: TapeKey, down: Boolean, onPress: () -> Unit) {
+    val travel = if (down) DECK_KEY_TRAVEL else 0.dp
+    Box(
+        modifier = Modifier
+            .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT)
+            .background(PocketTheme.colors.DarkPanelDeep, RoundedCornerShape(4.dp))
+            .clickable(onClick = onPress)
+            .semantics {
+                contentDescription = if (down) "${key.label}, down" else key.label
+                role = Role.Button
+            }
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(top = travel)
+                .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT - DECK_KEY_SIDE)
+                .background(if (down) PocketTheme.colors.DarkPanel else PocketTheme.colors.ButtonActive, RoundedCornerShape(4.dp))
+                .border(1.dp, if (down) PocketTheme.colors.BorderMuted else PocketTheme.colors.PhosphorMuted, RoundedCornerShape(4.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = DeckIcons.BY_KEY.getValue(key),
+                contentDescription = null,
+                tint = if (down) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+private val DECK_KEY_WIDTH = 38.dp
+private val DECK_KEY_HEIGHT = 32.dp
+/** How much of a key's side shows below its face while it's up. */
+private val DECK_KEY_SIDE = 6.dp
+/** How far a key down sits pushed in: all but a sliver of its side. */
+private val DECK_KEY_TRAVEL = 5.dp
 
 @Composable
 fun CommandMenuSectionHeader(label: String) {

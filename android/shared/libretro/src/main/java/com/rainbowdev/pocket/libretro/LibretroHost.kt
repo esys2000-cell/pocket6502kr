@@ -34,6 +34,13 @@ internal object LibretroHost {
     external fun nativeReset()
     external fun nativeInsert(path: String): Int
     external fun nativeEject(): Int
+    /** pocket_libretro.h's tape [key] ([HostCodes.tapeKey]); an lr_result. */
+    external fun nativePressTapeKey(key: Int): Int
+    /** The deck's motion and counter ([HostCodes.tapeDeck]); null when the core has no deck. */
+    external fun nativeTapeDeck(): IntArray?
+    /** Puts the cassette at [path] in the deck, during play; an lr_result. */
+    external fun nativeInsertTape(path: String): Int
+    external fun nativeEjectTape(): Int
     external fun nativeSaveState(path: String): Int
     external fun nativeLoadState(path: String): Int
     external fun nativeReadMemory(space: String, address: Long, size: Int): ByteArray?

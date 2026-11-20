@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.design.hints
 import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.MachineTerms
+import com.rainbowdev.pocket.core.PortInput
 
 /**
  * The shared hints, in priority order: when several are due, the first
@@ -202,6 +203,7 @@ object HintCatalog {
             gesture = HintGesture.TAP,
             due = { it.playingDisk }
         ),
+
         HintSpec(
             id = HintId.SPEED_BADGE,
             target = HintTarget.SPEED_BADGE,
@@ -214,14 +216,17 @@ object HintCatalog {
             title = "A TOUCHPAD ON THE STRIP",
             text = wording.written(HintId.STRIP_TOUCHPAD),
             seenKey = wording.seenKey(HintId.STRIP_TOUCHPAD),
-            gesture = HintGesture.TAP
+            gesture = HintGesture.TAP,
+            // How to use it waits until it works: a family can say it isn't plugged in.
+            due = { PortInput.Mouse !in it.unplugged }
         ),
         HintSpec(
             id = HintId.STRIP_DIAL,
             target = HintTarget.STRIP_DIAL,
             title = "TURN THE DIAL",
             text = "Put a finger on it and circle: it turns as far as your finger goes round, and stops at " +
-                "each end, like a paddle's knob. ${DeviceControlNames.inText(DeviceControlNames.DIAL_FIRE)} is its fire button."
+                "each end, like a paddle's knob. ${DeviceControlNames.inText(DeviceControlNames.DIAL_FIRE)} is its fire button.",
+            due = { PortInput.Dial !in it.unplugged }
         ),
         HintSpec(
             id = HintId.MOUSE_ON_PICTURE,

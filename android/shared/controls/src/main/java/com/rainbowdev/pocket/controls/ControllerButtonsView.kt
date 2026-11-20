@@ -93,8 +93,7 @@ internal fun ControllerButtonStrip(
     fire: FireButtons,
     /** The profile has no buttons of its own: the default shows greyed. */
     usingDefault: Boolean,
-    selected: ControllerSlot?,
-    flash: ControllerSlot?,
+    marks: SlotMarks,
     callbacks: ControllerStripCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -110,18 +109,18 @@ internal fun ControllerButtonStrip(
     ) {
         ButtonSlot(
             if (left) ControllerSlot.L2 else ControllerSlot.R2, SlotLook.TRIGGER, left,
-            map, fire, selected, flash, callbacks, Modifier.fillMaxWidth().height(30.dp)
+            map, fire, marks, callbacks, Modifier.fillMaxWidth().height(30.dp)
         )
         ButtonSlot(
             if (left) ControllerSlot.L1 else ControllerSlot.R1, SlotLook.BUMPER, left,
-            map, fire, selected, flash, callbacks, Modifier.fillMaxWidth().height(24.dp)
+            map, fire, marks, callbacks, Modifier.fillMaxWidth().height(24.dp)
         )
         if (left) {
-            DirectionalSlot(ControllerSlot.DPAD, map, fire, selected, flash, callbacks)
-            DirectionalSlot(ControllerSlot.LEFT_STICK, map, fire, selected, flash, callbacks)
+            DirectionalSlot(ControllerSlot.DPAD, map, fire, marks, callbacks)
+            DirectionalSlot(ControllerSlot.LEFT_STICK, map, fire, marks, callbacks)
         } else {
-            FaceButtons(map, fire, selected, flash, callbacks)
-            DirectionalSlot(ControllerSlot.RIGHT_STICK, map, fire, selected, flash, callbacks)
+            FaceButtons(map, fire, marks, callbacks)
+            DirectionalSlot(ControllerSlot.RIGHT_STICK, map, fire, marks, callbacks)
         }
         // The stick click sits under its stick; SELECT / START on the inside,
         // toward the middle of the controller.
@@ -135,10 +134,10 @@ internal fun ControllerButtonStrip(
             val order = if (left) listOf(click, menu) else listOf(menu, click)
             order.forEach { slot ->
                 if (slot == click) {
-                    ButtonSlot(slot, SlotLook.ROUND, left, map, fire, selected, flash, callbacks, Modifier.size(38.dp))
+                    ButtonSlot(slot, SlotLook.ROUND, left, map, fire, marks, callbacks, Modifier.size(38.dp))
                 } else {
                     ButtonSlot(
-                        slot, SlotLook.PILL, left, map, fire, selected, flash, callbacks,
+                        slot, SlotLook.PILL, left, map, fire, marks, callbacks,
                         Modifier.size(width = 64.dp, height = 22.dp)
                     )
                 }
@@ -146,6 +145,32 @@ internal fun ControllerButtonStrip(
         }
     }
 }
+
+/**
+ * How each slot is marked: [selected] (picked), [flash] (blinking, as a
+ * duplicate key does), and [unpressable] (holding a key the profile's
+ * keyboard can't press, [UnpressableKeys]).
+ */
+internal data class SlotMarks(
+    val selected: ControllerSlot?,
+    val flash: ControllerSlot?,
+    val unpressable: Set<ControllerSlot>
+)
+
+@Composable
+private fun SlotMarks.fill(slot: ControllerSlot): Color =
+    if (flash == slot) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised
+
+/** Picked shows over not valid, which shows over plain. */
+@Composable
+private fun SlotMarks.outline(slot: ControllerSlot): Color = when (slot) {
+    selected -> PocketTheme.colors.Phosphor
+    in unpressable -> PocketTheme.colors.Error
+    else -> PocketTheme.colors.PhosphorDim
+}
+
+private fun SlotMarks.outlineWidth(slot: ControllerSlot): Dp =
+    if (slot == selected || slot in unpressable) 2.dp else 1.dp
 
 /** How a button slot is drawn, after the real control. */
 internal enum class SlotLook { TRIGGER, BUMPER, ROUND, PILL }
@@ -167,8 +192,7 @@ private fun SlotLook.shape(left: Boolean): Shape = when (this) {
 private fun FaceButtons(
     map: ControllerMap,
     fire: FireButtons,
-    selected: ControllerSlot?,
-    flash: ControllerSlot?,
+    marks: SlotMarks,
     callbacks: ControllerStripCallbacks
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -187,8 +211,7 @@ private fun FaceButtons(
                     left = false,
                     map,
                     fire,
-                    selected,
-                    flash,
+                    marks,
                     callbacks,
                     Modifier.offset(x = at.first, y = at.second).size(d)
                         .hintTarget(HintTarget.EDITOR_CONTROLLER_BUTTON, enabled = slot == ControllerSlot.A)
@@ -244,15 +267,13 @@ private fun ButtonSlot(
     left: Boolean,
     map: ControllerMap,
     fire: FireButtons,
-    selected: ControllerSlot?,
-    flash: ControllerSlot?,
+    marks: SlotMarks,
     callbacks: ControllerStripCallbacks,
     modifier: Modifier
 ) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val shape = look.shape(left)
-    val isSelected = selected == slot
     val value = ControllerMapEdit.slotText(map, slot, fire)
     val body = modifier
         .onGloballyPositioned {
@@ -260,12 +281,8 @@ private fun ButtonSlot(
             callbacks.onSlotPositioned(slot, it.boundsInRoot())
         }
         .clip(shape)
-        .background(if (flash == slot) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised)
-        .border(
-            if (isSelected) 2.dp else 1.dp,
-            if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim,
-            shape
-        )
+        .background(marks.fill(slot))
+        .border(marks.outlineWidth(slot), marks.outline(slot), shape)
         .slotGestures(slot, callbacks, { origin }, touchSlop, canDrag = slot.button?.let { it in map.buttons } == true)
     if (look == SlotLook.ROUND) {
         // A round button: its name over what it does.
@@ -321,17 +338,12 @@ private fun ColumnScope.DirectionalSlot(
     slot: ControllerSlot,
     map: ControllerMap,
     fire: FireButtons,
-    selected: ControllerSlot?,
-    flash: ControllerSlot?,
+    marks: SlotMarks,
     callbacks: ControllerStripCallbacks
 ) {
     val which = checkNotNull(slot.directional)
     val setting = map[which]
-    val look = DirectionalLook(
-        fill = if (flash == slot) PocketTheme.colors.ActiveFill else PocketTheme.colors.PanelRaised,
-        outline = if (selected == slot) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorDim,
-        outlineWidth = if (selected == slot) 2.dp else 1.dp
-    )
+    val look = DirectionalLook(fill = marks.fill(slot), outline = marks.outline(slot), outlineWidth = marks.outlineWidth(slot))
     val keys = setting.mode == PadDirectionalMode.KEYS
     val cross = which == PadDirectional.DPAD
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -410,7 +422,7 @@ private fun ColumnScope.DirectionalSlot(
                             Modifier
                                 .fillMaxSize()
                                 .background(
-                                    if (flash == slot) PocketTheme.colors.ActiveFill else Color.Transparent,
+                                    if (marks.flash == slot) PocketTheme.colors.ActiveFill else Color.Transparent,
                                     CircleShape
                                 )
                                 .border(look.outlineWidth, look.outline, CircleShape)

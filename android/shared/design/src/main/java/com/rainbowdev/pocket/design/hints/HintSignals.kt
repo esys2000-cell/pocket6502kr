@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.design.hints
 
+import com.rainbowdev.pocket.core.PortInput
+
 /**
  * What the app is doing now, as far as hints care. The screen builds one from
  * state it already has; nothing else in the app knows hints exist. Plain
@@ -26,6 +28,8 @@ data class HintSignals(
     val touchscreenMode: Boolean = false,
     /** A disk in D1 or D2 is write-protected. */
     val writeProtected: Boolean = false,
+    /** A machine with a tape deck runs with a tape in it: its light's menu has the deck's keys. */
+    val tapeInDeck: Boolean = false,
     /** The machine is running with a disk in its first drive with a light (D1). */
     val playingDisk: Boolean = false,
     /** The Apple II is running. */
@@ -42,6 +46,11 @@ data class HintSignals(
     val wordsSent: Boolean = false,
     /** A real mouse is over the picture of a machine with a mouse, not captured. */
     val mouseOnPicture: Boolean = false,
+    /**
+     * The app's inputs the machine's control ports could take but nothing in
+     * them does (SYS → CONTROL PORTS): a strip control that drives one does nothing.
+     */
+    val unplugged: Set<PortInput> = emptySet(),
     /** A modifier (CTRL, ⇧, C=) is tapped to wait for the next key again, on the screen's keys: it could lock instead. */
     val modifierWaiting: Boolean = false
 )

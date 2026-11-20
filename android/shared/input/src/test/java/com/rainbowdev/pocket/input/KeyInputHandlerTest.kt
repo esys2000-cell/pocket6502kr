@@ -20,7 +20,8 @@ class KeyInputHandlerTest {
     private val engine = FakeInputEngine()
     private var family = OrbKeyboard.FULL
     private var buzzes = 0
-    private val input = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ })
+    private val ticker = ManualTicker()
+    private val input = KeyInputHandler(engine, { family }, touchHaptic = { buzzes++ }, ticker = ticker)
 
     private fun key(action: String) = KeyDef(id = "k-$action", text = action, action = action)
 
@@ -171,6 +172,37 @@ class KeyInputHandlerTest {
 
         input.setPaddleButtonMaskSource(1, "b0-button", false)
         assertEquals(listOf(Call.PaddleButtons(1), Call.PaddleButtons(0)), engine.inputCalls)
+    }
+
+    @Test
+    fun aTurboFireButtonPulsesTheFireWhileHeld() {
+        input.setPaddleButtonMaskSource(1, "turbo", true, turbo = Turbo(10))
+        ticker.advance(100)
+        input.setPaddleButtonMaskSource(1, "turbo", false)
+        assertEquals(
+            listOf(Call.PaddleButtons(1), Call.PaddleButtons(0), Call.PaddleButtons(1), Call.PaddleButtons(0)),
+            engine.inputCalls
+        )
+        assertEquals("the press buzzes once", 1, buzzes)
+        ticker.advance(1_000)
+        assertEquals("let go: no more pulses", 4, engine.inputCalls.size)
+    }
+
+    @Test
+    fun aPlainFireButtonHeldWithATurboOneKeepsTheFireDown() {
+        input.setPaddleButtonMaskSource(1, "turbo", true, turbo = Turbo(10))
+        input.setPaddleButtonMaskSource(1, "plain", true)
+        ticker.advance(200)
+        assertEquals("the plain one holds it", listOf(Call.PaddleButtons(1)), engine.inputCalls)
+    }
+
+    @Test
+    fun cancellingStopsATurboButton() {
+        input.setPaddleButtonMaskSource(1, "turbo", true, turbo = Turbo(10))
+        input.cancelAll()
+        engine.inputCalls.clear()
+        ticker.advance(1_000)
+        assertEquals(emptyList<Call>(), engine.inputCalls)
     }
 
     @Test
@@ -462,7 +494,7 @@ class KeyInputHandlerTest {
 
     private var port: Int? = 0
     private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
-    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port })
+    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port }, ticker = ticker)
 
     @Test
     fun theStickIsEightWaysAndAnyFireButtonIsFire() {

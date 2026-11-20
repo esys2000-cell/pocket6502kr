@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.libretro
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.SaveStateResult
+import com.rainbowdev.pocket.core.TapeDeckNow
+import com.rainbowdev.pocket.core.TapeKey
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -56,6 +58,20 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
 
     override fun eject(): MediaResult = whileRunning(MediaResult.Gone) {
         HostCodes.mediaResult(LibretroHost.nativeEject(), LibretroHost::nativeLastMessage)
+    }
+
+    override fun pressTapeKey(key: TapeKey): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativePressTapeKey(HostCodes.tapeKey(key)), LibretroHost::nativeLastMessage)
+    }
+
+    override fun tapeDeck(): TapeDeckNow? = whileRunning(null) { HostCodes.tapeDeck(LibretroHost.nativeTapeDeck()) }
+
+    override fun insertTape(path: String): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativeInsertTape(path), LibretroHost::nativeLastMessage)
+    }
+
+    override fun ejectTape(): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativeEjectTape(), LibretroHost::nativeLastMessage)
     }
 
     override fun saveState(path: String): SaveStateResult = whileRunning(SaveStateResult.NotRunning) {

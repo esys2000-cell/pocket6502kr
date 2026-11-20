@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.switchedTo
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,7 +21,7 @@ class TwoFamilyBootTest {
     private val cartridge = KitSlots.CARTRIDGE.id
 
     init {
-        rig.machineUi.update { it.copy(model = KitModel.ONE) }
+        rig.machineUi.update { it.switchedTo(KitModel.ONE) }
     }
 
     @After

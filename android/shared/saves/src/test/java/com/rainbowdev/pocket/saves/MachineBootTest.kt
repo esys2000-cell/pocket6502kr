@@ -11,6 +11,7 @@ import com.rainbowdev.pocket.core.OrbVideoMode
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.media.WriteBackResult
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,7 +58,7 @@ class MachineBootTest {
         machineUi.update { it.copy(videoMode = OrbVideoMode.AMBER) }
         boot.boot(null, romChoice = null)
         assertEquals(OrbVideoMode.AMBER, engine.lastStart?.settings?.videoMode)
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         boot.boot(null, romChoice = null)
         assertEquals(null, engine.lastStart?.settings?.videoMode)
     }
@@ -101,7 +102,7 @@ class MachineBootTest {
         rig.stepWarnings = listOf("Couldn't put the Grand System disk in D1")
         assertEquals(emptyList<String>(), boot.boot(null, romChoice = null))
         assertEquals(0, rig.stepRuns)
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         assertEquals(rig.stepWarnings, boot.boot(null, romChoice = null))
         // A save state starts its own drives: no start step.
         assertEquals(emptyList<String>(), boot.start(null, romChoice = null))
@@ -110,7 +111,7 @@ class MachineBootTest {
 
     @Test
     fun aGrandRestartWithTheSystemDiskInD1KeepsTheGameInD2Running() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         val gate = RunningGame("Gate", "Gate.po", "Games/Gate.po", setOf("Gate.po"))
         running.update { gate }
         drives.insert(D1, "System.po")
@@ -118,7 +119,7 @@ class MachineBootTest {
         rig.gameDrive = D2
         assertEquals(gate, boot.gameFromDrives())
         // On a Mark, D1 is what starts.
-        machineUi.update { it.copy(model = OrbModel.MARK_III_PLUS) }
+        machineUi.update { it.switchedTo(OrbModel.MARK_III_PLUS) }
         assertEquals("System.po", boot.gameFromDrives()?.bootDisk)
     }
 
@@ -294,7 +295,7 @@ class MachineBootTest {
     /** RESET starts what's in the drives on the ROM the machine is on, whatever AUTO would pick now. */
     @Test
     fun aResetStaysOnTheRomTheMachineIsOn() = runBlocking {
-        machineUi.update { it.copy(model = OrbModel.GRAND) }
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
         roms.grandRoms = setOf(OrbRom.ROM_A)
         boot.bootFromDrives()
         roms.grandRoms = setOf(OrbRom.ROM_A, OrbRom.ROM_B)

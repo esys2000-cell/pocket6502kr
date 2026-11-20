@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.has
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

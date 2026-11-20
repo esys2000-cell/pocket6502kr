@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.ui
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.library.QuickSwapDisk
 
 /**
@@ -101,5 +102,7 @@ class DriveActions(
     val onQuickSwapPick: (QuickSwapDisk) -> Unit,
     val onQuickSwapBrowse: (drive: SlotId) -> Unit,
     val onQuickSwapDismiss: () -> Unit,
-    val onWriteProtect: (drive: SlotId, on: Boolean) -> Unit
+    val onWriteProtect: (drive: SlotId, on: Boolean) -> Unit,
+    /** A key of the tape deck in its light's menu. */
+    val onTapeKey: (TapeKey) -> Unit
 )

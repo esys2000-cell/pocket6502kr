@@ -66,7 +66,12 @@ object OrbSpeeds {
 enum class OrbVideoMode(override val index: Int, override val label: String) : VideoModeChoice {
     SHARP(0, "SHARP"),
     TV(2, "TV"),
-    AMBER(4, "AMBER")
+    AMBER(4, "AMBER");
+
+    companion object {
+        /** The Marks' modes, kept under the key the Apple's would be. */
+        val MODES = VideoModes(entries, SHARP, settingKey = "video_mode")
+    }
 }
 
 /** The Orb's own start: a program to run once it's on. */
@@ -94,7 +99,7 @@ enum class OrbModel(
     val keyboardLayout: OrbKeyboard,
     override val speeds: MachineSpeeds = OrbSpeeds.MARK,
     override val soundCard: SoundCard? = OrbSoundCards.CHIME,
-    override val videoModes: List<VideoModeChoice> = OrbVideoMode.entries,
+    override val videoModes: VideoModes? = OrbVideoMode.MODES,
     override val hasBorder: Boolean = false,
     override val loadsFast: Boolean = false,
     override val startsPrograms: Boolean = true,
@@ -106,7 +111,7 @@ enum class OrbModel(
     MARK_III_PLUS(3, "Mark III Plus", OrbKeyboard.FULL),
     GRAND(
         4, "Grand", OrbKeyboard.GRAND, OrbSpeeds.GRAND, OrbSoundCards.GRAND_CHIME,
-        videoModes = emptyList(), hasBorder = true, startsPrograms = false, mouse = MouseHardware.BuiltIn
+        videoModes = null, hasBorder = true, startsPrograms = false, mouse = MouseHardware.BuiltIn
     );
 
     override val fullName: String get() = "Orb $label"
@@ -126,7 +131,7 @@ enum class OrbModel(
             id = "orb_grand", title = "PORTS", portNames = listOf("PORT 1", "PORT 2"), sticks = 1,
             devices = emptyList(), startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
         )
-        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile", defaultVideoMode = OrbVideoMode.SHARP)
+        val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "orb-custom-profile")
     }
 }
 
@@ -134,5 +139,12 @@ enum class OrbModel(
 fun orbMachineUi(model: OrbModel = OrbModel.DEFAULT) = MachineUi(
     model = model,
     lastModels = LastModels.of(OrbModel.CATALOG, { null }, model.storedId),
-    videoMode = OrbVideoMode.SHARP
+    videoMode = model.videoModes?.default
 )
+
+/**
+ * This machine switched to [model] as a test needs it: with its modes'
+ * default on VIEW → VIDEO (the app's switch, `MachineSettingsUi.useModel`,
+ * shows the one they keep).
+ */
+fun MachineUi.switchedTo(model: MachineModel): MachineUi = copy(model = model, videoMode = model.videoModes?.default)

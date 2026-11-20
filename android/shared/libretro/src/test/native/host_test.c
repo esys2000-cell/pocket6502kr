@@ -163,6 +163,72 @@ static void the_cores_lights_are_kept_beside_the_frame(void) {
     free(memory);
 }
 
+// What the deck's doing, after the frames run since the last look.
+static enum pocket_tape_motion deck(unsigned *counter) {
+    enum pocket_tape_motion motion;
+    CHECK(lr_tape_deck(&motion, counter));
+    return motion;
+}
+
+static void the_tape_deck_takes_its_keys(void) {
+    start("tape\n");
+    CHECK(lr_has_tape_deck());
+    unsigned counter = 99;
+    CHECK(deck(&counter) == POCKET_TAPE_STOPPED && counter == 0);
+
+    CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_OK);
+    for (int i = 0; i < 3; i++) lr_run_frame();
+    CHECK(deck(&counter) == POCKET_TAPE_PLAYING && counter == 3 * FAKE_TAPE_PLAY_STEP);
+
+    CHECK(lr_press_tape_key(POCKET_TAPE_FORWARD) == LR_OK);
+    lr_run_frame();
+    CHECK(deck(&counter) == POCKET_TAPE_FORWARDING && counter == 3 * FAKE_TAPE_PLAY_STEP + FAKE_TAPE_WIND_STEP);
+
+    CHECK(lr_press_tape_key(POCKET_TAPE_REWIND) == LR_OK);
+    for (int i = 0; i < 4; i++) lr_run_frame();
+    CHECK(deck(&counter) == POCKET_TAPE_STOPPED && counter == 0);  // the tape's start stops it
+
+    CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_OK);
+    lr_run_frame();
+    CHECK(lr_press_tape_key(POCKET_TAPE_RESET_COUNTER) == LR_OK);
+    CHECK(deck(&counter) == POCKET_TAPE_PLAYING && counter == 0);
+    CHECK(lr_press_tape_key(POCKET_TAPE_STOP) == LR_OK);
+    CHECK(deck(&counter) == POCKET_TAPE_STOPPED);
+}
+
+static void a_deck_with_no_tape_in_refuses_its_keys(void) {
+    start("disk-a\n");
+    CHECK(lr_has_tape_deck());
+    CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_REFUSED);
+    unsigned counter;
+    CHECK(deck(&counter) == POCKET_TAPE_EMPTY);
+}
+
+static void a_cassette_goes_in_and_out_during_play(void) {
+    start("disk-a\n");
+    unsigned counter;
+    CHECK(deck(&counter) == POCKET_TAPE_EMPTY);
+    CHECK(lr_insert_tape(game("level2.tap", "")) == LR_OK);
+    CHECK(deck(&counter) == POCKET_TAPE_STOPPED && counter == 0);  // no key pressed for it
+    CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_OK);
+    lr_run_frame();
+    CHECK(deck(&counter) == POCKET_TAPE_PLAYING && counter == FAKE_TAPE_PLAY_STEP);
+    CHECK(lr_eject_tape() == LR_OK);
+    CHECK(deck(&counter) == POCKET_TAPE_EMPTY);
+    CHECK(lr_insert_tape("/nowhere/level3.tap") == LR_UNREADABLE);
+}
+
+static void a_core_without_a_deck_has_none(void) {
+    CHECK(open_with(core_path, NULL, 0) == LR_OK);  // the fake core hands its deck over with a game
+    CHECK(!lr_has_tape_deck());
+    unsigned counter = 7;
+    enum pocket_tape_motion motion = POCKET_TAPE_PLAYING;
+    CHECK(!lr_tape_deck(&motion, &counter) && counter == 7 && motion == POCKET_TAPE_PLAYING);
+    CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_REFUSED);
+    CHECK(lr_insert_tape(game("level2.tap", "")) == LR_REFUSED);
+    CHECK(lr_eject_tape() == LR_REFUSED);
+}
+
 static void the_cores_sound_is_played(void) {
     start("disk-a\n");
     lr_run_frame();
@@ -496,6 +562,10 @@ static const test_case cases[] = {
     CASE(mouse_moves_add_up_until_the_next_frame),
     CASE(a_move_too_big_for_one_frame_goes_on_in_the_next),
     CASE(mouse_buttons_reach_the_core),
+    CASE(the_tape_deck_takes_its_keys),
+    CASE(a_deck_with_no_tape_in_refuses_its_keys),
+    CASE(a_cassette_goes_in_and_out_during_play),
+    CASE(a_core_without_a_deck_has_none),
     CASE(a_click_between_two_frames_is_held_for_one),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),

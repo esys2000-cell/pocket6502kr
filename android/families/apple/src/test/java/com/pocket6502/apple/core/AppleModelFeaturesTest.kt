@@ -15,7 +15,7 @@ class AppleModelFeaturesTest {
             "SYS → AUDIO switches the IIgs's Mockingboard (slot 4 in its Control Panel)",
             true, AppleModel.IIGS.soundCard?.switched
         )
-        assertTrue("VIEW leaves out VIDEO: KEGS ignores AppleWin's CRT modes", AppleModel.IIGS.videoModes.isEmpty())
+        assertTrue("VIEW leaves out VIDEO: KEGS ignores AppleWin's CRT modes", AppleModel.IIGS.videoModes == null)
         assertTrue("VIEW → BORDER: KEGS draws one", AppleModel.IIGS.hasBorder)
     }
 
@@ -23,7 +23,7 @@ class AppleModelFeaturesTest {
     fun everyOtherModelAlwaysHasTheMockingboardAndTheCrtModes() {
         for (model in AppleModel.entries - AppleModel.IIGS) {
             assertEquals("$model always has a Mockingboard", false, model.soundCard?.switched)
-            assertEquals("$model has the CRT modes", VideoMode.entries, model.videoModes)
+            assertEquals("$model has the CRT modes", VideoMode.entries, model.videoModes?.choices)
             assertFalse("$model has no border", model.hasBorder)
         }
     }

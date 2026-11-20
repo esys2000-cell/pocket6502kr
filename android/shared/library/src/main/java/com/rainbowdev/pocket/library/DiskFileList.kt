@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -116,7 +117,7 @@ internal fun DiskFileListPane(
         val selection = editing?.takeIf { it.selected.isNotEmpty() }
         val holdHintAt = (list.subfolders.firstOrNull() ?: list.files.firstOrNull())
             ?.documentId?.takeIf { editing != null && selection == null }
-        editing?.problem?.let { MessageDialog(it, editing.onProblemSeen) }
+        editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
         else Row(
             modifier = Modifier

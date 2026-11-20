@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,8 +12,21 @@ class MachineUiTest {
     private fun on(model: MachineModel) = MachineUi(
         model = model,
         lastModels = LastModels.of(OrbModel.CATALOG, kept = { null }, current = model.storedId),
-        videoMode = OrbVideoMode.SHARP
+        videoMode = model.videoModes?.default
     )
+
+    @Test
+    fun theVideoModeShownIsOneOfTheModels() {
+        assertThrows("the Kit's LCD on an Orb", IllegalArgumentException::class.java) {
+            on(OrbModel.MARK_I).copy(videoMode = KitVideoMode.LCD)
+        }
+        assertThrows("a mode on the Grand, which has none", IllegalArgumentException::class.java) {
+            on(OrbModel.GRAND).copy(videoMode = OrbVideoMode.TV)
+        }
+        assertThrows("no mode on a Mark, which has them", IllegalArgumentException::class.java) {
+            on(OrbModel.MARK_I).copy(videoMode = null)
+        }
+    }
 
     @Test
     fun aBuiltInMouseIsAlwaysIn() {
@@ -49,10 +63,17 @@ class MachineUiTest {
     }
 
     @Test
+    fun whatNoPortTakesIsUnplugged() {
+        assertEquals(setOf(PortInput.Mouse, PortInput.Dial), on(KitModel.ONE).unpluggedInputs)
+        assertEquals(setOf(PortInput.Stick(0), PortInput.Dial), kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty).unpluggedInputs)
+        assertEquals("a model without control ports has nothing to plug in", emptySet<PortInput>(), on(OrbModel.MARK_III).unpluggedInputs)
+    }
+
+    @Test
     fun aPickIsForItsOwnPortsOnly() {
         val kit = kitWith(PortOccupant.Device(KitPortDevice.MOUSE), PortOccupant.Empty)
-        assertNull("no control ports", kit.copy(model = OrbModel.MARK_III).controlPorts)
-        assertEquals("other ports", OrbModel.GRAND_PORTS.default, kit.copy(model = OrbModel.GRAND).controlPorts)
-        assertEquals(kit.pickedControlPorts, kit.copy(model = OrbModel.MARK_III).copy(model = KitModel.ONE).controlPorts)
+        assertNull("no control ports", kit.switchedTo(OrbModel.MARK_III).controlPorts)
+        assertEquals("other ports", OrbModel.GRAND_PORTS.default, kit.switchedTo(OrbModel.GRAND).controlPorts)
+        assertEquals(kit.pickedControlPorts, kit.switchedTo(OrbModel.MARK_III).switchedTo(KitModel.ONE).controlPorts)
     }
 }

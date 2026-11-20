@@ -163,9 +163,7 @@ fun GameLibraryPane(
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            Box(Modifier.hintTarget(HintTarget.LIBRARY_LIST)) {
-                SmallButton("☰ LIST", onClick = actions.onShowList)
-            }
+            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
             CloseButton(onClick = actions.onDismiss)
         }
@@ -274,10 +272,12 @@ private fun onCardTap(
  */
 val TOP_BAR_BUTTON_HEIGHT = 26.dp
 
+/** A small framed button; [active] lights it. A [hint] can point at it. */
 @Composable
-fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false, onClick: () -> Unit) {
+fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false, hint: HintTarget? = null, onClick: () -> Unit) {
     Box(
         modifier = Modifier
+            .then(hint?.let { Modifier.hintTarget(it) } ?: Modifier)
             .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
             .then(if (active) Modifier.background(PocketTheme.colors.Phosphor) else Modifier)

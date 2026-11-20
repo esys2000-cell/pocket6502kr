@@ -326,16 +326,6 @@ internal object AppleScenes {
         }
     )
 
-    /** PROFILES → EDIT on the active built-in profile → MAKE A COPY → OPEN EDITOR. */
-    private fun TourDriver.editActiveBuiltIn() {
-        tap("INPUT")
-        tap("PROFILES")
-        tap("EDIT")
-        tap("MAKE A COPY")
-        tap("OPEN EDITOR")
-        waitFor("SAVE")
-    }
-
     private fun TourDriver.waitForPaste(fraction: Double) {
         val deadline = System.currentTimeMillis() + PASTE_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {

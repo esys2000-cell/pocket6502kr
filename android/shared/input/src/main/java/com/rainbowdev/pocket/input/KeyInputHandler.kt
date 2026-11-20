@@ -16,6 +16,7 @@ import com.rainbowdev.pocket.core.KeyboardPort
 import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.PhysicalKeyResult
+import com.rainbowdev.pocket.core.has
 import java.util.concurrent.atomic.AtomicLong
 
 object PhysicalKeyTokens {
@@ -83,7 +84,9 @@ class KeyInputHandler(
      * new D-pad direction, a fire button, or the touch joystick leaving its
      * dead zone. Never for a physical keyboard.
      */
-    private val touchHaptic: () -> Unit = {}
+    private val touchHaptic: () -> Unit = {},
+    /** The clock a TURBO fire button pulses by ([TurboFire]). */
+    ticker: Ticker
 ) {
     val heldModifierTokens = mutableStateMapOf<Long, String>()
     var capsLockActive: Boolean by mutableStateOf(true)
@@ -124,6 +127,7 @@ class KeyInputHandler(
     private val engineKeys: KeyboardPort? get() = engine.capabilities.keyboard
 
     private val fireButtons = HeldButtons(::fireChanged)
+    private val turboFire = TurboFire(ticker) { mask, source, down -> fireButtons.update(mask, ButtonHolder.Control(source), down) }
     private val machineButtons = HeldButtons { engine.capabilities.machineButtons?.set(it) }
 
     /**
@@ -267,15 +271,24 @@ class KeyInputHandler(
         lockedKeys.clear()
     }
 
-    /** A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let go. */
+    /**
+     * A fire button (touch B0, B1, B0+B1, or a controller's) is pressed or let
+     * go. With [turbo], while held its fire goes down and up at its rate
+     * ([TurboFire]); the press buzzes once.
+     */
     fun setPaddleButtonMaskSource(
         affectedMask: Int,
         source: String,
         pressed: Boolean,
-        haptic: Boolean = true
+        haptic: Boolean = true,
+        turbo: Turbo? = null
     ) {
         if (pressed && haptic) touchHaptic()
-        fireButtons.update(affectedMask, ButtonHolder.Control(source), pressed)
+        when {
+            pressed && turbo != null -> turboFire.press(affectedMask, source, turbo)
+            !pressed && turboFire.release(source) -> Unit
+            else -> fireButtons.update(affectedMask, ButtonHolder.Control(source), pressed)
+        }
     }
 
     /**
@@ -374,6 +387,7 @@ class KeyInputHandler(
         // Keys still physically down stay "taken" so their key-up doesn't
         // leak to Android, but they no longer press anything.
         physicalKeysDown.replaceAll { _, _ -> PhysicalPress.Swallowed }
+        turboFire.stopAll()
         fireButtons.clear()
         machineButtons.clear()
         paddleAxesOwners.clear()

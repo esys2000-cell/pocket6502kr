@@ -57,11 +57,13 @@ data class KeyActionMetadata(
 class KeyActions(actions: List<KeyActionMetadata>) {
     private val byName = actions.associateBy(KeyActionMetadata::action)
 
-    /** What [action] is on this keyboard; null when it has no such key. */
+    /**
+     * What kind of key [action] is: one of this keyboard's named keys, or any
+     * ASCII character (whether the keyboard can type that character is
+     * [KeyboardLayout.has]'s to say); null for a named key it hasn't got.
+     */
     fun metadata(action: String?): KeyActionMetadata? =
         action?.let { byName[it] ?: KeyActionRegistry.character(it) }
-
-    fun has(action: String?): Boolean = metadata(action) != null
 }
 
 object KeyActionRegistry {

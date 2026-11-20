@@ -1,25 +1,14 @@
 package com.rainbowdev.pocket.controls
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.components.PopupMessage
 import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
@@ -32,51 +21,25 @@ fun ControllerFoundDialog(
     controllerName: String?,
     onAnswer: (yes: Boolean) -> Unit
 ) {
-    Dialog(onDismissRequest = { onAnswer(false) }) {
-        Surface(
-            color = PocketTheme.colors.Panel,
-            shape = RoundedCornerShape(8.dp),
-            modifier = Modifier
-                .width(400.dp)
-                .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
+    ConfirmDialog(
+        title = "CONTROLLER FOUND",
+        titleColor = PocketTheme.colors.PhosphorBright,
+        content = {
+            if (!controllerName.isNullOrBlank()) {
                 Text(
-                    text = "CONTROLLER FOUND",
-                    color = PocketTheme.colors.PhosphorBright,
+                    text = controllerName.uppercase(),
+                    color = PocketTheme.colors.PhosphorMuted,
                     fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 10.sp,
+                    maxLines = 1
                 )
-                if (!controllerName.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = controllerName.uppercase(),
-                        color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 10.sp,
-                        maxLines = 1
-                    )
-                }
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN.",
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 11.sp
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                ) {
-                    Button(onClick = { onAnswer(false) }) {
-                        Text("NO", fontFamily = PocketTheme.fontFamily)
-                    }
-                    Button(onClick = { onAnswer(true) }) {
-                        Text("YES", fontFamily = PocketTheme.fontFamily)
-                    }
-                }
             }
-        }
-    }
+            PopupMessage("Use the controller? Switch any time in INPUT → CONTROLLER / TOUCHSCREEN.")
+        },
+        cancelLabel = "NO",
+        confirmLabel = "YES",
+        onConfirm = { onAnswer(true) },
+        onDismiss = { onAnswer(false) }
+    )
 }
