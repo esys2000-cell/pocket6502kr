@@ -45,6 +45,23 @@ object AtariPrograms {
 
     /** A standard 8K cartridge (.car, type 1) at $A000 that starts without booting a disk. */
     fun cartridge(line: String): ByteArray {
+        val rom = cartridgeRom(line)
+        val checksum = rom.sumOf { it.toInt() and 0xFF }
+        return "CART".toByteArray(Charsets.US_ASCII) + big(CART_STANDARD_8K) + big(checksum) + ByteArray(4) + rom
+    }
+
+    /**
+     * A raw cartridge image (.rom) of [kilobytes], with no header to say its
+     * type: [cartridge]'s 8K at its end, so a standard cartridge of that size
+     * has it at $A000, empty before.
+     */
+    fun rawCartridge(line: String, kilobytes: Int): ByteArray {
+        require(kilobytes * 1024 >= CART_SIZE) { "the program takes 8K" }
+        return ByteArray(kilobytes * 1024 - CART_SIZE) + cartridgeRom(line)
+    }
+
+    /** The 8K at $A000: the program, then the trailer the OS looks for, starting it without a disk boot. */
+    private fun cartridgeRom(line: String): ByteArray {
         val printer = printer(line, CART_ORIGIN)
         val rom = ByteArray(CART_SIZE)
         printer.bytes.copyInto(rom)
@@ -53,8 +70,7 @@ object AtariPrograms {
         rom[trailer + 2] = 0                           // a cartridge is present
         rom[trailer + 3] = CART_START_NO_BOOT.toByte()
         little(printer.entry).copyInto(rom, trailer + 4) // init: never returned from
-        val checksum = rom.sumOf { it.toInt() and 0xFF }
-        return "CART".toByteArray(Charsets.US_ASCII) + big(CART_STANDARD_8K) + big(checksum) + ByteArray(4) + rom
+        return rom
     }
 
     /** The program laid out at [origin]: the device's name, the line, then the code from [Printer.entry]. */
