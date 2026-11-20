@@ -40,6 +40,17 @@ import kotlin.math.roundToInt
 private val MENU_WIDTH = 252.dp
 private val MENU_ITEM_WIDTH = 220.dp
 private val MENU_SECTION_TOP_PADDING = 7.dp
+/**
+ * The toolbar menus' text sizes, every menu's from here: a row's label (and
+ * a disk's name), its value or detail, the counter on the tape deck, and a
+ * section's heading or a note.
+ */
+private object MenuText {
+    val LABEL = 11.sp
+    val VALUE = 9.sp
+    val COUNTER = 13.sp
+    val SMALL = 8.sp
+}
 /** The drive light next to D1 / D2 / HD. */
 private val STATUS_DOT_SIZE = 7.dp
 /** Smallest toolbar key: a comfortable thumb target. */
@@ -71,7 +82,7 @@ fun CommandMenuItem(
                     color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
                     fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    fontSize = MenuText.LABEL,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -86,7 +97,7 @@ fun CommandMenuItem(
                             text = value,
                             color = valueColor,
                             fontFamily = PocketTheme.fontFamily,
-                            fontSize = 11.sp,
+                            fontSize = MenuText.VALUE,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
                         )
@@ -97,7 +108,7 @@ fun CommandMenuItem(
                         text = ">",
                         color = valueColor,
                         fontFamily = PocketTheme.fontFamily,
-                        fontSize = 11.sp,
+                        fontSize = MenuText.VALUE,
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
@@ -126,7 +137,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                     color = if (inDrive) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorBright,
                     fontFamily = PocketTheme.fontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    fontSize = MenuText.LABEL,
                     maxLines = 1,
                     modifier = Modifier
                         .weight(1f)
@@ -137,7 +148,7 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                         text = "IN DRIVE",
                         color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily,
-                        fontSize = 11.sp,
+                        fontSize = MenuText.VALUE,
                         maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -172,7 +183,7 @@ fun TapeDeckRow(now: TapeDeckNow, onKey: (TapeKey) -> Unit, modifier: Modifier =
             color = PocketTheme.colors.Phosphor,
             fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
+            fontSize = MenuText.COUNTER,
             modifier = Modifier
                 .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(4.dp))
                 .clickable { onKey(TapeKey.RESET_COUNTER) }
@@ -242,7 +253,7 @@ fun CommandMenuSectionHeader(label: String) {
             color = PocketTheme.colors.PhosphorMuted,
             fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
+            fontSize = MenuText.SMALL,
             modifier = Modifier.padding(
                 start = 16.dp,
                 end = 16.dp,
@@ -278,14 +289,14 @@ fun CommandMenuSlider(
                 color = if (enabled) PocketTheme.colors.PhosphorBright else PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontSize = MenuText.LABEL,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = if (unit == "%") "$value%" else "$value $unit",
                 color = if (enabled) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily,
-                fontSize = 11.sp
+                fontSize = MenuText.VALUE
             )
         }
         PocketSlider(
@@ -307,7 +318,7 @@ fun CommandMenuNote(text: String) {
         text = text,
         color = PocketTheme.colors.PhosphorMuted,
         fontFamily = PocketTheme.fontFamily,
-        fontSize = 10.sp,
+        fontSize = MenuText.SMALL,
         modifier = Modifier
             .width(MENU_WIDTH)
             .padding(horizontal = 16.dp, vertical = 4.dp)
