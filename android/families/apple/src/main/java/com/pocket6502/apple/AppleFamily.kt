@@ -41,7 +41,7 @@ object AppleFamily {
             ),
             library = FamilyLibrary(
                 games = AppleLibrary.rules,
-                programs = AppleLibrary.readers,
+                programs = listOf(AppleLibrary.programs),
                 snapshotUpgrades = AppleLibrary.snapshotUpgrades
             ),
             hints = AppleHints.FAMILY,

@@ -72,7 +72,7 @@ class AppMachines(val families: List<MachineFamily>) {
 
     val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.library.games, it.machines.slots, it.machines.models.groups) })
 
-    val programs = ProgramReaders(families.flatMap { it.library.programs.readers })
+    val programs = ProgramReaders(families.flatMap { it.library.programs })
 
     /** WORDS's lists of the machines' commands, family by family. */
     val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }

@@ -33,7 +33,7 @@ object CommodoreFamily {
                 createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) },
                 powerOnFronts = C64PowerOnFronts
             ),
-            library = FamilyLibrary(games = C64Library.rules, programs = C64Library.readers, snapshotUpgrades = emptyList()),
+            library = FamilyLibrary(games = C64Library.rules, programs = listOf(C64Programs), snapshotUpgrades = emptyList()),
             hints = C64Hints.FAMILY,
             wordLists = C64WordLists.ALL,
             saveUpgrades = emptyList(),

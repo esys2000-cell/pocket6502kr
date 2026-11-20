@@ -49,6 +49,6 @@ class CommodoreFamilyTest {
 
     @Test
     fun drive8sProgramsAreRead() {
-        assertTrue(family.library.programs.readers.any { "d64" in it.extensions })
+        assertTrue(family.library.programs.any { "d64" in it.extensions })
     }
 }
