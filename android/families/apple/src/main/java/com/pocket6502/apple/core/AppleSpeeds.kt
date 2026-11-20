@@ -10,11 +10,7 @@ object AppleSpeeds {
     const val IIGS_STOCK_MHZ = 2.8f
 
     /** II, II Plus, IIe (AppleWin): multiples of the 1 MHz 6502. */
-    val II = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent") { percent ->
-        val times = percent / 100f
-        if (times == times.toLong().toFloat()) "${times.toLong()}X"
-        else "${String.format(Locale.US, "%.1f", times)}X"
-    }
+    val II = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent", MachineSpeeds::multiple)
 
     /**
      * IIgs (KEGS): the real machine's speeds, not multiples. 1 MHz (its

@@ -53,7 +53,7 @@ enum class C64Model(
         val TERMS = MachineTerms(machine = "C64", machineInFull = "Commodore 64")
 
         /** Multiples of the C64's own clock, as the Apple II's. */
-        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_c64") { "${it / 100f}X".replace(".0X", "X") }
+        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_c64", MachineSpeeds::multiple)
 
         /** One group: every C64 game runs on the model last used. */
         val GROUP = ModelGroup("c64", "COMMODORE 64", settingKey = "c64_model", tag = "C64")
