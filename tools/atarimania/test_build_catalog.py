@@ -5,6 +5,7 @@
 import unittest
 
 from build_catalog import boot_file, label_of, model
+from crawl import dumps_of
 
 
 class Labels(unittest.TestCase):
@@ -37,6 +38,12 @@ class Models(unittest.TestCase):
 
     def test_the_most_demanding_wins(self):
         self.assertEqual("130XE", model(["Requires XL/XE", "Requires 130XE for music"]))
+
+
+class Dumps(unittest.TestCase):
+    def test_a_dumps_name_is_read_as_the_site_means_it(self):
+        page = '<a href="https://www.atarimania.com/8bit/dumps/Aztek&#x27;s_Revenge.zip">'
+        self.assertEqual(["Aztek's_Revenge.zip"], dumps_of(page))
 
 
 if __name__ == "__main__":

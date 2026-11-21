@@ -21,6 +21,7 @@ user chose 3, 2026-11-21: three requests a second in all, about 4 hours).
 """
 import argparse
 import gzip
+import html as htmllib
 import time
 import json
 import re
@@ -50,8 +51,8 @@ def game_urls():
 
 
 def dumps_of(html):
-    """A page's downloads: the dump zips' names, as linked (URL-decoded), once each."""
-    return list(dict.fromkeys(urllib.parse.unquote(m) for m in DUMP_LINK.findall(html)))
+    """A page's downloads: the dump zips' names, as linked (HTML entities and URL escapes decoded: "Aztek's_Revenge.zip"), once each."""
+    return list(dict.fromkeys(urllib.parse.unquote(htmllib.unescape(m)) for m in DUMP_LINK.findall(html)))
 
 
 def list_zip(dump):
