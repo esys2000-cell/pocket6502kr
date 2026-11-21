@@ -119,10 +119,13 @@ class AtariOnPc : ExternalResource() {
     /**
      * [model] started with [media] in its slots, as [AtariMachine] starts it
      * with [roms] as the ROM folder (null: none) and the game's [os] (null: AUTO),
-     * with [options] changed over its own.
+     * with [options] changed over its own; [run] is START A PROGRAM's.
      */
-    fun startGame(model: AtariModel, media: Map<SlotId, String>, roms: File? = null, options: Map<String, String> = emptyMap(), os: AtariOs? = null) {
-        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os), newFolder())
+    fun startGame(
+        model: AtariModel, media: Map<SlotId, String>, roms: File? = null, options: Map<String, String> = emptyMap(),
+        os: AtariOs? = null, run: AtariStart? = null
+    ) {
+        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os, familyStart = run), newFolder())
         val ready = plan as GamePlan.Ready
         start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
     }

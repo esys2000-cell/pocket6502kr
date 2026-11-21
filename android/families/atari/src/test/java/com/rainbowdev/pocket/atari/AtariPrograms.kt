@@ -52,6 +52,54 @@ object AtariPrograms {
         return header + disk
     }
 
+    /**
+     * A 720-sector DOS 2 disk (.atr) holding [files] (name as DOS shows it,
+     * "HELLO.COM", and bytes): DOS 2's VTOC and directory, each file a chain
+     * of [sectorSize]-byte sectors from sector 4, as DOS writes them; with
+     * [wideLinks], MyDOS's 16-bit links instead of the file's number. No
+     * DOS.SYS: the disk is read, not booted.
+     */
+    fun dosDisk(files: List<Pair<String, ByteArray>>, sectorSize: Int = SECTOR, wideLinks: Boolean = false): ByteArray {
+        val sectors = arrayOfNulls<ByteArray>(DISK_SECTORS + 1)
+        fun blank(n: Int) = ByteArray(if (n <= 3) SECTOR else sectorSize)
+        sectors[VTOC] = blank(VTOC).also { it[0] = DOS2_VTOC.toByte() }
+        var free = FIRST_FILE_SECTOR
+        files.forEachIndexed { number, (name, bytes) ->
+            val perSector = sectorSize - 3
+            val chunks = bytes.asList().chunked(perSector).ifEmpty { listOf(emptyList()) }
+            val first = free
+            chunks.forEachIndexed { i, chunk ->
+                val here = free
+                free = (free + 1).let { if (it in VTOC..LAST_DIRECTORY) LAST_DIRECTORY + 1 else it }
+                val next = if (i == chunks.lastIndex) 0 else free
+                sectors[here] = blank(here).also { s ->
+                    chunk.toByteArray().copyInto(s)
+                    s[sectorSize - 3] = (if (wideLinks) next shr 8 else (number shl 2) or (next shr 8)).toByte()
+                    s[sectorSize - 2] = next.toByte()
+                    s[sectorSize - 1] = chunk.size.toByte()
+                }
+            }
+            val directory = sectors.getOrNull(FIRST_DIRECTORY + number / 8) ?: blank(FIRST_DIRECTORY).also { sectors[FIRST_DIRECTORY + number / 8] = it }
+            val at = (number % 8) * 16
+            directory[at] = (DOS2_IN_USE or (if (wideLinks) DOS_WIDE_LINKS else 0)).toByte()
+            little(chunks.size).copyInto(directory, at + 1)
+            little(first).copyInto(directory, at + 3)
+            val (stem, extension) = name.split('.').let { it[0] to it.getOrElse(1) { "" } }
+            stem.padEnd(8).toByteArray(Charsets.US_ASCII).copyInto(directory, at + 5)
+            extension.padEnd(3).toByteArray(Charsets.US_ASCII).copyInto(directory, at + 13)
+        }
+        val body = ByteArrayOutputStream()
+        for (n in 1..DISK_SECTORS) body.write(sectors[n] ?: blank(n))
+        val paragraphs = body.size() / 16
+        val header = ByteArray(16).also {
+            little(ATR_MAGIC).copyInto(it, 0)
+            little(paragraphs and 0xFFFF).copyInto(it, 2)
+            little(sectorSize).copyInto(it, 4)
+            it[6] = (paragraphs shr 16).toByte()
+        }
+        return header + body.toByteArray()
+    }
+
     /** A tape (.cas) the OS boots with START held: the program in its first records. */
     fun bootTape(line: String): ByteArray = ByteArrayOutputStream().apply {
         chunk("FUJI", 0, ByteArray(0))
@@ -202,6 +250,15 @@ object AtariPrograms {
     private const val ATR_MAGIC = 0x0296
     private const val SECTOR = 128
     private const val DISK_SECTORS = 720
+
+    // DOS 2's layout: files from sector 4, the VTOC at 360, the directory after it.
+    private const val FIRST_FILE_SECTOR = 4
+    private const val VTOC = 360
+    private const val FIRST_DIRECTORY = 361
+    private const val LAST_DIRECTORY = 368
+    private const val DOS2_VTOC = 2
+    private const val DOS2_IN_USE = 0x42
+    private const val DOS_WIDE_LINKS = 0x04
 
     // A tape at 600 baud: records of 128 bytes after a leader, full ones and then the end.
     // The leader is as long as the OS writes one: it waits through most of it

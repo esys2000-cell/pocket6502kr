@@ -11,8 +11,8 @@ import java.nio.channels.FileChannel
 /**
  * The Atari's library ([GameRules]): no catalog, so every game is in the
  * one group and starts on the model last used; disk sets are grouped by
- * their names, with the words every archive shares. It reads no disk's
- * programs yet ([AtariModel.startsPrograms]).
+ * their names, with the words every archive shares. A disk's programs are
+ * [AtariDosPrograms]'.
  */
 object AtariLibrary {
 

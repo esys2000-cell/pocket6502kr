@@ -35,8 +35,7 @@ object AtariFamily {
                 createEngine = { LibretroEngine(AtariMachine(), processes, gameFolder, saveFolder) },
                 powerOnFronts = AtariFronts
             ),
-            // It reads no disk system's programs yet (AtariModel.startsPrograms).
-            library = FamilyLibrary(games = AtariLibrary.rules, programs = emptyList(), snapshotUpgrades = emptyList()),
+            library = FamilyLibrary(games = AtariLibrary.rules, programs = listOf(AtariDosPrograms), snapshotUpgrades = emptyList()),
             hints = AtariHints.FAMILY,
             wordLists = AtariWordLists.ALL,
             saveUpgrades = emptyList(),

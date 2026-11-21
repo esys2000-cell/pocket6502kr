@@ -101,7 +101,12 @@ class AtariMachine(
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = atari(start.model)
-        val slots = InSlots(start.media)
+        // START A PROGRAM: its file off D1's disk, run as the program, the disk staying in D1.
+        val started = AtariStart.of(start.familyStart)?.let { run ->
+            programOffDisk(start.media[AtariSlots.D1.id], run, folder)
+                ?: return GamePlan.CantStart(StartProblem.Failed("${run.title} (${run.file}) can't be taken off the disk in D1."))
+        }
+        val slots = InSlots(start.media, started)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
         start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system, start.romChoice) }
@@ -127,16 +132,33 @@ class AtariMachine(
         }
     }
 
+    /**
+     * START A PROGRAM's [run]: its file read off [disk] (D1's working copy)
+     * and written to [folder] as a program the core loads; null when D1 is
+     * empty, or the disk hasn't that program on it.
+     */
+    private fun programOffDisk(disk: String?, run: AtariStart, folder: File): File? {
+        val file = disk?.let(::File)?.takeIf { it.isFile } ?: return null
+        val image = AtariDiskImage.of(file.name, file.readBytes()) ?: return null
+        val entry = AtariDos.entries(image)?.firstOrNull { it.name == run.file } ?: return null
+        val program = AtariDos.read(image, entry)?.takeIf(AtariDos::isProgram) ?: return null
+        return File(folder, STARTED_PROGRAM).apply { writeBytes(program) }
+    }
+
     private fun atari(model: MachineModel): AtariModel =
         model as? AtariModel ?: error("${model.fullName} isn't an Atari")
 
     /** The model's machine and its TV. */
     private fun AtariModel.options() = mapOf(SYSTEM to system, TV to if (ntsc) NTSC else PAL)
 
-    /** What a start put in D1, the program slot, the tape recorder and the cartridge slot, as the core's game. */
-    private class InSlots(media: Map<SlotId, String>) {
+    /**
+     * What a start put in D1, the program slot, the tape recorder and the
+     * cartridge slot, as the core's game; [started] is START A PROGRAM's,
+     * taken off D1's disk, which runs instead of the program slot's.
+     */
+    private class InSlots(media: Map<SlotId, String>, started: File?) {
         private val disk = media[AtariSlots.D1.id]
-        private val program = media[AtariSlots.PROGRAM.id]
+        private val program = started?.path ?: media[AtariSlots.PROGRAM.id]
         private val tape = media[AtariSlots.TAPE.id]
         private val cartridge = media[AtariSlots.CARTRIDGE.id]
 
@@ -191,6 +213,8 @@ class AtariMachine(
     companion object {
         const val CORE_LIBRARY = "libatari800_libretro_android.so"
         const val GAME_FILE = "game.m3u"
+        /** START A PROGRAM's program, as taken off the disk. */
+        const val STARTED_PROGRAM = "started.xex"
         const val SYSTEM_FOLDER = "system"
 
         private val ZIPPED = ZippedDisks(AtariModel.TERMS)

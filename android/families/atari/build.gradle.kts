@@ -55,6 +55,10 @@ tasks.withType<Test>().configureEach {
     val roms = rootDir.parentFile.resolve("roms/atari8/os")
     systemProperty("pocket.atari.roms", roms.path)
     inputs.files(fileTree(roms)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("roms")
+    // The user's own Atari disks (never in the repository): the tests that read them skip without.
+    val disks = rootDir.parentFile.resolve("roms/atari8/unpacked")
+    systemProperty("pocket.atari.disks", disks.path)
+    inputs.files(fileTree(disks)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("disks")
 }
 
 // The core built for the PC, for pcTest, by a makefile of ours

@@ -57,8 +57,8 @@ class AtariFamilyTest {
     }
 
     @Test
-    fun itReadsNoDisksProgramsYet() {
-        assertTrue(family.library.programs.isEmpty())
-        assertTrue(AtariModel.entries.none { it.startsPrograms })
+    fun itReadsDos2DisksProgramsAndEveryModelStartsThem() {
+        assertEquals(listOf(AtariDosPrograms), family.library.programs)
+        assertTrue(AtariModel.entries.all { it.startsPrograms })
     }
 }

@@ -54,8 +54,8 @@ enum class AtariModel(
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val mouse: MouseHardware? get() = null
-    /** A disk's programs need a reader of Atari DOS's directory, not written yet. */
-    override val startsPrograms: Boolean get() = false
+    /** A DOS 2 disk's programs, taken off the disk and run ([AtariDosPrograms]). */
+    override val startsPrograms: Boolean get() = true
 
     companion object {
         val TERMS = MachineTerms(machine = "Atari", machineInFull = "Atari 8-bit")

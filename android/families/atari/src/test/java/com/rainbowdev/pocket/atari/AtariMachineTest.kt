@@ -65,6 +65,27 @@ class AtariMachineTest {
     }
 
     @Test
+    fun startAProgramRunsItsFileOffD1sDiskWithTheDiskLeftInD1() {
+        val program = AtariPrograms.xex("SECOND")
+        val disk = folders.newFile("pack.atr").apply {
+            writeBytes(AtariPrograms.dosDisk(listOf("FIRST.COM" to AtariPrograms.xex("FIRST"), "SECOND.COM" to program)))
+        }.path
+        val plan = machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk),
+            familyStart = AtariStart("SECOND.COM", "Second")), folders.newFolder())
+        val game = (plan as GamePlan.Ready).game
+        assertTrue("the core loads the program taken off the disk", File(game.content).readBytes().contentEquals(program))
+        assertEquals("the disk goes in once the program has loaded", disk, game.swap?.inAfterLoad)
+    }
+
+    @Test
+    fun startAProgramNotOnTheDiskIsRefused() {
+        val disk = folders.newFile("pack.atr").apply { writeBytes(AtariPrograms.dosDisk(listOf("FIRST.COM" to AtariPrograms.xex("FIRST")))) }.path
+        val plan = machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk),
+            familyStart = AtariStart("GONE.COM", "Gone")), folders.newFolder())
+        assertEquals("Gone (GONE.COM) can't be taken off the disk in D1.", ((plan as GamePlan.CantStart).problem as StartProblem.Failed).reason)
+    }
+
+    @Test
     fun aTapeLoadsAtItsOwnSpeedWithStartHeldAndNothingToSwap() {
         val game = ready(mapOf(TAPE.id to CAS))
         assertEquals(CAS, game.content)
