@@ -7,9 +7,9 @@ Writes, in FOLDER (tools/atarimania/build/ unless told):
 - atari_catalog.json: the shared DiskCatalog format, as the Apple's
   disk_catalog.json. A game a page with a download; its disks the Atari
   files inside the downloads, keyed by file name in lower case. A game with
-  several downloads has a set (release) for each. `model` is the model it
-  needs: the 130XE when measure.py found it uses the extra memory, else what
-  its page says.
+  several downloads has a set (release) for each. `model` is the model its
+  page says it needs, when it says so plainly (Atarimania has no field for
+  it: a reviewer's line now and then, "Requires Atari 130XE.").
 - atarimania_index.json: what the online library lists: each game's title,
   year, publisher and downloads, in title order.
 - review.txt: counts, file names two games share (left out: a key must name
@@ -28,10 +28,12 @@ from crawl import dumps_of
 # The Atari's files the app reads (AtariSlots): disks, programs, tapes, cartridges.
 MEDIA = {"atr", "xfd", "dcm", "atx", "xex", "com", "cas", "car", "rom"}
 
-# A page's requirement line, and the model it means (the app's model labels, AtariModel).
+# A page's requirement line, and the model it means (the app's catalog names, AtariModel.catalogName).
+# Only the plain cases: a line naming the XL/XE or 64K only rules out the 400/800, which the
+# 800XL and the 130XE (the app's first model) both are, so it names none; choosing an 800XL
+# for it would only override a player's 130XE.
 REQUIREMENTS = [
     (re.compile(r"\b130\s?XE\b|\b128\s?K", re.I), "130XE"),
-    (re.compile(r"\bXL\s?/\s?XE\b|\b800\s?XL\b|\b64\s?K\b", re.I), "800XL"),
     (re.compile(r"\b400\s?/\s?800\b|\bOS[\s-]?B\b", re.I), "400/800"),
 ]
 REQUIRES_LINE = re.compile(r"(?:Requires|Needs|Only (?:runs|works) on)[^<>\n]{0,120}", re.I)
@@ -102,7 +104,6 @@ def release_name(dump):
 def build(out: Path):
     urls = [u for u in json.loads(am.URLS.read_text()) if am.page_path(u).exists()]
     games, index, owners = {}, [], defaultdict(set)
-    measured = am.load_json(am.CACHE / "measured.json", {})
     disks = {}
     requirement_lines = Counter()
     no_download = 0
@@ -118,7 +119,7 @@ def build(out: Path):
         entry = {"title": f["title"]}
         if len(sets) > 1:
             entry["releases"] = [release_name(dump) for dump, _ in sets]
-        if (m := measured.get(game_id, {}).get("needs") or model(f["requires"])) is not None:
+        if (m := model(f["requires"])) is not None:
             entry["model"] = m
         games[game_id] = entry
         for number, (dump, files) in enumerate(sets, start=1):

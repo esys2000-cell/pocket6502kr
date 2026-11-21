@@ -33,8 +33,13 @@ class Models(unittest.TestCase):
     def test_a_requirement_line_names_the_model(self):
         self.assertEqual("130XE", model(["Requires Atari 130XE."]))
         self.assertEqual("130XE", model(["Requires 128K of memory"]))
-        self.assertEqual("800XL", model(["Requires an Atari XL/XE computer."]))
+        self.assertEqual("400/800", model(["Requires OS-B (emulator users: attach as cartridge)."]))
         self.assertIsNone(model([]))
+
+    def test_an_xl_or_64k_line_names_none_the_130xe_and_800xl_both_meet_it(self):
+        self.assertIsNone(model(["Requires an Atari XL/XE computer."]))
+        self.assertIsNone(model(["needs 64k not 48k"]))
+        self.assertEqual("130XE", model(["needs 128K RAM but as a quirk it also runs on a 64K model 800XL"]))
 
     def test_the_most_demanding_wins(self):
         self.assertEqual("130XE", model(["Requires XL/XE", "Requires 130XE for music"]))
