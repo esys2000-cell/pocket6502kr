@@ -28,7 +28,7 @@ import com.rainbowdev.pocket.input.InputMode
 import com.rainbowdev.pocket.input.PasteStyle
 import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
-import com.rainbowdev.pocket.library.LocalOnlineLibrary
+import com.rainbowdev.pocket.library.LocalOnlineLibraries
 import com.rainbowdev.pocket.words.UserWordsStore
 import com.rainbowdev.pocket.words.WordListSettings
 import com.rainbowdev.pocket.words.WordsInput
@@ -56,8 +56,8 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val keyboardFamily = emuState.machine.keyboard
     val profileUi by profiles.state.collectAsState()
 
-    val onlineLibrary = LocalOnlineLibrary.current
-    LaunchedEffect(Unit) { onlineLibrary?.cleanupTemporaryFiles(context) }
+    val onlineLibraries = LocalOnlineLibraries.current
+    LaunchedEffect(Unit) { onlineLibraries.forEach { it.cleanupTemporaryFiles(context) } }
 
     // The game's picture: the splash until the machine starts, then its frames and shader.
     val surfaceState = rememberEmulatorSurfaceState(emulator.frames, emulator.machines.startFrame)

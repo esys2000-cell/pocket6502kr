@@ -14,7 +14,7 @@ import java.net.URLEncoder
  * unpacks into the folder.
  */
 class AtarimaniaSource(private val index: () -> AtarimaniaIndex) : OnlineSource<AtarimaniaPlace> {
-    override val libraryName = "Atarimania"
+    override val libraryName = "Atarimania (Atari)"
     override val title = "ATARIMANIA"
     override val siteName = "Atarimania"
     override val media = OnlineMedia(AtariSlots.FORMATS, AtariSlots.LARGEST_BYTES)

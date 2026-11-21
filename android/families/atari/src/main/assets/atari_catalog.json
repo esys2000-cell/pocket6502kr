@@ -1,0 +1,1975 @@
+{
+"disks": {
+"180!.cas": {
+"boot": true,
+"game": "180-atari-15"
+},
+"2010 - the second odyssey _ side a.atr": {
+"boot": true,
+"game": "2010-the-second-odyssey-atari-16",
+"label": "Side A"
+},
+"2010 - the second odyssey _ side b.atr": {
+"game": "2010-the-second-odyssey-atari-16",
+"label": "Side B"
+},
+"221b baker street - case library #1.atr": {
+"boot": true,
+"game": "221b-baker-street-case-library-1-atari-18"
+},
+"221b baker street - case library #2.atr": {
+"boot": true,
+"game": "221b-baker-street-case-library-2-atari-19"
+},
+"221b baker street _ side a.atr": {
+"boot": true,
+"game": "221b-baker-street-atari-17",
+"label": "Side A"
+},
+"221b baker street _ side a.atx": {
+"game": "221b-baker-street-atari-17",
+"label": "Side A"
+},
+"221b baker street _ side b.atr": {
+"game": "221b-baker-street-atari-17",
+"label": "Side B"
+},
+"221b baker street _ side b.atx": {
+"game": "221b-baker-street-atari-17",
+"label": "Side B"
+},
+"2600 adventure.atr": {
+"boot": true,
+"game": "2600-adventure-atari-86"
+},
+"3-d noughts and crosses _ source code (1).cas": {
+"extra": true,
+"game": "3-d-noughts-and-crosses-atari-3",
+"label": "Source code (1)"
+},
+"3-d noughts and crosses _ source code (2).cas": {
+"extra": true,
+"game": "3-d-noughts-and-crosses-atari-3",
+"label": "Source code (2)"
+},
+"3-d noughts and crosses.cas": {
+"boot": true,
+"game": "3-d-noughts-and-crosses-atari-3"
+},
+"3-d pac plus.atr": {
+"boot": true,
+"game": "3-d-pac-plus-atari-5"
+},
+"3-d pac.xex": {
+"boot": true,
+"game": "3-d-pac-atari-4"
+},
+"3-d red baron.cas": {
+"boot": true,
+"game": "3-d-red-baron-atari-6"
+},
+"3-d tic-tac-toe.car": {
+"boot": true,
+"game": "3-d-tic-tac-toe-atari-10"
+},
+"3-d tic-tac-toe.cas": {
+"boot": true,
+"game": "3-d-tic-tac-toe-atari-9"
+},
+"3d24.com": {
+"boot": true,
+"game": "3d24-atari-24"
+},
+"747 flight simulator.cas": {
+"boot": true,
+"game": "747-flight-simulator-atari-29"
+},
+"747 landing simulator.atr": {
+"game": "747-landing-simulator-atari-30"
+},
+"747 landing simulator.cas": {
+"boot": true,
+"game": "747-landing-simulator-atari-30"
+},
+"[prev] another world.atr": {
+"boot": true,
+"game": "prev-another-world-atari-285"
+},
+"a to snad ne! _ part 1.xex": {
+"boot": true,
+"game": "a-to-snad-ne-atari-33",
+"label": "Part 1"
+},
+"a to snad ne! _ part 2.xex": {
+"game": "a-to-snad-ne-atari-33",
+"label": "Part 2"
+},
+"a-rogue.atr": {
+"boot": true,
+"game": "a-rogue-atari-337"
+},
+"abenteuer im weltraum.atr": {
+"boot": true,
+"game": "abenteuer-im-weltraum-atari-54"
+},
+"abenteuer in schottland _ side a.atr": {
+"boot": true,
+"game": "abenteuer-in-schottland-atari-56",
+"label": "Side A"
+},
+"abenteuer in schottland _ side b.atr": {
+"game": "abenteuer-in-schottland-atari-56",
+"label": "Side B"
+},
+"abracadabra! (1983)(tg software)(us)[!].car": {
+"boot": true,
+"game": "abracadabra-atari-57"
+},
+"abraxas adventure #1 - assault on the astral rift _ side a.atr": {
+"boot": true,
+"game": "abraxas-adventure-1-assault-on-the-astral-rift-atari-58",
+"label": "Side A"
+},
+"abraxas adventure #1 - assault on the astral rift _ side b.atr": {
+"game": "abraxas-adventure-1-assault-on-the-astral-rift-atari-58",
+"label": "Side B"
+},
+"abuse _ don't ask computer software.atr": {
+"boot": true,
+"game": "abuse-atari-59",
+"label": "Don't Ask Computer Software"
+},
+"ace dribbler and the roadhogs.com": {
+"boot": true,
+"game": "ace-dribbler-and-the-roadhogs-atari-60"
+},
+"ace of aces [side a].cas": {
+"game": "ace-of-aces-atari-62"
+},
+"ace of aces [side b].cas": {
+"game": "ace-of-aces-atari-62"
+},
+"ace of aces.rom": {
+"boot": true,
+"game": "ace-of-aces-atari-63"
+},
+"acrobat.xex": {
+"boot": true,
+"game": "acrobat-atari-68"
+},
+"action biker.cas": {
+"boot": true,
+"game": "action-biker-atari-70"
+},
+"action quest.atx": {
+"game": "action-quest-atari-71"
+},
+"action quest.cas": {
+"boot": true,
+"game": "action-quest-atari-71"
+},
+"ad 2044 _ side a.atr": {
+"boot": true,
+"game": "ad-2044-atari-72",
+"label": "Side A"
+},
+"ad 2044 _ side b.atr": {
+"game": "ad-2044-atari-72",
+"label": "Side B"
+},
+"adalmar _ side a.atr": {
+"boot": true,
+"game": "adalmar-atari-73",
+"label": "Side A"
+},
+"adalmar _ side b.atr": {
+"game": "adalmar-atari-73",
+"label": "Side B"
+},
+"adax.xex": {
+"boot": true,
+"game": "adax-atari-74"
+},
+"addition with carrying.cas": {
+"boot": true,
+"game": "addition-with-carrying-atari-78"
+},
+"adebar.xex": {
+"boot": true,
+"game": "adebar-atari-79"
+},
+"admirandus.atr": {
+"boot": true,
+"game": "admirandus-atari-80"
+},
+"advanced air traffic controller.atr": {
+"boot": true,
+"game": "advanced-air-traffic-controller-atari-150"
+},
+"advanced pinball simulator.cas": {
+"boot": true,
+"game": "advanced-pinball-simulator-atari-82"
+},
+"advencure _ 1.xex": {
+"game": "advencure-atari-88",
+"label": "1"
+},
+"advencure _ 2.xex": {
+"boot": true,
+"game": "advencure-atari-88",
+"label": "2"
+},
+"adventure #1 - adventureland.cas": {
+"boot": true,
+"game": "adventure-no-1-adventureland-atari-90"
+},
+"adventure #10 - savage island - part i.com": {
+"boot": true,
+"game": "adventure-no-10-savage-island-part-i-atari-106"
+},
+"adventure #11 - savage island - part ii.com": {
+"boot": true,
+"game": "adventure-no-11-savage-island-part-ii-atari-107"
+},
+"adventure #2 - pirate adventure.com": {
+"boot": true,
+"game": "adventure-no-2-pirate-adventure-atari-92"
+},
+"adventure #3 - mission impossible.cas": {
+"boot": true,
+"game": "adventure-no-3-mission-impossible-atari-96"
+},
+"adventure #4 - voodoo castle.com": {
+"boot": true,
+"game": "adventure-no-4-voodoo-castle-atari-97"
+},
+"adventure #6 - strange odyssey.com": {
+"boot": true,
+"game": "adventure-no-6-strange-odyssey-atari-101"
+},
+"adventure #7 - mystery fun house.com": {
+"boot": true,
+"game": "adventure-no-7-mystery-fun-house-atari-103"
+},
+"adventure _ ace program exchange.atr": {
+"boot": true,
+"game": "adventure-atari-85",
+"label": "ACE Program Exchange"
+},
+"adventure _ zong.atr": {
+"boot": true,
+"game": "adventure-atari-87",
+"label": "Zong"
+},
+"adventure creator.car": {
+"boot": true,
+"game": "adventure-creator-atari-113"
+},
+"adventure in the fifth dimension!.atr": {
+"boot": true,
+"game": "adventure-in-the-fifth-dimension-atari-114"
+},
+"adventure in time.com": {
+"boot": true,
+"game": "adventure-in-time-atari-115"
+},
+"adventure master [side a].atr": {
+"game": "adventure-master-atari-117"
+},
+"adventure master [side b].atr": {
+"boot": true,
+"game": "adventure-master-atari-117"
+},
+"adventure no. 13 - the sorcerer of claymorgue castle.com": {
+"boot": true,
+"game": "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109"
+},
+"adventure no. 5 - the count _ adventure international (usa).com": {
+"boot": true,
+"game": "adventure-no-5-the-count-atari-99",
+"label": "Adventure International (USA)"
+},
+"adventure no. 8 - pyramid of doom _ adventure international (usa).cas": {
+"boot": true,
+"game": "adventure-no-8-pyramid-of-doom-atari-104",
+"label": "Adventure International (USA)"
+},
+"adventure no. 9 - ghost town.xex": {
+"boot": true,
+"game": "adventure-no-9-ghost-town-atari-105"
+},
+"adventure of the month no. 1 - arabian adventure.cas": {
+"boot": true,
+"game": "adventure-of-the-month-no-1-arabian-adventure-atari-303"
+},
+"adventure on a boat.atr": {
+"boot": true,
+"game": "adventure-on-a-boat-atari-118"
+},
+"adventure! _ creative computing.cas": {
+"boot": true,
+"game": "adventure-atari-121",
+"label": "Creative Computing"
+},
+"adventures of buckaroo banzai (the) [side a].atr": {
+"game": "adventures-of-buckaroo-banzai-the-atari-122"
+},
+"adventures of buckaroo banzai (the) [side b].atr": {
+"boot": true,
+"game": "adventures-of-buckaroo-banzai-the-atari-122"
+},
+"adventures of dr. jones (the) _ side a.atr": {
+"boot": true,
+"game": "adventures-of-dr-jones-the-atari-123",
+"label": "Side A"
+},
+"adventures of dr. jones (the) _ side b.atr": {
+"game": "adventures-of-dr-jones-the-atari-123",
+"label": "Side B"
+},
+"adventures of proto (the).atr": {
+"boot": true,
+"game": "adventures-of-proto-the-atari-125"
+},
+"adventurewriter _ codewriter.atr": {
+"boot": true,
+"game": "adventurewriter-atari-126",
+"label": "CodeWriter"
+},
+"ae _ side a.atx": {
+"boot": true,
+"game": "ae-atari-127",
+"label": "Side A"
+},
+"ae _ side b.atr": {
+"game": "ae-atari-127",
+"label": "Side B"
+},
+"aerobics [side a].atr": {
+"game": "aerobics-atari-128"
+},
+"aerobics [side b].atr": {
+"boot": true,
+"game": "aerobics-atari-128"
+},
+"affenjagd.cas": {
+"boot": true,
+"game": "affenjagd-atari-129"
+},
+"affenjagd_converted_from_cassette.atr": {
+"game": "affenjagd-atari-129"
+},
+"africa.atr": {
+"boot": true,
+"game": "africa-atari-130"
+},
+"after pearl.atr": {
+"boot": true,
+"game": "after-pearl-atari-132"
+},
+"agent 0-8-15.atr": {
+"boot": true,
+"game": "agent-0-8-15-atari-136"
+},
+"agent 009.com": {
+"boot": true,
+"game": "agent-009-atari-137"
+},
+"agent usa.atx": {
+"boot": true,
+"game": "agent-usa-atari-138"
+},
+"air raid!.com": {
+"boot": true,
+"game": "air-raid-atari-143"
+},
+"air rescue i.atx": {
+"boot": true,
+"game": "air-rescue-i-atari-146"
+},
+"air rescue.cas": {
+"boot": true,
+"game": "air-rescue-atari-145"
+},
+"air support.com": {
+"boot": true,
+"game": "air-support-atari-149"
+},
+"air_raid.atr": {
+"game": "air-raid-atari-143"
+},
+"airline [ariola].atr": {
+"boot": true,
+"game": "airline-atari-153"
+},
+"airline _ adventure international.atr": {
+"boot": true,
+"game": "airline-atari-152",
+"label": "Adventure International"
+},
+"airstrike ii [16k].cas": {
+"game": "airstrike-ii-atari-158"
+},
+"airstrike ii [32k].cas": {
+"boot": true,
+"game": "airstrike-ii-atari-158"
+},
+"airstrike.com": {
+"boot": true,
+"game": "airstrike-atari-156"
+},
+"airwolf.cas": {
+"boot": true,
+"game": "airwolf-atari-159"
+},
+"alchemia.cas": {
+"boot": true,
+"game": "alchemia-atari-164"
+},
+"alex.com": {
+"boot": true,
+"game": "alex-atari-165"
+},
+"alf in the color caves.car": {
+"boot": true,
+"game": "alf-in-the-color-caves-atari-167"
+},
+"alfa-boot _ side a.cas": {
+"boot": true,
+"game": "alfa-boot-atari-168",
+"label": "Side A"
+},
+"alfa-boot _ side b.cas": {
+"game": "alfa-boot-atari-168",
+"label": "Side B"
+},
+"algebra drills and tests.atr": {
+"boot": true,
+"game": "algebra-drills-and-tests-atari-169"
+},
+"algicalc.atr": {
+"boot": true,
+"game": "algicalc-atari-172"
+},
+"algicalc.cas": {
+"game": "algicalc-atari-172"
+},
+"ali baba and the forty thieves.atr": {
+"boot": true,
+"game": "ali-baba-and-the-forty-thieves-atari-173"
+},
+"aliants_sidea.atr": {
+"boot": true,
+"game": "aliants-atari-174"
+},
+"aliants_sideb.atr": {
+"game": "aliants-atari-174"
+},
+"aliants_sidec.atr": {
+"game": "aliants-atari-174"
+},
+"alice in wonderland _ side a.atr": {
+"boot": true,
+"game": "alice-in-wonderland-atari-175",
+"label": "Side A"
+},
+"alice in wonderland _ side b.atr": {
+"game": "alice-in-wonderland-atari-175",
+"label": "Side B"
+},
+"alien ambush.rom": {
+"boot": true,
+"game": "alien-ambush-atari-183"
+},
+"alien asylum.atr": {
+"boot": true,
+"game": "alien-asylum-atari-184"
+},
+"alien egg.atr": {
+"boot": true,
+"game": "alien-egg-atari-193"
+},
+"alien encounter.atr": {
+"boot": true,
+"game": "alien-encounter-atari-195"
+},
+"alien garden.rom": {
+"boot": true,
+"game": "alien-garden-atari-196"
+},
+"alien hell.atr": {
+"boot": true,
+"game": "alien-hell-atari-197"
+},
+"alien hell.cas": {
+"game": "alien-hell-atari-197"
+},
+"alien swarm _ v06.atr": {
+"boot": true,
+"game": "alien-swarm-atari-202",
+"label": "V06"
+},
+"alienbusters.xex": {
+"boot": true,
+"game": "alienbusters-atari-204"
+},
+"aliencounter.cas": {
+"boot": true,
+"game": "aliencounter-face-flash-atari-205"
+},
+"alienworld.atr": {
+"boot": true,
+"game": "alienworld-atari-210"
+},
+"alley cat.cas": {
+"boot": true,
+"game": "alley-cat-atari-214"
+},
+"alley cat.xex": {
+"boot": true,
+"game": "alley-cat-atari-212"
+},
+"alone in the dark _ part 1.com": {
+"boot": true,
+"game": "alone-in-the-dark-atari-219",
+"label": "Part 1"
+},
+"alone in the dark _ part 2.com": {
+"game": "alone-in-the-dark-atari-219",
+"label": "Part 2"
+},
+"alp man.com": {
+"boot": true,
+"game": "alp-man-atari-220"
+},
+"alpha run.atr": {
+"boot": true,
+"game": "alpha-run-atari-225"
+},
+"alpha shield.car": {
+"boot": true,
+"game": "alpha-shield-atari-226"
+},
+"alphabet zoo.rom": {
+"boot": true,
+"game": "alphabet-zoo-atari-231"
+},
+"alptraum [side a].atr": {
+"game": "alptraum-atari-236"
+},
+"alptraum [side b].atr": {
+"boot": true,
+"game": "alptraum-atari-236"
+},
+"alternate reality - the city _ side 1-1.atx": {
+"boot": true,
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 1-1"
+},
+"alternate reality - the city _ side 1-2.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 1-2"
+},
+"alternate reality - the city _ side 2-1.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 2-1"
+},
+"alternate reality - the city _ side 2-2.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 2-2"
+},
+"alternate reality - the dungeon _ character disk.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Character disk"
+},
+"alternate reality - the dungeon _ disk 1.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 1"
+},
+"alternate reality - the dungeon _ disk 2 _ side a.atr": {
+"boot": true,
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 2 _ side A"
+},
+"alternate reality - the dungeon _ disk 2 _ side b.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 2 _ side B"
+},
+"alternate reality - the dungeon _ disk 3 _ side a.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 3 _ side A"
+},
+"alternate reality - the dungeon _ disk 3 _ side b.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 3 _ side B"
+},
+"alternity.atr": {
+"boot": true,
+"game": "alternity-atari-242"
+},
+"alvin.atr": {
+"boot": true,
+"game": "alvin-atari-243"
+},
+"amansarranas.atr": {
+"boot": true,
+"game": "amansarranas-atari-245"
+},
+"amaurote.cas": {
+"boot": true,
+"game": "amaurote-atari-247"
+},
+"amazing maze.xex": {
+"boot": true,
+"game": "amazing-maze-atari-252"
+},
+"amnesia.atr": {
+"boot": true,
+"game": "amnesia-atari-257"
+},
+"amphibian!.com": {
+"boot": true,
+"game": "amphibian-atari-259"
+},
+"analog man.com": {
+"boot": true,
+"game": "analog-man-atari-261"
+},
+"analogies.atr": {
+"boot": true,
+"game": "analogies-atari-262"
+},
+"android attack.atr": {
+"boot": true,
+"game": "android-attack-atari-266"
+},
+"android nim!.atr": {
+"boot": true,
+"game": "android-nim-atari-267"
+},
+"android.atx": {
+"boot": true,
+"game": "android-atari-264"
+},
+"andromeda conquest.atr": {
+"boot": true,
+"game": "andromeda-conquest-atari-271"
+},
+"andromeda.atr": {
+"boot": true,
+"game": "andromeda-atari-269"
+},
+"andromeda.com": {
+"boot": true,
+"game": "andromeda-atari-268"
+},
+"androton.com": {
+"boot": true,
+"game": "androton-atari-272"
+},
+"andru.atr": {
+"boot": true,
+"game": "andru-atari-273"
+},
+"anduril (v1).atr": {
+"game": "anduril-atari-274"
+},
+"anduril (v2).atr": {
+"boot": true,
+"game": "anduril-atari-274"
+},
+"anduril ii.atr": {
+"boot": true,
+"game": "anduril-ii-atari-275"
+},
+"angle worms + crolon diversion.cas": {
+"boot": true,
+"game": "angle-worms-crolon-diversion-atari-278"
+},
+"angle worms ii.xex": {
+"boot": true,
+"game": "angle-worms-ii-atari-279"
+},
+"animated puzzle [1983].car": {
+"boot": true,
+"game": "animated-puzzle-atari-282"
+},
+"animated puzzle [1984].car": {
+"game": "animated-puzzle-atari-282"
+},
+"ankh.atx": {
+"boot": true,
+"game": "ankh-atari-283"
+},
+"anteater.car": {
+"boot": true,
+"game": "anteater-atari-286"
+},
+"anti-sub patrol.atr": {
+"boot": true,
+"game": "anti-sub-patrol-atari-292"
+},
+"anti-sub patrol.cas": {
+"game": "anti-sub-patrol-atari-292"
+},
+"antquest _ side a.atr": {
+"boot": true,
+"game": "antquest-atari-293",
+"label": "Side A"
+},
+"antquest _ side a.atx": {
+"game": "antquest-atari-293",
+"label": "Side A"
+},
+"antquest _ side b.atr": {
+"game": "antquest-atari-293",
+"label": "Side B"
+},
+"antquest _ side b.atx": {
+"game": "antquest-atari-293",
+"label": "Side B"
+},
+"aplus_science_grades_7_8_aec.atr": {
+"boot": true,
+"game": "a-science-grades-7-8-atari-41"
+},
+"apple panic.atx": {
+"boot": true,
+"game": "apple-panic-atari-297"
+},
+"apple panic.cas": {
+"game": "apple-panic-atari-297"
+},
+"apx_advanced_fingerspelling.atr": {
+"boot": true,
+"game": "advanced-fingerspelling-atari-81"
+},
+"apx_anthill.atr": {
+"boot": true,
+"game": "anthill-atari-289"
+},
+"apx_anthill.cas": {
+"game": "anthill-atari-289"
+},
+"apx_astrology [v1.0l].atr": {
+"boot": true,
+"game": "astrology-atari-364"
+},
+"apx_astrology [v2.0c].atr": {
+"game": "astrology-atari-364"
+},
+"apx_astrology[v2.1].atr": {
+"game": "astrology-atari-364"
+},
+"aquanaut.atr": {
+"boot": true,
+"game": "aquanaut-atari-299"
+},
+"aquatron.com": {
+"boot": true,
+"game": "aquatron-atari-300"
+},
+"arachnid.com": {
+"boot": true,
+"game": "arachnid-atari-305"
+},
+"arax.com": {
+"boot": true,
+"game": "arax-atari-306"
+},
+"arcade machine (the) _ side a.atx": {
+"boot": true,
+"game": "arcade-machine-the-atari-309",
+"label": "Side A"
+},
+"arcade machine (the) _ side b.atr": {
+"game": "arcade-machine-the-atari-309",
+"label": "Side B"
+},
+"arcademic skill builders - alligator mix.atx": {
+"boot": true,
+"game": "arcademic-skill-builders-alligator-mix-atari-217"
+},
+"archon ii - adept.atx": {
+"boot": true,
+"game": "archon-ii-adept-atari-317"
+},
+"archon.rom": {
+"boot": true,
+"game": "archon-atari-315"
+},
+"ardy the aardvark _ datamost.atr": {
+"boot": true,
+"game": "ardy-the-aardvark-atari-319",
+"label": "Datamost"
+},
+"arena [med systems software].com": {
+"boot": true,
+"game": "arena-atari-323"
+},
+"arena racer.atr": {
+"boot": true,
+"game": "arena-racer-atari-326"
+},
+"arex.cas": {
+"boot": true,
+"game": "arex-atari-327"
+},
+"arkanoid ii [pink softhard].com": {
+"boot": true,
+"game": "arkanoid-ii-atari-329"
+},
+"arkanoid ii [prof soft amsterdam].com": {
+"boot": true,
+"game": "arkanoid-ii-atari-330"
+},
+"arkanoid.atr": {
+"boot": true,
+"game": "arkanoid-atari-328"
+},
+"armor assault.atr": {
+"boot": true,
+"game": "armor-assault-atari-333"
+},
+"arnal a dva draci zuby.xex": {
+"boot": true,
+"game": "arnal-a-dva-dracy-zubi-atari-335"
+},
+"arnie.atr": {
+"boot": true,
+"game": "arnie-atari-336"
+},
+"around the planet.xex": {
+"boot": true,
+"game": "around-the-planet-atari-338"
+},
+"around the world.atr": {
+"boot": true,
+"game": "around-the-world-atari-339"
+},
+"artillery simulator.atr": {
+"boot": true,
+"game": "artillery-simulator-atari-345"
+},
+"ashido.atx": {
+"boot": true,
+"game": "ashido-atari-346"
+},
+"assassin's cove.atr": {
+"boot": true,
+"game": "assassin-s-cove-atari-347"
+},
+"asteroid miners.atr": {
+"boot": true,
+"game": "asteroid-miners-atari-350"
+},
+"asteroid miners.cas": {
+"game": "asteroid-miners-atari-350"
+},
+"asteroids ii.com": {
+"boot": true,
+"game": "asteroids-ii-atari-353"
+},
+"asteroids.rom": {
+"boot": true,
+"game": "asteroids-atari-352"
+},
+"astra phantasm.com": {
+"boot": true,
+"game": "astra-phantasm-atari-354"
+},
+"astro chase _ first star software.rom": {
+"boot": true,
+"game": "astro-chase-atari-356",
+"label": "First Star Software"
+},
+"astro-droid.cas": {
+"boot": true,
+"game": "astro-droid-atari-360"
+},
+"astro-grover.rom": {
+"boot": true,
+"game": "astro-grover-atari-362"
+},
+"astro-quotes.cas": {
+"boot": true,
+"game": "astro-quotes-atari-359"
+},
+"astromeda (1987, rino marketing).cas": {
+"boot": true,
+"game": "astromeda-atari-367"
+},
+"astromeda.xex": {
+"game": "astromeda-atari-367"
+},
+"astron iv.cas": {
+"boot": true,
+"game": "astron-iv-atari-369"
+},
+"astron ix.xex": {
+"boot": true,
+"game": "astron-ix-atari-370"
+},
+"astrowarriors.com": {
+"boot": true,
+"game": "astrowarriors-atari-372"
+},
+"asylum.atr": {
+"boot": true,
+"game": "asylum-atari-373"
+},
+"asylum.cas": {
+"game": "asylum-atari-373"
+},
+"atari invaders.com": {
+"boot": true,
+"game": "atari-invaders-atari-380"
+},
+"atari jail (the).xex": {
+"boot": true,
+"game": "atari-jail-the-atari-381"
+},
+"atari olympics.atr": {
+"boot": true,
+"game": "atari-olympics-atari-382"
+},
+"atari pinball (the).xex": {
+"boot": true,
+"game": "atari-pinball-the-atari-383"
+},
+"atari planetarium (1985)(atari)(side a).atr": {
+"boot": true,
+"game": "atari-planetarium-atari-384"
+},
+"atari planetarium (1985)(atari)(side b).atr": {
+"game": "atari-planetarium-atari-384"
+},
+"atari safari.cas": {
+"boot": true,
+"game": "atari-safari-atari-386"
+},
+"atari xl sokoban.atr": {
+"boot": true,
+"game": "atari-xl-sokoban-atari-389"
+},
+"atari_user_alphabet_train.atr": {
+"boot": true,
+"game": "alphabet-train-atari-230"
+},
+"atarian attack.com": {
+"boot": true,
+"game": "atarian-attack-atari-390"
+},
+"atarimusic i _ side a.atr": {
+"boot": true,
+"game": "atarimusic-i-atari-393",
+"label": "Side A"
+},
+"atarimusic i _ side b.atr": {
+"game": "atarimusic-i-atari-393",
+"label": "Side B"
+},
+"atarimusic ii [side a].atr": {
+"game": "atarimusic-ii-atari-394"
+},
+"atarimusic ii [side b].atr": {
+"boot": true,
+"game": "atarimusic-ii-atari-394"
+},
+"atarioracle_antic_disk_a.atr": {
+"boot": true,
+"game": "atarioracle-atari-395"
+},
+"atarioracle_antic_disk_b_docs.atr": {
+"game": "atarioracle-atari-395"
+},
+"atarivia.xex": {
+"boot": true,
+"game": "atarivia-atari-396"
+},
+"ataroid.com": {
+"boot": true,
+"game": "ataroid-atari-397"
+},
+"atartris 1.0.com": {
+"boot": true,
+"game": "atartris-atari-398"
+},
+"atlantis adventure (the).xex": {
+"boot": true,
+"game": "atlantis-adventure-the-atari-406"
+},
+"atlantis.rom": {
+"boot": true,
+"game": "atlantis-atari-401"
+},
+"atlas of canada.atr": {
+"boot": true,
+"game": "atlas-of-canada-atari-409"
+},
+"atlas of canada.cas": {
+"game": "atlas-of-canada-atari-409"
+},
+"atom smasher.xex": {
+"boot": true,
+"game": "atom-smasher-atari-410"
+},
+"atomia.cas": {
+"boot": true,
+"game": "atomia-atari-411"
+},
+"atomic gnom.atr": {
+"boot": true,
+"game": "atomic-gnom-atari-412"
+},
+"atomics.atr": {
+"boot": true,
+"game": "atomics-atari-413"
+},
+"atomit ii.atr": {
+"boot": true,
+"game": "atomit-ii-atari-415"
+},
+"atomit.atr": {
+"boot": true,
+"game": "atomit-atari-414"
+},
+"atomix plus.xex": {
+"boot": true,
+"game": "atomix-plus-atari-416"
+},
+"attack at ep-cyg-4 _ side a _ mission denor ozo.cas": {
+"game": "attack-at-ep-cyg-4-atari-420",
+"label": "Side A _ Mission Denor Ozo"
+},
+"attack at ep-cyg-4 _ side b _ mission halifan.cas": {
+"game": "attack-at-ep-cyg-4-atari-420",
+"label": "Side B _ Mission Halifan"
+},
+"attack at ep-cyg-4.atx": {
+"boot": true,
+"game": "attack-at-ep-cyg-4-atari-420"
+},
+"attack of the mutant camels.cas": {
+"boot": true,
+"game": "attack-of-the-mutant-camels-atari-422"
+},
+"attack of the mutant camels.rom": {
+"boot": true,
+"game": "attack-of-the-mutant-camels-atari-424"
+},
+"attank!.atr": {
+"game": "attank-atari-429"
+},
+"attank!.cas": {
+"boot": true,
+"game": "attank-atari-429"
+},
+"attaque!.cas": {
+"boot": true,
+"game": "attaque-atari-430"
+},
+"aunt prunelda's inheritance.atr": {
+"boot": true,
+"game": "aunt-prunelda-s-inheritance-atari-432"
+},
+"aura bbs.xex": {
+"boot": true,
+"game": "aura-bbs-atari-434"
+},
+"aurum.cas": {
+"boot": true,
+"game": "aurum-atari-435"
+},
+"ausserirdischen (die) _ side a.atr": {
+"boot": true,
+"game": "ausserirdischen-die-atari-436",
+"label": "Side A"
+},
+"ausserirdischen (die) _ side b.atr": {
+"game": "ausserirdischen-die-atari-436",
+"label": "Side B"
+},
+"autoduel [side a].atr": {
+"game": "autoduel-atari-439"
+},
+"autoduel [side b].atr": {
+"boot": true,
+"game": "autoduel-atari-439"
+},
+"autoduel [side c].atr": {
+"game": "autoduel-atari-439"
+},
+"avalanche [analog computing].com": {
+"boot": true,
+"game": "avalanche-atari-442"
+},
+"avalanche.atx": {
+"boot": true,
+"game": "avalanche-atari-441"
+},
+"avalanche.cas": {
+"game": "avalanche-atari-441"
+},
+"avalon quiz.com": {
+"boot": true,
+"game": "avalon-quiz-atari-443"
+},
+"avoid.cas": {
+"boot": true,
+"game": "avoid-atari-445"
+},
+"axilox.atr": {
+"boot": true,
+"game": "axilox-atari-448"
+},
+"axis assassin.atx": {
+"boot": true,
+"game": "axis-assassin-atari-449"
+},
+"aztec challenge _ top ten hits.cas": {
+"boot": true,
+"game": "aztec-challenge-atari-454",
+"label": "Top Ten Hits"
+},
+"aztec.cas": {
+"boot": true,
+"game": "aztec-atari-451"
+},
+"computer adventure.xex": {
+"boot": true,
+"game": "computer-adventure-atari-375"
+},
+"face flash.cas": {
+"game": "aliencounter-face-flash-atari-205"
+},
+"family fun - four letter word.atr": {
+"boot": true,
+"game": "family-fun-four-letter-word-atari-25"
+},
+"matchmaker biology.atr": {
+"boot": true,
+"game": "a-biology-atari-35"
+},
+"matchmaker french.atr": {
+"boot": true,
+"game": "a-french-atari-36"
+},
+"matchmaker spanish.atr": {
+"boot": true,
+"game": "a-spanish-atari-42"
+},
+"matchmaker us government.atr": {
+"boot": true,
+"game": "a-us-government-atari-45"
+},
+"matchmaker vocabulary.atr": {
+"boot": true,
+"game": "a-vocabulary-atari-47"
+},
+"matchmaker world geography.atr": {
+"boot": true,
+"game": "a-world-geography-atari-48"
+},
+"matchmaker-u.s.historyfacts.atr": {
+"boot": true,
+"game": "a-us-history-atari-46"
+},
+"saga #1 - adventureland [side a].atr": {
+"game": "saga-no-1-adventureland-atari-91"
+},
+"saga #1 - adventureland [side b].atr": {
+"boot": true,
+"game": "saga-no-1-adventureland-atari-91"
+},
+"saga #2 - pirate adventure [side a].atr": {
+"game": "saga-no-2-pirate-adventure-atari-93"
+},
+"saga #2 - pirate adventure [side b].atr": {
+"boot": true,
+"game": "saga-no-2-pirate-adventure-atari-93"
+},
+"saga #3 - mission impossible [side a].atr": {
+"game": "saga-no-3-mission-impossible-atari-95"
+},
+"saga #3 - mission impossible [side b].atr": {
+"boot": true,
+"game": "saga-no-3-mission-impossible-atari-95"
+},
+"saga #4 - voodoo castle [side a].atr": {
+"game": "saga-no-4-voodoo-castle-atari-98"
+},
+"saga #4 - voodoo castle [side b].atr": {
+"boot": true,
+"game": "saga-no-4-voodoo-castle-atari-98"
+},
+"saga #5 - the count [side a].atr": {
+"game": "saga-no-5-the-count-atari-100"
+},
+"saga #5 - the count [side b].atr": {
+"boot": true,
+"game": "saga-no-5-the-count-atari-100"
+},
+"saga #6 - strange odyssey [side a].atr": {
+"boot": true,
+"game": "saga-no-6-strange-odyssey-atari-102"
+},
+"saga #6 - strange odyssey [side b].atr": {
+"game": "saga-no-6-strange-odyssey-atari-102"
+},
+"saga no. 13 - the sorcerer of claymorgue castle _ side a.atr": {
+"boot": true,
+"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
+"label": "Side A"
+},
+"saga no. 13 - the sorcerer of claymorgue castle _ side b.atr": {
+"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
+"label": "Side B"
+},
+"sawfish software public domain #1 [side a].atr": {
+"boot": true,
+"game": "atris-atari-418"
+},
+"sawfish software public domain #1 [side b].atr": {
+"game": "atris-atari-418"
+},
+"softside adventure no. 13 - arrow one.atr": {
+"boot": true,
+"game": "softside-adventure-no-13-arrow-one-atari-341"
+},
+"tetris 3-d.atr": {
+"boot": true,
+"game": "tetris-3-d-atari-8"
+},
+"tic-tac-toe.atr": {
+"boot": true,
+"game": "tic-tac-toe-atari-388"
+}
+},
+"games": {
+"180-atari-15": {
+"title": "180!"
+},
+"2010-the-second-odyssey-atari-16": {
+"title": "2010 - The Second Odyssey"
+},
+"221b-baker-street-atari-17": {
+"title": "221B Baker Street"
+},
+"221b-baker-street-case-library-1-atari-18": {
+"title": "221B Baker Street - Case Library #1"
+},
+"221b-baker-street-case-library-2-atari-19": {
+"title": "221B Baker Street - Case Library #2"
+},
+"2600-adventure-atari-86": {
+"title": "2600 Adventure"
+},
+"3-d-noughts-and-crosses-atari-3": {
+"title": "3-D Noughts and Crosses"
+},
+"3-d-pac-atari-4": {
+"title": "3-D Pac"
+},
+"3-d-pac-plus-atari-5": {
+"title": "3-D Pac Plus"
+},
+"3-d-red-baron-atari-6": {
+"title": "3-D Red Baron"
+},
+"3-d-tic-tac-toe-atari-10": {
+"title": "3-D Tic-Tac-Toe"
+},
+"3-d-tic-tac-toe-atari-9": {
+"title": "3-D Tic-Tac-Toe"
+},
+"3d24-atari-24": {
+"title": "3d24"
+},
+"747-flight-simulator-atari-29": {
+"title": "747 Flight Simulator"
+},
+"747-landing-simulator-atari-30": {
+"title": "747 Landing Simulator"
+},
+"a-biology-atari-35": {
+"title": "A+ Biology"
+},
+"a-french-atari-36": {
+"title": "A+ French"
+},
+"a-rogue-atari-337": {
+"title": "A-Rogue"
+},
+"a-science-grades-7-8-atari-41": {
+"title": "A+ Science Grades 7-8"
+},
+"a-spanish-atari-42": {
+"title": "A+ Spanish"
+},
+"a-to-snad-ne-atari-33": {
+"title": "A To Snad Ne?!"
+},
+"a-us-government-atari-45": {
+"title": "A+ US Government"
+},
+"a-us-history-atari-46": {
+"title": "A+ US History"
+},
+"a-vocabulary-atari-47": {
+"title": "A+ Vocabulary"
+},
+"a-world-geography-atari-48": {
+"title": "A+ World Geography"
+},
+"abenteuer-im-weltraum-atari-54": {
+"title": "Abenteuer im Weltraum"
+},
+"abenteuer-in-schottland-atari-56": {
+"title": "Abenteuer in Schottland"
+},
+"abracadabra-atari-57": {
+"title": "Abracadabra!"
+},
+"abraxas-adventure-1-assault-on-the-astral-rift-atari-58": {
+"title": "Abraxas Adventure #1 - Assault on the Astral Rift"
+},
+"abuse-atari-59": {
+"title": "Abuse"
+},
+"ace-dribbler-and-the-roadhogs-atari-60": {
+"title": "Ace Dribbler and the Roadhogs"
+},
+"ace-of-aces-atari-61": {
+"title": "Ace of Aces"
+},
+"ace-of-aces-atari-62": {
+"title": "Ace of Aces"
+},
+"ace-of-aces-atari-63": {
+"title": "Ace of Aces"
+},
+"acrobat-atari-68": {
+"title": "Acrobat"
+},
+"action-biker-atari-70": {
+"title": "Action Biker"
+},
+"action-quest-atari-71": {
+"title": "Action Quest"
+},
+"ad-2044-atari-72": {
+"title": "AD 2044"
+},
+"adalmar-atari-73": {
+"title": "Adalmar"
+},
+"adax-atari-74": {
+"title": "Adax"
+},
+"addition-with-carrying-atari-78": {
+"title": "Addition with Carrying"
+},
+"adebar-atari-79": {
+"title": "Adebar"
+},
+"admirandus-atari-80": {
+"title": "Admirandus"
+},
+"advanced-air-traffic-controller-atari-150": {
+"title": "Advanced Air Traffic Controller"
+},
+"advanced-fingerspelling-atari-81": {
+"title": "Advanced Fingerspelling"
+},
+"advanced-pinball-simulator-atari-82": {
+"title": "Advanced Pinball Simulator"
+},
+"advencure-atari-88": {
+"title": "Advencure"
+},
+"adventure-atari-121": {
+"title": "Adventure!"
+},
+"adventure-atari-85": {
+"title": "Adventure"
+},
+"adventure-atari-87": {
+"title": "Adventure"
+},
+"adventure-creator-atari-113": {
+"title": "Adventure Creator"
+},
+"adventure-in-the-fifth-dimension-atari-114": {
+"title": "Adventure in the Fifth Dimension!"
+},
+"adventure-in-time-atari-115": {
+"title": "Adventure in Time"
+},
+"adventure-master-atari-117": {
+"title": "Adventure Master"
+},
+"adventure-no-1-adventureland-atari-90": {
+"title": "Adventure No.  1 - Adventureland"
+},
+"adventure-no-10-savage-island-part-i-atari-106": {
+"title": "Adventure No. 10 - Savage Island - Part I"
+},
+"adventure-no-11-savage-island-part-ii-atari-107": {
+"title": "Adventure No. 11 - Savage Island - Part II"
+},
+"adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109": {
+"title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle"
+},
+"adventure-no-2-pirate-adventure-atari-92": {
+"title": "Adventure No.  2 - Pirate Adventure"
+},
+"adventure-no-3-mission-impossible-atari-96": {
+"title": "Adventure No.  3 - Mission Impossible"
+},
+"adventure-no-4-voodoo-castle-atari-97": {
+"title": "Adventure No.  4 - Voodoo Castle"
+},
+"adventure-no-5-the-count-atari-99": {
+"title": "Adventure No.  5 - The Count"
+},
+"adventure-no-6-strange-odyssey-atari-101": {
+"title": "Adventure No.  6 - Strange Odyssey"
+},
+"adventure-no-7-mystery-fun-house-atari-103": {
+"title": "Adventure No.  7 - Mystery Fun House"
+},
+"adventure-no-8-pyramid-of-doom-atari-104": {
+"title": "Adventure No.  8 - Pyramid of Doom"
+},
+"adventure-no-9-ghost-town-atari-105": {
+"title": "Adventure No.  9 - Ghost Town"
+},
+"adventure-of-the-month-no-1-arabian-adventure-atari-303": {
+"title": "Adventure of the Month No. 1 - Arabian Adventure"
+},
+"adventure-on-a-boat-atari-118": {
+"title": "Adventure on a Boat"
+},
+"adventures-of-buckaroo-banzai-the-atari-122": {
+"title": "Adventures of Buckaroo Banzai (The)"
+},
+"adventures-of-dr-jones-the-atari-123": {
+"title": "Adventures of Dr. Jones (The)"
+},
+"adventures-of-proto-the-atari-125": {
+"title": "Adventures of Proto (The)"
+},
+"adventurewriter-atari-126": {
+"title": "AdventureWriter"
+},
+"ae-atari-127": {
+"model": "130XE",
+"title": "AE"
+},
+"aerobics-atari-128": {
+"title": "Aerobics"
+},
+"affenjagd-atari-129": {
+"title": "AffenJagd"
+},
+"africa-atari-130": {
+"title": "Africa"
+},
+"after-pearl-atari-132": {
+"title": "After Pearl"
+},
+"agent-0-8-15-atari-136": {
+"title": "Agent 0/8/15"
+},
+"agent-009-atari-137": {
+"title": "Agent 009"
+},
+"agent-usa-atari-138": {
+"title": "Agent USA"
+},
+"air-raid-atari-143": {
+"title": "Air Raid!"
+},
+"air-rescue-atari-145": {
+"title": "Air Rescue"
+},
+"air-rescue-i-atari-146": {
+"title": "Air Rescue I"
+},
+"air-support-atari-149": {
+"title": "Air Support"
+},
+"airline-atari-152": {
+"title": "Airline"
+},
+"airline-atari-153": {
+"title": "Airline"
+},
+"airstrike-atari-156": {
+"title": "Airstrike"
+},
+"airstrike-ii-atari-158": {
+"title": "Airstrike II"
+},
+"airwolf-atari-159": {
+"title": "Airwolf"
+},
+"alchemia-atari-164": {
+"title": "Alchemia"
+},
+"alex-atari-165": {
+"title": "Alex"
+},
+"alf-in-the-color-caves-atari-167": {
+"title": "Alf in the Color Caves"
+},
+"alfa-boot-atari-168": {
+"title": "Alfa-Boot"
+},
+"algebra-drills-and-tests-atari-169": {
+"title": "Algebra Drills and Tests"
+},
+"algicalc-atari-172": {
+"title": "Algicalc"
+},
+"ali-baba-and-the-forty-thieves-atari-173": {
+"title": "Ali Baba and the Forty Thieves"
+},
+"aliants-atari-174": {
+"title": "Aliants"
+},
+"alice-in-wonderland-atari-175": {
+"title": "Alice in Wonderland"
+},
+"alien-ambush-atari-183": {
+"title": "Alien Ambush"
+},
+"alien-asylum-atari-184": {
+"title": "Alien Asylum"
+},
+"alien-egg-atari-193": {
+"title": "Alien Egg"
+},
+"alien-encounter-atari-195": {
+"title": "Alien Encounter"
+},
+"alien-garden-atari-196": {
+"title": "Alien Garden"
+},
+"alien-hell-atari-197": {
+"title": "Alien Hell"
+},
+"alien-swarm-atari-202": {
+"title": "Alien Swarm"
+},
+"alienbusters-atari-204": {
+"title": "Alienbusters"
+},
+"aliencounter-face-flash-atari-205": {
+"title": "Aliencounter / Face Flash"
+},
+"alienworld-atari-210": {
+"title": "Alienworld"
+},
+"alley-cat-atari-212": {
+"title": "Alley Cat"
+},
+"alley-cat-atari-214": {
+"title": "Alley Cat"
+},
+"alone-in-the-dark-atari-219": {
+"title": "Alone in the Dark"
+},
+"alp-man-atari-220": {
+"title": "Alp Man"
+},
+"alpha-run-atari-225": {
+"title": "Alpha Run"
+},
+"alpha-shield-atari-226": {
+"title": "Alpha Shield"
+},
+"alphabet-train-atari-230": {
+"title": "Alphabet Train"
+},
+"alphabet-zoo-atari-231": {
+"title": "Alphabet Zoo"
+},
+"alptraum-atari-236": {
+"title": "Alptraum"
+},
+"alternate-reality-the-city-atari-238": {
+"title": "Alternate Reality - The City"
+},
+"alternate-reality-the-dungeon-atari-240": {
+"title": "Alternate Reality - The Dungeon"
+},
+"alternity-atari-242": {
+"title": "Alternity"
+},
+"alvin-atari-243": {
+"title": "Alvin"
+},
+"amansarranas-atari-245": {
+"title": "Amansarranas"
+},
+"amaurote-atari-247": {
+"title": "Amaurote"
+},
+"amazing-maze-atari-252": {
+"title": "Amazing Maze"
+},
+"amnesia-atari-257": {
+"title": "Amnesia"
+},
+"amphibian-atari-259": {
+"title": "Amphibian!"
+},
+"analog-man-atari-261": {
+"title": "ANALOG Man"
+},
+"analogies-atari-262": {
+"title": "Analogies"
+},
+"android-atari-264": {
+"title": "Android"
+},
+"android-attack-atari-266": {
+"title": "Android Attack"
+},
+"android-nim-atari-267": {
+"title": "Android Nim!"
+},
+"andromeda-atari-268": {
+"title": "Andromeda"
+},
+"andromeda-atari-269": {
+"title": "Andromeda"
+},
+"andromeda-conquest-atari-271": {
+"title": "Andromeda Conquest"
+},
+"androton-atari-272": {
+"title": "Androton"
+},
+"andru-atari-273": {
+"title": "Andru"
+},
+"anduril-atari-274": {
+"title": "Anduril"
+},
+"anduril-ii-atari-275": {
+"title": "Anduril II"
+},
+"angle-worms-crolon-diversion-atari-278": {
+"title": "Angle Worms / Crolon Diversion"
+},
+"angle-worms-ii-atari-279": {
+"title": "Angle Worms II"
+},
+"animated-puzzle-atari-282": {
+"title": "Animated Puzzle"
+},
+"ankh-atari-283": {
+"title": "Ankh"
+},
+"anteater-atari-286": {
+"title": "Anteater"
+},
+"anthill-atari-289": {
+"title": "Anthill"
+},
+"anti-sub-patrol-atari-292": {
+"title": "Anti-Sub Patrol"
+},
+"antquest-atari-293": {
+"title": "Antquest"
+},
+"apple-panic-atari-297": {
+"title": "Apple Panic"
+},
+"aquanaut-atari-299": {
+"title": "Aquanaut"
+},
+"aquatron-atari-300": {
+"title": "Aquatron"
+},
+"arachnid-atari-305": {
+"title": "Arachnid"
+},
+"arax-atari-306": {
+"title": "Arax"
+},
+"arcade-machine-the-atari-309": {
+"title": "Arcade Machine (The)"
+},
+"arcademic-skill-builders-alligator-mix-atari-217": {
+"title": "Arcademic Skill Builders - Alligator Mix"
+},
+"archon-atari-315": {
+"title": "Archon"
+},
+"archon-ii-adept-atari-317": {
+"title": "Archon II - Adept"
+},
+"ardy-the-aardvark-atari-319": {
+"title": "Ardy the Aardvark"
+},
+"arena-atari-323": {
+"title": "Arena"
+},
+"arena-racer-atari-326": {
+"title": "Arena Racer"
+},
+"arex-atari-327": {
+"title": "Arex"
+},
+"arkanoid-atari-328": {
+"model": "800XL",
+"title": "Arkanoid"
+},
+"arkanoid-ii-atari-329": {
+"title": "Arkanoid II"
+},
+"arkanoid-ii-atari-330": {
+"title": "Arkanoid II"
+},
+"armor-assault-atari-333": {
+"title": "Armor Assault"
+},
+"arnal-a-dva-dracy-zubi-atari-335": {
+"title": "Arnal a Dva Dracy Zubi"
+},
+"arnie-atari-336": {
+"title": "Arnie"
+},
+"around-the-planet-atari-338": {
+"title": "Around the Planet"
+},
+"around-the-world-atari-339": {
+"title": "Around the World"
+},
+"artillery-simulator-atari-345": {
+"title": "Artillery Simulator"
+},
+"ashido-atari-346": {
+"title": "Ashido"
+},
+"assassin-s-cove-atari-347": {
+"title": "Assassin's Cove"
+},
+"asteroid-miners-atari-350": {
+"title": "Asteroid Miners"
+},
+"asteroids-atari-352": {
+"title": "Asteroids"
+},
+"asteroids-ii-atari-353": {
+"title": "Asteroids II"
+},
+"astra-phantasm-atari-354": {
+"title": "Astra Phantasm"
+},
+"astro-chase-atari-356": {
+"title": "Astro Chase"
+},
+"astro-droid-atari-360": {
+"title": "Astro-Droid"
+},
+"astro-grover-atari-362": {
+"title": "Astro-Grover"
+},
+"astro-quotes-atari-359": {
+"title": "Astro-Quotes"
+},
+"astrology-atari-364": {
+"title": "Astrology"
+},
+"astromeda-atari-367": {
+"title": "Astromeda"
+},
+"astron-iv-atari-369": {
+"title": "Astron IV"
+},
+"astron-ix-atari-370": {
+"title": "Astron IX"
+},
+"astrowarriors-atari-372": {
+"title": "Astrowarriors"
+},
+"asylum-atari-373": {
+"title": "Asylum"
+},
+"atari-invaders-atari-380": {
+"title": "Atari Invaders"
+},
+"atari-jail-the-atari-381": {
+"title": "Atari Jail (The)"
+},
+"atari-olympics-atari-382": {
+"title": "Atari Olympics"
+},
+"atari-pinball-the-atari-383": {
+"title": "Atari Pinball (The)"
+},
+"atari-planetarium-atari-384": {
+"title": "Atari Planetarium"
+},
+"atari-safari-atari-386": {
+"title": "Atari Safari"
+},
+"atari-xl-sokoban-atari-389": {
+"title": "Atari XL Sokoban"
+},
+"atarian-attack-atari-390": {
+"title": "Atarian Attack"
+},
+"atarimusic-i-atari-393": {
+"title": "AtariMusic I"
+},
+"atarimusic-ii-atari-394": {
+"title": "AtariMusic II"
+},
+"atarioracle-atari-395": {
+"title": "AtariOracle"
+},
+"atarivia-atari-396": {
+"title": "Atarivia"
+},
+"ataroid-atari-397": {
+"title": "Ataroid"
+},
+"atartris-atari-398": {
+"title": "Atartris"
+},
+"atlantis-adventure-the-atari-406": {
+"title": "Atlantis Adventure (The)"
+},
+"atlantis-atari-401": {
+"title": "Atlantis"
+},
+"atlas-of-canada-atari-409": {
+"title": "Atlas of Canada"
+},
+"atom-smasher-atari-410": {
+"title": "Atom Smasher"
+},
+"atomia-atari-411": {
+"title": "Atomia"
+},
+"atomic-gnom-atari-412": {
+"title": "Atomic Gnom"
+},
+"atomics-atari-413": {
+"title": "Atomics"
+},
+"atomit-atari-414": {
+"title": "Atomit"
+},
+"atomit-ii-atari-415": {
+"title": "Atomit II"
+},
+"atomix-plus-atari-416": {
+"title": "Atomix Plus"
+},
+"atris-atari-418": {
+"title": "Atris"
+},
+"attack-at-ep-cyg-4-atari-420": {
+"title": "Attack at EP-CYG-4"
+},
+"attack-of-the-mutant-camels-atari-422": {
+"title": "Attack of the Mutant Camels"
+},
+"attack-of-the-mutant-camels-atari-424": {
+"title": "Attack of the Mutant Camels"
+},
+"attank-atari-429": {
+"title": "Attank!"
+},
+"attaque-atari-430": {
+"title": "Attaque!"
+},
+"aunt-prunelda-s-inheritance-atari-432": {
+"title": "Aunt Prunelda's Inheritance"
+},
+"aura-bbs-atari-434": {
+"title": "AURA BBS"
+},
+"aurum-atari-435": {
+"title": "Aurum"
+},
+"ausserirdischen-die-atari-436": {
+"title": "Ausserirdischen (Die)"
+},
+"autoduel-atari-439": {
+"title": "AutoDuel"
+},
+"avalanche-atari-441": {
+"title": "Avalanche"
+},
+"avalanche-atari-442": {
+"title": "Avalanche"
+},
+"avalon-quiz-atari-443": {
+"title": "Avalon Quiz"
+},
+"avoid-atari-445": {
+"title": "Avoid"
+},
+"axilox-atari-448": {
+"title": "Axilox"
+},
+"axis-assassin-atari-449": {
+"title": "Axis Assassin"
+},
+"aztec-atari-451": {
+"title": "Aztec"
+},
+"aztec-challenge-atari-454": {
+"title": "Aztec Challenge"
+},
+"computer-adventure-atari-375": {
+"title": "Computer Adventure"
+},
+"family-fun-four-letter-word-atari-25": {
+"title": "Family Fun - Four Letter Word"
+},
+"prev-another-world-atari-285": {
+"title": "[PREV] Another World"
+},
+"saga-no-1-adventureland-atari-91": {
+"title": "SAGA No.  1 - Adventureland"
+},
+"saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110": {
+"title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle"
+},
+"saga-no-2-pirate-adventure-atari-93": {
+"title": "SAGA No.  2 - Pirate Adventure"
+},
+"saga-no-3-mission-impossible-atari-95": {
+"title": "SAGA No.  3 - Mission Impossible"
+},
+"saga-no-4-voodoo-castle-atari-98": {
+"title": "SAGA No.  4 - Voodoo Castle"
+},
+"saga-no-5-the-count-atari-100": {
+"title": "SAGA No.  5 - The Count"
+},
+"saga-no-6-strange-odyssey-atari-102": {
+"title": "SAGA No.  6 - Strange Odyssey"
+},
+"softside-adventure-no-13-arrow-one-atari-341": {
+"title": "SoftSide Adventure No. 13 - Arrow One"
+},
+"tetris-3-d-atari-8": {
+"title": "Tetris 3-D"
+},
+"tic-tac-toe-atari-388": {
+"title": "Tic-Tac-Toe"
+}
+},
+"source": "atarimania.com, Atari 8-bit games",
+"version": 1
+}

@@ -9,15 +9,16 @@ import java.io.InputStream
 import java.nio.channels.FileChannel
 
 /**
- * The Atari's library ([GameRules]): no catalog, so every game is in the
- * one group and starts on the model last used; disk sets are grouped by
- * their names, with the words every archive shares. A disk's programs are
- * [AtariDosPrograms]'.
+ * The Atari's library ([GameRules]): every game is in the one group. Files
+ * Atarimania's catalog knows (`atari_catalog.json`, by
+ * tools/atarimania/build_catalog.py) are named and grouped by it, sides and
+ * versions together; others by their names, with the words every archive
+ * shares. A disk's programs are [AtariDosPrograms]'.
  */
 object AtariLibrary {
 
     val rules: GameRules = object : GameRules {
-        override val catalogAssets = emptyList<String>()
+        override val catalogAssets = listOf(CATALOG)
         override val naming = ArchiveDiskNaming(ArchiveWords.COMMON)
 
         override fun gamesGroupFor(fileName: String): ModelGroup = AtariModel.CATALOG.gamesGroup
@@ -34,6 +35,9 @@ object AtariLibrary {
         override fun startProblem(fileName: String, open: () -> InputStream): String? =
             if (fileExtension(fileName) == RAW_CARTRIDGE) RawCartridge.problem(open().use(RawCartridge::size)) else null
     }
+
+    /** Atarimania's Atari 8-bit games, by the files in their downloads (SHARED_MODULES_DESIGN.md 15.19). */
+    const val CATALOG = "atari_catalog.json"
 
     /** A cartridge with no header to say its type ([AtariSlots.CARTRIDGES]); a `.car` names it. */
     private const val RAW_CARTRIDGE = "rom"

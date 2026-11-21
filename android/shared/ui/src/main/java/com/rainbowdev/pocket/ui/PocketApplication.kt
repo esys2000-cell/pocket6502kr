@@ -16,7 +16,7 @@ import com.rainbowdev.pocket.media.DocumentUserFiles
 import com.rainbowdev.pocket.media.Drives
 
 /**
- * Each app's Application: its [config], its [onlineLibrary] and its
+ * Each app's Application: its [config], its [onlineLibraries] and its
  * [machines], built once, with the [hints], the settings and the drives
  * everything else shares. The screens' owners take them from here.
  */
@@ -27,8 +27,8 @@ abstract class PocketApplication : Application() {
     /** Its features' own hints, placed among the shared and the family's ([HintCatalogs]). */
     protected abstract val featureHints: List<PlacedHint>
 
-    /** Its online library, null when it has none (SHARED_MODULES_DESIGN.md section 4.15). */
-    abstract val onlineLibrary: OnlineLibrary?
+    /** Its online libraries, none in a build without network code (SHARED_MODULES_DESIGN.md sections 4.15 and 9.13). */
+    abstract val onlineLibraries: List<OnlineLibrary>
 
     /** Its settings' history: every step that converts settings older versions saved, numbered 1, 2, 3, …. */
     protected abstract val settingsSteps: List<SettingsMigration>

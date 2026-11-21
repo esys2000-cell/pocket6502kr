@@ -12,7 +12,7 @@ import java.net.URLDecoder
 object AsimovSource : OnlineSource<String> {
     const val TOP_URL = "https://mirrors.apple2.org.za/ftp.apple.asimov.net/images/"
 
-    override val libraryName = "Asimov Library"
+    override val libraryName = "Asimov (Apple II)"
     override val title = "ASIMOV"
     override val siteName = "Asimov"
     override val media = OnlineMedia(

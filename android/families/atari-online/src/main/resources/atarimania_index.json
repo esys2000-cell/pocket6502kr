@@ -1,0 +1,2165 @@
+{
+"version": 1,
+"games": [
+{
+"game": "180-atari-15",
+"title": "180!",
+"year": "1986",
+"publisher": "Mastertronic (UK)",
+"downloads": [
+"180!.zip"
+]
+},
+{
+"game": "2010-the-second-odyssey-atari-16",
+"title": "2010 - The Second Odyssey",
+"year": "1985",
+"publisher": "Paterak Software",
+"downloads": [
+"2010_The_Second_Odyssey.zip"
+]
+},
+{
+"game": "221b-baker-street-atari-17",
+"title": "221B Baker Street",
+"year": "1987",
+"publisher": "Datasoft",
+"downloads": [
+"221B_Baker_Street.zip"
+]
+},
+{
+"game": "221b-baker-street-case-library-1-atari-18",
+"title": "221B Baker Street - Case Library #1",
+"year": "1987",
+"publisher": "Datasoft",
+"downloads": [
+"221B_Baker_Street_Case_Library_No_1.zip"
+]
+},
+{
+"game": "221b-baker-street-case-library-2-atari-19",
+"title": "221B Baker Street - Case Library #2",
+"year": "1987",
+"publisher": "Datasoft",
+"downloads": [
+"221B_Baker_Street_Case_Library_No_2.zip"
+]
+},
+{
+"game": "2600-adventure-atari-86",
+"title": "2600 Adventure",
+"year": "1986",
+"publisher": null,
+"downloads": [
+"2600_Adventure.zip"
+]
+},
+{
+"game": "3-d-noughts-and-crosses-atari-3",
+"title": "3-D Noughts and Crosses",
+"year": "1984",
+"publisher": "Ad Astra",
+"downloads": [
+"3_D_Noughts_and_Crosses_Ad_Astra.zip"
+]
+},
+{
+"game": "3-d-pac-atari-4",
+"title": "3-D Pac",
+"year": "1988",
+"publisher": "AMC-Soft / AMC-Verlag",
+"downloads": [
+"3_D_Pac_AMC_Soft.zip"
+]
+},
+{
+"game": "3-d-pac-plus-atari-5",
+"title": "3-D Pac Plus",
+"year": "1989",
+"publisher": "Secret Games",
+"downloads": [
+"3_D_Pac_Plus.zip"
+]
+},
+{
+"game": "3-d-red-baron-atari-6",
+"title": "3-D Red Baron",
+"year": "1980",
+"publisher": "Sebree's Computing",
+"downloads": [
+"3_D_Red_Baron.zip"
+]
+},
+{
+"game": "3-d-tic-tac-toe-atari-9",
+"title": "3-D Tic-Tac-Toe",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"3_D_Tic_Tac_Toe_Adventure_International.zip"
+]
+},
+{
+"game": "3-d-tic-tac-toe-atari-10",
+"title": "3-D Tic-Tac-Toe",
+"year": "1980",
+"publisher": "Atari",
+"downloads": [
+"3_D_Tic_Tac_Toe_Atari.zip"
+]
+},
+{
+"game": "3d24-atari-24",
+"title": "3d24",
+"year": "1993",
+"publisher": "LK Avalon",
+"downloads": [
+"3d24.zip"
+]
+},
+{
+"game": "747-flight-simulator-atari-29",
+"title": "747 Flight Simulator",
+"year": "1983",
+"publisher": "DACC Ltd.",
+"downloads": [
+"747_Flight_Simulator.zip"
+]
+},
+{
+"game": "747-landing-simulator-atari-30",
+"title": "747 Landing Simulator",
+"year": "1981",
+"publisher": "APX",
+"downloads": [
+"747_Landing_Simulator_APX.zip"
+]
+},
+{
+"game": "prev-another-world-atari-285",
+"title": "[PREV] Another World",
+"year": "1992",
+"publisher": null,
+"downloads": [
+"AnotherWorld.zip"
+]
+},
+{
+"game": "a-to-snad-ne-atari-33",
+"title": "A To Snad Ne?!",
+"year": null,
+"publisher": "[unknown]",
+"downloads": [
+"A_To_Snad_Ne!.zip"
+]
+},
+{
+"game": "a-biology-atari-35",
+"title": "A+ Biology",
+"year": null,
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_Biology.zip"
+]
+},
+{
+"game": "a-french-atari-36",
+"title": "A+ French",
+"year": null,
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_French.zip"
+]
+},
+{
+"game": "a-science-grades-7-8-atari-41",
+"title": "A+ Science Grades 7-8",
+"year": "1984",
+"publisher": "AEC",
+"downloads": [
+"aplus_science_grades_7_8_aec.zip"
+]
+},
+{
+"game": "a-spanish-atari-42",
+"title": "A+ Spanish",
+"year": null,
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_Spanish.zip"
+]
+},
+{
+"game": "a-us-government-atari-45",
+"title": "A+ US Government",
+"year": null,
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_US_Government.zip"
+]
+},
+{
+"game": "a-us-history-atari-46",
+"title": "A+ US History",
+"year": "1984",
+"publisher": "AEC",
+"downloads": [
+"MatchMaker-U.S.HistoryFacts.zip"
+]
+},
+{
+"game": "a-vocabulary-atari-47",
+"title": "A+ Vocabulary",
+"year": null,
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_Vocabulary.zip"
+]
+},
+{
+"game": "a-world-geography-atari-48",
+"title": "A+ World Geography",
+"year": "1984",
+"publisher": "AEC",
+"downloads": [
+"Matchmaker_World_Geography.zip"
+]
+},
+{
+"game": "a-rogue-atari-337",
+"title": "A-Rogue",
+"year": "1987",
+"publisher": "Antic",
+"downloads": [
+"A_Rogue.zip"
+]
+},
+{
+"game": "abenteuer-im-weltraum-atari-54",
+"title": "Abenteuer im Weltraum",
+"year": "1984",
+"publisher": "Atari Elektronik",
+"downloads": [
+"Abenteuer_im_Weltraum.zip"
+]
+},
+{
+"game": "abenteuer-in-schottland-atari-56",
+"title": "Abenteuer in Schottland",
+"year": "1985",
+"publisher": "Kruse Software",
+"downloads": [
+"Abenteuer_in_Schottland.zip"
+]
+},
+{
+"game": "abracadabra-atari-57",
+"title": "Abracadabra!",
+"year": "1983",
+"publisher": "TG Software",
+"downloads": [
+"Abracadabra!.zip"
+]
+},
+{
+"game": "abraxas-adventure-1-assault-on-the-astral-rift-atari-58",
+"title": "Abraxas Adventure #1 - Assault on the Astral Rift",
+"year": "1984",
+"publisher": "MMG Micro Software",
+"downloads": [
+"Assault_on_the_Astral_Rift.zip"
+]
+},
+{
+"game": "abuse-atari-59",
+"title": "Abuse",
+"year": "1981",
+"publisher": "Don't Ask Computer Software",
+"downloads": [
+"Abuse_Don_t_Ask_Computer_Software.zip"
+]
+},
+{
+"game": "ace-dribbler-and-the-roadhogs-atari-60",
+"title": "Ace Dribbler and the Roadhogs",
+"year": "1990",
+"publisher": "New Atari User",
+"downloads": [
+"Ace_Dribbler_and_the_Roadhogs.zip"
+]
+},
+{
+"game": "ace-of-aces-atari-61",
+"title": "Ace of Aces",
+"year": "1987",
+"publisher": "Accolade",
+"downloads": [
+"Ace_of_Aces_Accolade.zip"
+]
+},
+{
+"game": "ace-of-aces-atari-62",
+"title": "Ace of Aces",
+"year": "1987",
+"publisher": "US Gold",
+"downloads": [
+"Ace_of_Aces_US_Gold.zip"
+]
+},
+{
+"game": "ace-of-aces-atari-63",
+"title": "Ace of Aces",
+"year": "1988",
+"publisher": "Atari",
+"downloads": [
+"Ace_of_Aces_Atari_USA.zip"
+]
+},
+{
+"game": "acrobat-atari-68",
+"title": "Acrobat",
+"year": null,
+"publisher": "Münzenloher GmbH",
+"downloads": [
+"Acrobat_Muenzenloher_GmbH.zip"
+]
+},
+{
+"game": "action-biker-atari-70",
+"title": "Action Biker",
+"year": "1986",
+"publisher": "Mastertronic (UK)",
+"downloads": [
+"Action_Biker_Mastertronic_UK.zip"
+]
+},
+{
+"game": "action-quest-atari-71",
+"title": "Action Quest",
+"year": "1982",
+"publisher": "JV Software",
+"downloads": [
+"Action_Quest.zip"
+]
+},
+{
+"game": "ad-2044-atari-72",
+"title": "AD 2044",
+"year": "1991",
+"publisher": "LK Avalon",
+"downloads": [
+"AD_2044.zip"
+]
+},
+{
+"game": "adalmar-atari-73",
+"title": "Adalmar",
+"year": "1995",
+"publisher": "PD World Versand",
+"downloads": [
+"Adalmar.zip"
+]
+},
+{
+"game": "adax-atari-74",
+"title": "Adax",
+"year": "1992",
+"publisher": "LK Avalon",
+"downloads": [
+"Adax.zip"
+]
+},
+{
+"game": "addition-with-carrying-atari-78",
+"title": "Addition with Carrying",
+"year": null,
+"publisher": "PDI",
+"downloads": [
+"Addition_with_Carrying.zip"
+]
+},
+{
+"game": "adebar-atari-79",
+"title": "Adebar",
+"year": "1987",
+"publisher": "AMC-Soft / AMC-Verlag",
+"downloads": [
+"Adebar.zip"
+]
+},
+{
+"game": "admirandus-atari-80",
+"title": "Admirandus",
+"year": "1990",
+"publisher": "MK-Soft",
+"downloads": [
+"Admirandus.zip"
+]
+},
+{
+"game": "advanced-air-traffic-controller-atari-150",
+"title": "Advanced Air Traffic Controller",
+"year": "1981",
+"publisher": "Creative Computing Software",
+"downloads": [
+"Advanced_Air_Traffic_Controller.zip"
+]
+},
+{
+"game": "advanced-fingerspelling-atari-81",
+"title": "Advanced Fingerspelling",
+"year": "1983",
+"publisher": "APX",
+"downloads": [
+"APX_Advanced_Fingerspelling.zip"
+]
+},
+{
+"game": "advanced-pinball-simulator-atari-82",
+"title": "Advanced Pinball Simulator",
+"year": "1989",
+"publisher": "Code Masters",
+"downloads": [
+"Advanced_Pinball_Simulator.zip"
+]
+},
+{
+"game": "advencure-atari-88",
+"title": "Advencure",
+"year": "1995",
+"publisher": "Sun Software",
+"downloads": [
+"Advencure.zip"
+]
+},
+{
+"game": "adventure-atari-85",
+"title": "Adventure",
+"year": null,
+"publisher": "ACE Program Exchange",
+"downloads": [
+"Adventure_ACE_Program_Exchange.zip"
+]
+},
+{
+"game": "adventure-atari-87",
+"title": "Adventure",
+"year": "1994",
+"publisher": "Zong",
+"downloads": [
+"Adventure_Zong.zip"
+]
+},
+{
+"game": "adventure-creator-atari-113",
+"title": "Adventure Creator",
+"year": "1984",
+"publisher": "Spinnaker Software",
+"downloads": [
+"Adventure_Creator_Spinnaker_Software.zip"
+]
+},
+{
+"game": "adventure-in-the-fifth-dimension-atari-114",
+"title": "Adventure in the Fifth Dimension!",
+"year": "1983",
+"publisher": "ANALOG Computing",
+"downloads": [
+"Adventure_in_the_Fifth_Dimension!.zip"
+]
+},
+{
+"game": "adventure-in-time-atari-115",
+"title": "Adventure in Time",
+"year": "1983",
+"publisher": "Phoenix Software",
+"downloads": [
+"Adventure_in_Time.zip"
+]
+},
+{
+"game": "adventure-master-atari-117",
+"title": "Adventure Master",
+"year": "1984",
+"publisher": "CBS Software",
+"downloads": [
+"Adventure_Master.zip"
+]
+},
+{
+"game": "adventure-no-1-adventureland-atari-90",
+"title": "Adventure No.  1 - Adventureland",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_1_Adventureland.zip"
+]
+},
+{
+"game": "adventure-no-2-pirate-adventure-atari-92",
+"title": "Adventure No.  2 - Pirate Adventure",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_2_Pirate_Adventure.zip"
+]
+},
+{
+"game": "adventure-no-3-mission-impossible-atari-96",
+"title": "Adventure No.  3 - Mission Impossible",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_3_Mission_Impossible.zip"
+]
+},
+{
+"game": "adventure-no-4-voodoo-castle-atari-97",
+"title": "Adventure No.  4 - Voodoo Castle",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_4_Voodoo_Castle.zip"
+]
+},
+{
+"game": "adventure-no-5-the-count-atari-99",
+"title": "Adventure No.  5 - The Count",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_No_5_The_Count_Adventure_International_USA.zip"
+]
+},
+{
+"game": "adventure-no-6-strange-odyssey-atari-101",
+"title": "Adventure No.  6 - Strange Odyssey",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_6_Strange_Odyssey.zip"
+]
+},
+{
+"game": "adventure-no-7-mystery-fun-house-atari-103",
+"title": "Adventure No.  7 - Mystery Fun House",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_7_Mystery_Fun_House.zip"
+]
+},
+{
+"game": "adventure-no-8-pyramid-of-doom-atari-104",
+"title": "Adventure No.  8 - Pyramid of Doom",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_No_8_Pyramid_of_Doom_Adventure_International_USA.zip"
+]
+},
+{
+"game": "adventure-no-9-ghost-town-atari-105",
+"title": "Adventure No.  9 - Ghost Town",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_No_9_Ghost_Town.zip"
+]
+},
+{
+"game": "adventure-no-10-savage-island-part-i-atari-106",
+"title": "Adventure No. 10 - Savage Island - Part I",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_10_Savage_Island_Part_I.zip"
+]
+},
+{
+"game": "adventure-no-11-savage-island-part-ii-atari-107",
+"title": "Adventure No. 11 - Savage Island - Part II",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_11_Savage_Island_Part_II.zip"
+]
+},
+{
+"game": "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109",
+"title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle",
+"year": "1981",
+"publisher": "Adventure International",
+"downloads": [
+"Adventure_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
+]
+},
+{
+"game": "adventure-of-the-month-no-1-arabian-adventure-atari-303",
+"title": "Adventure of the Month No. 1 - Arabian Adventure",
+"year": "1981",
+"publisher": "SoftSide Publications",
+"downloads": [
+"Adventure_of_the_Month_No_1_Arabian_Adventure.zip"
+]
+},
+{
+"game": "adventure-on-a-boat-atari-118",
+"title": "Adventure on a Boat",
+"year": "1981",
+"publisher": "SubLOGIC",
+"downloads": [
+"Adventure_on_a_Boat.zip"
+]
+},
+{
+"game": "adventure-atari-121",
+"title": "Adventure!",
+"year": "1980",
+"publisher": "Creative Computing Software",
+"downloads": [
+"Adventure!_Creative_Computing.zip"
+]
+},
+{
+"game": "adventures-of-buckaroo-banzai-the-atari-122",
+"title": "Adventures of Buckaroo Banzai (The)",
+"year": "1985",
+"publisher": "Adventure International",
+"downloads": [
+"The_Adventures_of_Buckaroo_Banzai.zip"
+]
+},
+{
+"game": "adventures-of-dr-jones-the-atari-123",
+"title": "Adventures of Dr. Jones (The)",
+"year": null,
+"publisher": "Digital Artworx",
+"downloads": [
+"The_Adventures_of_Dr_Jones.zip"
+]
+},
+{
+"game": "adventures-of-proto-the-atari-125",
+"title": "Adventures of Proto (The)",
+"year": "1983",
+"publisher": "Educational Software, Inc.",
+"downloads": [
+"The_Adventures_of_Proto.zip"
+]
+},
+{
+"game": "adventurewriter-atari-126",
+"title": "AdventureWriter",
+"year": "1984",
+"publisher": "CodeWriter Corporation",
+"downloads": [
+"AdventureWriter_CodeWriter.zip"
+]
+},
+{
+"game": "ae-atari-127",
+"title": "AE",
+"year": "1982",
+"publisher": "Brøderbund Software",
+"downloads": [
+"AE.zip"
+]
+},
+{
+"game": "aerobics-atari-128",
+"title": "Aerobics",
+"year": "1984",
+"publisher": "Spinnaker Software",
+"downloads": [
+"Aerobics.zip"
+]
+},
+{
+"game": "affenjagd-atari-129",
+"title": "AffenJagd",
+"year": "1985",
+"publisher": "Europa Computer-Club",
+"downloads": [
+"Affenjagd.zip"
+]
+},
+{
+"game": "africa-atari-130",
+"title": "Africa",
+"year": "1981",
+"publisher": null,
+"downloads": [
+"Africa.zip"
+]
+},
+{
+"game": "after-pearl-atari-132",
+"title": "After Pearl",
+"year": "1984",
+"publisher": "SUPERware",
+"downloads": [
+"After_Pearl.zip"
+]
+},
+{
+"game": "agent-0-8-15-atari-136",
+"title": "Agent 0/8/15",
+"year": "1985",
+"publisher": "Homecomputer",
+"downloads": [
+"Agent_0_8_15.zip"
+]
+},
+{
+"game": "agent-009-atari-137",
+"title": "Agent 009",
+"year": "1984",
+"publisher": null,
+"downloads": [
+"Agent009.zip"
+]
+},
+{
+"game": "agent-usa-atari-138",
+"title": "Agent USA",
+"year": "1984",
+"publisher": "Scholastic, Inc.",
+"downloads": [
+"Agent_USA.zip"
+]
+},
+{
+"game": "air-raid-atari-143",
+"title": "Air Raid!",
+"year": "1982",
+"publisher": "APX",
+"downloads": [
+"Air_Raid.zip"
+]
+},
+{
+"game": "air-rescue-atari-145",
+"title": "Air Rescue",
+"year": "1991",
+"publisher": "Atlantis Software",
+"downloads": [
+"Air_Rescue.zip"
+]
+},
+{
+"game": "air-rescue-i-atari-146",
+"title": "Air Rescue I",
+"year": "1984",
+"publisher": "MicroProse Software",
+"downloads": [
+"Air_Rescue_I.zip"
+]
+},
+{
+"game": "air-support-atari-149",
+"title": "Air Support",
+"year": "1984",
+"publisher": "Synapse Software",
+"downloads": [
+"Air_Support.zip"
+]
+},
+{
+"game": "airline-atari-152",
+"title": "Airline",
+"year": "1982",
+"publisher": "Adventure International",
+"downloads": [
+"Airline_Adventure_International.zip"
+]
+},
+{
+"game": "airline-atari-153",
+"title": "Airline",
+"year": "1985",
+"publisher": "Ariolasoft (Germany)",
+"downloads": [
+"Airline_Ariola.zip"
+]
+},
+{
+"game": "airstrike-atari-156",
+"title": "Airstrike",
+"year": "1982",
+"publisher": "English Software Company",
+"downloads": [
+"Airstrike.zip"
+]
+},
+{
+"game": "airstrike-ii-atari-158",
+"title": "Airstrike II",
+"year": "1983",
+"publisher": "English Software Company",
+"downloads": [
+"Airstrike_II.zip"
+]
+},
+{
+"game": "airwolf-atari-159",
+"title": "Airwolf",
+"year": "1985",
+"publisher": "Elite",
+"downloads": [
+"Airwolf.zip"
+]
+},
+{
+"game": "alchemia-atari-164",
+"title": "Alchemia",
+"year": "1993",
+"publisher": "Mirage Software",
+"downloads": [
+"Alchemia.zip"
+]
+},
+{
+"game": "alex-atari-165",
+"title": "Alex",
+"year": "1992",
+"publisher": "Robo-Soft",
+"downloads": [
+"Alex.zip"
+]
+},
+{
+"game": "alf-in-the-color-caves-atari-167",
+"title": "Alf in the Color Caves",
+"year": "1984",
+"publisher": "Spinnaker Software",
+"downloads": [
+"Alf_in_the_Color_Caves.zip"
+]
+},
+{
+"game": "alfa-boot-atari-168",
+"title": "Alfa-Boot",
+"year": "1994",
+"publisher": "StanBit",
+"downloads": [
+"Alfa_Boot.zip"
+]
+},
+{
+"game": "algebra-drills-and-tests-atari-169",
+"title": "Algebra Drills and Tests",
+"year": null,
+"publisher": "ACE Newsletter",
+"downloads": [
+"Algebra_Drills_and_Tests.zip"
+]
+},
+{
+"game": "algicalc-atari-172",
+"title": "Algicalc",
+"year": "1982",
+"publisher": "APX",
+"downloads": [
+"Algicalc.zip"
+]
+},
+{
+"game": "ali-baba-and-the-forty-thieves-atari-173",
+"title": "Ali Baba and the Forty Thieves",
+"year": "1981",
+"publisher": "Quality Software",
+"downloads": [
+"Ali_Baba_and_the_Forty_Thieves.zip"
+]
+},
+{
+"game": "aliants-atari-174",
+"title": "Aliants",
+"year": "1987",
+"publisher": "TDC Distributors",
+"downloads": [
+"Aliants.zip"
+]
+},
+{
+"game": "alice-in-wonderland-atari-175",
+"title": "Alice in Wonderland",
+"year": "1986",
+"publisher": "ArgoSoft Software",
+"downloads": [
+"Alice_in_Wonderland.zip"
+]
+},
+{
+"game": "alien-ambush-atari-183",
+"title": "Alien Ambush",
+"year": "1983",
+"publisher": "DANA",
+"downloads": [
+"Alien_Ambush_DANA.zip"
+]
+},
+{
+"game": "alien-asylum-atari-184",
+"title": "Alien Asylum",
+"year": "1985",
+"publisher": "Antic",
+"downloads": [
+"Alien_Asylum.zip"
+]
+},
+{
+"game": "alien-egg-atari-193",
+"title": "Alien Egg",
+"year": "1981",
+"publisher": "APX",
+"downloads": [
+"Alien_Egg.zip"
+]
+},
+{
+"game": "alien-encounter-atari-195",
+"title": "Alien Encounter",
+"year": "1984",
+"publisher": null,
+"downloads": [
+"Alien_Encounter.zip"
+]
+},
+{
+"game": "alien-garden-atari-196",
+"title": "Alien Garden",
+"year": "1982",
+"publisher": "Epyx",
+"downloads": [
+"Alien_Garden.zip"
+]
+},
+{
+"game": "alien-hell-atari-197",
+"title": "Alien Hell",
+"year": "1981",
+"publisher": "Syncro, Inc.",
+"downloads": [
+"Alien_Hell.zip"
+]
+},
+{
+"game": "alien-swarm-atari-202",
+"title": "Alien Swarm",
+"year": "1982",
+"publisher": "Inhome Software",
+"downloads": [
+"Alien_Swarm_V06.zip"
+]
+},
+{
+"game": "alienbusters-atari-204",
+"title": "Alienbusters",
+"year": "1991",
+"publisher": "Blackfire! Software",
+"downloads": [
+"Alienbusters.zip"
+]
+},
+{
+"game": "aliencounter-face-flash-atari-205",
+"title": "Aliencounter / Face Flash",
+"year": "1982",
+"publisher": "Milliken",
+"downloads": [
+"Aliencounter_Face_Flash.zip"
+]
+},
+{
+"game": "alienworld-atari-210",
+"title": "Alienworld",
+"year": "1992",
+"publisher": "Sawfish Software",
+"downloads": [
+"Alienworld.zip"
+]
+},
+{
+"game": "alley-cat-atari-212",
+"title": "Alley Cat",
+"year": "1983",
+"publisher": "Synapse Software",
+"downloads": [
+"Alley_Cat_Synapse_Software.zip"
+]
+},
+{
+"game": "alley-cat-atari-214",
+"title": "Alley Cat",
+"year": "1986",
+"publisher": "Americana",
+"downloads": [
+"Alley_Cat_Americana.zip"
+]
+},
+{
+"game": "alone-in-the-dark-atari-219",
+"title": "Alone in the Dark",
+"year": "1995",
+"publisher": "Datri Software",
+"downloads": [
+"Alone_in_the_Dark.zip"
+]
+},
+{
+"game": "alp-man-atari-220",
+"title": "Alp Man",
+"year": "1983",
+"publisher": "Sar-An Computer Products",
+"downloads": [
+"AlpMan.zip"
+]
+},
+{
+"game": "alpha-run-atari-225",
+"title": "Alpha Run",
+"year": "1983",
+"publisher": "Antic",
+"downloads": [
+"Alpha_Run.zip"
+]
+},
+{
+"game": "alpha-shield-atari-226",
+"title": "Alpha Shield",
+"year": "1983",
+"publisher": "Sirius Software",
+"downloads": [
+"Alpha_Shield.zip"
+]
+},
+{
+"game": "alphabet-train-atari-230",
+"title": "Alphabet Train",
+"year": "1985",
+"publisher": "Atari User",
+"downloads": [
+"Atari_User_Alphabet_Train.zip"
+]
+},
+{
+"game": "alphabet-zoo-atari-231",
+"title": "Alphabet Zoo",
+"year": "1983",
+"publisher": "Spinnaker Software",
+"downloads": [
+"Alphabet_Zoo.zip"
+]
+},
+{
+"game": "alptraum-atari-236",
+"title": "Alptraum",
+"year": "1987",
+"publisher": "R+E Software",
+"downloads": [
+"Alptraum.zip"
+]
+},
+{
+"game": "alternate-reality-the-city-atari-238",
+"title": "Alternate Reality - The City",
+"year": "1985",
+"publisher": "Datasoft",
+"downloads": [
+"Alternate_Reality_The_City.zip"
+]
+},
+{
+"game": "alternate-reality-the-dungeon-atari-240",
+"title": "Alternate Reality - The Dungeon",
+"year": "1987",
+"publisher": "Datasoft",
+"downloads": [
+"Alternate_Reality_The_Dungeon.zip"
+]
+},
+{
+"game": "alternity-atari-242",
+"title": "Alternity",
+"year": "1983",
+"publisher": "Datamost, Inc.",
+"downloads": [
+"Alternity.zip"
+]
+},
+{
+"game": "alvin-atari-243",
+"title": "Alvin",
+"year": "1982",
+"publisher": "Dynacomp",
+"downloads": [
+"Alvin.zip"
+]
+},
+{
+"game": "amansarranas-atari-245",
+"title": "Amansarranas",
+"year": "1983",
+"publisher": "APX",
+"downloads": [
+"Amansarranas.zip"
+]
+},
+{
+"game": "amaurote-atari-247",
+"title": "Amaurote",
+"year": "1987",
+"publisher": "Mastertronic (UK)",
+"downloads": [
+"Amaurote.zip"
+]
+},
+{
+"game": "amazing-maze-atari-252",
+"title": "Amazing Maze",
+"year": null,
+"publisher": "Martin, Scott",
+"downloads": [
+"Amazing_Maze.zip"
+]
+},
+{
+"game": "amnesia-atari-257",
+"title": "Amnesia",
+"year": null,
+"publisher": null,
+"downloads": [
+"Amnesia.zip"
+]
+},
+{
+"game": "amphibian-atari-259",
+"title": "Amphibian!",
+"year": null,
+"publisher": "Business Data Center",
+"downloads": [
+"Amphibian.zip"
+]
+},
+{
+"game": "analog-man-atari-261",
+"title": "ANALOG Man",
+"year": null,
+"publisher": "ANALOG Computing",
+"downloads": [
+"ANALOG_Man.zip"
+]
+},
+{
+"game": "analogies-atari-262",
+"title": "Analogies",
+"year": null,
+"publisher": "PDI",
+"downloads": [
+"Analogies.zip"
+]
+},
+{
+"game": "android-atari-264",
+"title": "Android",
+"year": "1993",
+"publisher": "LK Avalon",
+"downloads": [
+"Android_LK_Avalon.zip"
+]
+},
+{
+"game": "android-attack-atari-266",
+"title": "Android Attack",
+"year": "1982",
+"publisher": "Pretzelland Software",
+"downloads": [
+"Android_Attack.zip"
+]
+},
+{
+"game": "android-nim-atari-267",
+"title": "Android Nim!",
+"year": null,
+"publisher": null,
+"downloads": [
+"Android_Nim.zip"
+]
+},
+{
+"game": "andromeda-atari-268",
+"title": "Andromeda",
+"year": "1982",
+"publisher": "Gebelli Software",
+"downloads": [
+"Andromeda.zip"
+]
+},
+{
+"game": "andromeda-atari-269",
+"title": "Andromeda",
+"year": "1989",
+"publisher": "Zong",
+"downloads": [
+"Andromeda_Zong.zip"
+]
+},
+{
+"game": "andromeda-conquest-atari-271",
+"title": "Andromeda Conquest",
+"year": "1982",
+"publisher": "Avalon Hill",
+"downloads": [
+"Andromeda_Conquest.zip"
+]
+},
+{
+"game": "androton-atari-272",
+"title": "Androton",
+"year": null,
+"publisher": null,
+"downloads": [
+"Androton.zip"
+]
+},
+{
+"game": "andru-atari-273",
+"title": "Andru",
+"year": null,
+"publisher": null,
+"downloads": [
+"Andru.zip"
+]
+},
+{
+"game": "anduril-atari-274",
+"title": "Anduril",
+"year": "1989",
+"publisher": "KE-Soft",
+"downloads": [
+"Anduril.zip"
+]
+},
+{
+"game": "anduril-ii-atari-275",
+"title": "Anduril II",
+"year": "1989",
+"publisher": "Zong",
+"downloads": [
+"anduril_ii.zip"
+]
+},
+{
+"game": "angle-worms-crolon-diversion-atari-278",
+"title": "Angle Worms / Crolon Diversion",
+"year": "1980",
+"publisher": "Adventure International",
+"downloads": [
+"Angle_Worms_Crolon_Diversion.zip"
+]
+},
+{
+"game": "angle-worms-ii-atari-279",
+"title": "Angle Worms II",
+"year": "1983",
+"publisher": null,
+"downloads": [
+"Angle_Worms_II.zip"
+]
+},
+{
+"game": "animated-puzzle-atari-282",
+"title": "Animated Puzzle",
+"year": "1983",
+"publisher": "Atari",
+"downloads": [
+"Animated_Puzzle.zip"
+]
+},
+{
+"game": "ankh-atari-283",
+"title": "Ankh",
+"year": "1984",
+"publisher": "Datamost, Inc.",
+"downloads": [
+"Ankh.zip"
+]
+},
+{
+"game": "anteater-atari-286",
+"title": "Anteater",
+"year": "1982",
+"publisher": "Romox",
+"downloads": [
+"Anteater.zip"
+]
+},
+{
+"game": "anthill-atari-289",
+"title": "Anthill",
+"year": "1981",
+"publisher": "APX",
+"downloads": [
+"APX_Anthill.zip"
+]
+},
+{
+"game": "anti-sub-patrol-atari-292",
+"title": "Anti-Sub Patrol",
+"year": "1983",
+"publisher": "Roklan",
+"downloads": [
+"Anti_Sub_Patrol.zip"
+]
+},
+{
+"game": "antquest-atari-293",
+"title": "Antquest",
+"year": "1990",
+"publisher": "KE-Soft",
+"downloads": [
+"Antquest.zip"
+]
+},
+{
+"game": "apple-panic-atari-297",
+"title": "Apple Panic",
+"year": "1982",
+"publisher": "Brøderbund Software",
+"downloads": [
+"Apple_Panic.zip"
+]
+},
+{
+"game": "aquanaut-atari-299",
+"title": "Aquanaut",
+"year": "1985",
+"publisher": "Computronic",
+"downloads": [
+"Aquanaut.zip"
+]
+},
+{
+"game": "aquatron-atari-300",
+"title": "Aquatron",
+"year": "1983",
+"publisher": "Sierra On-Line",
+"downloads": [
+"Aquatron.zip"
+]
+},
+{
+"game": "arachnid-atari-305",
+"title": "Arachnid",
+"year": "1982",
+"publisher": "SoftSide Publications",
+"downloads": [
+"Arachnid.zip"
+]
+},
+{
+"game": "arax-atari-306",
+"title": "Arax",
+"year": "1987",
+"publisher": null,
+"downloads": [
+"Arax.zip"
+]
+},
+{
+"game": "arcade-machine-the-atari-309",
+"title": "Arcade Machine (The)",
+"year": "1982",
+"publisher": "Brøderbund Software",
+"downloads": [
+"The_Arcade_Machine.zip"
+]
+},
+{
+"game": "arcademic-skill-builders-alligator-mix-atari-217",
+"title": "Arcademic Skill Builders - Alligator Mix",
+"year": "1983",
+"publisher": "DLM",
+"downloads": [
+"Arcademic_Skill_Builders_Alligator_Mix.zip"
+]
+},
+{
+"game": "archon-atari-315",
+"title": "Archon",
+"year": "1987",
+"publisher": "Atari",
+"downloads": [
+"Archon_Atari_USA.zip"
+]
+},
+{
+"game": "archon-ii-adept-atari-317",
+"title": "Archon II - Adept",
+"year": "1986",
+"publisher": "Ariolasoft UK",
+"downloads": [
+"Archon_II_Adept.zip"
+]
+},
+{
+"game": "ardy-the-aardvark-atari-319",
+"title": "Ardy the Aardvark",
+"year": "1983",
+"publisher": "Datamost, Inc.",
+"downloads": [
+"Ardy_the_Aardvark_Datamost.zip"
+]
+},
+{
+"game": "arena-atari-323",
+"title": "Arena",
+"year": "1982",
+"publisher": "Med Systems Software",
+"downloads": [
+"Arena_Med_Systems_Software.zip"
+]
+},
+{
+"game": "arena-racer-atari-326",
+"title": "Arena Racer",
+"year": "1985",
+"publisher": "Antic",
+"downloads": [
+"Arena_Racer.zip"
+]
+},
+{
+"game": "arex-atari-327",
+"title": "Arex",
+"year": "1983",
+"publisher": "Adventure International",
+"downloads": [
+"Arex.zip"
+]
+},
+{
+"game": "arkanoid-atari-328",
+"title": "Arkanoid",
+"year": "1987",
+"publisher": "Imagine",
+"downloads": [
+"Arkanoid_Imagine.zip"
+]
+},
+{
+"game": "arkanoid-ii-atari-329",
+"title": "Arkanoid II",
+"year": "1988",
+"publisher": "Pink Softhard",
+"downloads": [
+"Arkanoid_II_Pink_Softhard.zip"
+]
+},
+{
+"game": "arkanoid-ii-atari-330",
+"title": "Arkanoid II",
+"year": "1987",
+"publisher": "Prof Soft Amsterdam",
+"downloads": [
+"Arkanoid_II_Prof_Soft_Amsterdam.zip"
+]
+},
+{
+"game": "armor-assault-atari-333",
+"title": "Armor Assault",
+"year": "1982",
+"publisher": "Epyx",
+"downloads": [
+"Armor_Assault.zip"
+]
+},
+{
+"game": "arnal-a-dva-dracy-zubi-atari-335",
+"title": "Arnal a Dva Dracy Zubi",
+"year": "1992",
+"publisher": "K-Soft",
+"downloads": [
+"Arnal_a_Dva_Dracy_Zubi.zip"
+]
+},
+{
+"game": "arnie-atari-336",
+"title": "Arnie",
+"year": "1990",
+"publisher": "New Atari User",
+"downloads": [
+"Arnie.zip"
+]
+},
+{
+"game": "around-the-planet-atari-338",
+"title": "Around the Planet",
+"year": "1994",
+"publisher": "Mirage Software",
+"downloads": [
+"Around_the_Planet.zip"
+]
+},
+{
+"game": "around-the-world-atari-339",
+"title": "Around the World",
+"year": "1983",
+"publisher": "SUPERware",
+"downloads": [
+"Around_the_World.zip"
+]
+},
+{
+"game": "artillery-simulator-atari-345",
+"title": "Artillery Simulator",
+"year": null,
+"publisher": null,
+"downloads": [
+"Artillery_Simulator.zip"
+]
+},
+{
+"game": "ashido-atari-346",
+"title": "Ashido",
+"year": "1990",
+"publisher": "KE-Soft",
+"downloads": [
+"Ashido.zip"
+]
+},
+{
+"game": "assassin-s-cove-atari-347",
+"title": "Assassin's Cove",
+"year": "1983",
+"publisher": "ALA Software",
+"downloads": [
+"Assassin_s_Cove.zip"
+]
+},
+{
+"game": "asteroid-miners-atari-350",
+"title": "Asteroid Miners",
+"year": "1982",
+"publisher": "MMG Micro Software",
+"downloads": [
+"Asteroid_Miners.zip"
+]
+},
+{
+"game": "asteroids-atari-352",
+"title": "Asteroids",
+"year": "1981",
+"publisher": "Atari",
+"downloads": [
+"Asteroids.zip"
+]
+},
+{
+"game": "asteroids-ii-atari-353",
+"title": "Asteroids II",
+"year": null,
+"publisher": null,
+"downloads": [
+"Asteroids_II.zip"
+]
+},
+{
+"game": "astra-phantasm-atari-354",
+"title": "Astra Phantasm",
+"year": "1983",
+"publisher": "Ad Astra",
+"downloads": [
+"Astra_Phantasm.zip"
+]
+},
+{
+"game": "astro-chase-atari-356",
+"title": "Astro Chase",
+"year": "1982",
+"publisher": "First Star Software",
+"downloads": [
+"Astro_Chase_First_Star_Software.zip"
+]
+},
+{
+"game": "astro-droid-atari-360",
+"title": "Astro-Droid",
+"year": "1987",
+"publisher": "Red Rat Software",
+"downloads": [
+"Astro_Droid_Red_Rat_Software.zip"
+]
+},
+{
+"game": "astro-grover-atari-362",
+"title": "Astro-Grover",
+"year": "1984",
+"publisher": "CBS Software",
+"downloads": [
+"Astro_Grover_CBS_Software.zip"
+]
+},
+{
+"game": "astro-quotes-atari-359",
+"title": "Astro-Quotes",
+"year": "1980",
+"publisher": "PDI",
+"downloads": [
+"Astro_Quotes.zip"
+]
+},
+{
+"game": "astrology-atari-364",
+"title": "Astrology",
+"year": "1982",
+"publisher": "APX",
+"downloads": [
+"APX_Astrology.zip"
+]
+},
+{
+"game": "astromeda-atari-367",
+"title": "Astromeda",
+"year": "1987",
+"publisher": "Rino Marketing",
+"downloads": [
+"Astromeda.zip"
+]
+},
+{
+"game": "astron-iv-atari-369",
+"title": "Astron IV",
+"year": "1982",
+"publisher": "Syncro, Inc.",
+"downloads": [
+"Astron_IV.zip"
+]
+},
+{
+"game": "astron-ix-atari-370",
+"title": "Astron IX",
+"year": "1982",
+"publisher": "Cosmi",
+"downloads": [
+"Astron_IX.zip"
+]
+},
+{
+"game": "astrowarriors-atari-372",
+"title": "Astrowarriors",
+"year": "1982",
+"publisher": "Apogee Software",
+"downloads": [
+"Astrowarriors.zip"
+]
+},
+{
+"game": "asylum-atari-373",
+"title": "Asylum",
+"year": "1983",
+"publisher": "Screenplay",
+"downloads": [
+"Asylum.zip"
+]
+},
+{
+"game": "atari-invaders-atari-380",
+"title": "Atari Invaders",
+"year": "1981",
+"publisher": null,
+"downloads": [
+"Atari_Invaders.zip"
+]
+},
+{
+"game": "atari-jail-the-atari-381",
+"title": "Atari Jail (The)",
+"year": null,
+"publisher": "Ivar",
+"downloads": [
+"The_Atari_Jail.zip"
+]
+},
+{
+"game": "atari-olympics-atari-382",
+"title": "Atari Olympics",
+"year": null,
+"publisher": "Atari",
+"downloads": [
+"Atari_Olympics.zip"
+]
+},
+{
+"game": "atari-pinball-the-atari-383",
+"title": "Atari Pinball (The)",
+"year": null,
+"publisher": null,
+"downloads": [
+"The_Atari_Pinball.zip"
+]
+},
+{
+"game": "atari-planetarium-atari-384",
+"title": "Atari Planetarium",
+"year": "1985",
+"publisher": "Atari",
+"downloads": [
+"Atari_Planetarium.zip"
+]
+},
+{
+"game": "atari-safari-atari-386",
+"title": "Atari Safari",
+"year": "1985",
+"publisher": "Illusion Software",
+"downloads": [
+"Atari_Safari.zip"
+]
+},
+{
+"game": "atari-xl-sokoban-atari-389",
+"title": "Atari XL Sokoban",
+"year": null,
+"publisher": "KE-Soft",
+"downloads": [
+"Atari_XL_Sokoban.zip"
+]
+},
+{
+"game": "atarian-attack-atari-390",
+"title": "Atarian Attack",
+"year": null,
+"publisher": "Münzenloher GmbH",
+"downloads": [
+"Atarian_Attack.zip"
+]
+},
+{
+"game": "atarimusic-i-atari-393",
+"title": "AtariMusic I",
+"year": "1983",
+"publisher": "Atari",
+"downloads": [
+"AtariMusic_I.zip"
+]
+},
+{
+"game": "atarimusic-ii-atari-394",
+"title": "AtariMusic II",
+"year": "1983",
+"publisher": "Atari",
+"downloads": [
+"AtariMusic_II.zip"
+]
+},
+{
+"game": "atarioracle-atari-395",
+"title": "AtariOracle",
+"year": "1985",
+"publisher": "Antic Software",
+"downloads": [
+"Atarioracle_Antic.zip"
+]
+},
+{
+"game": "atarivia-atari-396",
+"title": "Atarivia",
+"year": null,
+"publisher": "SilentSoft",
+"downloads": [
+"Atarivia.zip"
+]
+},
+{
+"game": "ataroid-atari-397",
+"title": "Ataroid",
+"year": null,
+"publisher": "Atari Magazin",
+"downloads": [
+"Ataroid.zip"
+]
+},
+{
+"game": "atartris-atari-398",
+"title": "Atartris",
+"year": null,
+"publisher": null,
+"downloads": [
+"Atartris.zip"
+]
+},
+{
+"game": "atlantis-atari-401",
+"title": "Atlantis",
+"year": "1983",
+"publisher": "Imagic",
+"downloads": [
+"Atlantis_Imagic.zip"
+]
+},
+{
+"game": "atlantis-adventure-the-atari-406",
+"title": "Atlantis Adventure (The)",
+"year": "1993",
+"publisher": "AURA",
+"downloads": [
+"The_Atlantis_Adventure.zip"
+]
+},
+{
+"game": "atlas-of-canada-atari-409",
+"title": "Atlas of Canada",
+"year": "1982",
+"publisher": "APX",
+"downloads": [
+"APX_Atlas_of_Canada.zip"
+]
+},
+{
+"game": "atom-smasher-atari-410",
+"title": "Atom Smasher",
+"year": "1982",
+"publisher": "CCP",
+"downloads": [
+"Atom_Smasher.zip"
+]
+},
+{
+"game": "atomia-atari-411",
+"title": "Atomia",
+"year": "1993",
+"publisher": "Mirage Software",
+"downloads": [
+"Atomia.zip"
+]
+},
+{
+"game": "atomic-gnom-atari-412",
+"title": "Atomic Gnom",
+"year": "1989",
+"publisher": "Zong",
+"downloads": [
+"Atomic_Gnom.zip"
+]
+},
+{
+"game": "atomics-atari-413",
+"title": "Atomics",
+"year": "1990",
+"publisher": "Liberal Dreams Software",
+"downloads": [
+"Atomics.zip"
+]
+},
+{
+"game": "atomit-atari-414",
+"title": "Atomit",
+"year": "1990",
+"publisher": "MG Productions",
+"downloads": [
+"Atomit.zip"
+]
+},
+{
+"game": "atomit-ii-atari-415",
+"title": "Atomit II",
+"year": "1992",
+"publisher": "KE-Soft",
+"downloads": [
+"Atomit_II.zip"
+]
+},
+{
+"game": "atomix-plus-atari-416",
+"title": "Atomix Plus",
+"year": "1993",
+"publisher": "Blackfire! Software",
+"downloads": [
+"Atomix_Plus.zip"
+]
+},
+{
+"game": "atris-atari-418",
+"title": "Atris",
+"year": "1990",
+"publisher": "Sawfish Software",
+"downloads": [
+"Sawfish_Software_PD_1.zip"
+]
+},
+{
+"game": "attack-at-ep-cyg-4-atari-420",
+"title": "Attack at EP-CYG-4",
+"year": "1982",
+"publisher": "Bram, Inc.",
+"downloads": [
+"Attack_at_EP_CYG_4_Bram_Inc.zip"
+]
+},
+{
+"game": "attack-of-the-mutant-camels-atari-422",
+"title": "Attack of the Mutant Camels",
+"year": "1984",
+"publisher": "Llamasoft",
+"downloads": [
+"Attack_of_the_Mutant_Camels.zip"
+]
+},
+{
+"game": "attack-of-the-mutant-camels-atari-424",
+"title": "Attack of the Mutant Camels",
+"year": "1983",
+"publisher": "HesWare",
+"downloads": [
+"Attack_of_the_Mutant_Camels_HES.zip"
+]
+},
+{
+"game": "attank-atari-429",
+"title": "Attank!",
+"year": "1981",
+"publisher": "APX",
+"downloads": [
+"Attank!.zip"
+]
+},
+{
+"game": "attaque-atari-430",
+"title": "Attaque!",
+"year": "1982",
+"publisher": "Atari France",
+"downloads": [
+"Attaque!.zip"
+]
+},
+{
+"game": "aunt-prunelda-s-inheritance-atari-432",
+"title": "Aunt Prunelda's Inheritance",
+"year": "1984",
+"publisher": "Market Directions",
+"downloads": [
+"Aunt_Prunelda_s_Inheritance.zip"
+]
+},
+{
+"game": "aura-bbs-atari-434",
+"title": "AURA BBS",
+"year": null,
+"publisher": "AURA BBS",
+"downloads": [
+"AURA_BBS.zip"
+]
+},
+{
+"game": "aurum-atari-435",
+"title": "Aurum",
+"year": "1993",
+"publisher": "LK Avalon",
+"downloads": [
+"Aurum.zip"
+]
+},
+{
+"game": "ausserirdischen-die-atari-436",
+"title": "Ausserirdischen (Die)",
+"year": "1990",
+"publisher": "KE-Soft",
+"downloads": [
+"Die_Ausserirdischen.zip"
+]
+},
+{
+"game": "autoduel-atari-439",
+"title": "AutoDuel",
+"year": "1987",
+"publisher": "Microprose Software UK",
+"downloads": [
+"AutoDuel.zip"
+]
+},
+{
+"game": "avalanche-atari-441",
+"title": "Avalanche",
+"year": "1981",
+"publisher": "APX",
+"downloads": [
+"Avalanche_APX.zip"
+]
+},
+{
+"game": "avalanche-atari-442",
+"title": "Avalanche",
+"year": "1984",
+"publisher": "ANALOG Computing",
+"downloads": [
+"Avalanche_ANALOG_Computing.zip"
+]
+},
+{
+"game": "avalon-quiz-atari-443",
+"title": "Avalon Quiz",
+"year": "1992",
+"publisher": "Tajemnice Atari",
+"downloads": [
+"AvalonQuiz.zip"
+]
+},
+{
+"game": "avoid-atari-445",
+"title": "Avoid",
+"year": "1980",
+"publisher": "Computer Magic Ltd.",
+"downloads": [
+"Avoid_Computer_Magic_Ltd.zip"
+]
+},
+{
+"game": "axilox-atari-448",
+"title": "Axilox",
+"year": "1993",
+"publisher": "Mirage Software",
+"downloads": [
+"Axilox.zip"
+]
+},
+{
+"game": "axis-assassin-atari-449",
+"title": "Axis Assassin",
+"year": "1983",
+"publisher": "Electronic Arts",
+"downloads": [
+"Axis_Assassin.zip"
+]
+},
+{
+"game": "aztec-atari-451",
+"title": "Aztec",
+"year": "1986",
+"publisher": "Databyte",
+"downloads": [
+"Aztec_Databyte.zip"
+]
+},
+{
+"game": "aztec-challenge-atari-454",
+"title": "Aztec Challenge",
+"year": null,
+"publisher": "Top Ten Hits",
+"downloads": [
+"Aztec_Challenge_Top_Ten_Hits.zip"
+]
+},
+{
+"game": "computer-adventure-atari-375",
+"title": "Computer Adventure",
+"year": null,
+"publisher": null,
+"downloads": [
+"Computer_Adventure.zip"
+]
+},
+{
+"game": "family-fun-four-letter-word-atari-25",
+"title": "Family Fun - Four Letter Word",
+"year": "1983",
+"publisher": "Soflow Software",
+"downloads": [
+"Family_Fun_Four_Letter_Word.zip"
+]
+},
+{
+"game": "saga-no-1-adventureland-atari-91",
+"title": "SAGA No.  1 - Adventureland",
+"year": "1982",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_1_Adventureland.zip"
+]
+},
+{
+"game": "saga-no-2-pirate-adventure-atari-93",
+"title": "SAGA No.  2 - Pirate Adventure",
+"year": "1982",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_2_Pirate_Adventure.zip"
+]
+},
+{
+"game": "saga-no-3-mission-impossible-atari-95",
+"title": "SAGA No.  3 - Mission Impossible",
+"year": "1982",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_3_Mission_Impossible.zip"
+]
+},
+{
+"game": "saga-no-4-voodoo-castle-atari-98",
+"title": "SAGA No.  4 - Voodoo Castle",
+"year": "1983",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_4_Voodoo_Castle.zip"
+]
+},
+{
+"game": "saga-no-5-the-count-atari-100",
+"title": "SAGA No.  5 - The Count",
+"year": "1983",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_5_The_Count.zip"
+]
+},
+{
+"game": "saga-no-6-strange-odyssey-atari-102",
+"title": "SAGA No.  6 - Strange Odyssey",
+"year": "1982",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_6_Strange_Odyssey.zip"
+]
+},
+{
+"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
+"title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle",
+"year": "1983",
+"publisher": "Adventure International",
+"downloads": [
+"SAGA_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
+]
+},
+{
+"game": "softside-adventure-no-13-arrow-one-atari-341",
+"title": "SoftSide Adventure No. 13 - Arrow One",
+"year": "1982",
+"publisher": "SoftSide Publications",
+"downloads": [
+"SoftSide_Adventure_No_13.zip"
+]
+},
+{
+"game": "tetris-3-d-atari-8",
+"title": "Tetris 3-D",
+"year": "1992",
+"publisher": "ABBUC",
+"downloads": [
+"Tetris_3_D.zip"
+]
+},
+{
+"game": "tic-tac-toe-atari-388",
+"title": "Tic-Tac-Toe",
+"year": "1980",
+"publisher": null,
+"downloads": [
+"Tic_Tac_Toe.zip"
+]
+}
+]
+}

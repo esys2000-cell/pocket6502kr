@@ -55,9 +55,9 @@ class Pocket6502Application : PocketApplication() {
         )
     )
 
-    override val featureHints = AsimovFeature.hints
+    override val featureHints = OnlineFeature.hints
 
-    override val onlineLibrary = AsimovFeature.library
+    override val onlineLibraries = OnlineFeature.libraries
 
     override val settingsSteps = SettingsMigrationSteps.ALL
 

@@ -7,13 +7,13 @@ import androidx.compose.ui.Modifier
 import com.rainbowdev.pocket.media.DiskPlace
 
 /**
- * An online library an app has (SHARED_MODULES_DESIGN.md section 4.15):
- * the library pane's button for it, and the browser that opens beside the
- * pane and downloads into the disk folder. An app without one passes null,
- * and its build has no network code.
+ * An online library an app has (SHARED_MODULES_DESIGN.md sections 4.15 and
+ * 9.13): the library pane's button for it, and the browser that opens beside
+ * the pane and downloads into the disk folder. An app has any number, each
+ * with its button on every machine; one without any has no network code.
  */
 interface OnlineLibrary {
-    /** The button's name. */
+    /** The button's name, with its machine's: "Asimov (Apple II)". */
     val name: String
 
     /** Clears what downloads left half-done; run once as the app starts. */
@@ -34,5 +34,5 @@ interface OnlineLibrary {
     )
 }
 
-/** The app's [OnlineLibrary], null when it has none, given to every screen by the activity. */
-val LocalOnlineLibrary = staticCompositionLocalOf<OnlineLibrary?> { error("no OnlineLibrary provided") }
+/** The app's [OnlineLibrary]s, none when it has no network code, given to every screen by the activity. */
+val LocalOnlineLibraries = staticCompositionLocalOf<List<OnlineLibrary>> { error("no online libraries provided") }

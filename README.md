@@ -31,7 +31,7 @@ Thank you for trying out this emulator.
 - **Joystick with tuning** - adjustable dead zone, sensitivity, and response curve
 - **Paste text** - types a copied BASIC program or text into the Apple II
 - **Quick disk swap** - change disks mid-game from the drive lights on the toolbar
-- **Online library** - browse and download from the Asimov mirror (optional flavor)
+- **Online libraries** - browse and download Apple II games from the Asimov mirror and Atari 8-bit games from Atarimania (optional flavor)
 - **ROM management** - user-supplied ROMs via folder picker with hash validation
 - **Resizable viewport** - pinch and zoom game viewport to resize
 
@@ -51,9 +51,9 @@ puts the exact versions listed under [Source code](#source-code) into
 ```bash
 tools/fetch-engines.sh
 cd android
-./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
+./gradlew assembleExternalOnlineDebug    # External ROMs + online libraries
 ./gradlew assembleExternalOfflineDebug   # External ROMs, no network
-./gradlew assembleBundledAsimovDebug     # Bundled ROMs + Asimov library
+./gradlew assembleBundledOnlineDebug     # Bundled ROMs + online libraries
 ./gradlew assembleBundledOfflineDebug    # Bundled ROMs, no network
 ```
 
@@ -81,6 +81,7 @@ android/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
 │   ├── apple-asimov/  Asimov, the Apple family's online archive, for the browser in online/
+│   ├── atari-online/  Atarimania, the Atari family's online archive, listed from our index
 │   ├── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
 │   │                  vice-libretro, built here with an Android.mk of ours
 │   └── atari/         The Atari family (com.rainbowdev.pocket.atari): the 800XL, 130XE and
@@ -115,7 +116,7 @@ They hold only names, disk labels, boot disks and ROM marks: no disk images or a
 
 ```bash
 # JVM unit tests: the shared modules, the Apple family and the app.
-./gradlew testDebugUnitTest testExternalDebugUnitTest testExternalAsimovDebugUnitTest
+./gradlew testDebugUnitTest testExternalDebugUnitTest testExternalOnlineDebugUnitTest
 
 # Native tests (keyboard state, and the IIgs engine: input, disks, relaunch, save states).
 # Needs KEGS/; the IIgs tests also need your own ROMs and disks (listed in
@@ -137,7 +138,7 @@ in-memory fakes rather than Android or the emulator.
 
 The on-device smoke test (`apps/pocket6502/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
 rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
-`./gradlew assembleExternalAsimovDebug assembleExternalAsimovDebugAndroidTest`, put them next
+`./gradlew assembleExternalOnlineDebug assembleExternalOnlineDebugAndroidTest`, put them next
 to `adb` with `tools/smoke.bat`, and run it. It installs over the existing app, so saves and
 settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes them).
 

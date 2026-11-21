@@ -29,7 +29,7 @@ import com.rainbowdev.pocket.design.LocalMachineTerms
 import com.rainbowdev.pocket.design.hints.HintHost
 import com.rainbowdev.pocket.design.theme.PocketColors
 import com.rainbowdev.pocket.design.theme.PocketTheme
-import com.rainbowdev.pocket.library.LocalOnlineLibrary
+import com.rainbowdev.pocket.library.LocalOnlineLibraries
 
 /**
  * Each app's one Activity: its life (pause, background saves), physical
@@ -249,13 +249,13 @@ abstract class PocketActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val config = app.config
-        val onlineLibrary = app.onlineLibrary
+        val onlineLibraries = app.onlineLibraries
         setContent {
             val terms by emulatorVm.machineTerms.collectAsState()
             CompositionLocalProvider(
                 LocalAppConfig provides config,
                 LocalMachineTerms provides terms,
-                LocalOnlineLibrary provides onlineLibrary
+                LocalOnlineLibraries provides onlineLibraries
             ) {
                 PocketTheme(colors, font) {
                     // Hints are drawn over the whole screen, from one place.

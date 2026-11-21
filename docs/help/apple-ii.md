@@ -132,7 +132,7 @@ subfolder of the library folder.</p>
 
 ## Asimov Library {#asimov-library}
 
-Tap **Asimov Library** to browse the online Asimov Apple II archive. Search a
+Tap **Asimov (Apple II)** to browse the online Asimov Apple II archive. Search a
 folder with [FIND](library.md#find), then tap ⬇ to download a disk. Disks are saved into
 the folder you're currently viewing, and show up on the cards straight away
 with their proper titles. If the file is already there, it asks **REPLACE DISK
@@ -177,7 +177,7 @@ yours, **SKIP** keeps yours and saves only the new ones, and **CANCEL** saves
 nothing. A zip with no disk in it is saved as it is.
 
 <div class="warn">Set a library folder first. Without one, the button reads
-<strong>Asimov Library · Set Folder</strong> and asks you to choose a folder.</div>
+<strong>Asimov (Apple II) · Set Folder</strong> and asks you to choose a folder.</div>
 
 ## The keyboard {#keyboard}
 

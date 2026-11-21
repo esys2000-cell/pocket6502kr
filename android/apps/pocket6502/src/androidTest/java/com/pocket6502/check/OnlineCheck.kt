@@ -62,7 +62,7 @@ class OnlineCheck {
     private data class AsimovFolder(val name: String, val firstListed: String)
 
     private companion object {
-        const val ASIMOV_BUTTON = "Asimov Library"
+        const val ASIMOV_BUTTON = "Asimov (Apple II)"
         /** Listed first in Asimov's images/, where the browser opens; [PATH] as on the mirror on 2026-11-08. */
         const val ROOT_FIRST = "apple1"
         /** The folders from images/ to [DISK]. */

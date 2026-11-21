@@ -25,12 +25,12 @@ android {
         }
         create("offline") {
             dimension = "onlineLibrary"
-            buildConfigField("boolean", "ASIMOV_ENABLED", "false")
         }
-        create("asimov") {
+        // The online libraries (Asimov's Apple II games, Atarimania's Atari games):
+        // the only flavour with network code.
+        create("online") {
             dimension = "onlineLibrary"
             versionNameSuffix = "-online"
-            buildConfigField("boolean", "ASIMOV_ENABLED", "true")
         }
     }
 
@@ -51,9 +51,10 @@ dependencies {
     implementation(project(":shared:family"))
     implementation(project(":shared:library"))
     implementation(project(":shared:libretro"))
-    // Its online library: only the asimov flavour has it.
-    "asimovImplementation"(project(":families:apple-asimov"))
-    "asimovImplementation"(project(":shared:online"))
+    // Its online libraries: only the online flavour has them.
+    "onlineImplementation"(project(":families:apple-asimov"))
+    "onlineImplementation"(project(":families:atari-online"))
+    "onlineImplementation"(project(":shared:online"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     // On-device smoke tests (src/androidTest): test APK only, not in the app.

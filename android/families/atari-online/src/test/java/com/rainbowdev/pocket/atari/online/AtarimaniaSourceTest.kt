@@ -63,6 +63,13 @@ class AtarimaniaSourceTest {
     }
 
     @Test
+    fun theShippedIndexReadsAndEveryGameHasADownload() {
+        val games = AtarimaniaIndex.bundled().games
+        assertTrue(games.isNotEmpty())
+        assertTrue(games.all { game -> game.title.isNotBlank() && game.downloads.isNotEmpty() && game.downloads.all { it.endsWith(".zip", ignoreCase = true) } })
+    }
+
+    @Test
     fun aTitleStartingWithAnythingButALetterIsUnderTheOthers() {
         assertEquals("B", AtarimaniaSource.shelf("Boulder Dash"))
         assertEquals("B", AtarimaniaSource.shelf("'Bruce' Lee"))
