@@ -356,8 +356,10 @@ like a file manager:
 - With no programs listed, the card shows as one title. List two or more and
     it shows them, with **N PROGRAMS**
 - The left side reads the kinds of disk your machine's page lists for it,
-    zipped or not. For any other disk, or a copy-protected one, it says
-    **Can't read this disk**: type the programs on the right instead
+    zipped or not. For a tape, a cartridge or another kind of file, it says
+    which disks it reads; for a disk it can't read (copy-protected, or a hard
+    disk), it says **Can't read this disk**. Type the programs on the right
+    instead
 - For a game with several disks, the left side lists the files of all of
     them
 - Like the other fixes, the list is kept in the app, for this folder. Your

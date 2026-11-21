@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.OrbStart
 
 /** The Kit's program reader, on its `.kit` cartridges: programs (P) start; it lists no files. */
@@ -18,4 +19,5 @@ object KitPrograms : ProgramReader {
     override fun start(file: StartFile, program: String) = OrbStart("Kit: $program")
 }
 
-val KIT_READERS = ProgramReaders(listOf(KitPrograms))
+/** The Kit family's readers: its `.kit` cartridges. */
+val KIT_READERS = ProgramReaders(listOf(ProgramReaders.Family(KitModel.CATALOG.groups, listOf(KitPrograms))))

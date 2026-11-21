@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,10 +53,20 @@ class ProgramReadersTest {
     }
 
     @Test
-    fun theFormatsNamedAreTheDisksOwnOrEveryOneWhenNoneIsRead() {
-        assertEquals("ORB DOS", readers.formats(listOf("a.dsk", "b.dsk")))
-        assertEquals("GRAND DOS / ORB DOS", readers.formats(listOf("b.gdk", "a.dsk")))
-        assertEquals("ORB DOS / GRAND DOS", readers.formats(listOf("games.hdv")))
+    fun theDisksReadersAreThoseOfTheDisksThatHaveOne() {
+        assertEquals(listOf(OrbPrograms), readers.forDisks(listOf("a.dsk", "b.dsk")))
+        assertEquals(listOf(GrandPrograms, OrbPrograms), readers.forDisks(listOf("b.gdk", "games.hdv", "a.dsk")))
+        assertEquals(emptyList<ProgramReader>(), readers.forDisks(listOf("games.hdv")))
+    }
+
+    @Test
+    fun aGameIsToldOnlyWhatItsOwnMachineIsReadFrom() {
+        val two = ProgramReaders(listOf(
+            ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, GrandPrograms)),
+            ProgramReaders.Family(KitModel.CATALOG.groups, emptyList())
+        ))
+        assertEquals("ORB DOS (.dsk) / GRAND DOS (.gdk)", two.readsFor(OrbModel.MARK_GROUP))
+        assertNull("a family that reads no disks names none, not another family's", two.readsFor(KitModel.CATALOG.gamesGroup))
     }
 
     @Test
@@ -62,12 +74,12 @@ class ProgramReadersTest {
         val alsoDsk = object : ProgramReader by GrandPrograms {
             override val extensions = setOf("gdk", "dsk")
         }
-        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(listOf(OrbPrograms, alsoDsk)) }
+        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, alsoDsk)))) }
     }
 
     @Test
     fun withNoReadersNoDiskIsRead() {
-        val none = ProgramReaders(emptyList())
+        val none = ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, emptyList())))
         assertNull(none.forDisk("Lode.dsk"))
         assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }

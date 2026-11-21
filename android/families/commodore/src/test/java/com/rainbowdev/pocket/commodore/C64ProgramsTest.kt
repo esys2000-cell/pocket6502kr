@@ -59,7 +59,7 @@ class C64ProgramsTest {
 
     @Test
     fun itReadsTheFamilysD64Disks() {
-        val readers = ProgramReaders(listOf(C64Programs))
+        val readers = ProgramReaders(listOf(ProgramReaders.Family(C64Model.CATALOG.groups, listOf(C64Programs))))
         assertSame(C64Programs, readers.forDisk("Spy vs Spy.D64"))
         assertNull(readers.forDisk("Spy vs Spy.g64"))
         assertEquals(D64Directory.MAX_BYTES, C64Programs.maxBytes)

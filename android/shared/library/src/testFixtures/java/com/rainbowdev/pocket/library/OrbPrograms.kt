@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbStart
 
 /**
@@ -49,4 +50,4 @@ object GrandPrograms : ProgramReader {
 }
 
 /** The Orb family's readers: ORB DOS's `.dsk` and GRAND DOS's `.gdk`. */
-val ORB_READERS = ProgramReaders(listOf(OrbPrograms, GrandPrograms))
+val ORB_READERS = ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, GrandPrograms))))

@@ -29,7 +29,7 @@ class GamePicturesTest {
         LibraryStore(
             temp.root,
             SnapshotCodec(listOf(FormatUpgrade.unchanged(SnapshotCodec.UNVERSIONED))),
-            ProgramReaders(listOf(OrbPrograms))
+            ORB_READERS
         )
     }
 

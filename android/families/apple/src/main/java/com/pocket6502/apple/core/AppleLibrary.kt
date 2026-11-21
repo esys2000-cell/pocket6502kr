@@ -90,7 +90,7 @@ object AppleLibrary {
     }
 
     /** The family's disk readers: DOS 3.3 and ProDOS share their disk images, so one reads both. */
-    val readers = ProgramReaders(listOf(programs))
+    val readers = ProgramReaders(listOf(ProgramReaders.Family(AppleModel.CATALOG.groups, listOf(programs))))
 
     /** DOS 3.3's one-letter type as the library keeps it. */
     private fun dos33Type(letter: Char) = FileType(letter.toString())

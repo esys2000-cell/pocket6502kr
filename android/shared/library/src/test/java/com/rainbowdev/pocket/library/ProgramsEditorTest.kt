@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.OrbModel
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -178,7 +180,7 @@ class ProgramsEditorTest {
 
     @Test
     fun disksReadSuggestsAndRemembersStartableFiles() {
-        val read = DisksRead.from(listOf(
+        val read = DisksRead.from(listOf("Atom.dsk"), OrbModel.MARK_GROUP, listOf(
             "Atom.dsk" to DiskFile("OIL BARON", FileType("A")),
             "Atom.dsk" to DiskFile("NOTES", FileType("T")),
             "Atom.dsk" to DiskFile("SHAPES", null)
@@ -186,6 +188,16 @@ class ProgramsEditorTest {
         val files = read.files as DiskFiles.Listed
         assertEquals(StartFile("atom.dsk", "OIL BARON", FileType("A")), files.sources.values.firstOrNull { it.file == "OIL BARON" })
         assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
-        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), ORB_READERS).files)
+    }
+
+    @Test
+    fun aDiskThatGivesNoProgramsCantBeReadAndSaysWhatItWasReadAs() {
+        assertEquals(DiskFiles.Unreadable("ORB DOS"), DisksRead.from(listOf("Atom.dsk"), OrbModel.MARK_GROUP, emptyList(), ORB_READERS).files)
+    }
+
+    @Test
+    fun aCardWithNoDiskItsMachineReadsSaysWhatItIsReadFromOnly() {
+        assertEquals("a tape: the Orb's own disk systems, no other machine's", DiskFiles.NotRead("ORB DOS (.dsk) / GRAND DOS (.gdk)"),
+            DisksRead.from(listOf("Atom.tap"), OrbModel.MARK_GROUP, emptyList(), ORB_READERS).files)
     }
 }
