@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaKind
@@ -78,18 +79,20 @@ data class LibraryGame(
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
-    /** The ROM the user chose for it ([RomChoices]); null: AUTO, and always when there's no choice. */
-    val romChoice: RomChoice? = null,
-    /** The model the user chose for it, one of [group]'s ([ModelCatalog.modelsOf]); null: SYS, the group's (SYS → MODEL). */
-    val model: MachineModel? = null
+    /** The ROM chosen on its page ([RomChoices]), else AUTO; always AUTO when there's no choice. */
+    val romChoice: GameChoice<RomChoice> = GameChoice.Default,
+    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else SYS: the group's (SYS → MODEL). */
+    val model: GameChoice<MachineModel> = GameChoice.Default
 ) {
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
      * chose, else the one that disk's release only runs on (the catalog's);
      * null: AUTO, the first of the choices that's there.
      */
-    fun romChoiceFor(fileName: String): RomChoice? =
-        romChoice ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+    fun romChoiceFor(fileName: String): RomChoice? = when (romChoice) {
+        is GameChoice.Own -> romChoice.value
+        GameChoice.Default -> disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+    }
 
     /** The disk the card's file [fileName] holds ([LibraryDisk.holds]); null when that isn't known. */
     fun diskIn(fileName: String): String? = disks.firstOrNull { it.fileName == fileName }?.holds
@@ -422,8 +425,8 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = roms.choice(group, edits.roms[id]),
-            model = edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group }
+            romChoice = GameChoice.of(roms.choice(group, edits.roms[id])),
+            model = GameChoice.of(edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group })
         )
     }
 

@@ -106,8 +106,11 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
     /** The model a game of [group] (one of the family's) starts on. */
     fun forGame(group: ModelGroup): MachineModel = byGroup.getValue(group)
 
-    /** The model a game of [group] starts on: its [own], chosen on its page, else the group's ([forGame]). */
-    fun forGame(group: ModelGroup, own: MachineModel?): MachineModel = own?.takeIf { it.group == group } ?: forGame(group)
+    /** The model a game of [group] starts on: its [own], chosen on its page and of its group, else the group's ([forGame]). */
+    fun forGame(group: ModelGroup, own: GameChoice<MachineModel>): MachineModel = when (own) {
+        GameChoice.Default -> forGame(group)
+        is GameChoice.Own -> own.value.takeIf { it.group == group } ?: forGame(group)
+    }
 
     /** [model] (one of the family's) is now its group's. */
     fun using(model: MachineModel): LastModels = copy(byGroup = byGroup + (model.group to model))

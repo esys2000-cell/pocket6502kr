@@ -8,6 +8,7 @@ import com.pocket6502.apple.core.AppleRoms
 import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.apple.core.AsimovNaming
 import com.pocket6502.apple.core.IigsRom
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.ModelGroup
@@ -97,15 +98,15 @@ class GameGrouperTest {
         assertNull(build("alien mind GS PRODOS (san inc pack).po").single().romChoiceFor("alien mind GS PRODOS (san inc pack).po"))
     }
 
-    /** A game's MODEL is the one chosen on its page, of its own group; any other reads as SYS (null). */
+    /** A game's MODEL is the one chosen on its page, of its own group; any other reads as SYS. */
     @Test
     fun aGameStartsOnTheModelChosenForItOfItsGroup() {
         val game = build("Karateka.dsk").single()
-        assertNull("SYS until one is chosen", game.model)
+        assertEquals("SYS until one is chosen", GameChoice.Default, game.model)
         val chosen = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.II_PLUS.storedId))).single()
-        assertEquals(AppleModel.II_PLUS, chosen.model)
+        assertEquals(GameChoice.Own(AppleModel.II_PLUS), chosen.model)
         val ofTheIigs = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.IIGS.storedId))).single()
-        assertNull("the IIgs isn't an Apple II game's model", ofTheIigs.model)
+        assertEquals("the IIgs isn't an Apple II game's model", GameChoice.Default, ofTheIigs.model)
     }
 
     /** "and" is where a compilation splits, never a title of its own. */
@@ -358,8 +359,8 @@ class GameGrouperTest {
         val ids = buildWithGroups(names, groups).map { it.id }
         val edits = LibraryEdits(roms = ids.associateWith { "01" })
         val games = buildWithGroups(names, groups, edits)
-        assertEquals(IigsRom.ROM_01, games.single { it.group == IIGS_GROUP }.romChoice)
-        assertNull(games.single { it.group == APPLE_II_GROUP }.romChoice)
+        assertEquals(GameChoice.Own(IigsRom.ROM_01), games.single { it.group == IIGS_GROUP }.romChoice)
+        assertEquals(GameChoice.Default, games.single { it.group == APPLE_II_GROUP }.romChoice)
     }
 
     /** A ROM chosen before the card had a saved id moves to the saved id. */
@@ -370,7 +371,7 @@ class GameGrouperTest {
         val card = buildWithGroups(names, groups).single()
         val (pinned, cardId) = LibraryEdits(roms = mapOf(card.id to "01")).pin(card, ::id)
         assertEquals(mapOf(cardId to "01"), pinned.roms)
-        assertEquals(IigsRom.ROM_01, buildWithGroups(names, groups, pinned).single().romChoice)
+        assertEquals(GameChoice.Own(IigsRom.ROM_01), buildWithGroups(names, groups, pinned).single().romChoice)
     }
 
     /** The catalog wins: a catalogued Apple II game stays one whatever its disk looks like. */

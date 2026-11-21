@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
@@ -236,7 +237,7 @@ class MachineBootTest {
 
     @Test
     fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheGroups() = runBlocking {
-        boot.bootGame(game("Karateka.dsk").copy(model = OrbModel.MARK_I))
+        boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
         assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
         assertEquals("the game's own: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
         assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))

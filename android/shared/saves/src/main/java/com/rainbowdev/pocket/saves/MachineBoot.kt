@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.BootRoms
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.GameSlotStep
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineController
@@ -43,8 +44,8 @@ data class GameBoot(
     val gameDisks: Set<String>,
     /** The model group it starts on. */
     val group: ModelGroup,
-    /** The model chosen on its page, one of [group]'s; null: SYS, the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
-    val model: MachineModel? = null,
+    /** The model chosen on its page, one of [group]'s, else SYS: the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
+    val model: GameChoice<MachineModel> = GameChoice.Default,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
     /**
@@ -333,7 +334,7 @@ class MachineBoot(
         // the old machine first, so the new disk isn't put in a drive that
         // can't take it (an 800K disk in AppleWin's Disk II).
         val model = machineUi.current.lastModels.forGame(request.group, request.model)
-        val use = if (request.model == model) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON
+        val use = if (request.model == GameChoice.Own(model)) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == machineUi.current.model) null
             else checkModel(model, setOf(drive), ownChoice(model, request.romChoice), use) ?: return

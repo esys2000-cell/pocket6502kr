@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.RomChoice
 
 /**
@@ -29,14 +30,14 @@ sealed interface RomNote {
     companion object {
         /**
          * The note for a game of [choices] (in AUTO's order) with [chosen]
-         * on its page (null: AUTO), whose boot disk [needs] one (null: any),
+         * on its page, whose boot disk [needs] one (null: any),
          * when [available] are there. Null when it has no choices, or is on
          * AUTO with none of them there.
          */
-        fun of(choices: List<RomChoice>, chosen: RomChoice?, needs: RomChoice?, available: Set<RomChoice>): RomNote? =
+        fun of(choices: List<RomChoice>, chosen: GameChoice<RomChoice>, needs: RomChoice?, available: Set<RomChoice>): RomNote? =
             when {
                 choices.isEmpty() -> null
-                chosen != null -> Chosen(chosen, missing = chosen !in available)
+                chosen is GameChoice.Own -> Chosen(chosen.value, missing = chosen.value !in available)
                 needs != null -> Needed(needs, missing = needs !in available)
                 else -> choices.firstOrNull { it in available }?.let(::First)
             }

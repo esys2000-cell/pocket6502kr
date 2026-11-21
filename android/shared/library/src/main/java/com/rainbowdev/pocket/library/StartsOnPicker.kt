@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.design.components.PocketDrum
@@ -36,14 +37,14 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 internal class StartsOn(
     /** The group's models, in SYS → MODEL's order. */
     val models: List<MachineModel>,
-    /** The one chosen on the page; null: SYS, SYS → MODEL's. */
-    val model: MachineModel?,
+    /** The one chosen on the page, else SYS: SYS → MODEL's. */
+    val model: GameChoice<MachineModel>,
     /** The model BOOT starts it on now. */
     val startsOn: MachineModel,
     /** The ROMs it can start on, in AUTO's order. */
     val roms: List<RomChoice>,
-    /** The one chosen on the page; null: AUTO. */
-    val rom: RomChoice?,
+    /** The one chosen on the page, else AUTO. */
+    val rom: GameChoice<RomChoice>,
     /** What the ROM choice comes to; null with nothing to say. */
     val romNote: RomNote?,
     /** The files in the ROM folder that give a ROM on [startsOn], any one enough. */
@@ -101,7 +102,10 @@ internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         if (starts.hasModels) {
-            Choice("MODEL", if (starts.model == null) "$SYS · ${starts.startsOn.label}" else starts.startsOn.label)
+            Choice("MODEL", when (starts.model) {
+                GameChoice.Default -> "$SYS · ${starts.startsOn.label}"
+                is GameChoice.Own -> starts.startsOn.label
+            })
         }
         if (starts.hasRoms) {
             val note = starts.romNote
@@ -133,8 +137,8 @@ private fun Choice(title: String, value: String) {
 @Composable
 internal fun StartsOnDialog(
     starts: StartsOn,
-    onModel: (MachineModel?) -> Unit,
-    onRom: (RomChoice?) -> Unit,
+    onModel: (GameChoice<MachineModel>) -> Unit,
+    onRom: (GameChoice<RomChoice>) -> Unit,
     onStep: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -144,9 +148,9 @@ internal fun StartsOnDialog(
             if (starts.hasModels) {
                 PocketDrum(
                     title = "MODEL",
-                    stops = listOf(null) + starts.models,
+                    stops = listOf(GameChoice.Default) + starts.models.map { GameChoice.Own(it) },
                     selected = starts.model,
-                    label = { it?.label ?: SYS },
+                    label = { it.label(SYS, MachineModel::label) },
                     onStep = onStep,
                     onSettle = onModel,
                     modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)
@@ -155,16 +159,16 @@ internal fun StartsOnDialog(
             if (starts.hasRoms) {
                 PocketDrum(
                     title = "ROM",
-                    stops = listOf(null) + starts.roms,
+                    stops = listOf(GameChoice.Default) + starts.roms.map { GameChoice.Own(it) },
                     selected = starts.rom,
-                    label = { it?.label ?: AUTO },
+                    label = { it.label(AUTO, RomChoice::label) },
                     onStep = onStep,
                     onSettle = onRom,
                     modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)
                 )
             }
         }
-        if (starts.hasModels && starts.model == null) {
+        if (starts.hasModels && starts.model == GameChoice.Default) {
             Caption("Starts on the ${starts.startsOn.label}. SYS → MODEL sets it for every game on SYS.")
         }
         starts.romCaption?.let { Caption(it) }
@@ -173,6 +177,12 @@ internal fun StartsOnDialog(
             PopupButton("DONE", onClick = onDismiss)
         }
     }
+}
+
+/** A drum stop's name: [default]'s (SYS, AUTO), or the choice's own. */
+private fun <T> GameChoice<T>.label(default: String, name: (T) -> String): String = when (this) {
+    GameChoice.Default -> default
+    is GameChoice.Own -> name(value)
 }
 
 @Composable

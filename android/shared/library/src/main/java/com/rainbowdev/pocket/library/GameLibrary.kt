@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
@@ -401,24 +402,30 @@ class GameLibrary(
         }
     }
 
-    /** ROM on a game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
-    fun setRomChoice(game: LibraryGame, rom: RomChoice?) {
+    /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
+    fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
         val key = folder?.libraryKey ?: return
         val choices = roms.choicesFor(game.group)
-        if (choices.isEmpty() || (rom != null && rom !in choices)) return
+        if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(roms = if (rom == null) e.roms - id else e.roms + (id to rom.label))
+            e.copy(roms = when (rom) {
+                GameChoice.Default -> e.roms - id
+                is GameChoice.Own -> e.roms + (id to rom.value.label)
+            })
         }
     }
 
-    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's; null: SYS, SYS → MODEL's (no edit). */
-    fun setModel(game: LibraryGame, model: MachineModel?) {
+    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
+    fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
         val key = folder?.libraryKey ?: return
-        if (model != null && model !in models.modelsOf(game.group)) return
+        if (model is GameChoice.Own && model.value !in models.modelsOf(game.group)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(models = if (model == null) e.models - id else e.models + (id to model.storedId))
+            e.copy(models = when (model) {
+                GameChoice.Default -> e.models - id
+                is GameChoice.Own -> e.models + (id to model.value.storedId)
+            })
         }
     }
 
