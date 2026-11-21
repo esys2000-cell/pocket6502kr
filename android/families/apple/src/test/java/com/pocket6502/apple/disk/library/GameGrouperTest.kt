@@ -374,6 +374,16 @@ class GameGrouperTest {
         assertEquals(GameChoice.Own(IigsRom.ROM_01), buildWithGroups(names, groups, pinned).single().romChoice)
     }
 
+    /** A model chosen before the card had a saved id moves to the saved id, as its ROM does. */
+    @Test
+    fun pinCarriesTheModelChoice() {
+        val names = listOf("My Quest.dsk")
+        val card = build(*names.toTypedArray()).single()
+        val (pinned, cardId) = LibraryEdits(models = mapOf(card.id to AppleModel.II_PLUS.storedId)).pin(card, ::id)
+        assertEquals(mapOf(cardId to AppleModel.II_PLUS.storedId), pinned.models)
+        assertEquals(GameChoice.Own(AppleModel.II_PLUS), build(*names.toTypedArray(), edits = pinned).single().model)
+    }
+
     /** The catalog wins: a catalogued Apple II game stays one whatever its disk looks like. */
     @Test
     fun theCatalogWinsOverTheDisk() {

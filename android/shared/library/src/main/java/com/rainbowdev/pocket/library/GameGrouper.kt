@@ -225,6 +225,7 @@ data class LibraryEdits(
         val started = starts[game.id]
         val booted = boots[game.id]
         val rom = roms[game.id]
+        val model = models[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
@@ -232,7 +233,8 @@ data class LibraryEdits(
             programs = if (listed == null) programs else programs - game.id + (id to listed),
             starts = if (started == null) starts else starts - game.id + (id to started),
             boots = if (booted == null) boots else boots - game.id + (id to booted),
-            roms = if (rom == null) roms else roms - game.id + (id to rom)
+            roms = if (rom == null) roms else roms - game.id + (id to rom),
+            models = if (model == null) models else models - game.id + (id to model)
         ) to id
     }
 }
