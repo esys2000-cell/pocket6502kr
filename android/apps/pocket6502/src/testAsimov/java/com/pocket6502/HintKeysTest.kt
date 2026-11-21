@@ -121,7 +121,9 @@ class HintKeysTest {
             // 2026-11 (feat/atari-family): the Atari's tape recorder in its light's menu
             "atari_tape_deck", "atari_tape_keys",
             // 2026-11 (feat/atari-family): the strips' DIAL when no joystick port has the Atari's paddles
-            "atari_paddles_unplugged"
+            "atari_paddles_unplugged",
+            // 2026-11 (feat/atari-family): the game page's MODEL/ROM line, for every machine
+            "page_starts_on"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

@@ -158,9 +158,9 @@ Where you'll meet them:
     dragging the toolbar when some of its buttons are cut off, and a
     joystick, touchpad or DIAL on the strips that nothing is plugged in for
 - **The library** - building your cards, FIND, the A-Z strip, a changed
-    folder, ☰ LIST, title pages (BOOT, the drive buttons, MOVE TO TITLE, a
-    picture, a game's saves, compilations), and downloading from an online
-    library
+    folder, ☰ LIST, title pages (BOOT, what BOOT starts a game on, the
+    drive buttons, MOVE TO TITLE, a picture, a game's saves,
+    compilations), and downloading from an online library
 - **The file list** - holding a folder or disk to select it, and what you
     can do with what's selected
 - **Programs on this disk** - moving programs onto the card, the ✓ / ! / ?

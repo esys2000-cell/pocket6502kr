@@ -84,6 +84,14 @@ internal object HintCatalogScreens {
             text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
         ),
         HintSpec(
+            id = HintId.PAGE_STARTS_ON,
+            target = HintTarget.PAGE_STARTS_ON,
+            title = "WHAT IT STARTS ON",
+            text = "BOOT starts this game on what this line says. Tap it to choose another model or ROM " +
+                "for this game alone.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",

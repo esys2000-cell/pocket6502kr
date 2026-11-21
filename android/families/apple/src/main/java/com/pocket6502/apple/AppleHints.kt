@@ -59,7 +59,7 @@ object AppleHints {
                 id = HintId("page_iigs_rom"),
                 target = HintTarget.PAGE_ROM_CHOICE,
                 title = "SOME GAMES NEED ROM 01",
-                text = "AUTO picks the ROM. If this game won't start, choose 01 (or 03): BOOT then always " +
+                text = "If this game won't start, tap here and turn ROM to 01 (or 03). BOOT then always " +
                     "starts it on that ROM."
             )
         ),

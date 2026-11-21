@@ -103,7 +103,8 @@ internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .padding(top = 4.dp)
-            .then(if (starts.hasRoms) Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE) else Modifier)
+            .hintTarget(HintTarget.PAGE_STARTS_ON)
+            .hintTarget(HintTarget.PAGE_ROM_CHOICE, enabled = starts.hasRoms)
             .clip(RoundedCornerShape(5.dp))
             .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
             .phosphorClickable(onClick = onOpen)
