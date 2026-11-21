@@ -5,6 +5,7 @@ from (notes 15.19). A batch at a time; stop it any time and run it again:
     python3 tools/atarimania/crawl.py --minutes 10   # as many game pages as 10 minutes take
     python3 tools/atarimania/crawl.py --batch 500    # or the next 500, however long
     python3 tools/atarimania/crawl.py --status       # done, left, failed
+    python3 tools/atarimania/crawl.py --minutes 10 --part 1/3   # and 2/3, 3/3, run side by side
 
 Each page is saved the moment it's read, and each of its downloads' file
 lists (two range requests a zip, the zip itself never downloaded); the next
@@ -15,6 +16,8 @@ site's sitemaps, read on the first run and kept.
 One request a second (atarimania.SECONDS_BETWEEN), about three a page with
 its download's listing: about 3.4 s a page (measured 2026-11-21), so 10
 minutes reads about 175 pages, and the whole site (12,042) about 11 hours.
+With --part K/N, N crawlers run side by side, each on every Nth page (the
+user chose 3, 2026-11-21: three requests a second in all, about 4 hours).
 """
 import argparse
 import gzip
@@ -73,11 +76,15 @@ def status():
         print(f"  {key}: {reason}")
 
 
-def crawl(batch, minutes=None):
-    """The next [batch] pages, or as many as [minutes] take (stopping between pages), whichever ends first."""
+def crawl(batch, minutes=None, part=(1, 1)):
+    """
+    The next [batch] pages, or as many as [minutes] take (stopping between
+    pages), whichever ends first; of the list, only [part] (K of N: every
+    Nth page from the Kth), so N crawlers share it without meeting.
+    """
     deadline = time.monotonic() + minutes * 60 if minutes else None
-    urls = game_urls()
-    failed = am.load_json(am.FAILED, {})
+    k, n = part
+    urls = game_urls()[k - 1::n]
     tried = {}
     done = 0
     for url in urls:
@@ -108,6 +115,8 @@ def crawl(batch, minutes=None):
         if done % 25 == 0:
             print(f"{done} pages", flush=True)
     # Failures of this run replace earlier ones for the same page; what read this time is cleared.
+    # Parts run side by side write failed.json in turn: read it again just before, to keep the others'.
+    failed = am.load_json(am.FAILED, {})
     failed = {k: v for k, v in failed.items() if not (k.startswith("zip ") and am.zip_path(k[4:]).exists())
               and not (k.startswith("http") and am.page_path(k).exists())}
     failed.update(tried)
@@ -120,6 +129,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--batch", type=int, help="game pages to read this run")
     parser.add_argument("--minutes", type=float, help="stop after this many minutes (between pages)")
+    parser.add_argument("--part", default="1/1", help="K/N: this crawler's share of the list, every Nth page from the Kth")
     parser.add_argument("--status", action="store_true", help="how far the crawl is")
     args = parser.parse_args()
     if args.status:
@@ -127,7 +137,10 @@ if __name__ == "__main__":
     elif args.batch or args.minutes:
         started = time.monotonic()
         try:
-            crawl(args.batch or 10**9, args.minutes)
+            k, n = (int(x) for x in args.part.split("/"))
+            if not 1 <= k <= n:
+                parser.error("--part is K/N with 1 <= K <= N")
+            crawl(args.batch or 10**9, args.minutes, (k, n))
             print(f"took {(time.monotonic() - started) / 60:.1f} minutes")
         except KeyboardInterrupt:
             print("\nstopped: everything read so far is kept; run again to go on")
