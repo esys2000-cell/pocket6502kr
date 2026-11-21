@@ -293,6 +293,32 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeEj
 }
 
 typedef struct {
+    unsigned drive;
+    unsigned sector;
+    const uint8_t *bytes;
+    size_t size;
+    lr_result result;
+} sector_read_job;
+
+static void read_sector_as_job(void *context) {
+    sector_read_job *job = context;
+    job->result = lr_read_sector_as(job->drive, job->sector, job->bytes, job->size);
+}
+
+JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeReadSectorAs(JNIEnv *env, jobject self,
+                                                                                         jint drive, jint sector,
+                                                                                         jbyteArray bytes) {
+    (void)self;
+    clear_message();
+    jsize n = (*env)->GetArrayLength(env, bytes);
+    jbyte *data = (*env)->GetByteArrayElements(env, bytes, NULL);
+    sector_read_job job = {(unsigned)drive, (unsigned)sector, (const uint8_t *)data, (size_t)n, LR_OK};
+    runner_call(read_sector_as_job, &job);
+    (*env)->ReleaseByteArrayElements(env, bytes, data, JNI_ABORT);
+    return job.result;
+}
+
+typedef struct {
     enum pocket_tape_key key;
     lr_result result;
 } tape_key_job;

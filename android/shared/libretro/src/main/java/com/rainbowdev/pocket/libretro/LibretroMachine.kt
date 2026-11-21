@@ -175,9 +175,27 @@ data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: In
 
 /** What [LibretroMachine.game] made of a start. */
 sealed interface GamePlan {
-    /** [game], typed on [keyboard]: the start's own, made from its ROMs. */
-    data class Ready(val game: LibretroGame, val keyboard: CoreKeyboard) : GamePlan
+    /**
+     * [game], typed on [keyboard]: the start's own, made from its ROMs; with
+     * [typed], a command typed on it once the machine is ready ([TypedStart]).
+     */
+    data class Ready(val game: LibretroGame, val keyboard: CoreKeyboard, val typed: TypedStart? = null) : GamePlan
     data class CantStart(val problem: StartProblem) : GamePlan
+}
+
+/**
+ * A command typed as a start's last step, as the player would type it: once
+ * the machine's screen shows [waitFor] in any case (BASIC's READY), its [keys] (bytes
+ * of the start's keyboard, [CoreKeyboard.typing]) are typed. Given up when
+ * [waitFor] hasn't shown after [giveUpAfterMs] of the machine running.
+ */
+class TypedStart(val waitFor: String, val keys: ByteArray, val giveUpAfterMs: Long = GIVE_UP_AFTER_MS) {
+    override fun toString(): String = "TypedStart(at \"$waitFor\", ${keys.size} keys)"
+
+    companion object {
+        /** Long enough for a disk to boot its DOS at the drive's own speed. */
+        const val GIVE_UP_AFTER_MS = 60_000L
+    }
 }
 
 /** A start's keyboard ([GamePlan.Ready]): how its bytes are typed, and what it is now. */
@@ -201,8 +219,25 @@ data class LibretroGame(
     /** The ROMs and data the core reads. */
     val systemFolder: String,
     /** What the core can change during play; null when it can change nothing. */
-    val swap: MediaSwap?
+    val swap: MediaSwap?,
+    /** Sectors a drive reads as given from the start, its disk unchanged ([SectorRead]). */
+    val sectorReads: List<SectorRead> = emptyList()
 )
+
+/**
+ * The core's [drive] (1, the first) reads its [sector] as [bytes], the
+ * sector's own size, until the disk is taken out or swapped; the disk
+ * itself isn't changed, and a write to the sector ends it. A start has the
+ * machine's DOS load another file than its own start-up file this way.
+ */
+class SectorRead(val drive: Int, val sector: Int, val bytes: ByteArray) {
+    override fun equals(other: Any?): Boolean =
+        other is SectorRead && other.drive == drive && other.sector == sector && other.bytes.contentEquals(bytes)
+
+    override fun hashCode(): Int = (drive * 31 + sector) * 31 + bytes.contentHashCode()
+
+    override fun toString(): String = "SectorRead(drive $drive, sector $sector, ${bytes.size} bytes)"
+}
 
 /**
  * The slot whose media the core changes during play, and the files

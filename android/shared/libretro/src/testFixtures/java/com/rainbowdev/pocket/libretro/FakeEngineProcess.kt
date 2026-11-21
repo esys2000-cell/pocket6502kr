@@ -67,6 +67,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun tapeDeck(): TapeDeckNow? = deck
     override fun insertTape(path: String): MediaResult = mediaResult.also { note("insertTape $path") }
     override fun ejectTape(): MediaResult = mediaResult.also { note("ejectTape") }
+    override fun readSectorAs(read: SectorRead): MediaResult = mediaResult.also { note("readSectorAs ${read.drive} ${read.sector}") }
     override fun saveState(path: String): SaveStateResult = stateResult.also { note("save $path") }
     override fun loadState(path: String): SaveStateResult = stateResult.also { note("restore $path") }
     override fun readMemory(space: String, address: Long, size: Int): ByteArray? {

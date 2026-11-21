@@ -3,7 +3,8 @@ package com.rainbowdev.pocket.commodore
 import com.rainbowdev.pocket.libretro.EngineProcess
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
-import com.rainbowdev.pocket.libretro.LoadResult
+import com.rainbowdev.pocket.libretro.ReadyResult
+import com.rainbowdev.pocket.libretro.loadReady
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
 import org.junit.Assert.assertEquals
 import java.io.File
@@ -26,7 +27,7 @@ class ViceOnPc : PcC64() {
         val saves = File(folder, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, TestRoms.keyboard.typing)))
+        assertEquals(ReadyResult.Ready, process.loadReady(GameLoad(core.path, game, saves.path, TestRoms.keyboard.typing)))
         process.setSpeedPercent(AS_FAST_AS_IT_GOES)
         process.run()
     }

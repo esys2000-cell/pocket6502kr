@@ -60,6 +60,8 @@ static struct retro_keyboard_callback keyboard_cb;
 static struct retro_disk_control_ext_callback disk_cb;
 // The core's tape deck (pocket_libretro.h); all NULL when it has none.
 static struct pocket_tape_control tape_cb;
+// The core's sectors read as given (pocket_libretro.h); NULL when it has none.
+static struct pocket_disk_reads disk_reads_cb;
 
 static void logf_(lr_log_level level, const char *fmt, ...) {
     char buf[1024];
@@ -536,6 +538,9 @@ static bool environment(unsigned cmd, void *data) {
     case POCKET_ENVIRONMENT_SET_TAPE_CONTROL:
         tape_cb = *(const struct pocket_tape_control *)data;
         return true;
+    case POCKET_ENVIRONMENT_SET_DISK_READS:
+        disk_reads_cb = *(const struct pocket_disk_reads *)data;
+        return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
         return true;
@@ -839,6 +844,20 @@ lr_result lr_eject_tape(void) {
     return LR_OK;
 }
 
+// ---- sectors read as given ----
+
+lr_result lr_read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size) {
+    if (!disk_reads_cb.read_as) {
+        logf_(LR_LOG_ERROR, "the core can't read a sector as given");
+        return LR_REFUSED;
+    }
+    if (!disk_reads_cb.read_as(drive, sector, bytes, size)) {
+        logf_(LR_LOG_ERROR, "drive %u didn't take sector %u as given (%zu bytes)", drive, sector, size);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
 size_t lr_state_size(void) {
     return core.serialize_size();
 }
@@ -866,6 +885,7 @@ void lr_close(void) {
     keyboard_cb = (struct retro_keyboard_callback){0};
     disk_cb = (struct retro_disk_control_ext_callback){0};
     tape_cb = (struct pocket_tape_control){0};
+    disk_reads_cb = (struct pocket_disk_reads){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();

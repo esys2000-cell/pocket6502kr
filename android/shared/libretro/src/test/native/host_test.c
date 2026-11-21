@@ -241,6 +241,26 @@ static void a_core_without_a_deck_has_none(void) {
     CHECK(lr_eject_tape() == LR_REFUSED);
 }
 
+static void a_drives_sector_reads_as_given(void) {
+    start("disk-a\n");
+    uint8_t bytes[FAKE_SECTOR_SIZE];
+    for (unsigned i = 0; i < sizeof bytes; i++) bytes[i] = (uint8_t)(i ^ 0x5a);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_OK);
+    CHECK(ram()->sector_read_as == 361);
+    CHECK(memcmp(ram()->sector_bytes, bytes, sizeof bytes) == 0);
+    // Refused: another drive, a sector of another size, or with the tray open.
+    CHECK(lr_read_sector_as(2, 361, bytes, sizeof bytes) == LR_REFUSED);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes - 1) == LR_REFUSED);
+    CHECK(lr_eject() == LR_OK);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_REFUSED);
+}
+
+static void a_core_without_sector_reads_refuses_them(void) {
+    CHECK(open_with(core_path, NULL, 0) == LR_OK);  // the fake core hands its drive over with a game
+    uint8_t bytes[FAKE_SECTOR_SIZE] = {0};
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_REFUSED);
+}
+
 static void the_cores_sound_is_played(void) {
     start("disk-a\n");
     lr_run_frame();
@@ -579,6 +599,8 @@ static const test_case cases[] = {
     CASE(a_deck_with_no_tape_in_refuses_its_keys),
     CASE(a_cassette_goes_in_and_out_during_play),
     CASE(a_core_without_a_deck_has_none),
+    CASE(a_drives_sector_reads_as_given),
+    CASE(a_core_without_sector_reads_refuses_them),
     CASE(a_click_between_two_frames_is_held_for_one),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),

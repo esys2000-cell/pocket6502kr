@@ -131,6 +131,14 @@ lr_result lr_insert_tape(const char *path);
 // Takes the cassette out of the deck: LR_OK, or LR_REFUSED with no deck.
 lr_result lr_eject_tape(void);
 
+// ---- sectors read as given: the core's, when it can (pocket_libretro.h) ----
+
+// From now until the disk in `drive` (1, the first) changes, its `sector`
+// reads as `bytes` (`size`, the sector's own size); the disk isn't changed.
+// LR_OK, or LR_REFUSED when the core can't, or not for that drive's disk
+// or sector.
+lr_result lr_read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size);
+
 // ---- save states ----
 // A core may run its machine briefly to make one (vice-libretro does).
 
