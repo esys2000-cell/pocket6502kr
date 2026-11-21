@@ -38,8 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** [source]'s files, browsed and downloaded into the disk folder: an app's [OnlineLibrary]. */
-class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrary {
+/** [source]'s files, browsed and downloaded ([fetch]) into the disk folder: an app's [OnlineLibrary]. */
+class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fetch: OnlineFetch) : OnlineLibrary {
 
     override val name = source.libraryName
 
@@ -62,7 +62,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         val downloads = remember {
             OnlineDownloads(
                 siteName = source.siteName,
-                fetch = OnlineHttp,
+                fetch = fetch,
                 saver = DownloadSaver(source.media),
                 staging = DownloadStaging(context.cacheDir),
                 scope = scope,

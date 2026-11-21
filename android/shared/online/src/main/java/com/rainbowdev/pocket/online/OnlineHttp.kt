@@ -4,14 +4,25 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Reading an archive's pages, for its [OnlineSource], and its files. Blocking: call it off the main thread. */
-object OnlineHttp : OnlineFetch {
-    private const val CONNECT_TIMEOUT_MS = 10_000
-    private const val READ_TIMEOUT_MS = 15_000
-    private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
-
+/** An archive's pages as text, for a source that reads them to list its files ([OnlineHttp]; fixed pages in tests). */
+fun interface OnlinePages {
     /** The page at [url] as text. Throws [HttpStatusException] for any status but 2xx, or an IOException. */
-    fun text(url: String): String = connected(url, READ_TIMEOUT_MS) { connection ->
+    fun text(url: String): String
+}
+
+/**
+ * Reading an archive's pages, for its [OnlineSource], and its files, every
+ * request saying it's the app's ([userAgent]: its name, version and home,
+ * nothing of the phone's). Blocking: call it off the main thread.
+ */
+class OnlineHttp(private val userAgent: String) : OnlineFetch, OnlinePages {
+    private companion object {
+        const val CONNECT_TIMEOUT_MS = 10_000
+        const val READ_TIMEOUT_MS = 15_000
+        const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+    }
+
+    override fun text(url: String): String = connected(url, READ_TIMEOUT_MS) { connection ->
         connection.inputStream.bufferedReader().readText()
     }
 
@@ -39,6 +50,7 @@ object OnlineHttp : OnlineFetch {
         val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = readTimeoutMs
+        connection.setRequestProperty("User-Agent", userAgent)
         try {
             if (connection.responseCode !in 200..299) throw HttpStatusException(connection.responseCode)
             return read(connection)

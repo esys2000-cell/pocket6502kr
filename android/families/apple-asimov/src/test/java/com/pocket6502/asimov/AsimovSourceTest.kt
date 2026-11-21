@@ -46,14 +46,14 @@ class AsimovSourceTest {
         val names = listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv", "readme.txt", "cover.png", "i.2mg.gz", "j.shk")
         assertEquals(
             listOf("a.DSK", "b.do", "c.po", "d.nib", "e.woz", "f.2mg", "g.2img", "h.hdv"),
-            ZipUnpack.disks(names, AsimovSource.media)
+            ZipUnpack.disks(names, AsimovSource.MEDIA)
         )
     }
 
     @Test
     fun aHardDiskIsUnpackedSoTheCatalogFindsIt() {
         // Asimov's gs/games/collections/ActionGames.zip; the IIgs catalog lists "Action Games.hdv".
-        assertEquals(listOf("Action Games.hdv"), ZipUnpack.disks(ZipUnpack.fileNames(listOf("Action Games.hdv")), AsimovSource.media))
+        assertEquals(listOf("Action Games.hdv"), ZipUnpack.disks(ZipUnpack.fileNames(listOf("Action Games.hdv")), AsimovSource.MEDIA))
     }
 
     @Test
@@ -62,7 +62,7 @@ class AsimovSourceTest {
         val shipwrecked = SavedDownload.ZipWithoutDisks(listOf("Shipwrecked.SHK", "readme.txt"))
         assertEquals(
             SavedLines("No disks the app can use. Contents:", listOf("Shipwrecked.SHK (ShrinkIt: can't be opened)", "readme.txt")),
-            DownloadText.savedLines(shipwrecked, "Shipwrecked.zip", AsimovSource.media)
+            DownloadText.savedLines(shipwrecked, "Shipwrecked.zip", AsimovSource.MEDIA)
         )
     }
 }
