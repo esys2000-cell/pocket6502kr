@@ -99,9 +99,12 @@ internal object AtariDos {
         return entries.takeIf { it.isNotEmpty() || isDos2(disk) }
     }
 
-    /** [entry]'s bytes, its sectors' data in order; null when its chain leaves the disk, loops or isn't its own. */
-    fun read(disk: AtariDiskImage, entry: Entry): ByteArray? {
-        val out = ByteArrayOutputStream()
+    /** A sector of a file: its [number] on the disk, and how many of its first bytes are the file's. */
+    data class FileSector(val number: Int, val used: Int)
+
+    /** [entry]'s sectors, in order; null when its chain leaves the disk, loops or isn't its own. */
+    fun sectors(disk: AtariDiskImage, entry: Entry): List<FileSector>? {
+        val chain = mutableListOf<FileSector>()
         val seen = HashSet<Int>()
         var next = entry.first
         while (next != 0) {
@@ -112,20 +115,41 @@ internal object AtariDos {
             val low = sector[link + 1].toInt() and 0xFF
             val used = (sector[link + 2].toInt() and 0xFF).let { if (sector.size == AtariDiskImage.SINGLE) it and 0x7F else it }
             if (used > link) return null
+            chain += FileSector(next, used)
             if (entry.wideLinks) {
                 next = (high shl 8) or low
             } else {
                 if (high shr 2 != entry.number) return null
                 next = ((high and 0x03) shl 8) or low
             }
-            out.write(sector, 0, used)
         }
+        return chain
+    }
+
+    /** [entry]'s bytes, its sectors' data in order; null as [sectors]. */
+    fun read(disk: AtariDiskImage, entry: Entry): ByteArray? {
+        val out = ByteArrayOutputStream()
+        for (sector in sectors(disk, entry) ?: return null) out.write(disk.sector(sector.number) ?: return null, 0, sector.used)
         return out.toByteArray()
     }
 
     /** A DOS binary's first two bytes ($FFFF): a program DOS's L (BINARY LOAD) runs, as the core's own loader does. */
     fun isProgram(bytes: ByteArray): Boolean =
         bytes.size > 2 && bytes[0] == BINARY_HEADER && bytes[1] == BINARY_HEADER
+
+    /**
+     * A program as Atari BASIC's SAVE writes it: seven words, BASIC's
+     * pointers less LOMEM (so the first is 0, the variable name table at
+     * $100), in order, the file's tables running to the last. Turbo-BASIC
+     * writes the same header for programs Atari BASIC can't run: the
+     * reader tells them apart by name.
+     */
+    fun isBasic(bytes: ByteArray): Boolean {
+        if (bytes.size < BASIC_HEADER) return false
+        val pointers = (0 until BASIC_HEADER / 2).map { (bytes[2 * it].toInt() and 0xFF) or ((bytes[2 * it + 1].toInt() and 0xFF) shl 8) }
+        return pointers[0] == 0 && pointers[1] == BASIC_TABLES && pointers.drop(1).zipWithNext().all { (a, b) -> a <= b } &&
+            bytes.size == BASIC_HEADER + pointers.last() - BASIC_TABLES
+    }
 
     private fun entry(sector: ByteArray, at: Int, flags: Int, number: Int, disk: AtariDiskImage): Entry? {
         fun byte(i: Int) = sector[at + i].toInt() and 0xFF
@@ -164,4 +188,7 @@ internal object AtariDos {
     private const val IN_USE = 0x40
     private const val WIDE_LINKS = 0x04
     private const val BINARY_HEADER = 0xFF.toByte()
+    /** A SAVEd BASIC program's header, seven words, and where its tables start (less LOMEM). */
+    private const val BASIC_HEADER = 14
+    private const val BASIC_TABLES = 0x0100
 }

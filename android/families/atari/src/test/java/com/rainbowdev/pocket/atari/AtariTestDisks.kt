@@ -18,4 +18,19 @@ internal object AtariTestDisks {
         assumeTrue("no $name in ${file.parent} (roms/atari8/unpacked)", file.isFile)
         return file.readBytes()
     }
+
+    /**
+     * A single-density disk that boots Atari DOS 2.5 (its boot sectors and
+     * DOS.SYS, from the user's Elite disk) with [files] after DOS.SYS: as
+     * a compilation's disk, DOS running AUTORUN.SYS when it has one.
+     */
+    fun bootingDos(files: List<Pair<String, ByteArray>>): ByteArray {
+        val elite = requireNotNull(AtariDiskImage.of("elite.atr", bytes(DOS_25_DISK)))
+        val boot = (1..3).fold(ByteArray(0)) { bytes, n -> bytes + elite.sector(n)!! }
+        val dos = AtariDos.read(elite, AtariDos.entries(elite)!!.first { it.name == "DOS.SYS" })!!
+        return AtariPrograms.dosDisk(listOf("DOS.SYS" to dos) + files, boot = boot)
+    }
+
+    /** The user's disk whose DOS 2.5 the PC tests boot. */
+    private const val DOS_25_DISK = "Elite - Firebird Edition [V1.01].atr"
 }

@@ -18,6 +18,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
+import com.rainbowdev.pocket.libretro.TypedStart
 import com.rainbowdev.pocket.libretro.ZippedDisks
 import java.io.File
 
@@ -28,7 +29,8 @@ import java.io.File
  * disk goes in once the core has loaded ([MediaSwap.inAfterLoad]); with
  * neither, it's an `.m3u` of D1's disk, the core's list of disks to swap,
  * or of nothing, which starts the Atari bare (patch 0003); a tape is the
- * file itself. BASIC is in only when the Atari starts bare (A-c). The OS
+ * file itself. BASIC is in only when the Atari starts bare (A-c), or for
+ * START A PROGRAM's BASIC program ([AtariProgramStart.Basic]). The OS
  * and BASIC are Atari's own when the player's ROM folder has them
  * ([AtariRoms]), else the core's AltirraOS and Altirra BASIC.
  */
@@ -101,17 +103,24 @@ class AtariMachine(
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = atari(start.model)
-        // START A PROGRAM: its file off D1's disk, run as the program, the disk staying in D1.
-        val started = AtariStart.of(start.familyStart)?.let { run ->
-            programOffDisk(start.media[AtariSlots.D1.id], run, folder)
-                ?: return GamePlan.CantStart(StartProblem.Failed("${run.title} (${run.file}) can't be taken off the disk in D1."))
+        // START A PROGRAM: its file on D1's disk, started as AtariProgramStart says, the disk staying in D1.
+        val run = AtariStart.of(start.familyStart)?.let { run ->
+            programStart(start.media[AtariSlots.D1.id], run)
+                ?: return GamePlan.CantStart(StartProblem.Failed("${run.title} (${run.file}) can't be started from the disk in D1."))
         }
-        val slots = InSlots(start.media, started)
+        val started = (run as? AtariProgramStart.WithoutDos)?.let { File(folder, STARTED_PROGRAM).apply { writeBytes(it.program) } }
+        val slots = InSlots(start.media, started, basic = run is AtariProgramStart.Basic)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
         val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
         start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system, start.romChoice) }
         val options = OPTIONS + model.options() + slots.options()
-        return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap), AtariStartKeyboard)
+        val sectorReads = when (run) {
+            is AtariProgramStart.ThroughDos -> run.sectors
+            is AtariProgramStart.Basic -> run.sectors
+            is AtariProgramStart.WithoutDos, null -> emptyList()
+        }
+        val typed = (run as? AtariProgramStart.Basic)?.let { TypedStart(BASIC_READY, runCommand(it.file)) }
+        return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard, typed)
     }
 
     /** A zip's disk, unpacked and write-protected ([ZippedDisks]): the core opens no zips. */
@@ -133,17 +142,20 @@ class AtariMachine(
     }
 
     /**
-     * START A PROGRAM's [run]: its file read off [disk] (D1's working copy)
-     * and written to [folder] as a program the core loads; null when D1 is
-     * empty, or the disk hasn't that program on it.
+     * How START A PROGRAM's [run] starts its file on [disk] (D1's working
+     * copy); null when D1 is empty, or the disk hasn't that file, or it
+     * can't be started.
      */
-    private fun programOffDisk(disk: String?, run: AtariStart, folder: File): File? {
+    private fun programStart(disk: String?, run: AtariStart): AtariProgramStart? {
         val file = disk?.let(::File)?.takeIf { it.isFile } ?: return null
         val image = AtariDiskImage.of(file.name, file.readBytes()) ?: return null
         val entry = AtariDos.entries(image)?.firstOrNull { it.name == run.file } ?: return null
-        val program = AtariDos.read(image, entry)?.takeIf(AtariDos::isProgram) ?: return null
-        return File(folder, STARTED_PROGRAM).apply { writeBytes(program) }
+        return AtariProgramStart.of(image, AtariDosStart.of(image), entry)
     }
+
+    /** BASIC's `RUN "D:FILE.BAS"` and RETURN, in the bytes the Atari's keyboard types (ATASCII). */
+    private fun runCommand(file: String): ByteArray =
+        "RUN \"D:$file\"".toByteArray(Charsets.US_ASCII) + AtariKeyTable.EOL.toByte()
 
     private fun atari(model: MachineModel): AtariModel =
         model as? AtariModel ?: error("${model.fullName} isn't an Atari")
@@ -154,9 +166,10 @@ class AtariMachine(
     /**
      * What a start put in D1, the program slot, the tape recorder and the
      * cartridge slot, as the core's game; [started] is START A PROGRAM's,
-     * taken off D1's disk, which runs instead of the program slot's.
+     * taken off D1's disk, which runs instead of the program slot's; with
+     * [basic], START A PROGRAM's program is BASIC's, which needs it in.
      */
-    private class InSlots(media: Map<SlotId, String>, started: File?) {
+    private class InSlots(media: Map<SlotId, String>, started: File?, private val basic: Boolean) {
         private val disk = media[AtariSlots.D1.id]
         private val program = started?.path ?: media[AtariSlots.PROGRAM.id]
         private val tape = media[AtariSlots.TAPE.id]
@@ -193,7 +206,8 @@ class AtariMachine(
         }
 
         /**
-         * BASIC, and how the core reads its drive: a tape needs the core's
+         * BASIC (in when the Atari starts bare, or for a BASIC program), and
+         * how the core reads its drive: a tape needs the core's
          * START held at power-on and the tape at its own speed (its fast
          * loading misses AltirraOS's 800XL tape boot); a copy-protected `.atx`
          * needs the drive's own timing.
@@ -201,7 +215,7 @@ class AtariMachine(
         fun options(): Map<String, String> {
             val atOwnSpeed = tape != null || disk?.let(::fileExtension) == COPY_PROTECTED
             return mapOf(
-                INTERNAL_BASIC to on(bare),
+                INTERNAL_BASIC to on(bare || basic),
                 CASSETTE_BOOT to on(tape != null),
                 SIO_ACCELERATION to on(!atOwnSpeed)
             )
@@ -216,6 +230,8 @@ class AtariMachine(
         /** START A PROGRAM's program, as taken off the disk. */
         const val STARTED_PROGRAM = "started.xex"
         const val SYSTEM_FOLDER = "system"
+        /** What Atari BASIC (and Altirra BASIC) says when it's ready for a command. */
+        const val BASIC_READY = "READY"
 
         private val ZIPPED = ZippedDisks(AtariModel.TERMS)
 

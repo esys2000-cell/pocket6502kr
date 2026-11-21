@@ -77,12 +77,43 @@ class AtariMachineTest {
         assertEquals("the disk goes in once the program has loaded", disk, game.swap?.inAfterLoad)
     }
 
+    private fun dosDiskWith(vararg files: Pair<String, ByteArray>): String =
+        folders.newFile("pack.atr").apply {
+            writeBytes(AtariPrograms.dosDisk(listOf("DOS.SYS" to AtariPrograms.dosSys()) + files))
+        }.path
+
+    private fun started(disk: String, file: String): GamePlan.Ready =
+        machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk), familyStart = AtariStart(file, "Its title")),
+            folders.newFolder()) as GamePlan.Ready
+
+    @Test
+    fun startAProgramOnADiskWithItsDosBootsTheDiskWithDosLoadingIt() {
+        val disk = dosDiskWith("AUTORUN.SYS" to AtariPrograms.xex("MENU"), "SECOND.COM" to AtariPrograms.xex("SECOND"))
+        val plan = started(disk, "SECOND.COM")
+        assertEquals("the core boots D1's disk", listOf(disk), File(plan.game.content).readLines())
+        assertTrue("D1 reads DOS.SYS naming the program", plan.game.sectorReads.isNotEmpty())
+        assertEquals("disabled", plan.game.options["atari800_internalbasic"])
+        assertNull("nothing to type: DOS loads it", plan.typed)
+    }
+
+    @Test
+    fun startAProgramOfBasicsBootsWithBasicInAndTypesRunAtReady() {
+        val disk = dosDiskWith("AUTORUN.SYS" to AtariPrograms.xex("MENU"), "HELLO.BAS" to AtariPrograms.basic("HELLO"))
+        val plan = started(disk, "HELLO.BAS")
+        assertEquals(listOf(disk), File(plan.game.content).readLines())
+        assertTrue("D1 reads DOS.SYS loading nothing", plan.game.sectorReads.isNotEmpty())
+        assertEquals("enabled", plan.game.options["atari800_internalbasic"])
+        val typed = checkNotNull(plan.typed) { "RUN is typed" }
+        assertEquals("READY", typed.waitFor)
+        assertEquals("RUN \"D:HELLO.BAS\"\u009B", String(typed.keys, Charsets.ISO_8859_1))
+    }
+
     @Test
     fun startAProgramNotOnTheDiskIsRefused() {
         val disk = folders.newFile("pack.atr").apply { writeBytes(AtariPrograms.dosDisk(listOf("FIRST.COM" to AtariPrograms.xex("FIRST")))) }.path
         val plan = machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk),
             familyStart = AtariStart("GONE.COM", "Gone")), folders.newFolder())
-        assertEquals("Gone (GONE.COM) can't be taken off the disk in D1.", ((plan as GamePlan.CantStart).problem as StartProblem.Failed).reason)
+        assertEquals("Gone (GONE.COM) can't be started from the disk in D1.", ((plan as GamePlan.CantStart).problem as StartProblem.Failed).reason)
     }
 
     @Test

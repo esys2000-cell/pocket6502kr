@@ -69,7 +69,15 @@ class AtariDosTest {
         assertNull(AtariDiskImage.of("game.atr", ByteArray(400)))
     }
 
-    // The user's own disks (roms/atari8/unpacked): skipped without.
+    @Test
+    fun aSavedBasicProgramIsKnownByItsHeader() {
+        assertTrue(AtariDos.isBasic(AtariPrograms.basic("HELLO")))
+        assertFalse("a binary", AtariDos.isBasic(hello))
+        assertFalse("text", AtariDos.isBasic(notes))
+        assertFalse("cut short", AtariDos.isBasic(AtariPrograms.basic("HELLO").let { it.copyOf(it.size - 1) }))
+    }
+
+        // The user's own disks (roms/atari8/unpacked): skipped without.
 
     @Test
     fun aDos25EnhancedDensityDiskListsItsProgramsAndData() {
