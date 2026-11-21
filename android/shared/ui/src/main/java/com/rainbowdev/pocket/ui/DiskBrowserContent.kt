@@ -67,7 +67,9 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                group = group, model = game.model, familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
+                group = group, model = game.model,
+                catalogModel = game.catalogModelOf(browser.library.models, emuState.machine.lastModels),
+                familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))
             browser.close()
         }
@@ -134,7 +136,7 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    startsOn = { game -> emuState.machine.lastModels.forGame(game.group, game.model) },
+                    lastModels = { emuState.machine.lastModels },
                     onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },

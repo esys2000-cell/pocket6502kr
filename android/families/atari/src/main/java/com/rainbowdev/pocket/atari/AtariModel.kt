@@ -57,6 +57,12 @@ enum class AtariModel(
     /** A DOS 2 disk's programs, taken off the disk and run ([AtariDosPrograms]). */
     override val startsPrograms: Boolean get() = true
 
+    /** A catalog names the machine, not its TV: "130XE" for both 130XEs. */
+    override val catalogName: String get() = label.removeSuffix(NTSC_SUFFIX)
+
+    /** The TV standard: a catalog's model keeps the player's. */
+    override val variant: String get() = if (ntsc) "NTSC" else "PAL"
+
     companion object {
         val TERMS = MachineTerms(machine = "Atari", machineInFull = "Atari 8-bit")
 
@@ -73,5 +79,8 @@ enum class AtariModel(
 
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
+
+        /** The NTSC models' labels end with it ("130XE NTSC"). */
+        private const val NTSC_SUFFIX = " NTSC"
     }
 }

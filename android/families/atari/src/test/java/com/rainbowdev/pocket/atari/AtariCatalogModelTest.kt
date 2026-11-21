@@ -1,0 +1,28 @@
+package com.rainbowdev.pocket.atari
+
+import com.rainbowdev.pocket.library.DiskCatalog
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/** A game's model as Atarimania's catalog names it, on the player's own TV standard (SYS → MODEL's). */
+class AtariCatalogModelTest {
+    private val models = AtariModel.CATALOG
+
+    @Test
+    fun aCatalogsModelIsTheMachineOnThePlayersTv() {
+        assertEquals(AtariModel.XE_130, models.catalogModel("130XE", AtariModel.XL_800))
+        assertEquals("an NTSC player's 130XE is NTSC", AtariModel.XE_130_NTSC, models.catalogModel("130XE", AtariModel.XL_800_NTSC))
+        assertEquals(AtariModel.ORIGINAL_800_NTSC, models.catalogModel("400/800", AtariModel.XE_130_NTSC))
+        assertNull("a name the Atari hasn't", models.catalogModel("1200XL", AtariModel.XL_800))
+    }
+
+    @Test
+    fun everyModelTheShippedCatalogNamesIsOneTheAtariHas() {
+        val catalog = DiskCatalog.parse(File("src/main/assets/${AtariLibrary.CATALOG}").readText())
+        val names = AtariModel.entries.map { it.catalogName }.toSet()
+        assertTrue(catalog.games.values.mapNotNull { it.model }.all { it in names })
+    }
+}

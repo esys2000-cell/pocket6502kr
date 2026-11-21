@@ -127,6 +127,11 @@ turn to it. What a drum stops on is kept at once; **DONE** closes it.
   you last chose in SYS → MODEL for that machine, and the drums say which.
   Choose a model, and BOOT always starts this game on it; your other games
   stay on SYS.
+- **GAME** in place of SYS: the game needs a particular model, as the
+  library knows (for example an Atari game that needs the 130XE's 128K).
+  BOOT starts it on that model, on your own TV standard (PAL or NTSC, as
+  SYS → MODEL has it), and the drums say why. Choose a model to start it
+  on another.
 - **ROM** (for a machine whose games can choose one): **AUTO** lets the app
   pick, and says which it picked; or choose one, and BOOT always starts this
   game on it. See [Apple IIgs games](apple-ii.md#iigs-games).

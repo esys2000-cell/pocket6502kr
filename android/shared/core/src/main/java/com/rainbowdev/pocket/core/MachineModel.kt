@@ -38,6 +38,18 @@ interface MachineModel {
     val mouse: MouseHardware?
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
+    /**
+     * The name a game catalog gives it ("130XE"): models that differ only in
+     * their [variant] share it, and a game the catalog says needs it starts on
+     * the one of SYS's variant ([ModelCatalog.catalogModel]).
+     */
+    val catalogName: String get() = label
+    /**
+     * What sets models of one [catalogName] apart, opaque to shared code (a
+     * TV standard, "PAL" or "NTSC"): the player's, kept when a game's catalog
+     * picks the model. Empty when its catalog name is its own.
+     */
+    val variant: String get() = ""
 }
 
 /** One of VIEW → VIDEO's colour modes. */
@@ -106,9 +118,13 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
     /** The model a game of [group] (one of the family's) starts on. */
     fun forGame(group: ModelGroup): MachineModel = byGroup.getValue(group)
 
-    /** The model a game of [group] starts on: its [own], chosen on its page and of its group, else the group's ([forGame]). */
-    fun forGame(group: ModelGroup, own: GameChoice<MachineModel>): MachineModel = when (own) {
-        GameChoice.Default -> forGame(group)
+    /**
+     * The model a game of [group] starts on: its [own], chosen on its page
+     * and of its group; else the one its [catalog] names
+     * ([ModelCatalog.catalogModel]), of its group; else the group's ([forGame]).
+     */
+    fun forGame(group: ModelGroup, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel = when (own) {
+        GameChoice.Default -> catalog?.takeIf { it.group == group } ?: forGame(group)
         is GameChoice.Own -> own.value.takeIf { it.group == group } ?: forGame(group)
     }
 

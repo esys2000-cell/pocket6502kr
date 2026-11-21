@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.DiskNames
+import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
@@ -81,8 +82,10 @@ data class LibraryGame(
     val usualBootAsks: Boolean = false,
     /** The ROM chosen on its page ([RomChoices]), else AUTO; always AUTO when there's no choice. */
     val romChoice: GameChoice<RomChoice> = GameChoice.Default,
-    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else SYS: the group's (SYS → MODEL). */
-    val model: GameChoice<MachineModel> = GameChoice.Default
+    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else its catalog's, else SYS: the group's (SYS → MODEL). */
+    val model: GameChoice<MachineModel> = GameChoice.Default,
+    /** The model its catalog says it needs, by the catalog's name for it ([DiskCatalog.Game.model]); null: any. */
+    val catalogModel: String? = null
 ) {
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
@@ -96,6 +99,18 @@ data class LibraryGame(
 
     /** The disk the card's file [fileName] holds ([LibraryDisk.holds]); null when that isn't known. */
     fun diskIn(fileName: String): String? = disks.firstOrNull { it.fileName == fileName }?.holds
+
+    /**
+     * The model its catalog names ([catalogModel]), as one of [models] of
+     * SYS's variant ([last]: the TV standard SYS → MODEL has); null when it
+     * names none, or none its group has.
+     */
+    fun catalogModelOf(models: ModelCatalog, last: LastModels): MachineModel? =
+        catalogModel?.let { models.catalogModel(it, last.forGame(group)) }
+
+    /** The model BOOT starts it on: its own, else its catalog's, else SYS's ([LastModels.forGame]). */
+    fun startsOn(models: ModelCatalog, last: LastModels): MachineModel =
+        last.forGame(group, model, catalogModelOf(models, last))
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -428,7 +443,8 @@ object GameGrouper {
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
             romChoice = GameChoice.of(roms.choice(group, edits.roms[id])),
-            model = GameChoice.of(edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group })
+            model = GameChoice.of(edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group }),
+            catalogModel = game?.model
         )
     }
 

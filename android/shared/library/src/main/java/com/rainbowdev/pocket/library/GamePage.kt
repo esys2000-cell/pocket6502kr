@@ -114,11 +114,13 @@ fun GamePage(
 
     // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (those a disk reader reads) when the page opens.
-    val startsOn = actions.startsOn(game)
+    val lastModels = actions.lastModels()
+    val startsOn = game.startsOn(library.models, lastModels)
     val romChoices = library.roms.choicesFor(game.group)
     val starts = StartsOn(
         models = library.models.modelsOf(game.group),
         model = game.model,
+        catalogModel = game.catalogModelOf(library.models, lastModels),
         startsOn = startsOn,
         roms = romChoices,
         rom = game.romChoice,

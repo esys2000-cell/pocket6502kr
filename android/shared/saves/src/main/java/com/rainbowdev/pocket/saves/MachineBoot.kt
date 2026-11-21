@@ -46,6 +46,8 @@ data class GameBoot(
     val group: ModelGroup,
     /** The model chosen on its page, one of [group]'s, else SYS: the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
     val model: GameChoice<MachineModel> = GameChoice.Default,
+    /** The model its catalog says it needs, of SYS's variant; started on unless [model] is its own. */
+    val catalogModel: MachineModel? = null,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
     /**
@@ -333,8 +335,10 @@ class MachineBoot(
         // which stays the game's, else its group's. Switching engines stops
         // the old machine first, so the new disk isn't put in a drive that
         // can't take it (an 800K disk in AppleWin's Disk II).
-        val model = machineUi.current.lastModels.forGame(request.group, request.model)
-        val use = if (request.model == GameChoice.Own(model)) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON
+        val model = machineUi.current.lastModels.forGame(request.group, request.model, request.catalogModel)
+        // The game's own model, or its catalog's, is the game's: SYS → MODEL stays what other games start on.
+        val gamesOwn = request.model == GameChoice.Own(model) || (request.model == GameChoice.Default && model == request.catalogModel)
+        val use = if (gamesOwn) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == machineUi.current.model) null
             else checkModel(model, setOf(drive), ownChoice(model, request.romChoice), use) ?: return

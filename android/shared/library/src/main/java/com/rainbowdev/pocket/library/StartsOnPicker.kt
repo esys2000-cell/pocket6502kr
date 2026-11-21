@@ -40,8 +40,10 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 internal class StartsOn(
     /** The group's models, in SYS → MODEL's order. */
     val models: List<MachineModel>,
-    /** The one chosen on the page, else SYS: SYS → MODEL's. */
+    /** The one chosen on the page, else the default: the catalog's ([catalogModel]), else SYS → MODEL's. */
     val model: GameChoice<MachineModel>,
+    /** The model its catalog says it needs (of SYS's TV standard); null when it names none. */
+    val catalogModel: MachineModel? = null,
     /** The model BOOT starts it on now. */
     val startsOn: MachineModel,
     /** The ROMs it can start on, in AUTO's order. */
@@ -56,6 +58,9 @@ internal class StartsOn(
     val hasModels: Boolean get() = models.size > 1
     val hasRoms: Boolean get() = roms.isNotEmpty()
 
+    /** The MODEL drum's default stop: GAME when the catalog names the game's model, else SYS. */
+    val modelDefault: String get() = if (catalogModel != null) GAME else SYS
+
     /** Why BOOT can't start it: the ROM it starts on isn't in the ROM folder. Null when it can. */
     val romProblem: String?
         get() {
@@ -67,10 +72,12 @@ internal class StartsOn(
             }
         }
 
-    /** Which model SYS starts it on; a chosen model needs no words. */
+    /** Which model the default starts it on, and why; a chosen model needs no words. */
     val modelCaption: String?
         get() = when (model) {
-            GameChoice.Default -> "Starts on the ${startsOn.label}, SYS → MODEL's choice for this machine"
+            GameChoice.Default ->
+                if (catalogModel != null) "Starts on the ${startsOn.label}, which this game needs"
+                else "Starts on the ${startsOn.label}, SYS → MODEL's choice for this machine"
             is GameChoice.Own -> null
         }
 
@@ -87,8 +94,9 @@ internal class StartsOn(
 private fun either(files: List<String>): String =
     if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
 
-/** The MODEL drum's stop that follows SYS → MODEL, and the ROM drum's that lets the app pick. */
+/** The MODEL drum's default stops: following SYS → MODEL, or the model the game's catalog names; and the ROM drum's that lets the app pick. */
 private const val SYS = "SYS"
+private const val GAME = "GAME"
 private const val AUTO = "AUTO"
 
 /**
@@ -137,7 +145,7 @@ internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
 /** The box's lines, title and value: MODEL for a group of models, ROM for a game with ROM choices. */
 private fun choiceRows(starts: StartsOn): List<Pair<String, String>> = listOfNotNull(
     ("MODEL" to when (starts.model) {
-        GameChoice.Default -> "$SYS · ${starts.startsOn.label}"
+        GameChoice.Default -> "${starts.modelDefault} · ${starts.startsOn.label}"
         is GameChoice.Own -> starts.startsOn.label
     }).takeIf { starts.hasModels },
     starts.romNote.let { note ->
@@ -157,7 +165,7 @@ private val ROW_STYLE = TextStyle(
 private val ROW_GAP = 2.dp
 
 /**
- * The drums for what a game starts on: MODEL (SYS, then the group's models)
+ * The drums for what a game starts on: MODEL (SYS, or GAME for a model its catalog names, then the group's models)
  * and ROM (AUTO, then its ROMs), each with what it comes to under it. A
  * choice is kept as soon as its drum comes to rest; DONE (or outside the
  * popup) closes it. [onStep] is each stop's click.
@@ -180,7 +188,7 @@ internal fun StartsOnDialog(
                     title = "MODEL",
                     stops = listOf(GameChoice.Default) + starts.models.map { GameChoice.Own(it) },
                     selected = starts.model,
-                    label = { it.label(SYS, MachineModel::label) },
+                    label = { it.label(starts.modelDefault, MachineModel::label) },
                     onStep = onStep,
                     onSettle = onModel,
                     modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)

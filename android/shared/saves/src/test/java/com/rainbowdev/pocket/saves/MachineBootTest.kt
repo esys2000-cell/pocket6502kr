@@ -247,6 +247,14 @@ class MachineBootTest {
     }
 
     @Test
+    fun aGameStartsOnItsCatalogsModelWhichLeavesSysAsItWas() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(catalogModel = OrbModel.MARK_I))
+        assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
+        assertEquals("the catalog's is the game's: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+    }
+
+    @Test
     fun aGrandGameStartsOnTheRomItsCardChose() = runBlocking {
         boot.bootGame(game("Alien Mind.2mg", grand = true, rom = OrbRom.ROM_A))
         assertEquals(OrbRom.ROM_A, roms.romsAsked.last())
