@@ -10,8 +10,7 @@ import com.rainbowdev.pocket.library.StartFile
  * The Atari's disk reader: an `.atr`, `.xfd` or `.dcm`'s Atari DOS 2 directory
  * ([AtariDos]). START A PROGRAM starts a DOS binary (a program DOS's
  * BINARY LOAD runs) through the disk's DOS when it can ([AtariDosStart]),
- * else taken off the disk and run without it; and a program Atari BASIC
- * SAVEd (`.BAS`) from BASIC's READY, through DOS too ([AtariProgramStart]). A boot
+ * else taken off the disk and run without it ([AtariProgramStart]). A boot
  * disk with no DOS lists nothing; an `.atx`, almost always a copy-protected
  * boot disk, isn't read.
  */
@@ -20,8 +19,6 @@ object AtariDosPrograms : ProgramReader {
     private val PROGRAM = FileType("BIN")
     /** Machine code on a disk whose DOS can't be started through: run off the disk without DOS. */
     private val PROGRAM_WITHOUT_DOS = FileType("BIN_NO_DOS")
-    /** An Atari BASIC program, run from READY with DOS in. */
-    private val BASIC = FileType("BAS")
 
     override val maxBytes = MAX_DISK_BYTES
     override val maxNameLength = NAME_AND_EXTENSION
@@ -36,7 +33,6 @@ object AtariDosPrograms : ProgramReader {
             DiskFile(entry.name, when (AtariProgramStart.of(disk, dos, entry)) {
                 is AtariProgramStart.ThroughDos -> PROGRAM
                 is AtariProgramStart.WithoutDos -> PROGRAM_WITHOUT_DOS
-                is AtariProgramStart.Basic -> BASIC
                 null -> null
             })
         }
@@ -48,13 +44,9 @@ object AtariDosPrograms : ProgramReader {
             .map { ProgramSuggestion(clean(it.name), it.name) }
             .distinctBy { it.title.lowercase() }
 
-    override fun canStart(type: FileType) = type == PROGRAM || type == PROGRAM_WITHOUT_DOS || type == BASIC
+    override fun canStart(type: FileType) = type == PROGRAM || type == PROGRAM_WITHOUT_DOS
 
-    override fun typeLabel(type: FileType) = when (type) {
-        PROGRAM, PROGRAM_WITHOUT_DOS -> "Machine code"
-        BASIC -> "Atari BASIC"
-        else -> type.token
-    }
+    override fun typeLabel(type: FileType) = if (canStart(type)) "Machine code" else type.token
 
     override fun startNote(type: FileType): String? =
         if (type == PROGRAM_WITHOUT_DOS) "Runs without DOS: one that loads more from the disk may stop" else null

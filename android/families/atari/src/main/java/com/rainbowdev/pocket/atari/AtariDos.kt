@@ -137,20 +137,6 @@ internal object AtariDos {
     fun isProgram(bytes: ByteArray): Boolean =
         bytes.size > 2 && bytes[0] == BINARY_HEADER && bytes[1] == BINARY_HEADER
 
-    /**
-     * A program as Atari BASIC's SAVE writes it: seven words, BASIC's
-     * pointers less LOMEM (so the first is 0, the variable name table at
-     * $100), in order, the file's tables running to the last. Turbo-BASIC
-     * writes the same header for programs Atari BASIC can't run: the
-     * reader tells them apart by name.
-     */
-    fun isBasic(bytes: ByteArray): Boolean {
-        if (bytes.size < BASIC_HEADER) return false
-        val pointers = (0 until BASIC_HEADER / 2).map { (bytes[2 * it].toInt() and 0xFF) or ((bytes[2 * it + 1].toInt() and 0xFF) shl 8) }
-        return pointers[0] == 0 && pointers[1] == BASIC_TABLES && pointers.drop(1).zipWithNext().all { (a, b) -> a <= b } &&
-            bytes.size == BASIC_HEADER + pointers.last() - BASIC_TABLES
-    }
-
     private fun entry(sector: ByteArray, at: Int, flags: Int, number: Int, disk: AtariDiskImage): Entry? {
         fun byte(i: Int) = sector[at + i].toInt() and 0xFF
         val name = text(sector, at + NAME, NAME_LENGTH)
@@ -188,7 +174,4 @@ internal object AtariDos {
     private const val IN_USE = 0x40
     private const val WIDE_LINKS = 0x04
     private const val BINARY_HEADER = 0xFF.toByte()
-    /** A SAVEd BASIC program's header, seven words, and where its tables start (less LOMEM). */
-    private const val BASIC_HEADER = 14
-    private const val BASIC_TABLES = 0x0100
 }

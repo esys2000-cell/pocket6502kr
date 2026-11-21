@@ -13,24 +13,17 @@ import com.rainbowdev.pocket.libretro.SectorRead
 internal class AtariDosStart private constructor(
     private val disk: AtariDiskImage,
     /** Each byte of DOS.SYS's start name, where it is on the disk: its sector and its place in it. */
-    private val name: List<Place>,
-    private val files: Set<String>
+    private val name: List<Place>
 ) {
     private data class Place(val sector: Int, val at: Int)
 
-    /** The sectors that have DOS load [file] (as its directory names it, "SECOND.COM") once it's booted. */
-    fun loading(file: String): List<SectorRead> = naming("D:$file")
-
     /**
-     * The sectors that have DOS load nothing once it's booted, so the Atari
-     * goes on to BASIC's READY (or DOS's menu); null on the one disk that
-     * has the file named for none.
+     * The sectors, each whole, that have DOS load [file] (as its directory
+     * names it, "SECOND.COM") once it's booted: "D:SECOND.COM⏎" in place of
+     * DOS's own name, which any DOS 2 name fits.
      */
-    fun loadingNothing(): List<SectorRead>? = if (NO_FILE in files) null else naming("D:$NO_FILE")
-
-    /** The sectors holding [file]'s name in place of DOS's own, each whole. */
-    private fun naming(file: String): List<SectorRead> {
-        val bytes = file.toByteArray(Charsets.US_ASCII) + EOL
+    fun loading(file: String): List<SectorRead> {
+        val bytes = "D:$file".toByteArray(Charsets.US_ASCII) + EOL
         require(bytes.size <= name.size) { "$file is longer than DOS.SYS's start name" }
         val changed = LinkedHashMap<Int, ByteArray>()
         bytes.forEachIndexed { i, byte ->
@@ -49,7 +42,7 @@ internal class AtariDosStart private constructor(
                 ?: return null
             val bytes = AtariDos.read(disk, dos) ?: return null
             val at = indexOf(bytes, START_NAME).takeIf { it >= 0 } ?: return null
-            return AtariDosStart(disk, places.subList(at, at + START_NAME.size), entries.mapTo(HashSet()) { it.name })
+            return AtariDosStart(disk, places.subList(at, at + START_NAME.size))
         }
 
         private fun indexOf(bytes: ByteArray, wanted: ByteArray): Int =
@@ -59,8 +52,6 @@ internal class AtariDosStart private constructor(
         private val EOL = AtariKeyTable.EOL.toByte()
         /** What DOS 2.0S and 2.5 load once booted, as DOS.SYS names it: drive, name, end of line. */
         private val START_NAME = "D1:AUTORUN.SYS".toByteArray(Charsets.US_ASCII) + EOL
-        /** A name for DOS to find nothing by: no such file, so it loads none. */
-        private const val NO_FILE = "NOSTART"
         /** The core's first drive, D1. */
         private const val DRIVE_1 = 1
     }

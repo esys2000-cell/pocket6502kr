@@ -1,9 +1,6 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.core.FrameSize
-import com.rainbowdev.pocket.core.ProgramStartOutcome
-import com.rainbowdev.pocket.core.ScreenArea
-import com.rainbowdev.pocket.core.TextGrid
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.CoreMemory
@@ -17,9 +14,6 @@ import com.rainbowdev.pocket.libretro.loadReady
 import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
-import com.rainbowdev.pocket.libretro.RunningClock
-import com.rainbowdev.pocket.libretro.StartTyping
-import com.rainbowdev.pocket.libretro.TypedStart
 import com.rainbowdev.pocket.libretro.TypingTable
 import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertEquals
@@ -135,27 +129,6 @@ class AtariOnPc : ExternalResource() {
         val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os, familyStart = run), newFolder())
         val ready = plan as GamePlan.Ready
         start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
-        typed = ready.typed
-    }
-
-    /** The last [startGame]'s command to type once the Atari is ready (START A PROGRAM's BASIC program), or null. */
-    private var typed: TypedStart? = null
-
-    /**
-     * Types the last [startGame]'s command as the app does ([StartTyping]):
-     * once the screen, read as WORDS reads it ([AtariTextScreen]), shows what
-     * it waits for. Fails when it gives up, or within [timeoutMs].
-     */
-    fun typeTheStart(timeoutMs: Long = 60_000) {
-        val command = checkNotNull(typed) { "the start has nothing to type" }
-        val keyboard = object : StartTyping.Keyboard {
-            override fun screen(): TextGrid? = AtariTextScreen.read(memory, ScreenArea.WHOLE)
-            override fun type(keys: ByteArray): Int = process.type(keys)
-            override fun remaining(): Int = process.typingRemaining()
-        }
-        val typing = StartTyping(command, keyboard, RunningClock().apply { start() })
-        val outcome = eventually(timeoutMs) { typing.outcome().takeIf { it is ProgramStartOutcome.Ended } }
-        assertEquals("the start's command typed:\n${screen()}", ProgramStartOutcome.Ended(StartTyping.TYPED), outcome)
     }
 
     /** Returns once the Atari has shown [frames] more frames (at most 255), by its own clock (RTCLOK). */

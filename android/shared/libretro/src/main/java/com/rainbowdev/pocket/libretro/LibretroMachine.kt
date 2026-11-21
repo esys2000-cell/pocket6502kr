@@ -175,27 +175,9 @@ data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: In
 
 /** What [LibretroMachine.game] made of a start. */
 sealed interface GamePlan {
-    /**
-     * [game], typed on [keyboard]: the start's own, made from its ROMs; with
-     * [typed], a command typed on it once the machine is ready ([TypedStart]).
-     */
-    data class Ready(val game: LibretroGame, val keyboard: CoreKeyboard, val typed: TypedStart? = null) : GamePlan
+    /** [game], typed on [keyboard]: the start's own, made from its ROMs. */
+    data class Ready(val game: LibretroGame, val keyboard: CoreKeyboard) : GamePlan
     data class CantStart(val problem: StartProblem) : GamePlan
-}
-
-/**
- * A command typed as a start's last step, as the player would type it: once
- * the machine's screen shows [waitFor] in any case (BASIC's READY), its [keys] (bytes
- * of the start's keyboard, [CoreKeyboard.typing]) are typed. Given up when
- * [waitFor] hasn't shown after [giveUpAfterMs] of the machine running.
- */
-class TypedStart(val waitFor: String, val keys: ByteArray, val giveUpAfterMs: Long = GIVE_UP_AFTER_MS) {
-    override fun toString(): String = "TypedStart(at \"$waitFor\", ${keys.size} keys)"
-
-    companion object {
-        /** Long enough for a disk to boot its DOS at the drive's own speed. */
-        const val GIVE_UP_AFTER_MS = 60_000L
-    }
 }
 
 /** A start's keyboard ([GamePlan.Ready]): how its bytes are typed, and what it is now. */

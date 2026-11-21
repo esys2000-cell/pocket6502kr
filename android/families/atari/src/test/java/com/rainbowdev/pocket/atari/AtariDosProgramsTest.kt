@@ -54,9 +54,7 @@ class AtariDosProgramsTest {
     private val dosDisk = AtariPrograms.dosDisk(listOf(
         "DOS.SYS" to AtariPrograms.dosSys(),
         "AUTORUN.SYS" to AtariPrograms.xex("MENU"),
-        "GAME.COM" to AtariPrograms.xex("GAME"),
-        "HELLO.BAS" to AtariPrograms.basic("HELLO"),
-        "SLOTS.TTB" to AtariPrograms.basic("SLOTS")
+        "GAME.COM" to AtariPrograms.xex("GAME")
     ))
 
     @Test
@@ -64,22 +62,6 @@ class AtariDosProgramsTest {
         val game = AtariDosPrograms.files("Pack.atr", dosDisk)!!.first { it.name == "GAME.COM" }.startType!!
         assertEquals("Machine code", AtariDosPrograms.typeLabel(game))
         assertNull("it runs with DOS in", AtariDosPrograms.startNote(game))
-    }
-
-    @Test
-    fun aSavedBasicProgramIsListedOnADiskWithItsDos() {
-        val files = AtariDosPrograms.files("Pack.atr", dosDisk)!!
-        val basic = files.first { it.name == "HELLO.BAS" }.startType!!
-        assertEquals("Atari BASIC", AtariDosPrograms.typeLabel(basic))
-        assertTrue(AtariDosPrograms.canStart(basic))
-        assertNull("Turbo-BASIC's crash in Atari BASIC", files.first { it.name == "SLOTS.TTB" }.startType)
-        assertEquals(listOf("Autorun", "Game", "Hello"), AtariDosPrograms.suggestions(files).map { it.title })
-    }
-
-    @Test
-    fun aBasicProgramOnADiskWithoutDosIsntOffered() {
-        val noDos = AtariPrograms.dosDisk(listOf("HELLO.BAS" to AtariPrograms.basic("HELLO")))
-        assertNull("BASIC loads it through DOS", AtariDosPrograms.files("Pack.atr", noDos)!!.single().startType)
     }
 
     @Test

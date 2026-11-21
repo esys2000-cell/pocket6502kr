@@ -63,35 +63,6 @@ object AtariPrograms {
     }
 
     /**
-     * An Atari BASIC program as BASIC's SAVE writes it (a .BAS file): the
-     * one line `10 PRINT "[line]"`, no variables. The header's seven words
-     * are BASIC's pointers less LOMEM: the variable name table (one empty
-     * name's end byte), the variable value table (none), the statements,
-     * then the direct-mode line 32768 (END) that SAVE writes last.
-     */
-    fun basic(line: String): ByteArray {
-        require(line.all { it in ' '..'_' && it != '"' }) { "the line is upper-case ATASCII, no quotes" }
-        val text = line.toByteArray(Charsets.US_ASCII)
-        val statementLength = 3 + 1 + 1 + 1 + 1 + text.size + 1
-        val statement = byteArrayOf(10, 0, statementLength.toByte(), statementLength.toByte(), BASIC_PRINT, BASIC_STRING, text.size.toByte()) +
-            text + BASIC_EOL
-        val direct = byteArrayOf(0x00, 0x80.toByte(), 6, 6, BASIC_END, BASIC_EOL)
-        val names = byteArrayOf(0)
-        val vntp = BASIC_TABLES
-        val vntd = vntp
-        val vvtp = vntd + names.size
-        val stmtab = vvtp
-        val stmcrp = stmtab + statement.size
-        val starp = stmcrp + direct.size
-        return ByteArrayOutputStream().apply {
-            listOf(0, vntp, vntd, vvtp, stmtab, stmcrp, starp).forEach { word(it) }
-            write(names)
-            write(statement)
-            write(direct)
-        }.toByteArray()
-    }
-
-    /**
      * A pretend DOS.SYS, for a disk that's read, not booted: [at] bytes, then
      * the name of the file DOS 2 loads once booted ([name], "D1:AUTORUN.SYS")
      * and its end of line, then more (DOS 2's file sectors hold 125 bytes each).
@@ -420,11 +391,4 @@ object AtariPrograms {
     private const val READ = 0x04
     private const val GET_CHARACTERS = 0x07
     private const val IOCB_SIZE = 0x10
-
-    // Atari BASIC's tokens: PRINT and END, a string constant, a line's end; its tables after the SAVEd header.
-    private const val BASIC_PRINT: Byte = 0x20
-    private const val BASIC_END: Byte = 0x15
-    private const val BASIC_STRING: Byte = 0x0F
-    private const val BASIC_EOL: Byte = 0x16
-    private const val BASIC_TABLES = 0x0100
 }

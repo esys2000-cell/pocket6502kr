@@ -78,9 +78,6 @@ class LibretroEngine(
     @Volatile private var showBorder = true
     /** The media the core holds, by slot: their lights and WRITE PROTECT, and what an eject takes out of it. */
     @Volatile private var inSlots: Map<SlotId, InSlot> = emptyMap()
-    /** The start's command still to type ([GamePlan.Ready.typed]), and how long the machine has run since it started. */
-    @Volatile private var typing: StartTyping? = null
-    private val running = RunningClock()
     @Volatile private var error = ""
     /** The keys down, by their press token. */
     private val heldKeys = ConcurrentHashMap<Long, Int>()
@@ -107,7 +104,6 @@ class LibretroEngine(
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }
-        require(plan.typed == null || machine.textScreen != null) { "a typed start waits for the screen: this machine's can't be read" }
         val ready = plan.game.wiredBy(ports)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
@@ -137,8 +133,6 @@ class LibretroEngine(
         showBorder = start.settings.showBorder
         val swap = ready.swap
         inSlots = held.filter { (slot, inSlot) -> swap == null || slot != swap.slot || swap.takes(inSlot.file.path) }
-        running.start()
-        typing = plan.typed?.let { StartTyping(it, startKeyboard, running) }
         return EngineStartResult.Started
     }
 
@@ -153,14 +147,12 @@ class LibretroEngine(
         keyboard = null
         keyboardNow = null
         inSlots = emptyMap()
-        typing = null
         heldKeys.clear()
         closing.close()
     }
 
     override fun setPaused(paused: Boolean) {
         process?.setPaused(paused)
-        running.setPaused(paused)
     }
 
     override fun reset() {
@@ -393,17 +385,10 @@ class LibretroEngine(
             }
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
-        programStart = ProgramStartPort { typing?.outcome() ?: ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
+        programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
         fastLoading = FastLoadingPort { on -> process?.setFastLoading(on) }.takeIf { machine.loadingLights.isNotEmpty() },
         resetStartsMedia = machine.resetStartsMedia
     )
-
-    /** A typed start's keys go in as a paste's do, once the screen shows what it waits for. */
-    private val startKeyboard = object : StartTyping.Keyboard {
-        override fun screen(): TextGrid? = machine.textScreen?.let(::readText)
-        override fun type(keys: ByteArray): Int = process?.type(keys) ?: NOT_RUNNING
-        override fun remaining(): Int = process?.typingRemaining() ?: -1
-    }
 
     /** [this] game with the options that wire its ports, which are [ports]' alone. */
     private fun LibretroGame.wiredBy(ports: CorePorts): LibretroGame {

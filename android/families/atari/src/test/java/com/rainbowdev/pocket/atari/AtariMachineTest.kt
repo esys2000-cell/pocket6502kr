@@ -93,19 +93,6 @@ class AtariMachineTest {
         assertEquals("the core boots D1's disk", listOf(disk), File(plan.game.content).readLines())
         assertTrue("D1 reads DOS.SYS naming the program", plan.game.sectorReads.isNotEmpty())
         assertEquals("disabled", plan.game.options["atari800_internalbasic"])
-        assertNull("nothing to type: DOS loads it", plan.typed)
-    }
-
-    @Test
-    fun startAProgramOfBasicsBootsWithBasicInAndTypesRunAtReady() {
-        val disk = dosDiskWith("AUTORUN.SYS" to AtariPrograms.xex("MENU"), "HELLO.BAS" to AtariPrograms.basic("HELLO"))
-        val plan = started(disk, "HELLO.BAS")
-        assertEquals(listOf(disk), File(plan.game.content).readLines())
-        assertTrue("D1 reads DOS.SYS loading nothing", plan.game.sectorReads.isNotEmpty())
-        assertEquals("enabled", plan.game.options["atari800_internalbasic"])
-        val typed = checkNotNull(plan.typed) { "RUN is typed" }
-        assertEquals("READY", typed.waitFor)
-        assertEquals("RUN \"D:HELLO.BAS\"\u009B", String(typed.keys, Charsets.ISO_8859_1))
     }
 
     @Test

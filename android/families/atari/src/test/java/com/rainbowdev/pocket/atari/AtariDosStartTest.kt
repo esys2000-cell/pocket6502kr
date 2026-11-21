@@ -53,14 +53,6 @@ class AtariDosStartTest {
     }
 
     @Test
-    fun loadingNothingNamesAFileTheDiskHasnt() {
-        val disk = disk("DOS.SYS" to AtariPrograms.dosSys(at = 10), "AUTORUN.SYS" to AtariPrograms.xex("MENU"))
-        val read = dosSysRead(disk, AtariDosStart.of(disk)!!.loadingNothing()!!)
-        assertEquals("D:NOSTART", name(read, 10, 9))
-        assertNull("a disk that has it can't", AtariDosStart.of(disk("DOS.SYS" to AtariPrograms.dosSys(at = 10), "NOSTART" to ByteArray(3)))!!.loadingNothing())
-    }
-
-    @Test
     fun aDiskWithNoDosOrADosWithNoStartNameHasNoneToStartThrough() {
         assertNull("no DOS.SYS", AtariDosStart.of(disk("HELLO.COM" to AtariPrograms.xex("HELLO"))))
         assertNull("another DOS", AtariDosStart.of(disk("DOS.SYS" to AtariPrograms.dosSys(at = 10, name = "D1:STARTUP.SYS"))))
