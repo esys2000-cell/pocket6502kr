@@ -50,9 +50,19 @@ def game_urls():
     return urls
 
 
+JSON_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
 def dumps_of(html):
-    """A page's downloads: the dump zips' names, as linked (HTML entities and URL escapes decoded: "Aztek's_Revenge.zip"), once each."""
-    return list(dict.fromkeys(urllib.parse.unquote(htmllib.unescape(m)) for m in DUMP_LINK.findall(html)))
+    """
+    A page's downloads: the dump zips' names, as linked, once each. A link
+    may be in the page's HTML ("Aztek&#x27;s_Revenge.zip") or in the JSON
+    it embeds ("Air_Attack_Computer_\\u0026_Video_Games.zip"): HTML
+    entities, JSON escapes and URL escapes are all decoded.
+    """
+    def name(link):
+        return urllib.parse.unquote(JSON_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), htmllib.unescape(link)))
+    return list(dict.fromkeys(name(m) for m in DUMP_LINK.findall(html)))
 
 
 def list_zip(dump):

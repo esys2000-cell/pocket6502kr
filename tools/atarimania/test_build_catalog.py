@@ -50,6 +50,11 @@ class Dumps(unittest.TestCase):
         page = '<a href="https://www.atarimania.com/8bit/dumps/Aztek&#x27;s_Revenge.zip">'
         self.assertEqual(["Aztek's_Revenge.zip"], dumps_of(page))
 
+    def test_a_link_in_the_pages_json_is_decoded_and_counted_once(self):
+        page = ('<a href="https://www.atarimania.com/8bit/dumps/Air_Attack_Computer_&amp;_Video_Games.zip">'
+                '"https://www.atarimania.com/8bit/dumps/Air_Attack_Computer_\\u0026_Video_Games.zip"')
+        self.assertEqual(["Air_Attack_Computer_&_Video_Games.zip"], dumps_of(page))
+
 
 if __name__ == "__main__":
     unittest.main()
