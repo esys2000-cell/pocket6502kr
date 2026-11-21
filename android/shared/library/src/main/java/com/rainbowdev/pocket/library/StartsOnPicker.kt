@@ -152,7 +152,9 @@ internal fun StartsOnDialog(
 ) {
     PopupFrame(onDismiss = onDismiss) {
         PopupTitle("BOOT STARTS IT ON")
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+        // Centred as a pair in the popup's full width.
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             if (starts.hasModels) {
                 PocketDrum(
                     title = "MODEL",
