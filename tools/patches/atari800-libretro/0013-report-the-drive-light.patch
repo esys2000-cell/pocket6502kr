@@ -1,0 +1,89 @@
+Report D1's busy light to the frontend.
+
+Pocket6502 shows a machine's drives on its toolbar's pill: a light that
+flickers while the drive works, and, from it, the quick swap menu and
+WRITE PROTECT. atari800 reported only the tape's light (patch 0002), so
+D1 had no light and no pill, and a disk couldn't be swapped during play
+without leaving the game for the library. A real 810 or 1050 has a busy
+light.
+
+sio.c sets SIO_last_op_time at each read and write (1 when the transfer
+is accelerated, 10 at the serial bus's own speed), for atari800's
+on-screen light, which counts it down (Screen_DrawDiskLED). The frontend
+keeps that light off (atari800_show_diskled), so nothing counted it down.
+update_leds now takes each read or write from it, clearing it while the
+on-screen light is off, and reports RETRO_LED_DRIVE (1) on for 25 frames
+after the last, as a drive's light stays on while its motor runs on, and
+so a frontend that looks a few times a second sees it.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -55,23 +55,53 @@
+ #define RETRO_DEVICE_ATARI_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 1)
+ #define RETRO_DEVICE_ATARI_5200_JOYSTICK RETRO_DEVICE_SUBCLASS(RETRO_DEVICE_JOYPAD, 2)
+ 
++/* sio.c's: frames atari800's on-screen drive light shows after a read or write. */
++extern int SIO_last_op_time;
++
+ /* The LEDs reported through the frontend's LED interface. */
+ #define RETRO_LED_TAPE 0
++#define RETRO_LED_DRIVE 1
+ 
+ static retro_set_led_state_t led_state_cb;
+-/* The state last reported, or -1 if none is yet. */
++/* The states last reported, or -1 if none is yet. */
+ static int led_tape_reported = -1;
++static int led_drive_reported = -1;
+ 
+-/* Reports the tape LED when it changes: on while the tape is playing,
+-   that is with its motor running and data left to read. */
++/* Frames the drive's light stays on after a read or write, as a drive's
++   busy light does while its motor runs on: long enough to be seen. */
++#define DRIVE_LIGHT_FRAMES 25
++static int drive_light_frames;
++
++/* Reports the LEDs when they change. The tape's is on while the tape is
++   playing, that is with its motor running and data left to read. The
++   drive's is on while the drive reads or writes, and for
++   DRIVE_LIGHT_FRAMES after: sio.c sets SIO_last_op_time at each, and
++   with atari800's own on-screen light off (atari800_show_diskled, which
++   the frontend keeps off), nothing else counts it down. */
+ static void update_leds(void)
+ {
+     int tape = CASSETTE_readable ? 1 : 0;
++    int drive;
++
++    if (SIO_last_op_time > 0) {
++        drive_light_frames = DRIVE_LIGHT_FRAMES;
++        if (!Screen_show_disk_led && !Screen_show_sector_counter)
++            SIO_last_op_time = 0;
++    }
++    else if (drive_light_frames > 0)
++        drive_light_frames--;
++    drive = drive_light_frames > 0 ? 1 : 0;
+ 
+-    if (!led_state_cb || tape == led_tape_reported)
++    if (!led_state_cb)
+         return;
+-    led_state_cb(RETRO_LED_TAPE, tape);
+-    led_tape_reported = tape;
++    if (tape != led_tape_reported) {
++        led_state_cb(RETRO_LED_TAPE, tape);
++        led_tape_reported = tape;
++    }
++    if (drive != led_drive_reported) {
++        led_state_cb(RETRO_LED_DRIVE, drive);
++        led_drive_reported = drive;
++    }
+ }
+ 
+ /* One port's worth of descriptors; the port field is filled in by
+@@ -2135,6 +2165,8 @@
+     mirror_antic();
+     set_memory_maps();
+     led_tape_reported = -1;
++    led_drive_reported = -1;
++    drive_light_frames = 0;
+ 
+     UpdateExternalPalette();
+ 

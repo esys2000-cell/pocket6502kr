@@ -202,9 +202,10 @@ class AtariMachineTest {
     private fun devices(options: Map<String, String>) = (1..4).map { options.getValue("atari800_port${it}_device") }
 
     @Test
-    fun itsTapeLightIsItsLoadingLight() {
+    fun itsTapeAndDriveLightsAreItsLoadingLights() {
         assertTrue(AtariModel.entries.all { it.loadsFast })
-        assertEquals(listOf(TAPE.id), machine.loadingLights.flatMap { machine.lights.getValue(it) })
+        assertEquals(setOf(TAPE.id, D1.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+        assertTrue("D1 has a light on the pill", D1.hasLight)
     }
 
     private companion object {

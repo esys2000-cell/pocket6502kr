@@ -168,6 +168,8 @@ class AtariOnPc : ExternalResource() {
 
         /** The core's RETRO_LED_TAPE (patch 0002): on while the tape plays. */
         const val LED_TAPE = 0
+        /** The core's RETRO_LED_DRIVE (patch 0013): on while D1 reads or writes, and a moment after. */
+        const val LED_DRIVE = 1
 
         /** The emulator thread runs frames back to back. */
         private const val AS_FAST_AS_IT_GOES = 100_000

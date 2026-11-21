@@ -27,7 +27,7 @@ object AtariSlots {
 
     val D1 = MediaSlot(
         SlotId(20), MediaKind.FLOPPY, "D1", DISKS, boots = true,
-        hasLight = false, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_atari_d1", unnamedFile = "disk.atr"
+        hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_atari_d1", unnamedFile = "disk.atr"
     )
     /**
      * A tape boots only at a start, with START held as the Atari powers on;

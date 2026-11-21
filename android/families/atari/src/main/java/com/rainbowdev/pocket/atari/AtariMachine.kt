@@ -65,11 +65,16 @@ class AtariMachine(
     /** None to hide ([AtariModel.hasBorder]): a game draws as much of the Atari's screen as it likes. */
     override val border: ScreenBorder? = null
 
-    /** The core's one light, the tape's (patch 0002): it has no drive light. */
-    override val lights = mapOf(LED_TAPE to listOf(AtariSlots.TAPE.id))
+    /** The core's lights: the tape's (patch 0002) and D1's busy light (patch 0013). */
+    override val lights = mapOf(LED_TAPE to listOf(AtariSlots.TAPE.id), LED_DRIVE to listOf(AtariSlots.D1.id))
 
-    /** The tape light is on while the tape plays: a tape loads at the recorder's speed. */
-    override val loadingLights = setOf(LED_TAPE)
+    /**
+     * The tape light is on while the tape plays, D1's while the drive reads
+     * or writes and a moment after: loads at the recorder's and the drive's
+     * speed (an `.atx` is read at the drive's own). A game that reads its
+     * disk during play runs flat out and silent then too, as the C64's does.
+     */
+    override val loadingLights = setOf(LED_TAPE, LED_DRIVE)
 
     /**
      * The tape recorder's keys and counter (patch 0008), every tape going in
@@ -227,8 +232,9 @@ class AtariMachine(
         /** A copy-protected disk, read at the drive's own timing. */
         private const val COPY_PROTECTED = "atx"
 
-        /** The core's RETRO_LED_TAPE (patch 0002). */
+        /** The core's RETRO_LED_TAPE (patch 0002) and RETRO_LED_DRIVE (patch 0013). */
         private const val LED_TAPE = 0
+        private const val LED_DRIVE = 1
 
         /** The Atari's whole screen, as a TV showed it: what the core draws, from the display list's first scanline. */
         internal val FRAME = FrameSize(336, 240)
