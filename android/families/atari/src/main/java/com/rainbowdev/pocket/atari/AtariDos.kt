@@ -5,8 +5,8 @@ import java.io.ByteArrayOutputStream
 
 /**
  * An Atari disk image's sectors, numbered from 1 as the drive numbers them:
- * an `.atr` (a 16-byte header giving the sector size) or an `.xfd` (bare
- * 128-byte sectors). The first three sectors are 128 bytes whatever the
+ * an `.atr` (a 16-byte header giving the sector size), an `.xfd` (bare
+ * 128-byte sectors) or a DiskComm `.dcm`, unpacked ([AtariDcm]). The first three sectors are 128 bytes whatever the
  * density, as the OS boots them; a double-density `.atr` keeps them so, or
  * (some tools) padded to 256.
  */
@@ -41,8 +41,12 @@ internal class AtariDiskImage private constructor(
         fun of(fileName: String, bytes: ByteArray): AtariDiskImage? = when (fileExtension(fileName)) {
             "atr" -> atr(bytes)
             "xfd" -> if (bytes.isNotEmpty() && bytes.size % SINGLE == 0) AtariDiskImage(bytes, 0, SINGLE, bytes.size / SINGLE, false) else null
+            "dcm" -> AtariDcm.unpack(bytes)
             else -> null
         }
+
+        /** [count] sectors laid end to end, the first three 128 bytes and the rest [sectorSize]: an unpacked disk's. */
+        fun sectors(bytes: ByteArray, sectorSize: Int, count: Int): AtariDiskImage = AtariDiskImage(bytes, 0, sectorSize, count, false)
 
         private fun atr(bytes: ByteArray): AtariDiskImage? {
             if (bytes.size <= ATR_HEADER || byte(bytes, 0) != ATR_MAGIC_LOW || byte(bytes, 1) != ATR_MAGIC_HIGH) return null

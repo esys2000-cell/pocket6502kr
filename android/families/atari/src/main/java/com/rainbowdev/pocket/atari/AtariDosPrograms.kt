@@ -7,11 +7,11 @@ import com.rainbowdev.pocket.library.ProgramSuggestion
 import com.rainbowdev.pocket.library.StartFile
 
 /**
- * The Atari's disk reader: an `.atr` or `.xfd`'s Atari DOS 2 directory
+ * The Atari's disk reader: an `.atr`, `.xfd` or `.dcm`'s Atari DOS 2 directory
  * ([AtariDos]). A DOS binary (a program DOS's BINARY LOAD runs) is what
  * START A PROGRAM starts, taken off the disk and run as a program
- * ([AtariStart]). A boot disk with no DOS lists nothing; `.atx` and `.dcm`
- * aren't read.
+ * ([AtariStart]). A boot disk with no DOS lists nothing; an `.atx`, almost
+ * always a copy-protected boot disk, isn't read.
  */
 object AtariDosPrograms : ProgramReader {
     private val PROGRAM = FileType("BIN")
@@ -19,7 +19,7 @@ object AtariDosPrograms : ProgramReader {
     override val maxBytes = MAX_DISK_BYTES
     override val maxNameLength = NAME_AND_EXTENSION
     override val formats = "Atari DOS 2"
-    override val extensions = setOf("atr", "xfd")
+    override val extensions = setOf("atr", "xfd", "dcm")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? {
         val disk = AtariDiskImage.of(fileName, bytes) ?: return null

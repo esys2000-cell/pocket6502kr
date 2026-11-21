@@ -100,6 +100,52 @@ object AtariPrograms {
         return header + body.toByteArray()
     }
 
+    /**
+     * [atr] packed as DiskComm does (.dcm), in [passes] passes: blank sectors
+     * skipped, the others in groups of neighbours, each coded as the one
+     * before it (SAME) or whole (WHOLE). The other codings are the tests'
+     * own to build.
+     */
+    fun dcm(atr: ByteArray, passes: Int = 1): ByteArray {
+        val sectorSize = (atr[4].toInt() and 0xFF) or ((atr[5].toInt() and 0xFF) shl 8)
+        val sectors = mutableListOf<ByteArray>()
+        var at = 16
+        while (at < atr.size) {
+            val size = if (sectors.size < 3) SECTOR else sectorSize
+            sectors += atr.copyOfRange(at, at + size).copyOf(sectorSize)
+            at += size
+        }
+        val perPass = (sectors.size + passes - 1) / passes
+        return ByteArrayOutputStream().apply {
+            for (pass in 0 until passes) {
+                val last = pass == passes - 1
+                write(DCM_ARCHIVE)
+                write((if (sectorSize == SECTOR) 0x00 else 0x20) or (pass + 1) or (if (last) 0x80 else 0))
+                // Groups of neighbouring sectors that aren't blank, by index.
+                val groups = (pass * perPass until minOf(sectors.size, (pass + 1) * perPass))
+                    .filter { i -> sectors[i].any { it != 0.toByte() } }
+                    .fold(mutableListOf<MutableList<Int>>()) { runs, i ->
+                        runs.apply { if (lastOrNull()?.last() == i - 1) last().add(i) else add(mutableListOf(i)) }
+                    }
+                var before = ByteArray(sectorSize)
+                for ((g, group) in groups.withIndex()) {
+                    word(group.first() + 1)
+                    for ((k, i) in group.withIndex()) {
+                        // The next sector's coding follows, but after a group's last a sector number does,
+                        // and after the pass's last sector its end.
+                        val followed = k < group.lastIndex || g == groups.lastIndex
+                        val same = sectors[i].contentEquals(before)
+                        write((if (followed) 0x80 else 0) or (if (same) DCM_SAME else DCM_WHOLE))
+                        if (!same) write(sectors[i])
+                        before = sectors[i]
+                    }
+                }
+                if (groups.isEmpty()) word(0)
+                write(DCM_END_OF_PASS)
+            }
+        }.toByteArray()
+    }
+
     /** A tape (.cas) the OS boots with START held: the program in its first records. */
     fun bootTape(line: String): ByteArray = ByteArrayOutputStream().apply {
         chunk("FUJI", 0, ByteArray(0))
@@ -259,6 +305,11 @@ object AtariPrograms {
     private const val DOS2_VTOC = 2
     private const val DOS2_IN_USE = 0x42
     private const val DOS_WIDE_LINKS = 0x04
+    /** A DiskComm archive's first byte, and the codings the packer uses: a sector as the one before, whole, and a pass's end. */
+    private const val DCM_ARCHIVE = 0xFA
+    private const val DCM_SAME = 0x46
+    private const val DCM_WHOLE = 0x47
+    private const val DCM_END_OF_PASS = 0x45
 
     // A tape at 600 baud: records of 128 bytes after a leader, full ones and then the end.
     // The leader is as long as the OS writes one: it waits through most of it
