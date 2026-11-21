@@ -1,22 +1,17 @@
 package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.fileExtension
 
 /**
- * [ProgramReader]s, one per disk system, each disk read by the one its
- * extension names; each family's own ([Family]), none for a family whose
- * machines start no disk's programs. A [StartFile]'s type is its disk's
- * reader's, so what's asked about a file goes to that reader; a saved
- * start keeps its disk's name, so nothing more is stored.
+ * One machine family's [ProgramReader]s, one per disk system, each disk
+ * read by the one its extension names; none for a family whose machines
+ * start no disk's programs. A game asks its own machine's only
+ * ([MachineReaders.of]). A [StartFile]'s type is its disk's reader's, so
+ * what's asked about a file goes to that reader; a saved start keeps its
+ * disk's name, so nothing more is stored.
  */
-class ProgramReaders(private val families: List<Family>) {
-
-    /** One family's [readers] (empty when it reads none), for the games of its [groups]. */
-    class Family(val groups: List<ModelGroup>, val readers: List<ProgramReader>)
-
-    val readers: List<ProgramReader> = families.flatMap { it.readers }
+class ProgramReaders(val readers: List<ProgramReader>) {
 
     private val byExtension: Map<String, ProgramReader> = readers.flatMap { r -> r.extensions.map { it to r } }
         .groupBy({ it.first }, { it.second })
@@ -40,14 +35,9 @@ class ProgramReaders(private val families: List<Family>) {
     /** The readers of the [disks] (file names) that have one, each once. */
     fun forDisks(disks: List<String>): List<ProgramReader> = disks.mapNotNull(::forDisk).distinct()
 
-    /**
-     * What a game of [group] can have its programs read from, as the user
-     * knows it ("1541 DOS (.d64)"): its own family's disk systems only;
-     * null when its family reads none.
-     */
-    fun readsFor(group: ModelGroup): String? =
-        families.firstOrNull { group in it.groups }?.readers?.takeIf { it.isNotEmpty() }
-            ?.joinToString(" / ") { r -> "${r.formats} (${r.extensions.sorted().joinToString { ".$it" }})" }
+    /** The disk files these read, as a sentence names them (".atr or .xfd"); null when they read none. */
+    val reads: String? = readers.flatMap { it.extensions }.sorted().map { ".$it" }.takeIf { it.isNotEmpty() }
+        ?.let { if (it.size < 2) it.single() else it.dropLast(1).joinToString(", ") + " or " + it.last() }
 
     /** START A PROGRAM can start [file]: its disk's reader starts its type. */
     fun canStart(file: StartFile): Boolean = forDisk(file.disk)?.canStart(file.type) == true

@@ -50,4 +50,7 @@ object GrandPrograms : ProgramReader {
 }
 
 /** The Orb family's readers: ORB DOS's `.dsk` and GRAND DOS's `.gdk`. */
-val ORB_READERS = ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, GrandPrograms))))
+val ORB_READERS = ProgramReaders(listOf(OrbPrograms, GrandPrograms))
+
+/** The library's readers with the Orb's only: its games read with [ORB_READERS]. */
+val ORB_MACHINE_READERS = MachineReaders(listOf(MachineReaders.Family(OrbModel.CATALOG.groups, ORB_READERS)))

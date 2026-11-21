@@ -1,7 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.ModelGroup
-
 /**
  * PROGRAMS ON DISK's list, without the screen (DISK_BROWSER_DESIGN.md
  * section 5). Each [Row] is a program's name and the file START A PROGRAM
@@ -124,13 +122,13 @@ sealed interface DiskFiles {
     data class Listed(val names: List<String>, val sources: Map<String, StartFile> = emptyMap()) : DiskFiles
     /**
      * None of the card's files is a disk the game's machine is read from (a
-     * tape, a cartridge): [reads] is what it is read from ("1541 DOS (.d64)",
-     * [ProgramReaders.readsFor]); null when that machine's disks aren't read.
+     * tape, a cartridge, a `.g64`): [reads] is the disk files it reads
+     * (".d64", [ProgramReaders.reads]); null when that machine's disks aren't read.
      */
     data class NotRead(val reads: String?) : DiskFiles
     /**
-     * The card's disks were tried and gave no programs: a hard disk,
-     * copy-protected, or not the [formats] their readers know ("DOS 3.3 / ProDOS").
+     * The card's disks were tried and gave no programs: copy-protected, too
+     * large (a hard disk), or not the [formats] their readers know ("DOS 3.3 / ProDOS").
      */
     data class Unreadable(val formats: String) : DiskFiles
 }
@@ -143,10 +141,10 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
          * a two-sided compilation has programs on both sides), with each disk
          * system's suggestions ([ProgramReaders.suggestions]). Suggestions
          * only; the user's list is the answer. [disks] are the card's files,
-         * a game of [group]: with none a reader reads, it says what its
-         * machine is read from instead.
+         * [programs] its own machine's readers: with none of them reading
+         * any of [disks], it says what they read instead.
          */
-        fun from(disks: List<String>, group: ModelGroup, read: List<Pair<String, DiskFile>>, programs: ProgramReaders): DisksRead {
+        fun from(disks: List<String>, read: List<Pair<String, DiskFile>>, programs: ProgramReaders): DisksRead {
             val startable = StartPrograms.startable(read.groupBy({ it.first }, { it.second }))
             val suggested = programs.suggestions(read)
             val byName = read.associateBy({ it.second.name }, { it })
@@ -158,7 +156,7 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
             }.toMap()
             val readers = programs.forDisks(disks)
             val files = when {
-                readers.isEmpty() -> DiskFiles.NotRead(programs.readsFor(group))
+                readers.isEmpty() -> DiskFiles.NotRead(programs.reads)
                 suggested.isEmpty() -> DiskFiles.Unreadable(readers.joinToString(" / ") { it.formats })
                 else -> DiskFiles.Listed(suggested.map(ProgramSuggestion::title), sources)
             }

@@ -44,8 +44,8 @@ class GameLibrary(
     val models: ModelCatalog,
     /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
     private val slots: List<MediaSlot>,
-    /** The family's: its disks' programs, by disk system (PROGRAMS ON DISK, START A PROGRAM). */
-    val programs: ProgramReaders,
+    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS ON DISK, START A PROGRAM). */
+    val programs: MachineReaders,
     private val store: LibraryStore
 ) {
 
@@ -437,12 +437,13 @@ class GameLibrary(
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**
-     * The files on the folder's disk [fileName] (PROGRAMS ON DISK, START A
-     * PROGRAM), or null when it can't be read. Slow: call off the main thread.
-     * At most its reader's [ProgramReader.maxBytes] are read, so a hard disk never is.
+     * The files on the folder's disk [fileName], one of [game]'s (PROGRAMS ON
+     * DISK, START A PROGRAM), as its own machine reads them; null when it
+     * can't. Slow: call off the main thread. At most its reader's
+     * [ProgramReader.maxBytes] are read, so a hard disk never is.
      */
-    fun readFiles(fileName: String): List<DiskFile>? {
-        val reader = programs.forDisk(fileName) ?: return null
+    fun readFiles(game: LibraryGame, fileName: String): List<DiskFile>? {
+        val reader = programs.of(game.group).forDisk(fileName) ?: return null
         val uri = fileUri(fileName) ?: return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->

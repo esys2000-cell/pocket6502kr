@@ -46,8 +46,8 @@ class DiskBrowserViewModel(
     models: ModelCatalog,
     /** The family's: where BOOT puts each game's disk; the files the list shows are those they take. */
     private val slots: List<MediaSlot>,
-    /** The family's: its disks' programs. */
-    programs: ProgramReaders,
+    /** Every machine's disk readers, a game asking its own ([MachineReaders.of]). */
+    programs: MachineReaders,
     /** The family's: how the library's cards are kept. */
     snapshots: SnapshotCodec
 ) : AndroidViewModel(application) {
@@ -276,7 +276,7 @@ class DiskBrowserViewModel(
             roms: RomChoices,
             models: ModelCatalog,
             slots: List<MediaSlot>,
-            programs: ProgramReaders,
+            programs: MachineReaders,
             snapshots: SnapshotCodec
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

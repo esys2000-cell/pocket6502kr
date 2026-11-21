@@ -21,6 +21,7 @@ import com.rainbowdev.pocket.family.FamilyWiring
 import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.CombinedGameRules
 import com.rainbowdev.pocket.library.GameRules
+import com.rainbowdev.pocket.library.MachineReaders
 import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.media.DiskChooser
@@ -75,7 +76,7 @@ class AppMachines(val families: List<MachineFamily>) {
 
     val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.library.games, it.machines.slots, it.machines.models.groups) })
 
-    val programs = ProgramReaders(families.map { ProgramReaders.Family(it.machines.models.groups, it.library.programs) })
+    val programs = MachineReaders(families.map { MachineReaders.Family(it.machines.models.groups, ProgramReaders(it.library.programs)) })
 
     /** WORDS's lists of the machines' commands, family by family. */
     val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }

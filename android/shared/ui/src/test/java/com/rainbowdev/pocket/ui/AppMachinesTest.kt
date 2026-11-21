@@ -114,8 +114,9 @@ class AppMachinesTest {
     @Test
     fun theDrivesReadersWordListsAndGamesAreEveryFamilys() {
         assertEquals(OrbSlots.ALL + KitSlots.ALL, machines.slots)
-        assertSame(OrbPrograms, machines.programs.forDisk("Lode.dsk"))
-        assertSame(KitPrograms, machines.programs.forDisk("Blocks.kit"))
+        assertSame(OrbPrograms, machines.programs.of(OrbModel.MARK_GROUP).forDisk("Lode.dsk"))
+        assertSame(KitPrograms, machines.programs.of(KitModel.GROUP).forDisk("Blocks.kit"))
+        assertNull("a Kit game's files are the Kit's to read, never the Orb's", machines.programs.of(KitModel.GROUP).forDisk("Lode.dsk"))
         assertEquals(listOf("orb_basic", "kit_basic"), machines.wordLists.map { it.key })
         assertEquals(KitModel.GROUP, machines.games.gamesGroupFor("Blocks.kit"))
     }
@@ -125,8 +126,9 @@ class AppMachinesTest {
     fun aFamilyThatReadsNoDiskSystemStillJoins() {
         val kit = family("kit", KitModel.CATALOG, KitSlots.ALL, KIT_GAMES, emptyList(), emptyList())
         val machines = AppMachines(listOf(orb, kit))
-        assertSame(OrbPrograms, machines.programs.forDisk("Lode.dsk"))
-        assertNull("no family reads the kit's disks", machines.programs.forDisk("Blocks.kit"))
+        assertSame(OrbPrograms, machines.programs.of(OrbModel.MARK_GROUP).forDisk("Lode.dsk"))
+        assertNull("the kit reads no disks", machines.programs.of(KitModel.GROUP).forDisk("Blocks.kit"))
+        assertNull("and says so, naming no other machine's", machines.programs.of(KitModel.GROUP).reads)
     }
 
     /** WORDS's book on a machine has English and its own family's lists, not another family's. */

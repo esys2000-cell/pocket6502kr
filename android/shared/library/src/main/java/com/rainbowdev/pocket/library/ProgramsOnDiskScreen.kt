@@ -46,6 +46,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
+    // The game's own machine's readers: no other machine's disk system is asked or named.
+    val readers = library.programs.of(game.group)
     var editor by remember { mutableStateOf(ProgramsEditor.open(game.contains, library.starts(game))) }
     var read by remember { mutableStateOf(DisksRead(DiskFiles.Reading, emptyList())) }
     var adding by remember { mutableStateOf("") }
@@ -58,9 +60,9 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
             val disks = game.presentDisks.map { it.fileName }
-            DisksRead.from(disks, game.group, disks.flatMap { disk ->
-                library.readFiles(disk).orEmpty().map { disk to it }
-            }, library.programs)
+            DisksRead.from(disks, disks.flatMap { disk ->
+                library.readFiles(game, disk).orEmpty().map { disk to it }
+            }, readers)
         }
     }
 
@@ -85,7 +87,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
                 DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
-                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = library.programs,
+                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = readers,
                     adding = adding, onAdding = { adding = it },
                     onChange = { editor = it }, onLink = { focus.clearFocus(); linking = it },
                     modifier = Modifier.weight(1.25f).fillMaxHeight()
@@ -126,7 +128,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             is StartPrograms.Link.ByName -> l.file
             else -> null
         }
-        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current, library.programs,
+        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current, readers,
             many = read.startable.map { it.disk }.distinct().size > 1,
             onPick = { file -> editor = editor.link(i, file); linking = null },
             onDismiss = { linking = null })
@@ -262,10 +264,10 @@ private fun DiskPane(
         )
         val message = when {
             files == DiskFiles.Reading -> "Reading the disk…"
-            files is DiskFiles.NotRead -> (files.reads?.let { "Programs are read from $it disks; this game's files aren't one." }
+            files is DiskFiles.NotRead -> (files.reads?.let { "Only $it disks are read for their programs; this game's files aren't one." }
                 ?: "This machine's disks aren't read for their programs yet.") + "\n\nType the programs on the right."
             files is DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
-                " (a hard disk, copy-protected, or not ${files.formats}).\n\nType the programs on the right."
+                " (copy-protected, too large, or not ${files.formats}).\n\nType the programs on the right."
             left.isEmpty() -> "Everything the disk lists is on the card."
             else -> null
         }

@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** The library edits file: every version read, a newer app's file never written over. */
 class EditsCodecTest {
-    private val codec = EditsCodec(ORB_READERS)
+    private val codec = EditsCodec(ORB_MACHINE_READERS)
     private fun read(text: String) = codec.decode(text)
     private fun versionOf(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("schemaVersion").jsonPrimitive.int
 

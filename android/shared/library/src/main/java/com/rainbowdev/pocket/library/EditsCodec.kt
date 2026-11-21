@@ -10,9 +10,9 @@ import kotlinx.serialization.json.jsonObject
  * A folder's [LibraryEdits] as its edits file keeps them, and back
  * ([VersionedFormat]). A newer app's file is read as far as this one
  * understands it, and never written over. A saved start its disk's reader
- * can't start is dropped ([ProgramReaders]).
+ * can't start is dropped ([MachineReaders.startingReader]).
  */
-class EditsCodec(private val programs: ProgramReaders) {
+class EditsCodec(private val programs: MachineReaders) {
     private val format = VersionedFormat(
         StoredEdits.serializer(), CURRENT_VERSION,
         // Neither step converts anything: 1 added `titles`, 2 `starts`.
@@ -61,15 +61,14 @@ private data class StoredEdits(
     @Serializable
     data class Start(val disk: String = "", val file: String = "", val type: String = "")
 
-    fun toEdits(programs: ProgramReaders) = LibraryEdits(
+    fun toEdits(programs: MachineReaders) = LibraryEdits(
         moves = moves, asDisk = asDisk, renames = renames, cards = cards,
         programs = titles.mapValues { (_, list) -> LibraryEdits.cleanPrograms(list) },
         starts = starts.mapValues { (_, byTitle) ->
             byTitle.mapNotNull { (title, s) ->
-                val type = s.type.ifEmpty { null }?.let(::FileType)
+                val type = s.type.ifEmpty { null }?.let(::FileType) ?: return@mapNotNull null
                 val disk = s.disk.lowercase()
-                val reader = programs.forDisk(disk)
-                if (reader == null || type == null || !reader.canStart(type)) return@mapNotNull null
+                val reader = programs.startingReader(disk, type) ?: return@mapNotNull null
                 val file = s.file.take(reader.maxNameLength)
                 if (file.isEmpty()) null else title to StartFile(disk, file, type)
             }.toMap()

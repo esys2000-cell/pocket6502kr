@@ -127,12 +127,13 @@ fun GamePage(
     )
     val startsPrograms = startsOn.startsPrograms
     val startSaved = library.starts(game)
-    val readable = game.presentDisks.any { library.programs.forDisk(it.fileName) != null }
+    val readers = library.programs.of(game.group)
+    val readable = game.presentDisks.any { readers.forDisk(it.fileName) != null }
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startsPrograms) {
         value = if (!startsPrograms || game.contains.size < 2 || !readable) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
-            val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(d.fileName)?.let { d.fileName to it } }.toMap()
+            val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(game, d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)
             val started = rows.map { it.program }.toSet()
             rows to game.contains.filter { it !in started }
@@ -152,7 +153,7 @@ fun GamePage(
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
         actions.onStartProgram(game, target.uri, target.name, target.path,
-            library.programs.start(row.start, row.program))
+            readers.start(row.start, row.program))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -362,7 +363,7 @@ fun GamePage(
         }
         PageDialog.StartProgram -> StartProgramDialog(
             rows = startRows,
-            programs = library.programs,
+            programs = readers,
             unlinked = startState.second,
             onStart = { row -> close(); startRow(row) },
             onOpenPrograms = { close(); actions.onEditPrograms(game) },

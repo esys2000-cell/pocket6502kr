@@ -404,7 +404,7 @@ class LibraryCheck {
     private fun romChoices(): Set<RomChoice> =
         File(checkContext.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
-                EditsCodec(AppleLibrary.readers).decode(file.readText()).roms
+                EditsCodec(AppleLibrary.machineReaders).decode(file.readText()).roms
                     .map { (id, label) -> RomChoice(file.name, id, label) }
             }
 

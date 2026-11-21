@@ -1,7 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.KitModel
-import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,13 +58,10 @@ class ProgramReadersTest {
     }
 
     @Test
-    fun aGameIsToldOnlyWhatItsOwnMachineIsReadFrom() {
-        val two = ProgramReaders(listOf(
-            ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, GrandPrograms)),
-            ProgramReaders.Family(KitModel.CATALOG.groups, emptyList())
-        ))
-        assertEquals("ORB DOS (.dsk) / GRAND DOS (.gdk)", two.readsFor(OrbModel.MARK_GROUP))
-        assertNull("a family that reads no disks names none, not another family's", two.readsFor(KitModel.CATALOG.gamesGroup))
+    fun whatTheyReadIsTheirDiskFilesAsASentenceNamesThem() {
+        assertEquals(".dsk or .gdk", readers.reads)
+        assertEquals(".kit", KIT_READERS.reads)
+        assertNull("none read: nothing to name", ProgramReaders(emptyList()).reads)
     }
 
     @Test
@@ -74,12 +69,12 @@ class ProgramReadersTest {
         val alsoDsk = object : ProgramReader by GrandPrograms {
             override val extensions = setOf("gdk", "dsk")
         }
-        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, listOf(OrbPrograms, alsoDsk)))) }
+        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(listOf(OrbPrograms, alsoDsk)) }
     }
 
     @Test
     fun withNoReadersNoDiskIsRead() {
-        val none = ProgramReaders(listOf(ProgramReaders.Family(OrbModel.CATALOG.groups, emptyList())))
+        val none = ProgramReaders(emptyList())
         assertNull(none.forDisk("Lode.dsk"))
         assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }
