@@ -37,8 +37,16 @@ sealed interface OnlineEntry<out P> {
     /** Opens another listing. */
     data class Place<P>(override val name: String, val place: P) : OnlineEntry<P>
 
-    /** Downloads from [url] into the folder. */
-    data class File(override val name: String, val url: String) : OnlineEntry<Nothing>
+    /**
+     * Downloads from [url] into the folder as [name], the file's own name
+     * (a zip by its `.zip`), shown on its row as [shown]: the name without
+     * its extension, unless the source has a better one (a game's title).
+     */
+    data class File(
+        override val name: String,
+        val url: String,
+        val shown: String = name.substringBeforeLast('.')
+    ) : OnlineEntry<Nothing>
 }
 
 /**

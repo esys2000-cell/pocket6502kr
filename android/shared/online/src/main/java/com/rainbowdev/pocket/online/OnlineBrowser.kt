@@ -140,7 +140,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         val displayedEntries = if (!find.filtering) entries else entries.filter { e ->
             val saved = (e as? OnlineEntry.File)?.let { downloadStates[it.url] as? DownloadState.Complete }?.saved
             val unpacked = (saved as? SavedDownload.Unpacked)?.disks.orEmpty()
-            find.matches(listOf(e.name) + unpacked.map { it.name })
+            find.matches(listOfNotNull(e.name, (e as? OnlineEntry.File)?.shown) + unpacked.map { it.name })
         }
 
         LaunchedEffect(place) {
@@ -502,7 +502,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = entry.name.substringBeforeLast('.'),
+                        text = entry.shown,
                         color = colors.PhosphorBright,
                         fontSize = 12.sp,
                         fontFamily = PocketTheme.fontFamily,

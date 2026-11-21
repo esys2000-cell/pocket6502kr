@@ -22,12 +22,15 @@ object AtariSlots {
     /** A `.car` names its type; a raw `.rom` the core types by its size ([AtariLibrary]). */
     val CARTRIDGES = setOf("car", "rom")
 
+    /** Every file the Atari takes, in any slot: what an online library unpacks. */
+    val FORMATS = DISKS + PROGRAMS + TAPES + CARTRIDGES
+
     /** A 1 MB cartridge is the largest the core types; a long tape runs to several. */
-    private const val MAX_BYTES = 16L * 1024 * 1024
+    const val LARGEST_BYTES = 16L * 1024 * 1024
 
     val D1 = MediaSlot(
         SlotId(20), MediaKind.FLOPPY, "D1", DISKS, boots = true,
-        hasLight = true, takesWriteProtect = true, maxBytes = MAX_BYTES, filePrefix = "_atari_d1", unnamedFile = "disk.atr"
+        hasLight = true, takesWriteProtect = true, maxBytes = LARGEST_BYTES, filePrefix = "_atari_d1", unnamedFile = "disk.atr"
     )
     /**
      * A tape boots only at a start, with START held as the Atari powers on;
@@ -35,17 +38,17 @@ object AtariSlots {
      */
     val TAPE = MediaSlot(
         SlotId(21), MediaKind.TAPE, "TAPE", TAPES, boots = true, onlyAtStart = true,
-        hasLight = true, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_atari_tape", unnamedFile = "tape.cas"
+        hasLight = true, takesWriteProtect = false, maxBytes = LARGEST_BYTES, filePrefix = "_atari_tape", unnamedFile = "tape.cas"
     )
     /** A cartridge is mapped at power on. */
     val CARTRIDGE = MediaSlot(
         SlotId(22), MediaKind.CARTRIDGE, "CART", CARTRIDGES, boots = true, onlyAtStart = true,
-        hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_atari_cart", unnamedFile = "cart.car"
+        hasLight = false, takesWriteProtect = false, maxBytes = LARGEST_BYTES, filePrefix = "_atari_cart", unnamedFile = "cart.car"
     )
     /** A program isn't on a disk: the core loads it as the machine starts. */
     val PROGRAM = MediaSlot(
         SlotId(23), MediaKind.PROGRAM, "PRG", PROGRAMS, boots = true, onlyAtStart = true,
-        hasLight = false, takesWriteProtect = false, maxBytes = MAX_BYTES, filePrefix = "_atari_prg", unnamedFile = "program.xex"
+        hasLight = false, takesWriteProtect = false, maxBytes = LARGEST_BYTES, filePrefix = "_atari_prg", unnamedFile = "program.xex"
     )
 
     val ALL = listOf(D1, PROGRAM, TAPE, CARTRIDGE)
