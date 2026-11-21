@@ -131,23 +131,31 @@ sealed interface DiskFiles {
      * large (a hard disk), or not the [formats] their readers know ("DOS 3.3 / ProDOS").
      */
     data class Unreadable(val formats: String) : DiskFiles
+    /**
+     * The card's disks were read, and their readers offer nothing as a
+     * program: an empty disk, or one game whose other files are its data
+     * (a reader that offers only what starts by itself). BOOT starts it;
+     * START A PROGRAM has nothing to offer.
+     */
+    data object NothingToStart : DiskFiles
 }
 
 /** The card's disks, read: the disk pane's [files] and every file START A PROGRAM could start. */
 data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
     companion object {
         /**
-         * From each readable disk's directory ([read]: disk file name and file;
-         * a two-sided compilation has programs on both sides), with each disk
-         * system's suggestions ([ProgramReaders.suggestions]). Suggestions
-         * only; the user's list is the answer. [disks] are the card's files,
-         * [programs] its own machine's readers: with none of them reading
-         * any of [disks], it says what they read instead.
+         * From each disk that could be read, its directory ([read]: by disk
+         * file name; a two-sided compilation has programs on both sides), with
+         * each disk system's suggestions ([ProgramReaders.suggestions]).
+         * Suggestions only; the user's list is the answer. [disks] are the
+         * card's files, [programs] its own machine's readers: with none of
+         * them reading any of [disks], it says what they read instead.
          */
-        fun from(disks: List<String>, read: List<Pair<String, DiskFile>>, programs: ProgramReaders): DisksRead {
-            val startable = StartPrograms.startable(read.groupBy({ it.first }, { it.second }))
-            val suggested = programs.suggestions(read)
-            val byName = read.associateBy({ it.second.name }, { it })
+        fun from(disks: List<String>, read: Map<String, List<DiskFile>>, programs: ProgramReaders): DisksRead {
+            val startable = StartPrograms.startable(read)
+            val files = read.flatMap { (disk, list) -> list.map { disk to it } }
+            val suggested = programs.suggestions(files)
+            val byName = files.associateBy({ it.second.name }, { it })
             // A file START A PROGRAM can start: remember it for the program.
             val sources = suggested.mapNotNull { suggestion ->
                 val (disk, f) = byName[suggestion.file] ?: return@mapNotNull null
@@ -155,12 +163,13 @@ data class DisksRead(val files: DiskFiles, val startable: List<StartFile>) {
                 suggestion.title to StartFile(disk.lowercase(), f.name, type)
             }.toMap()
             val readers = programs.forDisks(disks)
-            val files = when {
+            val shown = when {
                 readers.isEmpty() -> DiskFiles.NotRead(programs.reads)
-                suggested.isEmpty() -> DiskFiles.Unreadable(readers.joinToString(" / ") { it.formats })
+                read.isEmpty() -> DiskFiles.Unreadable(readers.joinToString(" / ") { it.formats })
+                suggested.isEmpty() -> DiskFiles.NothingToStart
                 else -> DiskFiles.Listed(suggested.map(ProgramSuggestion::title), sources)
             }
-            return DisksRead(files, startable)
+            return DisksRead(shown, startable)
         }
     }
 }

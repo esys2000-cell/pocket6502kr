@@ -38,7 +38,11 @@ object AtariDosPrograms : ProgramReader {
         }
     }
 
-    /** Each program but DOS's own, named without its extension in title case ("STARBLZR.COM" → "Starblzr"), once per title. */
+    /**
+     * Each program but DOS's own and the one DOS runs once booted, named
+     * without its extension in title case ("STARBLZR.COM" → "Starblzr"),
+     * once per title.
+     */
     override fun suggestions(files: List<DiskFile>): List<ProgramSuggestion> =
         files.filter { it.startType != null && it.name !in DOS_FILES }
             .map { ProgramSuggestion(clean(it.name), it.name) }
@@ -57,8 +61,12 @@ object AtariDosPrograms : ProgramReader {
         name.substringBefore('.').split('_').filter { it.isNotEmpty() }
             .joinToString(" ") { w -> w.lowercase().replaceFirstChar { it.uppercase() } }
 
-    /** DOS itself and its menu: on the disk to be booted, not started. */
-    private val DOS_FILES = setOf("DOS.SYS", "DUP.SYS")
+    /**
+     * DOS itself, its menu, and AUTORUN.SYS, which DOS runs once booted (a
+     * game's own start, or a compilation's menu): BOOT starts them, not
+     * START A PROGRAM.
+     */
+    private val DOS_FILES = setOf("DOS.SYS", "DUP.SYS", "AUTORUN.SYS")
     /** "FILENAME.EXT". */
     private const val NAME_AND_EXTENSION = 12
     /** The largest image read: 65535 double-density sectors, as an `.atr`'s header can count. */

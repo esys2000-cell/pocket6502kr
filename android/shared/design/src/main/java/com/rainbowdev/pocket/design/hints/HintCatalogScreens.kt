@@ -286,9 +286,9 @@ internal object HintCatalogScreens {
         HintSpec(
             id = HintId.PROGRAMS_ADD_FROM_DISK,
             target = HintTarget.PROGRAMS_DISK_ROW,
-            title = "PUT IT ON THE CARD",
-            text = "These are the programs on the disk. Tap one to move it onto the card, " +
-                "so START A PROGRAM can run it.",
+            title = "PUT THEM ON THE CARD",
+            text = "These are the programs on the disk. Tap them to move them onto the card: " +
+                "with two or more there, START A PROGRAM can run each.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

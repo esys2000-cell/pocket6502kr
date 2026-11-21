@@ -60,9 +60,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
             val disks = game.presentDisks.map { it.fileName }
-            DisksRead.from(disks, disks.flatMap { disk ->
-                library.readFiles(game, disk).orEmpty().map { disk to it }
-            }, readers)
+            DisksRead.from(disks, disks.mapNotNull { disk -> library.readFiles(game, disk)?.let { disk to it } }.toMap(), readers)
         }
     }
 
@@ -268,6 +266,8 @@ private fun DiskPane(
                 ?: "This machine's disks aren't read for their programs yet.") + "\n\nType the programs on the right."
             files is DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
                 " (copy-protected, too large, or not ${files.formats}).\n\nType the programs on the right."
+            files == DiskFiles.NothingToStart ->
+                (if (many) "Nothing on these disks" else "Nothing on this disk") + " starts by itself: ▶ BOOT starts the game."
             left.isEmpty() -> "Everything the disk lists is on the card."
             else -> null
         }

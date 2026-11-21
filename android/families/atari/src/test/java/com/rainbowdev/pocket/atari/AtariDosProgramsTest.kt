@@ -1,7 +1,10 @@
 package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.library.DiskFile
+import com.rainbowdev.pocket.library.DiskFiles
+import com.rainbowdev.pocket.library.DisksRead
 import com.rainbowdev.pocket.library.FileType
+import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.ProgramSuggestion
 import com.rainbowdev.pocket.library.StartFile
 import org.junit.Assert.assertEquals
@@ -62,6 +65,26 @@ class AtariDosProgramsTest {
         val game = AtariDosPrograms.files("Pack.atr", dosDisk)!!.first { it.name == "GAME.COM" }.startType!!
         assertEquals("Machine code", AtariDosPrograms.typeLabel(game))
         assertNull("it runs with DOS in", AtariDosPrograms.startNote(game))
+    }
+
+    @Test
+    fun theFileDosRunsOnceBootedIsntOfferedBootStartsIt() {
+        val files = AtariDosPrograms.files("Pack.atr", dosDisk)!!
+        assertEquals(listOf("Game"), AtariDosPrograms.suggestions(files).map { it.title })
+        assertTrue("it can still be linked by hand", files.first { it.name == "AUTORUN.SYS" }.startType != null)
+    }
+
+    @Test
+    fun oneGamesDiskHasNothingToStartByItselfNotAnUnreadableOne() {
+        // As Elite's: DOS, the AUTORUN.SYS DOS runs, and the data it loads.
+        val elite = AtariPrograms.dosDisk(listOf(
+            "DOS.SYS" to AtariPrograms.dosSys(),
+            "AUTORUN.SYS" to AtariPrograms.xex("ELITE"),
+            "TCODE.BIN" to ByteArray(300) { 0x4C }
+        ))
+        val read = DisksRead.from(listOf("Elite.atr"), mapOf("Elite.atr" to AtariDosPrograms.files("Elite.atr", elite)!!),
+            ProgramReaders(listOf(AtariDosPrograms)))
+        assertEquals(DiskFiles.NothingToStart, read.files)
     }
 
     @Test

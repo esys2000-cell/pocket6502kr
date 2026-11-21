@@ -360,6 +360,9 @@ like a file manager:
     which disks it reads; for a disk it can't read (copy-protected, or a hard
     disk), it says **Can't read this disk**. Type the programs on the right
     instead
+- A disk that is one game, its other files only the game's own data, says
+    **Nothing on this disk starts by itself**: ▶ BOOT starts the game, and
+    the page has no START A PROGRAM
 - For a game with several disks, the left side lists the files of all of
     them
 - Like the other fixes, the list is kept in the app, for this folder. Your
