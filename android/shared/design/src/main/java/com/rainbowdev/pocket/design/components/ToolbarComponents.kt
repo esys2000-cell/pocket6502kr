@@ -51,6 +51,12 @@ private object MenuText {
     val COUNTER = 13.sp
     val SMALL = 8.sp
 }
+/**
+ * A menu row's height. Material's 48 dp suits its 14 sp text; ours is
+ * [MenuText.LABEL], so the row is scaled with it (48 × 11/13), still a
+ * thumb's width.
+ */
+private val MENU_ROW_HEIGHT = 40.dp
 /** The drive light next to D1 / D2 / HD. */
 private val STATUS_DOT_SIZE = 7.dp
 /** Smallest toolbar key: a comfortable thumb target. */
@@ -115,7 +121,8 @@ fun CommandMenuItem(
             }
         },
         enabled = enabled,
-        onClick = onClick
+        onClick = onClick,
+        modifier = Modifier.height(MENU_ROW_HEIGHT)
     )
 }
 
@@ -155,7 +162,8 @@ fun QuickSwapDiskItem(name: String, inDrive: Boolean, onClick: () -> Unit) {
                 }
             }
         },
-        onClick = onClick
+        onClick = onClick,
+        modifier = Modifier.height(MENU_ROW_HEIGHT)
     )
 }
 
