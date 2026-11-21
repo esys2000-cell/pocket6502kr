@@ -93,8 +93,8 @@ loads it.</div>
 
 Apple IIgs games carry an **IIgs** badge on their card. BOOT switches to the
 IIgs by itself, and back to your Apple II model for an Apple II game. The page
-has a **ROM** row: **AUTO** (the default: ROM 03 if it's in your ROM folder,
-else ROM 01), **03** or **01**. Some old IIgs games only start on ROM 01;
+has a **ROM** drum ([What a game starts on](library.md#game-model)): **AUTO** (the
+default: ROM 03 if it's in your ROM folder, else ROM 01), **03** or **01**. Some old IIgs games only start on ROM 01;
 choose it once and BOOT always starts that game on it. You need only the ROM
 the game uses. If the one you chose isn't in your ROM folder, the page says
 so, and BOOT opens SYS → ROMS. RESET and saves keep the ROM the IIgs is

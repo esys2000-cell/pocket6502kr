@@ -60,6 +60,8 @@ private sealed interface PageDialog {
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
+    /** The MODEL and ROM drums. */
+    data object StartsOn : PageDialog
 }
 
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
@@ -113,6 +115,16 @@ fun GamePage(
     // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (those a disk reader reads) when the page opens.
     val startsOn = actions.startsOn(game)
+    val romChoices = library.roms.choicesFor(game.group)
+    val starts = StartsOn(
+        models = library.models.modelsOf(game.group),
+        model = game.model,
+        startsOn = startsOn,
+        roms = romChoices,
+        rom = game.romChoice,
+        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn)),
+        romFiles = { library.roms.filesOf(it, startsOn) }
+    )
     val startsPrograms = startsOn.startsPrograms
     val startSaved = library.starts(game)
     val readable = game.presentDisks.any { library.programs.forDisk(it.fileName) != null }
@@ -267,15 +279,9 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    val models = library.models.modelsOf(game.group)
-                    if (models.size > 1) {
-                        ModelChoiceRow(models, chosen = game.model, startsOn = startsOn) { library.setModel(game, it) }
-                    }
-                    val romChoices = library.roms.choicesFor(game.group)
-                    if (romChoices.isNotEmpty()) {
-                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn), files = { library.roms.filesOf(it, startsOn) }) {
-                            library.setRomChoice(game, it)
-                        }
+                    if (starts.hasModels || starts.hasRoms) {
+                        StartsOnLine(starts) { dialog = PageDialog.StartsOn }
+                        starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                     }
                 }
                 }
@@ -370,6 +376,13 @@ fun GamePage(
             }
         )
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
+        PageDialog.StartsOn -> StartsOnDialog(
+            starts = starts,
+            onModel = { library.setModel(game, it) },
+            onRom = { library.setRomChoice(game, it) },
+            onStep = actions.onDrumStep,
+            onDismiss = ::close
+        )
     }
 }
 
@@ -401,85 +414,6 @@ private fun Notice(text: String) {
             .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
-}
-
-/**
- * A row of choices on a game's page: [title], [unchosen] (null, nothing
- * chosen: the button says where BOOT's choice then comes from), then each
- * of [choices] by its [label], the [chosen] one lit; it wraps onto more
- * lines when they don't fit.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> ChoiceRow(
-    title: String,
-    unchosen: String,
-    choices: List<T>,
-    chosen: T?,
-    label: (T) -> String,
-    modifier: Modifier = Modifier,
-    onChoose: (T?) -> Unit
-) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = modifier.padding(top = 4.dp)) {
-        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.CenterVertically))
-        SmallButton(unchosen, active = chosen == null) { onChoose(null) }
-        for (choice in choices) SmallButton(label(choice), active = chosen == choice) { onChoose(choice) }
-    }
-}
-
-/**
- * MODEL on the page of a game whose group has several [models] (an Atari
- * game, a C64 game, an Apple II game): SYS (none chosen), the model the
- * group's games start on, as SYS → MODEL left it; or the one BOOT always
- * starts this game on. On SYS it says which model that is now ([startsOn]).
- */
-@Composable
-private fun ModelChoiceRow(models: List<MachineModel>, chosen: MachineModel?, startsOn: MachineModel, onChoose: (MachineModel?) -> Unit) {
-    ChoiceRow("MODEL", "SYS", models, chosen, MachineModel::label, onChoose = onChoose)
-    if (chosen == null) {
-        Text("Starts on the ${startsOn.label}, as set in SYS → MODEL", color = PocketTheme.colors.PhosphorMuted,
-            fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-    }
-}
-
-/** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
-private fun either(files: List<String>): String =
-    if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
-
-/**
- * ROM on the page of a game that has [choices] (a IIgs game, an Atari
- * game): AUTO (no choice), or the one ROM BOOT always starts the game on.
- * AUTO is the ROM the boot disk's release [needs] (the catalog's: it only
- * runs on that one), else the first of [choices] that's there (the IIgs's
- * ROM 03, else 01; Atari's OS, else the AltirraOS built in).
- * Says which ROM AUTO will use, and when the one BOOT needs isn't in the
- * ROM folder ([files]: a choice's files, any one enough; BOOT will open SYS → ROMS then).
- */
-@Composable
-private fun RomChoiceRow(
-    choices: List<RomChoice>,
-    chosen: RomChoice?,
-    needs: RomChoice?,
-    available: Set<RomChoice>,
-    files: (RomChoice) -> List<String>,
-    onChoose: (RomChoice?) -> Unit
-) {
-    ChoiceRow("ROM", "AUTO", choices, chosen, RomChoice::label, Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE), onChoose)
-    val auto = choices.firstOrNull { it in available }
-    when {
-        chosen != null && chosen !in available ->
-            Notice("${chosen.title} isn't in your ROM folder (${either(files(chosen))}). Add it in SYS → ROMS, or choose AUTO.")
-        chosen == null && needs != null && needs !in available ->
-            Notice("This game only runs on ${needs.title}, which isn't in your ROM folder (${either(files(needs))}). Add it in SYS → ROMS.")
-        chosen == null && needs != null ->
-            Text("AUTO starts it on ${needs.title}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-        chosen == null && auto != null ->
-            Text("AUTO starts it on ${auto.title}", color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-    }
 }
 
 @Composable

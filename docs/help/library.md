@@ -112,17 +112,26 @@ disks in the drives.
   stays grey while the box is empty. Your files aren't renamed</li>
 </ul>
 
-## A game's model {#game-model}
+## What a game starts on {#game-model}
 
-A game for a machine with more than one model has a **MODEL** row under its
-buttons: **SYS**, then each model, named as in
-[SYS → MODEL](system.md). On SYS, BOOT uses the model you last chose in
-SYS → MODEL for that machine, and the page says which. Choose a model, and
-BOOT always starts this game on it; your other games stay on SYS, and SYS →
-MODEL keeps its choice for them.
+Under a game's buttons, a line says what BOOT starts it on, for example
+**MODEL SYS · 130XE  ROM AUTO · Atari's own OS ›**. Tap it to choose.
 
-Some machines also let a game choose the ROM it starts on, in a **ROM** row:
-see [Apple IIgs games](apple-ii.md#iigs-games).
+The choices are on drums, like a combination lock's wheels: drag one, or
+flick it, and it clicks into place on a stop. Tap the stop above or below to
+turn to it. What a drum stops on is kept at once; **DONE** closes it.
+
+- **MODEL** (for a machine with more than one model): **SYS**, then each
+  model, named as in [SYS → MODEL](system.md). On SYS, BOOT uses the model
+  you last chose in SYS → MODEL for that machine, and the drums say which.
+  Choose a model, and BOOT always starts this game on it; your other games
+  stay on SYS.
+- **ROM** (for a machine whose games can choose one): **AUTO** lets the app
+  pick, and says which it picked; or choose one, and BOOT always starts this
+  game on it. See [Apple IIgs games](apple-ii.md#iigs-games).
+
+If the ROM BOOT needs isn't in your ROM folder, the page says so under the
+line.
 
 ## Starting a game (BOOT) {#booting}
 

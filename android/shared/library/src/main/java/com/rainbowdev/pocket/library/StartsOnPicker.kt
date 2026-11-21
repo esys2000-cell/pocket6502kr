@@ -1,0 +1,185 @@
+package com.rainbowdev.pocket.library
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.design.components.PocketDrum
+import com.rainbowdev.pocket.design.components.PopupButton
+import com.rainbowdev.pocket.design.components.PopupButtons
+import com.rainbowdev.pocket.design.components.PopupFrame
+import com.rainbowdev.pocket.design.components.PopupTitle
+import com.rainbowdev.pocket.design.hints.HintTarget
+import com.rainbowdev.pocket.design.hints.hintTarget
+import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.phosphorClickable
+
+/**
+ * What a game starts on, as its page shows it: the MODEL and ROM choices
+ * with what each comes to. [models] is empty for a group of one model
+ * (no MODEL drum); [roms] is empty for a game with no ROM choices.
+ */
+internal class StartsOn(
+    /** The group's models, in SYS → MODEL's order. */
+    val models: List<MachineModel>,
+    /** The one chosen on the page; null: SYS, SYS → MODEL's. */
+    val model: MachineModel?,
+    /** The model BOOT starts it on now. */
+    val startsOn: MachineModel,
+    /** The ROMs it can start on, in AUTO's order. */
+    val roms: List<RomChoice>,
+    /** The one chosen on the page; null: AUTO. */
+    val rom: RomChoice?,
+    /** What the ROM choice comes to; null with nothing to say. */
+    val romNote: RomNote?,
+    /** The files in the ROM folder that give a ROM on [startsOn], any one enough. */
+    private val romFiles: (RomChoice) -> List<String>
+) {
+    val hasModels: Boolean get() = models.size > 1
+    val hasRoms: Boolean get() = roms.isNotEmpty()
+
+    /** Why BOOT can't start it: the ROM it starts on isn't in the ROM folder. Null when it can. */
+    val romProblem: String?
+        get() {
+            val note = romNote?.takeIf { it.missing } ?: return null
+            val files = either(romFiles(note.rom))
+            return when (note) {
+                is RomNote.Chosen -> "${note.rom.title} isn't in your ROM folder ($files). Add it in SYS → ROMS, or choose AUTO."
+                else -> "This game only runs on ${note.rom.title}, which isn't in your ROM folder ($files). Add it in SYS → ROMS."
+            }
+        }
+
+    /** What AUTO picks and why, when it can start; a chosen ROM needs no words. */
+    val romCaption: String?
+        get() = when (val note = romNote) {
+            is RomNote.Needed -> if (note.missing) null else "AUTO starts it on ${note.rom.title}: it only runs on that one"
+            is RomNote.First -> "AUTO starts it on ${note.rom.title}"
+            is RomNote.Chosen, null -> null
+        }
+}
+
+/** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
+private fun either(files: List<String>): String =
+    if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
+
+/** The MODEL drum's stop that follows SYS → MODEL, and the ROM drum's that lets the app pick. */
+private const val SYS = "SYS"
+private const val AUTO = "AUTO"
+
+/**
+ * The line on a game's page that says what BOOT starts it on, e.g.
+ * "MODEL SYS · 130XE   ROM AUTO · Atari's own OS ›". Tapping it anywhere
+ * opens the drums ([StartsOnDialog]).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .then(if (starts.hasRoms) Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE) else Modifier)
+            .clip(RoundedCornerShape(5.dp))
+            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
+            .phosphorClickable(onClick = onOpen)
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        if (starts.hasModels) {
+            Choice("MODEL", if (starts.model == null) "$SYS · ${starts.startsOn.label}" else starts.startsOn.label)
+        }
+        if (starts.hasRoms) {
+            val note = starts.romNote
+            Choice("ROM", when {
+                note == null -> AUTO
+                note.auto -> "$AUTO · ${note.rom.title}"
+                else -> note.rom.title
+            })
+        }
+        Text("›", color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Choice(title: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+        Text(value, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
+            modifier = Modifier.padding(start = 5.dp))
+    }
+}
+
+/**
+ * The drums for what a game starts on: MODEL (SYS, then the group's models)
+ * and ROM (AUTO, then its ROMs), each with what it comes to under it. A
+ * choice is kept as soon as its drum comes to rest; DONE (or outside the
+ * popup) closes it. [onStep] is each stop's click.
+ */
+@Composable
+internal fun StartsOnDialog(
+    starts: StartsOn,
+    onModel: (MachineModel?) -> Unit,
+    onRom: (RomChoice?) -> Unit,
+    onStep: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    PopupFrame(onDismiss = onDismiss) {
+        PopupTitle("BOOT STARTS IT ON")
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+            if (starts.hasModels) {
+                PocketDrum(
+                    title = "MODEL",
+                    stops = listOf(null) + starts.models,
+                    selected = starts.model,
+                    label = { it?.label ?: SYS },
+                    onStep = onStep,
+                    onSettle = onModel,
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)
+                )
+            }
+            if (starts.hasRoms) {
+                PocketDrum(
+                    title = "ROM",
+                    stops = listOf(null) + starts.roms,
+                    selected = starts.rom,
+                    label = { it?.label ?: AUTO },
+                    onStep = onStep,
+                    onSettle = onRom,
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)
+                )
+            }
+        }
+        if (starts.hasModels && starts.model == null) {
+            Caption("Starts on the ${starts.startsOn.label}. SYS → MODEL sets it for every game on SYS.")
+        }
+        starts.romCaption?.let { Caption(it) }
+        starts.romProblem?.let { Caption(it, PocketTheme.colors.Amber) }
+        PopupButtons {
+            PopupButton("DONE", onClick = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun Caption(text: String, color: Color = PocketTheme.colors.PhosphorMuted) {
+    Text(text, color = color, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
+        lineHeight = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+}
+
+/** Room for the longest stop ("400/800 NTSC"); narrower when two don't fit side by side. */
+private val DRUM_WIDTH = 150.dp

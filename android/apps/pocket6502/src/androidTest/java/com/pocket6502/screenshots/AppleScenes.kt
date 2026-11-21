@@ -299,12 +299,23 @@ internal object AppleScenes {
             openLibrary()
             shot("41-iigs-system-disk")
         },
-        // A IIgs game's page: its ROM row (AUTO, 03, 01). Alien Mind has all its disks here.
+        // A IIgs game's page: the line saying what BOOT starts it on (ROM AUTO · …).
+        // Alien Mind has all its disks here.
         scene("42-iigs-title-page") {
             launch()
             ejectAll()
             openTitle("Alien Mind", folder = IIGS_FOLDER)
             shot("42-iigs-title-page")
+        },
+        // That line tapped: the ROM drum (AUTO, 03, 01), on AUTO, saying which ROM it picks.
+        scene("46-starts-on-drums") {
+            launch()
+            ejectAll()
+            openTitle("Alien Mind", folder = IIGS_FOLDER)
+            tap("ROM")
+            waitFor("BOOT STARTS IT ON")
+            turnDrum("ROM", "AUTO")
+            shot("46-starts-on-drums")
         },
         // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
         scene("43-iigs-keyboard") {

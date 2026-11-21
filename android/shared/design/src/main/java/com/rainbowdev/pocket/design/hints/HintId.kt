@@ -200,7 +200,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PAGE_PICTURE = HintTarget("PAGE_PICTURE", HintLayer.LIBRARY)
         val PAGE_START_PROGRAM = HintTarget("PAGE_START_PROGRAM", HintLayer.LIBRARY)
         val PAGE_LOAD_SAVE = HintTarget("PAGE_LOAD_SAVE", HintLayer.LIBRARY)
-        /** A game's ROM row (AUTO, or one of its model's ROMs). */
+        /** The line on a game's page saying what BOOT starts it on, which opens its ROM drum. */
         val PAGE_ROM_CHOICE = HintTarget("PAGE_ROM_CHOICE", HintLayer.LIBRARY)
 
         // Save states

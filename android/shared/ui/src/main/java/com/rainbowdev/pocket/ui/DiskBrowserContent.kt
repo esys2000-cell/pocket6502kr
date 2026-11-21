@@ -139,7 +139,8 @@ fun DiskBrowserContent(
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,
-                    onDismiss = { browser.close() }
+                    onDismiss = { browser.close() },
+                    onDrumStep = emulator.haptics::dialTick
                 ),
                 modifier = modifier
             )
