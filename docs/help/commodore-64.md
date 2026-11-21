@@ -179,10 +179,11 @@ They show once the C64 is the model in SYS → MODEL and its ROMs are in
     others, or held on their own until a bar shows to lock them for a row
     of graphics or colours: see [CTRL, ⇧ and the other keys you
     hold](input.md#modifiers)
-- While C=, SHIFT or CTRL is down, the graphics or words it types light up
-  on every key, so you can see what the next tap gives
-- After C= and SHIFT switch the C64 to lowercase, SHIFT types capitals, so
-  the keys show only their C= graphics until you switch back
+- While C=, SHIFT or CTRL is down, the graphics or words printed for it
+  light up on every key
+- The keys never change, as a real keyboard's printing doesn't. After C=
+  and SHIFT switch the C64 to lowercase, SHIFT types capitals, though the
+  keys still show its graphics: the screen shows which case you're in
 
 ### In Split {#split-keys}
 

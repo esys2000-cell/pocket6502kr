@@ -10,9 +10,10 @@ import java.io.File
 
 /**
  * A C64 start's keyboard, made from the ROMs it starts with: how each
- * PETSCII code is typed (its KERNAL's tables), and for each character set
- * what the keys' fronts show and how a paste is read. Which set is shown
- * is the VIC-II's ([C64Video]).
+ * PETSCII code is typed (its KERNAL's tables), the keys' fronts as their
+ * keycaps print them, and for each character set how a paste is read and
+ * what an unshifted letter types. Which set is shown is the VIC-II's
+ * ([C64Video]); the fronts are the same in both.
  */
 internal class C64RomKeyboard private constructor(
     override val typing: TypingTable,
@@ -38,9 +39,10 @@ internal class C64RomKeyboard private constructor(
             val tables = KernalKeyTables.read(kernal)
             val glyphs = C64CharacterRom.read(characters)
             val typed = (0 until TypingTable.SIZE).mapNotNull { code -> tables.keyFor(code)?.let { code to stroke(it.first, it.second) } }.toMap()
+            val printed = C64KeyFronts.printed(tables, glyphs)
             val bySet = C64CharacterSet.entries.associateWith { set ->
                 KeyboardNow(
-                    fronts = C64KeyFronts.of(tables, glyphs, set),
+                    fronts = printed,
                     paste = C64Paste(set, typed.keys),
                     unshiftedLetters = if (set == C64CharacterSet.LOWER_UPPER) LetterCase.SMALL else LetterCase.CAPITALS
                 )

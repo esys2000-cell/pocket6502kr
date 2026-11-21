@@ -24,8 +24,8 @@ class C64KeyFrontsTest {
     }
 
     @Test
-    fun inLowerCaseShiftTypesCapitalsSoOnlyCommodoresGraphicIsShown() {
-        assertEquals(listOf(FrontMark(glyph(C64CharacterSet.LOWER_UPPER, 0xB0), setOf("CBM"))), lower["A"]!!.marks)
+    fun theFrontsArePrintedSoTheyStayTheSameInLowerCase() {
+        assertEquals("a keycap doesn't change: SHIFT's graphic stays though SHIFT types the capital", upper, lower)
     }
 
     @Test
