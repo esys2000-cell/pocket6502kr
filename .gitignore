@@ -69,3 +69,4 @@ id_dsa
 # The PC build of the KEGS tests (android/families/apple/src/test/cpp/kegs/CMakeLists.txt).
 /build-tests/
 /tools/atarimania/build/
+/tools/atarimania/probe/build/
