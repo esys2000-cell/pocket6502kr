@@ -37,9 +37,23 @@ class PocketDrumTest {
         assertEquals("in the window", 1f, faceOf(0f), 0.0001f)
         val next = faceOf(1f)
         val afterThat = faceOf(2f)
-        assertTrue("a neighbour shows mostly ($next)", next in 0.75f..0.9f)
-        assertTrue("two away shows a sliver ($afterThat)", afterThat in 0.2f..0.45f)
+        assertTrue("a neighbour shows squashed ($next)", next in 0.6f..0.75f)
+        assertEquals("two away is round the back", 0f, afterThat, 0.0001f)
         assertEquals("above and below alike", faceOf(-1f), next, 0.0001f)
+    }
+
+    @Test
+    fun aStopInTheWindowStaysPutAndTheOthersCloseInAsTheDrumCurves() {
+        assertEquals("the window's stop", 0f, roundShift(0f, 100f), 0.0001f)
+        val below = roundShift(1f, 100f)
+        assertTrue("the stop below moves up towards the window ($below)", below < -5f && below > -20f)
+        assertEquals("above and below alike", -below, roundShift(-1f, 100f), 0.0001f)
+    }
+
+    @Test
+    fun aStopPastAQuarterTurnStaysAtTheDrumsEdge() {
+        val edge = 100f / STOP_ANGLE.toFloat()
+        assertEquals(edge, 3f * 100f + roundShift(3f, 100f), 0.01f)
     }
 
     @Test

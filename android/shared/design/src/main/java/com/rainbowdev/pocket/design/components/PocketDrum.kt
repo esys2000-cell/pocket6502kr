@@ -39,7 +39,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.roundToInt
 
 /**
@@ -107,9 +109,11 @@ fun <T> PocketDrum(
                             .fillMaxWidth()
                             .height(STOP_HEIGHT)
                             .graphicsLayer {
-                                val face = faceOf(stopsFromWindow(index, state.turned(stopPx), stopPx))
+                                val fromWindow = stopsFromWindow(index, state.turned(stopPx), stopPx)
+                                val face = faceOf(fromWindow)
                                 alpha = face.coerceAtLeast(MIN_ALPHA)
                                 scaleY = face
+                                translationY = roundShift(fromWindow, stopPx)
                             }
                             .selectable(selected = inWindow, role = Role.RadioButton) {
                                 scope.launch { state.animateScrollToItem(index) }
@@ -173,10 +177,21 @@ internal fun stopsFromWindow(index: Int, turned: Float, stopPx: Float): Float =
  */
 internal fun faceOf(fromWindow: Float): Float = cos(abs(fromWindow) * STOP_ANGLE).toFloat().coerceAtLeast(0f)
 
+/**
+ * How far a stop [fromWindow] stops away moves towards the window, in
+ * pixels, to sit where it would on a round drum: [STOP_ANGLE] round, a face
+ * is [stopPx] / [STOP_ANGLE] × sin(angle) from the middle, not laid flat at
+ * fromWindow × [stopPx]. Past a quarter turn it stays at the drum's edge.
+ */
+internal fun roundShift(fromWindow: Float, stopPx: Float): Float {
+    val angle = (fromWindow * STOP_ANGLE).coerceIn(-PI / 2, PI / 2)
+    return (stopPx / STOP_ANGLE * sin(angle) - fromWindow * stopPx).toFloat()
+}
+
 /** The stops showing: the one in the window, and one each side. */
 private const val VISIBLE_STOPS = 3
 private val STOP_HEIGHT = 36.dp
-/** How far round the drum each stop is: the next one shows at about four fifths, the one after at a third. */
-internal const val STOP_ANGLE = 0.62
+/** How far round the drum each stop is (about 46°): the next one shows at seven tenths, the one after is out of sight. */
+internal const val STOP_ANGLE = 0.8
 /** The faintest a stop gets, so a neighbour's name can still be read. */
 private const val MIN_ALPHA = 0.25f

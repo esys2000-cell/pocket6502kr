@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -62,6 +63,13 @@ internal class StartsOn(
                 is RomNote.Chosen -> "${note.rom.title} isn't in your ROM folder ($files). Add it in SYS → ROMS, or choose AUTO."
                 else -> "This game only runs on ${note.rom.title}, which isn't in your ROM folder ($files). Add it in SYS → ROMS."
             }
+        }
+
+    /** Which model SYS starts it on; a chosen model needs no words. */
+    val modelCaption: String?
+        get() = when (model) {
+            GameChoice.Default -> "Starts on the ${startsOn.label}, SYS → MODEL's choice for this machine"
+            is GameChoice.Own -> null
         }
 
     /** What AUTO picks and why, when it can start; a chosen ROM needs no words. */
@@ -168,11 +176,16 @@ internal fun StartsOnDialog(
                 )
             }
         }
-        if (starts.hasModels && starts.model == GameChoice.Default) {
-            Caption("Starts on the ${starts.startsOn.label}. SYS → MODEL sets it for every game on SYS.")
+        // Each drum's caption keeps its room, said or not, so the popup
+        // stays one size as the drums turn.
+        if (starts.hasModels) {
+            Caption(starts.modelCaption.orEmpty(), lines = MODEL_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
         }
-        starts.romCaption?.let { Caption(it) }
-        starts.romProblem?.let { Caption(it, PocketTheme.colors.Amber) }
+        if (starts.hasRoms) {
+            val problem = starts.romProblem
+            Caption(problem ?: starts.romCaption.orEmpty(), lines = ROM_CAPTION_LINES,
+                color = if (problem != null) PocketTheme.colors.Amber else PocketTheme.colors.PhosphorMuted)
+        }
         PopupButtons {
             PopupButton("DONE", onClick = onDismiss)
         }
@@ -185,11 +198,17 @@ private fun <T> GameChoice<T>.label(default: String, name: (T) -> String): Strin
     is GameChoice.Own -> name(value)
 }
 
+/** A drum's caption, at least [lines] tall and the popup's full width, so the popup never resizes for it. */
 @Composable
-private fun Caption(text: String, color: Color = PocketTheme.colors.PhosphorMuted) {
+private fun Caption(text: String, lines: Int, color: Color) {
     Text(text, color = color, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
-        lineHeight = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+        lineHeight = 12.sp, minLines = lines, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
 }
+
+/** Room under MODEL for its caption, wrapped on a narrow screen. */
+private const val MODEL_CAPTION_LINES = 2
+/** Room under ROM for its longest words, a missing ROM's notice with its files. */
+private const val ROM_CAPTION_LINES = 3
 
 /** Room for the longest stop ("400/800 NTSC"); narrower when two don't fit side by side. */
 private val DRUM_WIDTH = 150.dp
