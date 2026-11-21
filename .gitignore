@@ -68,3 +68,4 @@ id_dsa
 /tools/asimov/appleiigs/rom_pictures/
 # The PC build of the KEGS tests (android/families/apple/src/test/cpp/kegs/CMakeLists.txt).
 /build-tests/
+/tools/atarimania/build/
