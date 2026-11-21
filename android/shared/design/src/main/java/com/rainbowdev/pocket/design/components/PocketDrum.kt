@@ -47,11 +47,13 @@ import kotlin.math.roundToInt
  * wheel: dragged, or flicked to coast a few stops; it always comes to rest
  * with one stop in its window. [onStep] is called for each stop that passes
  * the window (the click a real drum makes), [onSettle] once it has come to
- * rest on a stop other than [selected]. Tapping the stop above or below the
- * window turns the drum to it.
+ * rest on a stop other than the one it last settled on ([DrumRest]).
+ * Tapping the stop above or below the window turns the drum to it.
  *
- * [selected] is where it rests when nothing turns it. The stops are short
- * lists (a handful of choices), so all of them can be read by scrolling.
+ * [selected] is the stop it starts on. From then on the drum is the choice
+ * (nothing else changes it while the drum is shown), so it never waits for
+ * [selected] to catch up with what it settled on. The stops are short lists
+ * (a handful of choices), so all of them can be read by scrolling.
  */
 @Composable
 fun <T> PocketDrum(
@@ -70,7 +72,7 @@ fun <T> PocketDrum(
         derivedStateOf { centredStop(state.turned(stopPx), stopPx, stops.size) }
     }
     val scope = rememberCoroutineScope()
-    val nowSelected by rememberUpdatedState(selected)
+    val rest = remember(state) { DrumRest(selectedIndex) }
     val nowStops by rememberUpdatedState(stops)
     val step by rememberUpdatedState(onStep)
     val settle by rememberUpdatedState(onSettle)
@@ -82,12 +84,8 @@ fun <T> PocketDrum(
     // Come to rest: the stop in the window is the choice.
     LaunchedEffect(state) {
         snapshotFlow { state.isScrollInProgress }.distinctUntilChanged().filter { !it }.collect {
-            nowStops.getOrNull(centred)?.takeIf { it != nowSelected }?.let(settle)
+            if (rest.cameToRest(centred)) nowStops.getOrNull(centred)?.let(settle)
         }
-    }
-    // A choice made elsewhere: the drum turns to it when nothing is turning it.
-    LaunchedEffect(selectedIndex) {
-        if (!state.isScrollInProgress && centred != selectedIndex) state.scrollToItem(selectedIndex)
     }
 
     Column(modifier) {
@@ -138,6 +136,22 @@ fun <T> PocketDrum(
                     .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.6f), RoundedCornerShape(5.dp))
             )
         }
+    }
+}
+
+/**
+ * Which rests of a drum are new choices: one on a stop other than the last
+ * it settled on (at first, [start]'s). Kept by the drum itself, not read back
+ * from its caller, whose copy of the choice may not have caught up yet.
+ */
+internal class DrumRest(start: Int) {
+    private var settled = start
+
+    /** The drum came to rest on stop [at]: true when that's a new choice. */
+    fun cameToRest(at: Int): Boolean {
+        if (at == settled) return false
+        settled = at
+        return true
     }
 }
 
