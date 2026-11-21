@@ -2,7 +2,8 @@
 page's downloads, into the on-disk cache (atarimania.CACHE) the catalog is built
 from (notes 15.19). A batch at a time; stop it any time and run it again:
 
-    python3 tools/atarimania/crawl.py --batch 500    # the next 500 game pages
+    python3 tools/atarimania/crawl.py --minutes 10   # as many game pages as 10 minutes take
+    python3 tools/atarimania/crawl.py --batch 500    # or the next 500, however long
     python3 tools/atarimania/crawl.py --status       # done, left, failed
 
 Each page is saved the moment it's read, and each of its downloads' file
@@ -12,10 +13,12 @@ and tried again by a later run, once. The list of game pages comes from the
 site's sitemaps, read on the first run and kept.
 
 One request a second (atarimania.SECONDS_BETWEEN), about three a page with
-its download's listing: a batch of 500 takes about 25 minutes.
+its download's listing: about 3.4 s a page (measured 2026-11-21), so 10
+minutes reads about 175 pages, and the whole site (12,042) about 11 hours.
 """
 import argparse
 import gzip
+import time
 import json
 import re
 import sys
@@ -70,13 +73,15 @@ def status():
         print(f"  {key}: {reason}")
 
 
-def crawl(batch):
+def crawl(batch, minutes=None):
+    """The next [batch] pages, or as many as [minutes] take (stopping between pages), whichever ends first."""
+    deadline = time.monotonic() + minutes * 60 if minutes else None
     urls = game_urls()
     failed = am.load_json(am.FAILED, {})
     tried = {}
     done = 0
     for url in urls:
-        if done >= batch:
+        if done >= batch or (deadline and time.monotonic() >= deadline):
             break
         if am.page_path(url).exists():
             html = am.read_page(url)
@@ -101,7 +106,7 @@ def crawl(batch):
                 tried[f"zip {dump}"] = str(error)
         done += 1
         if done % 25 == 0:
-            print(f"{done}/{batch} pages", flush=True)
+            print(f"{done} pages", flush=True)
     # Failures of this run replace earlier ones for the same page; what read this time is cleared.
     failed = {k: v for k, v in failed.items() if not (k.startswith("zip ") and am.zip_path(k[4:]).exists())
               and not (k.startswith("http") and am.page_path(k).exists())}
@@ -113,14 +118,17 @@ def crawl(batch):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--batch", type=int, help="game pages to read this run (500 or 1000)")
+    parser.add_argument("--batch", type=int, help="game pages to read this run")
+    parser.add_argument("--minutes", type=float, help="stop after this many minutes (between pages)")
     parser.add_argument("--status", action="store_true", help="how far the crawl is")
     args = parser.parse_args()
     if args.status:
         status()
-    elif args.batch:
+    elif args.batch or args.minutes:
+        started = time.monotonic()
         try:
-            crawl(args.batch)
+            crawl(args.batch or 10**9, args.minutes)
+            print(f"took {(time.monotonic() - started) / 60:.1f} minutes")
         except KeyboardInterrupt:
             print("\nstopped: everything read so far is kept; run again to go on")
     else:
