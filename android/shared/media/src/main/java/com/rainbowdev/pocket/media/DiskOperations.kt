@@ -116,7 +116,8 @@ class DiskOperations(
             }
             if (refusal != null) {
                 drives.eject(drive)
-                messages += "Couldn't put $fileName in ${drives.slot(drive).label}: $refusal."
+                // The engine's reason may be a sentence of its own ("The machine stopped.").
+                messages += "Couldn't put $fileName in ${drives.slot(drive).label}: ${refusal.trimEnd('.')}."
             }
         }
         display.disksChanged()

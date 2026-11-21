@@ -204,7 +204,8 @@ class LibretroEngine(
      * its tape deck); otherwise it waits for the next start, if one will take it.
      */
     override fun insert(slot: SlotId, path: String): Int {
-        val running = live() ?: return NOT_RUNNING
+        // What waits for the next start needs no machine now: the last one may be closing.
+        val running = live() ?: return if (waitsForStart(slot)) 0 else NOT_RUNNING
         machine.tapeDeck?.takeIf { it.slot == slot }?.let { deck -> intoDeck(running, deck, path)?.let { return it } }
         val swap = game?.swap
         if (swap == null || slot != swap.slot) {

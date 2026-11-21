@@ -124,6 +124,15 @@ class DiskOperationsTest {
     }
 
     @Test
+    fun aReasonThatIsItsOwnSentenceEndsWithOneFullStop() = runBlocking {
+        startMachine()
+        engine.insertResult = -1
+        engine.errorText = "The machine stopped."
+        assertFalse(disks.insert(userFile("Game.po"), null, D2, null))
+        assertEquals("Couldn't put Game.po in D2: The machine stopped.", dialog.current)
+    }
+
+    @Test
     fun ejectSavesTheDiskThenTakesItOut() = runBlocking {
         startMachine()
         drives.insert(D2, "Data.dsk")

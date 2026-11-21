@@ -237,6 +237,13 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aSlotThatTakesMediaOnlyAtStartTakesItWhileTheLastMachineCloses() {
+        started(mapOf(OrbSlots.D1.id to "/disks/one.dsk")).crash()
+        assertEquals("it goes in at the next start, which needs no machine now", 0, engine.insert(OrbSlots.HD.id, "/disks/other.hdv"))
+        assertEquals("a disk the running machine would take can't go in", LibretroEngine.NOT_RUNNING, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
+    }
+
+    @Test
     fun whenResetStartsANewMachineWhatTheCoreCantSwapWaitsForIt() {
         machine.resetStartsMedia = false
         val process = started(mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.D2.id to "/disks/two.dsk"))
