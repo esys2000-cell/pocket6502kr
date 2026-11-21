@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.GameChoice
@@ -92,15 +93,15 @@ private const val AUTO = "AUTO"
 /**
  * The line on a game's page that says what BOOT starts it on, e.g.
  * "MODEL SYS · 130XE   ROM AUTO · Atari's own OS ›". Tapping it anywhere
- * opens the drums ([StartsOnDialog]).
+ * opens the drums ([StartsOnDialog]). MODEL and ROM go on a second line
+ * when they don't fit on one; the › is the whole line's, at its right
+ * edge, never wrapped on its own.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .padding(top = 4.dp)
             .hintTarget(HintTarget.PAGE_STARTS_ON)
@@ -110,30 +111,46 @@ internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
             .phosphorClickable(onClick = onOpen)
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        if (starts.hasModels) {
-            Choice("MODEL", when (starts.model) {
-                GameChoice.Default -> "$SYS · ${starts.startsOn.label}"
-                is GameChoice.Own -> starts.startsOn.label
-            })
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            // As wide as its choices, up to what the › leaves.
+            modifier = Modifier.weight(1f, fill = false)
+        ) {
+            Choices(starts)
         }
-        if (starts.hasRoms) {
-            val note = starts.romNote
-            Choice("ROM", when {
-                note == null -> AUTO
-                note.auto -> "$AUTO · ${note.rom.title}"
-                else -> note.rom.title
-            })
-        }
-        Text("›", color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp)
+        Text("›", color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp,
+            modifier = Modifier.padding(start = 10.dp))
     }
 }
 
+/** MODEL's and ROM's parts of the line, each on one line. */
+@Composable
+private fun Choices(starts: StartsOn) {
+    if (starts.hasModels) {
+        Choice("MODEL", when (starts.model) {
+            GameChoice.Default -> "$SYS · ${starts.startsOn.label}"
+            is GameChoice.Own -> starts.startsOn.label
+        })
+    }
+    if (starts.hasRoms) {
+        val note = starts.romNote
+        Choice("ROM", when {
+            note == null -> AUTO
+            note.auto -> "$AUTO · ${note.rom.title}"
+            else -> note.rom.title
+        })
+    }
+}
+
+/** A choice's [title] and its [value], on one line: a value too long for the screen is cut short with "…". */
 @Composable
 private fun Choice(title: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, maxLines = 1)
         Text(value, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
-            modifier = Modifier.padding(start = 5.dp))
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 5.dp))
     }
 }
 
