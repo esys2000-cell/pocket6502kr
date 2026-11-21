@@ -281,7 +281,7 @@ fun GamePage(
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
                     if (starts.hasModels || starts.hasRoms) {
-                        StartsOnLine(starts) { dialog = PageDialog.StartsOn }
+                        StartsOnBox(starts) { dialog = PageDialog.StartsOn }
                         starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                     }
                 }

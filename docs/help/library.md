@@ -114,8 +114,9 @@ disks in the drives.
 
 ## What a game starts on {#game-model}
 
-Under a game's buttons, a line says what BOOT starts it on, for example
-**MODEL SYS · 130XE  ROM AUTO · Atari's own OS ›**. Tap it to choose.
+Under a game's buttons, a box says what BOOT starts it on, a line for each
+choice, for example **MODEL SYS · 130XE** over **ROM AUTO · Atari's own OS**,
+with a **›**. Tap it to choose.
 
 The choices are on drums, like a combination lock's wheels: drag one, or
 flick it, and it clicks into place on a stop. Tap the stop above or below to

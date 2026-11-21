@@ -87,7 +87,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_STARTS_ON,
             target = HintTarget.PAGE_STARTS_ON,
             title = "WHAT IT STARTS ON",
-            text = "BOOT starts this game on what this line says. Tap it to choose another model or ROM " +
+            text = "BOOT starts this game on what this box says. Tap it to choose another model or ROM " +
                 "for this game alone.",
             gesture = HintGesture.TAP
         ),
