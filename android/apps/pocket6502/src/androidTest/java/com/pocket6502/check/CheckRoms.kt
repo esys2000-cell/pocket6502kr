@@ -8,7 +8,6 @@ import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.roms.RomRepository
 import com.rainbowdev.pocket.roms.RomSpec
-import com.rainbowdev.pocket.roms.RomValidationState
 import org.junit.Assume.assumeTrue
 import java.io.File
 
@@ -37,8 +36,7 @@ object CheckRoms {
 
     /** Skips unless every ROM [model] can choose from is there: with one, AUTO and a choice can't be told apart. */
     fun assumeEveryChoice(model: MachineModel) {
-        val valid = repository.statuses().filter { it.state == RomValidationState.VALID }.map { it.spec.canonicalName }
-        val missing = catalog.choicesFor(model).map { catalog.specOf(it).canonicalName }.filter { it !in valid }
-        assumeTrue("${model.label}: no ROM ${missing.joinToString()}", missing.isEmpty())
+        val missing = catalog.choicesFor(model) - RomCatalog.validChoices(repository.statuses(), model)
+        assumeTrue("${model.label}: no ${missing.joinToString { it.title }}", missing.isEmpty())
     }
 }
