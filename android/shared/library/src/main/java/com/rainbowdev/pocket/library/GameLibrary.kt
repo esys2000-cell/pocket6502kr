@@ -412,7 +412,7 @@ class GameLibrary(
         }
     }
 
-    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's; null: AUTO (no edit). */
+    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's; null: SYS, SYS → MODEL's (no edit). */
     fun setModel(game: LibraryGame, model: MachineModel?) {
         val key = folder?.libraryKey ?: return
         if (model != null && model !in models.modelsOf(game.group)) return

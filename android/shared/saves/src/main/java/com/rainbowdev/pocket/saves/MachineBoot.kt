@@ -43,7 +43,7 @@ data class GameBoot(
     val gameDisks: Set<String>,
     /** The model group it starts on. */
     val group: ModelGroup,
-    /** The model chosen on its page, one of [group]'s; null: AUTO, the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
+    /** The model chosen on its page, one of [group]'s; null: SYS, the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
     val model: MachineModel? = null,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,

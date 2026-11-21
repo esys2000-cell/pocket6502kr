@@ -33,7 +33,7 @@ class ModelCatalogTest {
         assertEquals(OrbModel.entries.filter { it.group == OrbModel.MARK_GROUP }, orb.modelsOf(OrbModel.MARK_GROUP))
         assertEquals(listOf<MachineModel>(OrbModel.GRAND), orb.modelsOf(OrbModel.GRAND_GROUP))
         val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
-        assertEquals("AUTO: the group's", OrbModel.DEFAULT, last.forGame(OrbModel.MARK_GROUP, own = null))
+        assertEquals("SYS: the group's", OrbModel.DEFAULT, last.forGame(OrbModel.MARK_GROUP, own = null))
         assertEquals(OrbModel.MARK_III, last.forGame(OrbModel.MARK_GROUP, own = OrbModel.MARK_III))
         assertEquals("a model of another group isn't the game's", OrbModel.DEFAULT, last.forGame(OrbModel.MARK_GROUP, own = OrbModel.GRAND))
     }

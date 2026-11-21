@@ -97,11 +97,11 @@ class GameGrouperTest {
         assertNull(build("alien mind GS PRODOS (san inc pack).po").single().romChoiceFor("alien mind GS PRODOS (san inc pack).po"))
     }
 
-    /** A game's MODEL is the one chosen on its page, of its own group; any other reads as AUTO (null). */
+    /** A game's MODEL is the one chosen on its page, of its own group; any other reads as SYS (null). */
     @Test
     fun aGameStartsOnTheModelChosenForItOfItsGroup() {
         val game = build("Karateka.dsk").single()
-        assertNull("AUTO until one is chosen", game.model)
+        assertNull("SYS until one is chosen", game.model)
         val chosen = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.II_PLUS.storedId))).single()
         assertEquals(AppleModel.II_PLUS, chosen.model)
         val ofTheIigs = build("Karateka.dsk", edits = LibraryEdits(models = mapOf(game.id to AppleModel.IIGS.storedId))).single()

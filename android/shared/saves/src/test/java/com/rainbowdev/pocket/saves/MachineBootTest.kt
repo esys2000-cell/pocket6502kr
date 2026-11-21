@@ -242,7 +242,7 @@ class MachineBootTest {
         assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
 
         boot.bootGame(game("Ultima.dsk"))
-        assertEquals("a game on AUTO starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+        assertEquals("a game on SYS starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
     }
 
     @Test

@@ -404,14 +404,16 @@ private fun Notice(text: String) {
 }
 
 /**
- * A row of choices on a game's page: [title], AUTO (null, nothing chosen),
- * then each of [choices] by its [label], the [chosen] one lit; it wraps
- * onto more lines when they don't fit.
+ * A row of choices on a game's page: [title], [unchosen] (null, nothing
+ * chosen: the button says where BOOT's choice then comes from), then each
+ * of [choices] by its [label], the [chosen] one lit; it wraps onto more
+ * lines when they don't fit.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun <T> ChoiceRow(
     title: String,
+    unchosen: String,
     choices: List<T>,
     chosen: T?,
     label: (T) -> String,
@@ -422,22 +424,22 @@ private fun <T> ChoiceRow(
         modifier = modifier.padding(top = 4.dp)) {
         Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
             modifier = Modifier.align(Alignment.CenterVertically))
-        SmallButton("AUTO", active = chosen == null) { onChoose(null) }
+        SmallButton(unchosen, active = chosen == null) { onChoose(null) }
         for (choice in choices) SmallButton(label(choice), active = chosen == choice) { onChoose(choice) }
     }
 }
 
 /**
  * MODEL on the page of a game whose group has several [models] (an Atari
- * game, a C64 game, an Apple II game): AUTO (none chosen), the model the
+ * game, a C64 game, an Apple II game): SYS (none chosen), the model the
  * group's games start on, as SYS → MODEL left it; or the one BOOT always
- * starts this game on. On AUTO it says which model that is now ([startsOn]).
+ * starts this game on. On SYS it says which model that is now ([startsOn]).
  */
 @Composable
 private fun ModelChoiceRow(models: List<MachineModel>, chosen: MachineModel?, startsOn: MachineModel, onChoose: (MachineModel?) -> Unit) {
-    ChoiceRow("MODEL", models, chosen, MachineModel::label, onChoose = onChoose)
+    ChoiceRow("MODEL", "SYS", models, chosen, MachineModel::label, onChoose = onChoose)
     if (chosen == null) {
-        Text("AUTO starts it on the ${startsOn.label}", color = PocketTheme.colors.PhosphorMuted,
+        Text("Starts on the ${startsOn.label}, as set in SYS → MODEL", color = PocketTheme.colors.PhosphorMuted,
             fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
     }
 }
@@ -464,7 +466,7 @@ private fun RomChoiceRow(
     files: (RomChoice) -> List<String>,
     onChoose: (RomChoice?) -> Unit
 ) {
-    ChoiceRow("ROM", choices, chosen, RomChoice::label, Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE), onChoose)
+    ChoiceRow("ROM", "AUTO", choices, chosen, RomChoice::label, Modifier.hintTarget(HintTarget.PAGE_ROM_CHOICE), onChoose)
     val auto = choices.firstOrNull { it in available }
     when {
         chosen != null && chosen !in available ->

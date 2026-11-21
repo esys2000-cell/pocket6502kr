@@ -115,10 +115,10 @@ disks in the drives.
 ## A game's model {#game-model}
 
 A game for a machine with more than one model has a **MODEL** row under its
-buttons: **AUTO**, then each model, named as in
-[SYS → MODEL](system.md). On AUTO, the page says which model BOOT uses: the
-one you last chose in SYS → MODEL for that machine. Choose a model, and BOOT
-always starts this game on it; your other games stay on AUTO, and SYS →
+buttons: **SYS**, then each model, named as in
+[SYS → MODEL](system.md). On SYS, BOOT uses the model you last chose in
+SYS → MODEL for that machine, and the page says which. Choose a model, and
+BOOT always starts this game on it; your other games stay on SYS, and SYS →
 MODEL keeps its choice for them.
 
 Some machines also let a game choose the ROM it starts on, in a **ROM** row:

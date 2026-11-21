@@ -19,7 +19,7 @@ class MachineSettingsUi(
      * [model] is the machine from now on: kept, and SYS → SPEED and VIEW →
      * VIDEO show its choices with the picks it keeps (each machine has its
      * own, [MachineSpeeds], [VideoModes]). [use] says whether its group's
-     * games on AUTO start on it from now on ([LastModels]).
+     * games on SYS (none chosen on their page) start on it from now on ([LastModels]).
      * Every change of model goes through here.
      */
     fun useModel(model: MachineModel, use: ModelUse) {
@@ -143,7 +143,7 @@ class MachineSettingsUi(
 
 /** What making a model current ([MachineSettingsUi.useModel]) does to the model its group's games start on ([LastModels]). */
 enum class ModelUse {
-    /** It becomes the group's: SYS → MODEL, a game on AUTO, a save. */
+    /** It becomes the group's: SYS → MODEL, a game on SYS, a save. */
     GROUPS_FROM_NOW_ON,
     /** The group's stays: a game started on its own model, or the app coming back to the model it was left on. */
     GROUPS_UNCHANGED

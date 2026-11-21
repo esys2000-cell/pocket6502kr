@@ -42,7 +42,7 @@ class MachineSettingsUiTest {
         settings.useModel(mark, ModelUse.GROUPS_UNCHANGED)
         assertEquals("the machine is on the game's model", mark, machineUi.current.model)
         assertEquals("and keeps it, to come back to", mark.storedId, store.modelId)
-        assertEquals("games on AUTO still start on the group's", OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals("games on SYS still start on the group's", OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
         assertEquals(OrbModel.DEFAULT.storedId, store.lastModelId(OrbModel.MARK_GROUP))
     }
 

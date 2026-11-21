@@ -80,7 +80,7 @@ data class LibraryGame(
     val usualBootAsks: Boolean = false,
     /** The ROM the user chose for it ([RomChoices]); null: AUTO, and always when there's no choice. */
     val romChoice: RomChoice? = null,
-    /** The model the user chose for it, one of [group]'s ([ModelCatalog.modelsOf]); null: AUTO, the group's. */
+    /** The model the user chose for it, one of [group]'s ([ModelCatalog.modelsOf]); null: SYS, the group's (SYS → MODEL). */
     val model: MachineModel? = null
 ) {
     /**
@@ -180,7 +180,8 @@ data class LibraryEdits(
     val roms: Map<String, String> = emptyMap(),
     /**
      * Game id → the stored id of the model the user chose for it (MODEL on
-     * its page); none: AUTO. An id not of the game's group is AUTO here, and kept.
+     * its page); none: SYS (SYS → MODEL's). An id not of the game's group
+     * reads as SYS here, and is kept.
      */
     val models: Map<String, Int> = emptyMap()
 ) {
