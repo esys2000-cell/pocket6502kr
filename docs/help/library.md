@@ -10,7 +10,7 @@ every machine share the library; each card says which machine it runs on.
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives, with ⏏ to take it out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
 <li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
-<li><strong>Online library</strong> - on a machine that has one, browse and download games (your machine's page says which)</li>
+<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong> and <strong>Atarimania (Atari)</strong>, on every machine: browse and download games (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Top bar</strong> - how many titles, FIND, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
 <li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
 </ul>
@@ -450,7 +450,7 @@ and folders: see [Renaming and deleting](#renaming-deleting).
   while off. Same as <strong>WRITE PROTECT</strong> in the drive's quick swap
   menu</li>
 <li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
-<li><strong>Online library</strong> - on a machine that has one, browse and download games</li>
+<li><strong>Online libraries</strong> - browse and download games (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Your files</strong> - folders and games' files in your folder</li>
 <li><strong>✕</strong> - close the library</li>
 </ul>
@@ -492,6 +492,29 @@ drive can't be deleted, and nor can the folder it's in, until you eject it.</div
 <div class="tip">To swap a disk, just tap a different one - you don't need to
 eject first. During a game, tapping a drive's <strong>▾</strong> on the toolbar
 is quicker; see <a href="getting-started.md#quick-swap">Swapping disks quickly</a>.</div>
+
+## Online libraries {#online-libraries}
+
+The version of the app from Google Play has a button for each online
+library, on every machine. A game you download goes into the folder you're
+viewing and is on the cards straight away, named by the library.
+
+- **Asimov (Apple II)** - the Asimov Apple II archive, by its folders: see
+  [Asimov Library](apple-ii.md#asimov-library)
+- **Atarimania (Atari)** - Atari 8-bit games from
+  [Atarimania](https://www.atarimania.com), with their permission. Pick a
+  letter, then a game: each row says its title, year and publisher. A game
+  with several versions opens a list of them. Tap ⬇ to download it
+
+A game from Atarimania comes as a zip. Its Atari files are unpacked into your
+folder; a game's notes aren't kept. Sides of one game share its card, and
+its first side is the one BOOT starts. A game that needs a particular Atari
+starts on it: its page shows **GAME** on the MODEL drum (see
+[What a game starts on](#game-model)).
+
+The ⬇ shows each download's progress as Asimov's does: see the table under
+[Asimov Library](apple-ii.md#asimov-library). Set a library folder first:
+without one, each button says **· Set Folder**.
 
 ## Games that save to disk
 
