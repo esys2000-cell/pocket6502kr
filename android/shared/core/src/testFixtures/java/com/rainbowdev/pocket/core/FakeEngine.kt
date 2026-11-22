@@ -9,11 +9,13 @@ import android.graphics.Bitmap
  * [resetStartsMedia]: false for one like KEGS ([Capabilities.resetStartsMedia]).
  * [startsPrograms]: false for one with no START A PROGRAM, like KEGS.
  * [hasAnalogueJoystick]: false for one whose stick is digital only, like the C64's.
+ * [hasDial]: true for one whose paddles are a device of their own ([Capabilities.dial]), like the C64's.
  */
 open class FakeEngine(
     resetStartsMedia: Boolean = true,
     startsPrograms: Boolean = true,
-    hasAnalogueJoystick: Boolean = true
+    hasAnalogueJoystick: Boolean = true,
+    hasDial: Boolean = false
 ) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
@@ -66,6 +68,7 @@ open class FakeEngine(
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
     open fun setFastLoading(on: Boolean) = Unit
+    open fun setDial(turn: Float, firing: Boolean) = Unit
 
     /** What [wire] answers: false for a machine that refuses what's in its ports. */
     var wireTaken = true
@@ -88,9 +91,15 @@ open class FakeEngine(
     /** What insert returns (0 = in). */
     var insertResult = 0
     override fun insert(slot: SlotId, path: String): Int =
-        insertResult.also { record(if (slot == OrbSlots.HD.id) "insert hd" else "insert ${slot.number}") }
+        insertResult.also { record(if (ownDrive(slot) == OrbSlots.HD.id) "insert hd" else "insert ${slot.number}") }
     override fun eject(slot: SlotId): Int =
-        0.also { record(if (slot == OrbSlots.HD.id) "eject hd" else "eject ${slot.number}") }
+        0.also { record(if (ownDrive(slot) == OrbSlots.HD.id) "eject hd" else "eject ${slot.number}") }
+
+    /** [slot], one of the started model's drives: a real engine has no other (AppleWin throws, as this does). */
+    private fun ownDrive(slot: SlotId): SlotId = slot.also {
+        val model = lastStart?.model
+        require(model == null || model.slots.any { it.id == slot }) { "${model?.label} has no drive for slot ${slot.number}" }
+    }
     override fun flushMedia(): Int = 0.also { record("flush") }
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy.NONE
@@ -130,6 +139,7 @@ open class FakeEngine(
             override fun setCapsLock(on: Boolean) = this@FakeEngine.setCapsLock(on)
         },
         machineButtons = MachineButtons(::setMachineButtons),
+        dial = if (!hasDial) null else DialPort(::setDial),
         analogueJoystick = if (!hasAnalogueJoystick) null else object : AnalogueJoystick {
             override fun setAxes(x: Float, y: Float) = this@FakeEngine.setAxes(x, y)
             override fun setButtons(mask: Int) = setFireButtons(mask)
@@ -145,7 +155,7 @@ open class FakeEngine(
         },
         textScreen = TextScreenPort { textScreen },
         mediaActivity = MediaActivity { null },
-        writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${slot.number} $on") } },
+        writeProtect = WriteProtect { slot, on -> writeProtectResult.also { record("protect ${ownDrive(slot).number} $on") } },
         tapeDeck = object : TapeDeck {
             override val slot = OrbSlots.TAPE.id
             override fun press(key: TapeKey): TapeKeyResult = tapeKeyResult.also { record("tape $key") }

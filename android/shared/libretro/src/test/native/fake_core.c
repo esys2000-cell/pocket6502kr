@@ -174,6 +174,17 @@ static const struct pocket_tape_control tape_control = {
     .eject = eject_tape,
 };
 
+// ---- sectors read as given (pocket_libretro.h) ----
+
+static bool read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size) {
+    if (drive != 1 || tray_open || sector < 1 || sector > FAKE_SECTORS || size != FAKE_SECTOR_SIZE) return false;
+    ram.sector_read_as = sector;
+    memcpy(ram.sector_bytes, bytes, size);
+    return true;
+}
+
+static const struct pocket_disk_reads disk_reads = {.read_as = read_sector_as};
+
 // ---- the libretro API ----
 
 RETRO_API unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -193,7 +204,14 @@ RETRO_API void retro_set_controller_port_device(unsigned port, unsigned device) 
     if (port < FAKE_PORTS) ram.port_device[port] = device;
 }
 
-RETRO_API void retro_init(void) { memset(&ram, 0, sizeof ram); }
+// The system folder's pointer, kept from retro_init as atari800 keeps it.
+static const char *system_folder;
+
+RETRO_API void retro_init(void) {
+    memset(&ram, 0, sizeof ram);
+    system_folder = NULL;
+    environment(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &system_folder);
+}
 RETRO_API void retro_deinit(void) {}
 
 RETRO_API void retro_get_system_info(struct retro_system_info *info) {
@@ -219,6 +237,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     }
     fclose(f);
     if (n_disks > 0 && strcmp(disks[0], "refuse") == 0) return false;
+    snprintf(ram.system_dir, sizeof ram.system_dir, "%s", system_folder ? system_folder : "");
     tape_in = false;
     for (unsigned i = 0; i < n_disks; i++) tape_in |= strcmp(disks[i], FAKE_TAPE) == 0;
     tape_motion = POCKET_TAPE_STOPPED;
@@ -230,6 +249,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     environment(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard);
     environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
     environment(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&tape_control);
+    environment(POCKET_ENVIRONMENT_SET_DISK_READS, (void *)&disk_reads);
     struct retro_led_interface led = {0};
     set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
     drive_light = -1;

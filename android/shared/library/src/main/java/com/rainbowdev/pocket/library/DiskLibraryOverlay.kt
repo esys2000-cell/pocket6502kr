@@ -55,7 +55,9 @@ fun DiskLibrary(
 ) {
     val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
-    val onlineLibrary = LocalOnlineLibrary.current
+    val onlineLibraries = LocalOnlineLibraries.current
+    // The library whose browser is open, or last was (it slides out as it closes).
+    var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
@@ -105,8 +107,9 @@ fun DiskLibrary(
                 onCancelChoosing = onCancelChoosing,
                 hasDiskFolder = hasDiskFolder,
                 onSetFolder = onSetFolder,
-                onlineName = onlineLibrary?.name,
-                onOpenOnline = {
+                onlineLibraries = onlineLibraries.map { it.name },
+                onOpenOnline = { index ->
+                    openLibrary = onlineLibraries[index]
                     showOnline = true
                     downloadMode = true
                 },
@@ -138,15 +141,20 @@ fun DiskLibrary(
                 )
             }
 
-            onlineLibrary?.BrowserPanel(
-                visible = showOnline,
-                downloadFolder = downloadFolder,
-                onRefreshFolder = onRefreshFolder,
-                onClose = { downloadMode = false },
-                modifier = Modifier
-                    .width(halfWidth)
-                    .fillMaxHeight()
-            )
+            // Keyed by library: each keeps its own place and FIND, never the other's.
+            openLibrary?.let { library ->
+                key(library) {
+                    library.BrowserPanel(
+                        visible = showOnline,
+                        downloadFolder = downloadFolder,
+                        onRefreshFolder = onRefreshFolder,
+                        onClose = { downloadMode = false },
+                        modifier = Modifier
+                            .width(halfWidth)
+                            .fillMaxHeight()
+                    )
+                }
+            }
         }
     }
 }

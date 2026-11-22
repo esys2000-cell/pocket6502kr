@@ -88,6 +88,18 @@ static void opens_and_loads(void) {
     CHECK(lr_pixel_aspect() == FAKE_PIXEL_ASPECT);
 }
 
+// The core keeps the system folder's pointer from retro_init and reads it as
+// the game loads; the caller's string is gone by then.
+static void the_core_reads_its_system_folder_after_the_callers_string_is_gone(void) {
+    char folder[128];
+    snprintf(folder, sizeof folder, "%s", scratch);
+    lr_config config = {.core_path = core_path, .system_dir = folder, .save_dir = folder, .log = log_message, .audio = play};
+    CHECK(lr_open(&config) == LR_OK);
+    memset(folder, 'x', sizeof folder - 1);
+    CHECK(lr_load_game(game("game.txt", "disk-a\n")) == LR_OK);
+    CHECK(strcmp(ram()->system_dir, scratch) == 0);
+}
+
 static void a_missing_core_is_no_core(void) {
     CHECK(open_with("/nowhere/fake_core.so", NULL, 0) == LR_NO_CORE);
 }
@@ -227,6 +239,26 @@ static void a_core_without_a_deck_has_none(void) {
     CHECK(lr_press_tape_key(POCKET_TAPE_PLAY) == LR_REFUSED);
     CHECK(lr_insert_tape(game("level2.tap", "")) == LR_REFUSED);
     CHECK(lr_eject_tape() == LR_REFUSED);
+}
+
+static void a_drives_sector_reads_as_given(void) {
+    start("disk-a\n");
+    uint8_t bytes[FAKE_SECTOR_SIZE];
+    for (unsigned i = 0; i < sizeof bytes; i++) bytes[i] = (uint8_t)(i ^ 0x5a);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_OK);
+    CHECK(ram()->sector_read_as == 361);
+    CHECK(memcmp(ram()->sector_bytes, bytes, sizeof bytes) == 0);
+    // Refused: another drive, a sector of another size, or with the tray open.
+    CHECK(lr_read_sector_as(2, 361, bytes, sizeof bytes) == LR_REFUSED);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes - 1) == LR_REFUSED);
+    CHECK(lr_eject() == LR_OK);
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_REFUSED);
+}
+
+static void a_core_without_sector_reads_refuses_them(void) {
+    CHECK(open_with(core_path, NULL, 0) == LR_OK);  // the fake core hands its drive over with a game
+    uint8_t bytes[FAKE_SECTOR_SIZE] = {0};
+    CHECK(lr_read_sector_as(1, 361, bytes, sizeof bytes) == LR_REFUSED);
 }
 
 static void the_cores_sound_is_played(void) {
@@ -542,6 +574,7 @@ typedef struct {
 
 #define CASE(f) {#f, f}
 static const test_case cases[] = {
+    CASE(the_core_reads_its_system_folder_after_the_callers_string_is_gone),
     CASE(opens_and_loads),
     CASE(a_missing_core_is_no_core),
     CASE(a_library_that_is_not_a_core_is_said_so),
@@ -566,6 +599,8 @@ static const test_case cases[] = {
     CASE(a_deck_with_no_tape_in_refuses_its_keys),
     CASE(a_cassette_goes_in_and_out_during_play),
     CASE(a_core_without_a_deck_has_none),
+    CASE(a_drives_sector_reads_as_given),
+    CASE(a_core_without_sector_reads_refuses_them),
     CASE(a_click_between_two_frames_is_held_for_one),
     CASE(a_state_puts_the_machine_back),
     CASE(a_games_disks_can_be_swapped),

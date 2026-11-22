@@ -1,0 +1,31 @@
+Start with nothing in the machine when the content is an empty .m3u.
+
+retro_load_game copied the list's first file into RPATH without
+checking that there was one, so an .m3u listing no files made it copy
+from NULL and crash the frontend's process. A frontend that always
+hands the core a list (to swap disks during play) uses an empty one to
+start the machine bare, at its OS or its BASIC.
+
+The core already starts with no content when RPATH is empty (the
+no-game start, update_variables), so an empty list now does the same:
+the drive empty, ready for a disk inserted during play.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1921,7 +1921,15 @@
+         else
+             media_is_disk_tape = FALSE;
+ 
+-        if (media_is_disk_tape)
++        if (media_is_disk_tape && dc->count == 0)
++        {
++            /* A list with nothing on it: start with no content, the
++             * drive empty, as with no game at all. */
++            dc->index = 0;
++            dc->eject_state = true;
++            RPATH[0] = '\0';
++        }
++        else if (media_is_disk_tape)
+         {
+             // Init first disk
+             dc->index = 0;

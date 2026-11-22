@@ -3,6 +3,7 @@ package com.pocket6502.apple.custominput
 import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.rainbowdev.pocket.controls.BuiltInProfiles
+import com.rainbowdev.pocket.controls.ControlSettings
 import com.rainbowdev.pocket.controls.ControllerMap
 import com.rainbowdev.pocket.controls.CustomInputValidator
 import org.junit.Assert.assertEquals
@@ -50,7 +51,13 @@ class ShippedProfilesTest {
         "game-controller",
         "game-controller-ii",
         "game-controller-gs",
-        "game-mouse-gs"
+        "game-mouse-gs",
+        "game-joystick",
+        "game-joystick-ii",
+        "game-joystick-gs",
+        "game-paddles",
+        "game-paddles-ii",
+        "game-paddles-gs"
     )
 
     /** The Gamepad built-ins carry exactly the app's default controller map. */
@@ -64,6 +71,38 @@ class ShippedProfilesTest {
             assertEquals(name, ControllerMap.default(family), profile.controller)
             assertTrue("$name has no touch controls", profile.controls.isEmpty())
             assertEquals(name, family.gamepadProfileId, profile.id)
+        }
+    }
+
+    /** Each Apple keyboard has a Joystick built-in: the stick and both of the Apple's buttons. */
+    @Test
+    fun eachKeyboardHasAJoystickBuiltInWithBothButtons() {
+        listOf("joystick.json" to iie, "joystick-ii.json" to ii, "joystick-gs.json" to iigs).forEach { (name, family) ->
+            val file = bundledFiles().first { it.name == name }
+            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText(), AppleModel.CATALOG.keyboards)
+            assertEquals(name, family, fileFamily)
+            assertEquals(name, "Joystick", profile.name)
+            assertEquals(
+                name,
+                listOf(ControlSettings.Joystick(), ControlSettings.PaddleButton(1), ControlSettings.PaddleButton(0)),
+                profile.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
+            )
+        }
+    }
+
+    /** Each Apple keyboard has a Paddles built-in: the DIAL (paddle 0) and its PADDLE FIRE. */
+    @Test
+    fun eachKeyboardHasAPaddlesBuiltIn() {
+        listOf("paddles.json" to iie, "paddles-ii.json" to ii, "paddles-gs.json" to iigs).forEach { (name, family) ->
+            val file = bundledFiles().first { it.name == name }
+            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText(), AppleModel.CATALOG.keyboards)
+            assertEquals(name, family, fileFamily)
+            assertEquals(name, "Paddles", profile.name)
+            assertEquals(
+                name,
+                listOf(ControlSettings.Dial, ControlSettings.DialFire),
+                profile.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
+            )
         }
     }
 

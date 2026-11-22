@@ -45,8 +45,8 @@ typedef struct {
 
 typedef struct {
     const char *core_path;     // the core library
-    const char *system_dir;    // the core's ROMs and data
-    const char *save_dir;      // what the core writes
+    const char *system_dir;    // the core's ROMs and data; copied by lr_open
+    const char *save_dir;      // what the core writes; copied by lr_open
     lr_log_fn log;             // required
     lr_audio_fn audio;         // may be NULL: sound is dropped
     // The options the machine starts with; copied by lr_open. A core reads
@@ -130,6 +130,14 @@ bool lr_tape_deck(enum pocket_tape_motion *motion, unsigned *counter);
 lr_result lr_insert_tape(const char *path);
 // Takes the cassette out of the deck: LR_OK, or LR_REFUSED with no deck.
 lr_result lr_eject_tape(void);
+
+// ---- sectors read as given: the core's, when it can (pocket_libretro.h) ----
+
+// From now until the disk in `drive` (1, the first) changes, its `sector`
+// reads as `bytes` (`size`, the sector's own size); the disk isn't changed.
+// LR_OK, or LR_REFUSED when the core can't, or not for that drive's disk
+// or sector.
+lr_result lr_read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size);
 
 // ---- save states ----
 // A core may run its machine briefly to make one (vice-libretro does).

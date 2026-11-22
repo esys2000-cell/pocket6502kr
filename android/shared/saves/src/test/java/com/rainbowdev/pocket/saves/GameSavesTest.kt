@@ -3,17 +3,21 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.KitPortDevice
-import com.rainbowdev.pocket.core.KitVideoMode
-import com.rainbowdev.pocket.core.OrbVideoMode
-import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.KitVideoMode
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
+import com.rainbowdev.pocket.core.OrbVideoMode
+import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SaveStateResult
 import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.roms.OrbRoms
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,9 +26,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
-import java.io.File
 
 class GameSavesTest {
     @get:Rule
@@ -58,7 +59,7 @@ class GameSavesTest {
     private val shader = MemoryShader()
     private val saves by lazy { GameSaves(
         machine, boot, rig.disks, machineUi, session, ui, display, shader, list, SaveStateCapture(drives, files), SaveStateDisks(drives, files),
-        models = models, roms = OrbRoms.catalog, useModel = rig.useModel, sessionSetting = setting, io = Dispatchers.Unconfined
+        models = models, roms = OrbRoms.catalog, useModel = { model -> rig.useModel(model, ModelUse.GROUPS_FROM_NOW_ON) }, sessionSetting = setting, io = Dispatchers.Unconfined
     ) }
     private val controls = SavedControls("p1", "TOUCHSCREEN", 1f)
 
@@ -82,7 +83,7 @@ class GameSavesTest {
 
     @Test
     fun savingNeedsARunningGame() = runBlocking {
-        assertEquals("Emulator not running", saves.saveGame(controls).message)
+        assertEquals("The machine isn't running", saves.saveGame(controls).message)
     }
 
     @Test
@@ -355,7 +356,7 @@ class GameSavesTest {
     fun portsTheMachineRefusesAreReported() = runBlocking {
         engine.wireTaken = false
         saves.launch(kitSave().copy(controlPorts = listOf("kit-dials", "joystick-1")), allowRollback = false, confirmedMissing = emptyList())
-        assertTrue(rig.dialog.current, "What the save had in its kit ports couldn't be plugged in." in rig.dialog.current)
+        assertTrue(rig.dialog.current, "The devices this save had in its kit ports couldn't be plugged back in." in rig.dialog.current)
     }
 
     @Test

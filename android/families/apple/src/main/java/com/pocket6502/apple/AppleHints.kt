@@ -19,12 +19,10 @@ object AppleHints {
             "the rarer symbols (and CAPS on a IIe), ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English, " +
             "Applesoft BASIC, Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
-        HintId.STRIP_TOUCHPAD to "Works like the Apple's screen, which stays a touchpad too. A swipe stays with " +
-            "the touchpad it starts on, even across the screen. To drag, hold MOUSE BUTTON and swipe here.",
-        HintId.MOUSE_ON_PICTURE to "Click the Apple's screen to give your mouse to the IIgs. " +
+        HintId.STRIP_TOUCHPAD to "This works like the Apple's screen, which is a touchpad too. A swipe stays with " +
+            "the touchpad it started on, even if it crosses the screen. To drag, hold MOUSE BUTTON and swipe here.",
+        HintId.MOUSE_ON_PICTURE to "Click the Apple's screen to use your mouse on the IIgs. " +
             "Right-click or press F12 to get it back.",
-        HintId.ROM_HELP to "HELP opens the online help: every ROM's file name, size and hash (the same files " +
-            "as audetto's AppleWin port), and how to check a file yourself.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Apple II takes at most ${AppleText.MAX_LINE_LENGTH} " +
             "characters per line, so BASIC cuts this one short. Split it first if you can."
     )
@@ -38,7 +36,7 @@ object AppleHints {
                 title = "THE APPLE'S SCREEN IS A TOUCHPAD",
                 text = "Drag to move the IIgs pointer from where it is, like a laptop's touchpad. " +
                     "Tap to click, tap twice to double-click, touch and hold to press. " +
-                    "Tap, then touch again and drag, to drag. " +
+                    "To drag, tap once, then touch again and move your finger. " +
                     "Finger in the way? The Mouse profile (INPUT → TOUCHSCREEN) puts a touchpad and button on the strips.",
                 gesture = HintGesture.TAP
             )
@@ -49,28 +47,8 @@ object AppleHints {
                 id = HintId("iigs_keys"),
                 target = HintTarget.KEYBOARD_HINTED_KEY,
                 title = "CTRL-RESET AND OPTION",
-                text = "CTL, then RESET, is the IIgs's Ctrl-Reset: it stops a program. The toolbar's RESET " +
-                    "restarts the IIgs instead. OA is the Apple key and OPTION the Option key."
-            )
-        ),
-        PlacedHint(
-            before = HintId.PAGE_NO_PICTURE,
-            HintSpec(
-                id = HintId("page_iigs_rom"),
-                target = HintTarget.PAGE_ROM_CHOICE,
-                title = "SOME GAMES NEED ROM 01",
-                text = "AUTO picks the ROM. If this game won't start, choose 01 (or 03): BOOT then always " +
-                    "starts it on that ROM."
-            )
-        ),
-        PlacedHint(
-            before = HintId.ROM_HELP,
-            HintSpec(
-                id = HintId("rom_iigs_two"),
-                target = HintTarget.ROM_CHOICE_ROW,
-                title = "TWO IIGS ROMS",
-                text = "Either one runs the IIgs; with both, AUTO starts on 03, the newer. Keep 01 too: " +
-                    "some older games only start on it (choose 01 on the game's page)."
+                text = "Tap CTL, then RESET, for the IIgs's Ctrl-Reset, which stops a program. The toolbar's RESET " +
+                    "restarts the IIgs instead. OA is the Apple key, and OPTION is the Option key."
             )
         )
     )

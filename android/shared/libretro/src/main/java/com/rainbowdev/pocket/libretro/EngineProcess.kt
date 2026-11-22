@@ -39,6 +39,8 @@ interface EngineProcess {
     fun insertTape(path: String): MediaResult
     /** Takes the cassette out of the core's deck. */
     fun ejectTape(): MediaResult
+    /** [read]'s drive reads its sector as given ([SectorRead]): refused when the core can't, or not for that drive's disk or sector. */
+    fun readSectorAs(read: SectorRead): MediaResult
     fun saveState(path: String): SaveStateResult
     fun loadState(path: String): SaveStateResult
     /** [size] bytes from [address] in the core's memory map's address space [space] ("" for its unnamed one), read between frames; null when one isn't in the map. */
@@ -90,6 +92,39 @@ data class GameLoad(
     private companion object {
         const val MAX_LIGHTS = 32
     }
+}
+
+/**
+ * Loads [load]'s game and readies it as it starts: the file put in once the
+ * core has loaded ([MediaSwap.inAfterLoad]), then the sectors its drive
+ * reads as given ([LibretroGame.sectorReads]), which are about the disk in
+ * it. The app's start and the PC tests' start a game this one way.
+ */
+fun EngineProcess.loadReady(load: GameLoad): ReadyResult {
+    when (val loaded = load(load)) {
+        LoadResult.Loaded -> Unit
+        is LoadResult.NotLoaded -> return ReadyResult.NotLoaded(loaded)
+        LoadResult.Gone -> return ReadyResult.Gone
+    }
+    val steps = listOfNotNull(load.game.swap?.inAfterLoad?.let { path -> { insert(path) } }) +
+        load.game.sectorReads.map { read -> { readSectorAs(read) } }
+    for (step in steps) {
+        when (val done = step()) {
+            MediaResult.Done -> Unit
+            is MediaResult.Refused -> return ReadyResult.Refused(done.reason)
+            MediaResult.Gone -> return ReadyResult.Gone
+        }
+    }
+    return ReadyResult.Ready
+}
+
+/** How [loadReady] went. */
+sealed interface ReadyResult {
+    data object Ready : ReadyResult
+    data class NotLoaded(val result: LoadResult.NotLoaded) : ReadyResult
+    /** Loaded, but the core refused what readies it, for [reason]. */
+    data class Refused(val reason: String) : ReadyResult
+    data object Gone : ReadyResult
 }
 
 sealed interface LoadResult {

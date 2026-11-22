@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.online
 
+import com.rainbowdev.pocket.core.FileSize
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -67,7 +68,7 @@ object DownloadText {
         is DownloadState.InProgress -> when {
             nowMs - state.lastDataMs >= STALL_MS -> "WAITING…"
             state.fraction != null -> "${(state.fraction * 100).toInt().coerceIn(0, 99)}%"
-            else -> size(state.bytes)
+            else -> FileSize.text(state.bytes)
         }
         DownloadState.Saving -> "SAVING"
         DownloadState.Unpacking -> "UNPACKING"
@@ -93,7 +94,7 @@ object DownloadText {
             val listed = if (saved.files.size <= MAX_LISTED_FILES + 1) saved.files
                 else saved.files.take(MAX_LISTED_FILES)
             // An archive the family can't open (ShrinkIt, on the Apple) often holds disks, just none the app can use.
-            val none = if (saved.files.any { media.cantOpen(it) != null }) "No disks the app can use" else "No useable disks inside"
+            val none = if (saved.files.any { media.cantOpen(it) != null }) "No disks the app can use" else "No usable disks inside"
             SavedLines(
                 if (saved.files.isEmpty()) "$none." else "$none. Contents:",
                 listed.map { file -> media.cantOpen(file)?.let { "$file ($it: can't be opened)" } ?: file },
@@ -102,25 +103,18 @@ object DownloadText {
         }
     }
 
-    /** 84 KB, 1.2 MB. */
-    fun size(bytes: Long): String = when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-        else -> "%.1f MB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024.0))
-    }
-
     /** Why a download from [siteName] failed, in plain words, with what to do. */
     fun failureReason(error: Throwable, siteName: String): String {
         val why = when (error) {
             is SaveToFolderException -> "Couldn't save it to your folder"
             is UnknownHostException, is NoRouteToHostException, is ConnectException ->
-                "No connection to $siteName. Check your internet"
+                "No connection to $siteName. Check your internet connection"
             is SocketTimeoutException -> "$siteName stopped answering"
             is SSLException -> "Couldn't connect to $siteName securely"
             is HttpStatusException -> when (error.code) {
                 404 -> "This file is no longer on $siteName"
                 in 500..599 -> "$siteName is having problems (error ${error.code})"
-                else -> "$siteName refused it (error ${error.code})"
+                else -> "$siteName refused the download (error ${error.code})"
             }
             else -> "The download stopped"
         }

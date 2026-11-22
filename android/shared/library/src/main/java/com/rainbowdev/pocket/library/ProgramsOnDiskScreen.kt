@@ -46,6 +46,8 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
+    // The game's own machine's readers: no other machine's disk system is asked or named.
+    val readers = library.programs.of(game.group)
     var editor by remember { mutableStateOf(ProgramsEditor.open(game.contains, library.starts(game))) }
     var read by remember { mutableStateOf(DisksRead(DiskFiles.Reading, emptyList())) }
     var adding by remember { mutableStateOf("") }
@@ -57,9 +59,8 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
-            DisksRead.from(game.presentDisks.flatMap { disk ->
-                library.readFiles(disk.fileName).orEmpty().map { disk.fileName to it }
-            }, library.programs)
+            val disks = game.presentDisks.map { it.fileName }
+            DisksRead.from(disks, disks.mapNotNull { disk -> library.readFiles(game, disk)?.let { disk to it } }.toMap(), readers)
         }
     }
 
@@ -81,10 +82,10 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
             Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskPane(read.files, editor.notOnCard(read.files, read.startable), library.programs.formats(game.presentDisks.map { it.fileName }), full = editor.full, many = game.presentDisks.size > 1,
+                DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
                     onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
                 CardPane(
-                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = library.programs,
+                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = readers,
                     adding = adding, onAdding = { adding = it },
                     onChange = { editor = it }, onLink = { focus.clearFocus(); linking = it },
                     modifier = Modifier.weight(1.25f).fillMaxHeight()
@@ -125,7 +126,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             is StartPrograms.Link.ByName -> l.file
             else -> null
         }
-        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current, library.programs,
+        LinkFileDialog(row.name.trim(), StartPrograms.pickerOrder(row.name, read.startable), current, readers,
             many = read.startable.map { it.disk }.distinct().size > 1,
             onPick = { file -> editor = editor.link(i, file); linking = null },
             onDismiss = { linking = null })
@@ -162,7 +163,7 @@ private fun CardPane(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (editor.rows.isEmpty()) {
-                Text("No programs listed: the card shows as one title.", color = colors.PhosphorMuted,
+                Text("No programs listed, so the card shows as one title.", color = colors.PhosphorMuted,
                     fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
             }
             // The file icons' hint points at the first that isn't ✓.
@@ -247,7 +248,6 @@ private fun LinkFileDialog(
 private fun DiskPane(
     files: DiskFiles,
     left: List<String>,
-    formats: String,
     full: Boolean,
     many: Boolean,
     onAdd: (String) -> Unit,
@@ -262,8 +262,12 @@ private fun DiskPane(
         )
         val message = when {
             files == DiskFiles.Reading -> "Reading the disk…"
-            files == DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
-                " (a hard disk, copy-protected, or not $formats).\n\nType the programs on the right."
+            files is DiskFiles.NotRead -> (files.reads?.let { "The app can only list the programs on $it disks, and this game isn't on one." }
+                ?: "The app can't list the programs on this machine's disks yet.") + "\n\nType the programs on the right."
+            files is DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
+                " (copy-protected, too large, or not ${files.formats}).\n\nType the programs on the right."
+            files == DiskFiles.NothingToStart ->
+                (if (many) "Nothing on these disks" else "Nothing on this disk") + " starts by itself: ▶ BOOT starts the game."
             left.isEmpty() -> "Everything the disk lists is on the card."
             else -> null
         }

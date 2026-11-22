@@ -152,9 +152,7 @@ class AppCheck {
         CheckRoms.assume(AppleModel.IIGS)
         startIIe()
         for (model in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
-            systemMenu("MODEL")
-            tap(model.label)
-            waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
+            switchModelAndStart(model)
             waitForScreenLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")
@@ -452,25 +450,25 @@ class AppCheck {
         /** SYS → ROMS: each system's ROMs, in screen order, with the line under each name. */
         val ROM_SCREEN = listOf(
             "APPLE II" to listOf(
-                "Apple2.rom" to "12288 bytes · APPLE II",
-                "Apple2_Plus.rom" to "12288 bytes · APPLE II PLUS",
-                "Apple2e.rom" to "16384 bytes · IIe ORIGINAL",
-                "Apple2e_Enhanced.rom" to "16384 bytes · IIe ENHANCED",
-                "Apple2_Video.rom" to "2048 bytes · APPLE II / II PLUS",
-                "Apple2e_Enhanced_Video.rom" to "4096 bytes · IIe ORIGINAL / IIe ENHANCED",
+                "Apple2.rom" to "12,288 bytes · APPLE II",
+                "Apple2_Plus.rom" to "12,288 bytes · APPLE II PLUS",
+                "Apple2e.rom" to "16,384 bytes · IIe ORIGINAL",
+                "Apple2e_Enhanced.rom" to "16,384 bytes · IIe ENHANCED",
+                "Apple2_Video.rom" to "2,048 bytes · APPLE II / II PLUS",
+                "Apple2e_Enhanced_Video.rom" to "4,096 bytes · IIe ORIGINAL / IIe ENHANCED",
                 "DISK2.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "DISK2-13sector.rom" to "256 bytes · II AND IIe · FLOPPY",
                 "HDC-SmartPort.bin" to "256 bytes · II AND IIe · HARD DISK"
             ),
             "APPLE IIgs" to listOf(
-                "AppleIIgs_ROM03.rom" to "262144 bytes · APPLE IIgs · ROM 03",
-                "AppleIIgs_ROM01.rom" to "131072 bytes · APPLE IIgs · ROM 01"
+                "AppleIIgs_ROM03.rom" to "262,144 bytes · APPLE IIgs · ROM 03",
+                "AppleIIgs_ROM01.rom" to "131,072 bytes · APPLE IIgs · ROM 01"
             ),
             "COMMODORE 64" to listOf(
-                "basic-901226-01.bin" to "8192 bytes · C64 · BASIC",
-                "kernal-901227-03.bin" to "8192 bytes · C64 · KERNAL",
-                "chargen-901225-01.bin" to "4096 bytes · C64",
-                "dos1541ii-251968-03.bin" to "16384 bytes · C64 · DRIVE 8 (1541-II)"
+                "basic-901226-01.bin" to "8,192 bytes · C64 · BASIC",
+                "kernal-901227-03.bin" to "8,192 bytes · C64 · KERNAL",
+                "chargen-901225-01.bin" to "4,096 bytes · C64",
+                "dos1541ii-251968-03.bin" to "16,384 bytes · C64 · DRIVE 8 (1541-II)"
             )
         )
     }

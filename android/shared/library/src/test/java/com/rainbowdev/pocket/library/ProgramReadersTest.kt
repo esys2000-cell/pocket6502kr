@@ -51,10 +51,17 @@ class ProgramReadersTest {
     }
 
     @Test
-    fun theFormatsNamedAreTheDisksOwnOrEveryOneWhenNoneIsRead() {
-        assertEquals("ORB DOS", readers.formats(listOf("a.dsk", "b.dsk")))
-        assertEquals("GRAND DOS / ORB DOS", readers.formats(listOf("b.gdk", "a.dsk")))
-        assertEquals("ORB DOS / GRAND DOS", readers.formats(listOf("games.hdv")))
+    fun theDisksReadersAreThoseOfTheDisksThatHaveOne() {
+        assertEquals(listOf(OrbPrograms), readers.forDisks(listOf("a.dsk", "b.dsk")))
+        assertEquals(listOf(GrandPrograms, OrbPrograms), readers.forDisks(listOf("b.gdk", "games.hdv", "a.dsk")))
+        assertEquals(emptyList<ProgramReader>(), readers.forDisks(listOf("games.hdv")))
+    }
+
+    @Test
+    fun whatTheyReadIsTheirDiskFilesAsASentenceNamesThem() {
+        assertEquals(".dsk or .gdk", readers.reads)
+        assertEquals(".kit", KIT_READERS.reads)
+        assertNull("none read: nothing to name", ProgramReaders(emptyList()).reads)
     }
 
     @Test
@@ -66,7 +73,9 @@ class ProgramReadersTest {
     }
 
     @Test
-    fun aFamilyWithNoReaderIsRefused() {
-        assertThrows(IllegalArgumentException::class.java) { ProgramReaders(emptyList()) }
+    fun withNoReadersNoDiskIsRead() {
+        val none = ProgramReaders(emptyList())
+        assertNull(none.forDisk("Lode.dsk"))
+        assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }
 }

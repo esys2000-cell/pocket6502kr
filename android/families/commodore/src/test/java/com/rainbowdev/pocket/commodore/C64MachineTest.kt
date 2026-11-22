@@ -119,7 +119,7 @@ class C64MachineTest {
     @Test
     fun aProgramDoesntStartWithBothADiskAndATapeIn() {
         val plan = plan(mapOf(PROGRAM_SLOT.id to PROGRAM, DRIVE_8.id to DISK, TAPE.id to TAPE_FILE)) as GamePlan.CantStart
-        assertEquals(StartProblem.Failed("A program starts with a disk or a tape in for it, not both. Take one of them out."), plan.problem)
+        assertEquals(StartProblem.Failed("A program can't start with both a disk and a tape in. Take one of them out."), plan.problem)
     }
 
     @Test
@@ -132,8 +132,8 @@ class C64MachineTest {
 
     @Test
     fun aProgramDoesntStartWithACartridgeIn() {
-        assertTrue(refusal(mapOf(PROGRAM_SLOT.id to PROGRAM, CARTRIDGE.id to CART)).startsWith("A program doesn't start"))
-        assertTrue(refusal(mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART), SPY).startsWith("A program doesn't start"))
+        assertTrue(refusal(mapOf(PROGRAM_SLOT.id to PROGRAM, CARTRIDGE.id to CART)).startsWith("A program can't start while a cartridge is in"))
+        assertTrue(refusal(mapOf(DRIVE_8.id to DISK, CARTRIDGE.id to CART), SPY).startsWith("A program can't start while a cartridge is in"))
     }
 
     @Test
@@ -156,8 +156,8 @@ class C64MachineTest {
 
     @Test
     fun startAProgramNeedsADiskInDriveEight() {
-        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(emptyMap(), SPY))
-        assertEquals("Spy vs Spy is on a disk, and drive 8 hasn't got one in.", refusal(mapOf(PROGRAM_SLOT.id to PROGRAM), SPY))
+        assertEquals("Spy vs Spy is on a disk, but drive 8 is empty.", refusal(emptyMap(), SPY))
+        assertEquals("Spy vs Spy is on a disk, but drive 8 is empty.", refusal(mapOf(PROGRAM_SLOT.id to PROGRAM), SPY))
     }
 
     @Test
@@ -170,7 +170,7 @@ class C64MachineTest {
     fun aFileNameWithAQuoteIsRefused() {
         val plan = plan(mapOf(DRIVE_8.id to "/disks/say \"hi\".d64")) as GamePlan.CantStart
         assertEquals(
-            StartProblem.Failed("The C64 can't open say \"hi\".d64: a file name with \" in it doesn't fit its command line."),
+            StartProblem.Failed("The C64 can't open say \"hi\".d64 because its file name contains \"."),
             plan.problem
         )
     }

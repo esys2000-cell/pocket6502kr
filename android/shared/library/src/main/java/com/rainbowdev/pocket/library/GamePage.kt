@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.hints.HintTarget
@@ -59,6 +60,8 @@ private sealed interface PageDialog {
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
+    /** The MODEL and ROM drums. */
+    data object StartsOn : PageDialog
 }
 
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
@@ -70,8 +73,8 @@ fun GamePage(
     drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The ROM choices in the ROM folder ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
-    availableRoms: Set<RomChoice>,
+    /** The ROM choices there for a model ([RomCatalog.validChoices]): what AUTO picks, and which choice can't start. */
+    availableRoms: (MachineModel) -> Set<RomChoice>,
     actions: LibraryActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -111,14 +114,28 @@ fun GamePage(
 
     // START A PROGRAM: the programs that can be started, read from the card's
     // disks in this folder (those a disk reader reads) when the page opens.
-    val startsPrograms = actions.startsPrograms(game.group)
+    val lastModels = actions.lastModels()
+    val startsOn = game.startsOn(library.models, lastModels)
+    val romChoices = library.roms.choicesFor(game.group)
+    val starts = StartsOn(
+        models = library.models.modelsOf(game.group),
+        model = game.model,
+        catalogModel = game.catalogModelOf(library.models, lastModels),
+        startsOn = startsOn,
+        roms = romChoices,
+        rom = game.romChoice,
+        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn)),
+        romFiles = { library.roms.filesOf(it, startsOn) }
+    )
+    val startsPrograms = startsOn.startsPrograms
     val startSaved = library.starts(game)
-    val readable = game.presentDisks.any { library.programs.forDisk(it.fileName) != null }
+    val readers = library.programs.of(game.group)
+    val readable = game.presentDisks.any { readers.forDisk(it.fileName) != null }
     // The rows, and the card's programs with no file (counted under the list, to say where to link them).
     val startState by produceState(emptyList<StartPrograms.Row>() to emptyList<String>(), game.id, game.contains, startSaved, startsPrograms) {
         value = if (!startsPrograms || game.contains.size < 2 || !readable) emptyList<StartPrograms.Row>() to emptyList()
         else withContext(Dispatchers.IO) {
-            val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(d.fileName)?.let { d.fileName to it } }.toMap()
+            val dirs = game.presentDisks.mapNotNull { d -> library.readFiles(game, d.fileName)?.let { d.fileName to it } }.toMap()
             val rows = StartPrograms.rows(game.contains, startSaved, dirs)
             val started = rows.map { it.program }.toSet()
             rows to game.contains.filter { it !in started }
@@ -138,7 +155,7 @@ fun GamePage(
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
         actions.onStartProgram(game, target.uri, target.name, target.path,
-            library.programs.start(row.start, row.program))
+            readers.start(row.start, row.program))
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -265,11 +282,9 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    val romChoices = library.rules.romChoices(game.group)
-                    if (romChoices.isNotEmpty()) {
-                        RomChoiceRow(romChoices, chosen = game.romChoice, needs = bootRow?.rom, available = availableRoms, fileOf = library.rules::romFile) {
-                            library.setRomChoice(game, it)
-                        }
+                    if (starts.hasModels || starts.hasRoms) {
+                        StartsOnBox(starts) { dialog = PageDialog.StartsOn }
+                        starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                     }
                 }
                 }
@@ -350,7 +365,7 @@ fun GamePage(
         }
         PageDialog.StartProgram -> StartProgramDialog(
             rows = startRows,
-            programs = library.programs,
+            programs = readers,
             unlinked = startState.second,
             onStart = { row -> close(); startRow(row) },
             onOpenPrograms = { close(); actions.onEditPrograms(game) },
@@ -364,6 +379,13 @@ fun GamePage(
             }
         )
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
+        PageDialog.StartsOn -> StartsOnDialog(
+            starts = starts,
+            onModel = { library.setModel(game, it) },
+            onRom = { library.setRomChoice(game, it) },
+            onStep = actions.onDrumStep,
+            onDismiss = ::close
+        )
     }
 }
 
@@ -395,44 +417,6 @@ private fun Notice(text: String) {
             .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.4f), RoundedCornerShape(5.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp)
     )
-}
-
-/**
- * ROM on the page of a game that has [choices] (a IIgs game): AUTO (no
- * choice), or the one ROM BOOT always starts the game on. AUTO is the ROM
- * the boot disk's release [needs] (the catalog's: it only runs on that one),
- * else the first of [choices] that's there (the IIgs's ROM 03, else 01).
- * Says which ROM AUTO will use, and when the one BOOT needs isn't in the
- * ROM folder ([fileOf]: a choice's file; BOOT will open SYS → ROMS then).
- */
-@Composable
-private fun RomChoiceRow(
-    choices: List<RomChoice>,
-    chosen: RomChoice?,
-    needs: RomChoice?,
-    available: Set<RomChoice>,
-    fileOf: (RomChoice) -> String,
-    onChoose: (RomChoice?) -> Unit
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(top = 4.dp).hintTarget(HintTarget.PAGE_ROM_CHOICE)) {
-        Text("ROM", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
-        SmallButton("AUTO", active = chosen == null) { onChoose(null) }
-        for (rom in choices) SmallButton(rom.label, active = chosen == rom) { onChoose(rom) }
-    }
-    val auto = choices.firstOrNull { it in available }
-    when {
-        chosen != null && chosen !in available ->
-            Notice("ROM ${chosen.label} isn't in your ROM folder (${fileOf(chosen)}). Add it in SYS → ROMS, or choose AUTO.")
-        chosen == null && needs != null && needs !in available ->
-            Notice("This game only runs on ROM ${needs.label}, which isn't in your ROM folder (${fileOf(needs)}). Add it in SYS → ROMS.")
-        chosen == null && needs != null ->
-            Text("AUTO starts it on ROM ${needs.label}: it only runs on that one", color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-        chosen == null && auto != null ->
-            Text("AUTO starts it on ROM ${auto.label}", color = PocketTheme.colors.PhosphorMuted,
-                fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-    }
 }
 
 @Composable

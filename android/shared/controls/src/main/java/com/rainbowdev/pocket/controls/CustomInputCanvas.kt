@@ -463,6 +463,7 @@ internal fun CustomEditStrip(
 
         val hintedTouchpadId = profile.controls.firstOrNull { it.settings is ControlSettings.Touchpad }?.id
         val hintedFireId = profile.controls.firstOrNull { it.settings is ControlSettings.PaddleButton }?.id
+        val hintedJoystickId = profile.controls.firstOrNull { it.settings is ControlSettings.Joystick }?.id
         profile.controls.filter { it.side == side }.forEach { control ->
             key(control.id) {
             val excluded = moveActive && (control.id !in moveGroupIds)
@@ -509,7 +510,7 @@ internal fun CustomEditStrip(
                         flashing = marks.flash?.first == control.id,
                         flashSector = marks.flash?.takeIf { it.first == control.id }?.second,
                         onSettingsChange = { latestOnUpdateControl(control.copy(settings = it)) },
-                        hinted = control.id == hintedFireId,
+                        hinted = control.id == hintedFireId || control.id == hintedJoystickId,
                         onSettingsGear = {
                             onControlSettings(control.id)
                         }
@@ -616,7 +617,7 @@ private fun EditControlVisual(
     flashing: Boolean = false,
     flashSector: DpadSector? = null,
     onSettingsChange: (ControlSettings) -> Unit,
-    /** Its ⚙ is the one the editor's hint for its kind points at (the first fire button's). */
+    /** Its ⚙ is the one the editor's hint for its kind points at (the first fire button's, the first joystick's). */
     hinted: Boolean = false,
     onSettingsGear: () -> Unit = {}
 ) {
@@ -645,27 +646,28 @@ private fun EditControlVisual(
             }
         }
         is ControlSettings.Joystick -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(5.dp)
-                    .border(2.dp, PocketTheme.colors.Phosphor, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(Modifier.size(34.dp).background(PocketTheme.colors.ButtonActive, CircleShape))
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Joystick settings",
-                    tint = Color.White,
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                JoystickFace(keyboard.joystick, settings.shape.deadZone, Modifier.fillMaxSize())
+                Box(
                     modifier = Modifier
-                        .size(20.dp)
-                        .align(Alignment.Center)
+                        .size(34.dp)
+                        .background(PocketTheme.colors.ButtonActive, CircleShape)
+                        .hintTarget(HintTarget.EDITOR_JOYSTICK_GEAR, enabled = hinted)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             onClick = onSettingsGear
-                        )
-                )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Green once its settings are changed from the defaults, as the other ⚙s.
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Joystick settings",
+                        tint = if (settings.shape != JoystickShape.DEFAULT) PocketTheme.colors.Phosphor else Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
         is ControlSettings.PaddleButton -> FireButtonFace(

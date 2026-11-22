@@ -312,9 +312,23 @@ class TourDriver(val shotsDir: File) {
     }
 
     /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
-    fun scrollToAndTap(text: String, inList: String) {
-        scrollTo(text, listHolding(inList))
+    fun scrollToAndTap(text: String, inList: String) = scrollToAndTap(text, listHolding(inList))
+
+    /** Scrolls [list] until [text] shows, then taps it: for a list whose first rows may have scrolled away. */
+    fun scrollToAndTap(text: String, list: UiObject2) {
+        scrollTo(text, list)
         tap(text)
+    }
+
+    /**
+     * Turns the drum titled [title] (a game page's MODEL or ROM) to [stop]:
+     * up, else down, until it shows, then taps it, which brings it to the window.
+     */
+    fun turnDrum(title: String, stop: String) {
+        val drum = find(By.scrollable(true).desc(title)) ?: throw TourError("no $title drum (on screen: ${textsOnScreen()})")
+        scrollTo(stop, drum, Direction.UP) ?: scrollTo(stop, drum)
+            ?: throw TourError("no \"$stop\" on the $title drum (on screen: ${textsOnScreen()})")
+        tap(stop)
     }
 
     /** The smallest scrollable list showing [inList] (e.g. a dialog's first row). */

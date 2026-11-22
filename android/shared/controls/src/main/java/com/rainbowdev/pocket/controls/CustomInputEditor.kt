@@ -451,6 +451,7 @@ fun CustomInputEditor(
                             DirectionalSettingsSection(
                                 which = which,
                                 map = controller.map,
+                                joystick = controller.joystick,
                                 onModeChange = { mode -> controller.setMode(which, mode) },
                                 onTune = { shape -> controller.tune(which, shape) },
                                 connectedPads = controllers.connected,

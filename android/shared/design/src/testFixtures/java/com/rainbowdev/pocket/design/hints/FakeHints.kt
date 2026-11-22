@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.design.hints
 import com.rainbowdev.pocket.core.FAKE_TERMS
 import com.rainbowdev.pocket.core.KitModel
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.deviceInputs
 
 /**
  * The fake families' parts of the hints, a made-up text for each hint a
@@ -12,7 +13,9 @@ import com.rainbowdev.pocket.core.OrbModel
 internal object FakeHints {
     val FAMILY = FamilyHints(written("Orb"), placed = emptyList(), seenTag = null)
     val KIT = FamilyHints(written("Kit"), placed = emptyList(), seenTag = "kit")
-    val SHARED = HintCatalog.shared(FAKE_TERMS, FAMILY)
+    /** What the Orb's machines' devices take: a mouse among them. */
+    val ORB_INPUTS = OrbModel.CATALOG.all.flatMapTo(HashSet()) { it.deviceInputs }
+    val SHARED = HintCatalog.shared(FAKE_TERMS, FAMILY, ORB_INPUTS)
 
     /** An app with both families, the Orb first. */
     val BOTH = listOf(HintCatalogs.Family(OrbModel.CATALOG, FAMILY), HintCatalogs.Family(KitModel.CATALOG, KIT))

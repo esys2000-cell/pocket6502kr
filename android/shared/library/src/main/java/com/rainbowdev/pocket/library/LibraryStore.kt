@@ -18,9 +18,9 @@ import java.security.MessageDigest
  * saved START A PROGRAM files can still be started. A folder's pictures
  * ([GamePictures]) are kept here too, in [dir]'s pictures folder.
  */
-class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, private val programs: ProgramReaders) {
+class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, private val programs: MachineReaders) {
 
-    constructor(context: Context, snapshots: SnapshotCodec, programs: ProgramReaders) :
+    constructor(context: Context, snapshots: SnapshotCodec, programs: MachineReaders) :
         this(directory(context), snapshots, programs)
 
     init {

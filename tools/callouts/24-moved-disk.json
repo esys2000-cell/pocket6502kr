@@ -1,0 +1,18 @@
+{
+  "callouts": [
+    {
+      "on": "The moved disk's row",
+      "at": [
+        600,
+        350
+      ]
+    },
+    {
+      "on": "its MOVE TO TITLE",
+      "at": [
+        935,
+        400
+      ]
+    }
+  ]
+}

@@ -27,5 +27,11 @@ class MachineSpeeds(
     companion object {
         /** Normal speed on every machine; the badge shows any other. */
         const val STOCK_PERCENT = 100
+
+        /** [percent] as a multiple of the machine's own clock: "0.5X", "1X", "2X". */
+        fun multiple(percent: Int): String {
+            val times = percent / STOCK_PERCENT.toFloat()
+            return if (times == times.toLong().toFloat()) "${times.toLong()}X" else "${times}X"
+        }
     }
 }

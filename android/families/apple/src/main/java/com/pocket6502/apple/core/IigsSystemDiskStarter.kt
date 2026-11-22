@@ -58,7 +58,7 @@ class IigsSystemDiskStarter(
         )
         data class NoneChosen(val game: String) : Prepared(
             question = "$game needs GS/OS to start. Choose your IIgs System disk " +
-                "(a GS/OS disk, such as System 6.0.1) and it starts with it."
+                "(a GS/OS disk, such as System 6.0.1) and the game will start with it."
         )
         data class Missing(val disk: String, val game: String) : Prepared(
             question = "$game needs GS/OS to start, but the IIgs System disk ($disk) isn't in the " +

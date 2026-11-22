@@ -13,6 +13,10 @@
 // lists FAKE_TAPE, or once one is put in during play (any file): its counter moves FAKE_TAPE_PLAY_STEP a frame playing,
 // FAKE_TAPE_WIND_STEP winding, and rewinding stops it at 0.
 //
+// Its drive reads a sector as given (pocket_libretro.h): its disks have
+// FAKE_SECTORS of FAKE_SECTOR_SIZE bytes, drive 1 only, while the tray is
+// shut; the last one given is in its RAM.
+//
 // Its memory map (SET_MEMORY_MAPS) has three address spaces: "IO", the
 // FAKE_IO_SIZE bytes FAKE_IO_BYTE from FAKE_IO_START; "MIR", whose
 // FAKE_MIRROR_SIZE bytes FAKE_MIRROR_BYTE are at FAKE_MIRROR_START and
@@ -44,6 +48,8 @@
 #define FAKE_TAPE "tape"
 #define FAKE_TAPE_PLAY_STEP 1
 #define FAKE_TAPE_WIND_STEP 5
+#define FAKE_SECTORS 720
+#define FAKE_SECTOR_SIZE 128
 #define FAKE_IO_START 0xd000
 #define FAKE_IO_SIZE 0x10
 #define FAKE_IO_BYTE(i) ((uint8_t)(0x40 + (i)))
@@ -75,4 +81,7 @@ typedef struct {
     int32_t mouse_x_all[FAKE_MOUSE_PORTS];    // every move read since the game loaded
     int32_t mouse_y_all[FAKE_MOUSE_PORTS];
     int16_t analog[FAKE_PORTS][2][2];      // each stick's position read on the last frame, [port][stick][x, y] (only a JOYPAD port is read)
+    char system_dir[128];                  // the system folder, read as the game loaded through the pointer retro_init was given
+    uint32_t sector_read_as;               // the last sector its drive was given to read as given, or 0
+    uint8_t sector_bytes[FAKE_SECTOR_SIZE];  // and what it reads as
 } fake_ram;

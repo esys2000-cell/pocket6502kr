@@ -7,8 +7,8 @@ android {
 
     defaultConfig {
         applicationId = "com.pocket6502"
-        versionCode = 34
-        versionName = "0.11.1"
+        versionCode = 35
+        versionName = "0.12.0"
     }
 
     flavorDimensions += listOf("romPackaging", "onlineLibrary")
@@ -25,12 +25,12 @@ android {
         }
         create("offline") {
             dimension = "onlineLibrary"
-            buildConfigField("boolean", "ASIMOV_ENABLED", "false")
         }
-        create("asimov") {
+        // The online libraries (Asimov's Apple II games, Atarimania's Atari games):
+        // the only flavour with network code.
+        create("online") {
             dimension = "onlineLibrary"
             versionNameSuffix = "-online"
-            buildConfigField("boolean", "ASIMOV_ENABLED", "true")
         }
     }
 
@@ -44,15 +44,17 @@ dependencies {
     implementation(project(":shared:ui"))
     implementation(project(":families:apple"))
     implementation(project(":families:commodore"))
+    implementation(project(":families:atari"))
     // What its own code builds on: its config, look and families' wiring.
     implementation(project(":shared:core"))
     implementation(project(":shared:design"))
     implementation(project(":shared:family"))
     implementation(project(":shared:library"))
     implementation(project(":shared:libretro"))
-    // Its online library: only the asimov flavour has it.
-    "asimovImplementation"(project(":families:apple-asimov"))
-    "asimovImplementation"(project(":shared:online"))
+    // Its online libraries: only the online flavour has them.
+    "onlineImplementation"(project(":families:apple-asimov"))
+    "onlineImplementation"(project(":families:atari-online"))
+    "onlineImplementation"(project(":shared:online"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     // On-device smoke tests (src/androidTest): test APK only, not in the app.

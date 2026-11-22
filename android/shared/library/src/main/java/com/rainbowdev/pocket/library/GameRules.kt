@@ -2,7 +2,6 @@ package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
 import java.nio.channels.FileChannel
@@ -48,20 +47,10 @@ interface GameRules {
      */
     fun groupByContents(fileName: String, channel: FileChannel): ModelGroup?
 
-    /** The ROMs a game of [group] can be started on, in AUTO's order; empty when there's no choice. */
-    fun romChoices(group: ModelGroup): List<RomChoice>
-
-    /** [choice]'s file in the ROM folder ([romChoices]'s). */
-    fun romFile(choice: RomChoice): String
-
     /**
      * Why the disk [fileName] won't start whatever the user does, read from
      * its first bytes ([open]: a new stream each call, closed by the reader),
      * for its game page; null when nothing's wrong, or it can't be read. Slow.
      */
     fun startProblem(fileName: String, open: () -> InputStream): String?
-
-    /** [group]'s ROM choice with [label] (as the catalog and edits keep it); null for none, or one this version doesn't know. */
-    fun romChoice(group: ModelGroup, label: String?): RomChoice? =
-        label?.let { romChoices(group).firstOrNull { choice -> choice.label == it } }
 }

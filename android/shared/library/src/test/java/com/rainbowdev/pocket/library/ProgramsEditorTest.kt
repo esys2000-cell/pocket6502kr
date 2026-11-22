@@ -178,14 +178,30 @@ class ProgramsEditorTest {
 
     @Test
     fun disksReadSuggestsAndRemembersStartableFiles() {
-        val read = DisksRead.from(listOf(
-            "Atom.dsk" to DiskFile("OIL BARON", FileType("A")),
-            "Atom.dsk" to DiskFile("NOTES", FileType("T")),
-            "Atom.dsk" to DiskFile("SHAPES", null)
-        ), ORB_READERS)
+        val read = DisksRead.from(listOf("Atom.dsk"), mapOf("Atom.dsk" to listOf(
+            DiskFile("OIL BARON", FileType("A")),
+            DiskFile("NOTES", FileType("T")),
+            DiskFile("SHAPES", null)
+        )), ORB_READERS)
         val files = read.files as DiskFiles.Listed
         assertEquals(StartFile("atom.dsk", "OIL BARON", FileType("A")), files.sources.values.firstOrNull { it.file == "OIL BARON" })
         assertTrue("a file with no start type can't be started", read.startable.none { it.file == "SHAPES" })
-        assertEquals(DiskFiles.Unreadable, DisksRead.from(emptyList(), ORB_READERS).files)
+    }
+
+    @Test
+    fun aDiskThatCantBeReadSaysWhatItWasReadAs() {
+        assertEquals(DiskFiles.Unreadable("ORB DOS"), DisksRead.from(listOf("Atom.dsk"), emptyMap(), ORB_READERS).files)
+    }
+
+    @Test
+    fun aDiskReadWithNothingToOfferSaysSoNotThatItCantBeRead() {
+        assertEquals("an empty disk", DiskFiles.NothingToStart,
+            DisksRead.from(listOf("Atom.dsk"), mapOf("Atom.dsk" to emptyList()), ORB_READERS).files)
+    }
+
+    @Test
+    fun aCardWithNoDiskItsMachineReadsSaysWhatItIsReadFromOnly() {
+        assertEquals("a tape: the disks the Orb's own readers read", DiskFiles.NotRead(".dsk or .gdk"),
+            DisksRead.from(listOf("Atom.tap"), emptyMap(), ORB_READERS).files)
     }
 }

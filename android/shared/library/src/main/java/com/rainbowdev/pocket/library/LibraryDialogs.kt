@@ -93,7 +93,7 @@ fun StartProgramDialog(
                 }
             }
         }
-        Text("Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it.",
+        Text("This skips the disk's menu. A program that needs the menu to set things up first may not run, so use BOOT for it.",
             color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         for (note in rows.mapNotNull { programs.startNote(it.start) }.distinct()) {
             Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
@@ -157,7 +157,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
             LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (moved) {
                     item {
-                        DialogItem("Put back", sub = "Undo the move: back where the catalog puts it", color = PocketTheme.colors.Amber) {
+                        DialogItem("Put back", sub = "Undo the move and put it back where the catalog had it", color = PocketTheme.colors.Amber) {
                             library.putBack(disk.fileName)
                             onDone()
                         }

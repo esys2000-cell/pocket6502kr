@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
+import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.core.VideoModes
@@ -65,12 +66,18 @@ enum class AppleModel(
     /** One game port, analogue. */
     override val controlPorts: ControlPortHardware? get() = null
 
+    /** Its game port's paddles: the stick is paddles 0 and 1, and the DIAL turns paddle 0. */
+    override val gamePortInputs: Set<PortInput> get() = GAME_PORT_INPUTS
+
     override val group: ModelGroup get() = if (this == IIGS) IIGS_GROUP else APPLE_II_GROUP
 
     /** One of the Apple II models AppleWin runs (II, II Plus, IIe), not the IIgs. */
     val isAppleII: Boolean get() = group == APPLE_II_GROUP
 
     companion object {
+        /** What every Apple's game port takes beside the stick ([gamePortInputs]). */
+        private val GAME_PORT_INPUTS = setOf(PortInput.Dial)
+
         /**
          * The II, II Plus and IIe: Apple II games start on the one last used,
          * even from the IIgs (decided 2026-11-05): the IIgs runs most Apple II
@@ -80,9 +87,6 @@ enum class AppleModel(
         val IIGS_GROUP = ModelGroup("apple_iigs", "APPLE IIgs", settingKey = null, tag = "IIgs")
 
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
-
-        fun fromNativeIdOrDefault(id: Int): AppleModel =
-            fromNativeId(id) ?: DEFAULT
 
         val DEFAULT = IIE_ENHANCED
 

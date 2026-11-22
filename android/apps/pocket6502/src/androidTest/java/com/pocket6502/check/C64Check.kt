@@ -9,7 +9,6 @@ import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.commodore.C64Slots
 import com.rainbowdev.pocket.core.DeviceControlNames
-import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.saves.GameBoot
 import com.rainbowdev.pocket.ui.AppSettings
@@ -80,7 +79,7 @@ class C64Check {
                 controls.setActiveCustomProfileId(C64Model.C64.keyboard, MOUSE_PROFILE)
             }
             waitForControl(RIGHT_BUTTON)
-            switchTo(other)
+            switchModelAndStart(other)
             if (showsControl(RIGHT_BUTTON, ABSENT_MS)) throw TourError("the C64's RIGHT BUTTON is on the ${other.label}'s strips")
             close()
         }
@@ -99,13 +98,6 @@ class C64Check {
         // A tape, cartridge or program goes out only at the next start.
         systemMenu("RESET")
         waitForScreenText(READY, BOOT_MS)
-    }
-
-    /** SYS → MODEL → [model], running. */
-    private fun TourDriver.switchTo(model: MachineModel) {
-        systemMenu("MODEL")
-        tap(model.label)
-        waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
     }
 
     /**

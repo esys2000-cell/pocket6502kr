@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a> and <a href="https://github.com/libretro/vice-libretro">VICE</a> · GPLv3
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a> and <a href="https://github.com/libretro/libretro-atari800">atari800</a> · GPLv3
 </p>
 
 ---
@@ -31,7 +31,7 @@ Thank you for trying out this emulator.
 - **Joystick with tuning** - adjustable dead zone, sensitivity, and response curve
 - **Paste text** - types a copied BASIC program or text into the Apple II
 - **Quick disk swap** - change disks mid-game from the drive lights on the toolbar
-- **Online library** - browse and download from the Asimov mirror (optional flavor)
+- **Online libraries** - browse and download Apple II games from the Asimov mirror and Atari 8-bit games from Atarimania (optional flavor)
 - **ROM management** - user-supplied ROMs via folder picker with hash validation
 - **Resizable viewport** - pinch and zoom game viewport to resize
 
@@ -51,9 +51,9 @@ puts the exact versions listed under [Source code](#source-code) into
 ```bash
 tools/fetch-engines.sh
 cd android
-./gradlew assembleExternalAsimovDebug    # External ROMs + Asimov library
+./gradlew assembleExternalOnlineDebug    # External ROMs + online libraries
 ./gradlew assembleExternalOfflineDebug   # External ROMs, no network
-./gradlew assembleBundledAsimovDebug     # Bundled ROMs + Asimov library
+./gradlew assembleBundledOnlineDebug     # Bundled ROMs + online libraries
 ./gradlew assembleBundledOfflineDebug    # Bundled ROMs, no network
 ```
 
@@ -81,8 +81,11 @@ android/
 │   ├── apple/         The Apple II family (com.pocket6502): models, ROMs, keyboards, disks,
 │   │                  catalogues, built-in profiles, and both engines' native code (cpp/)
 │   ├── apple-asimov/  Asimov, the Apple family's online archive, for the browser in online/
-│   └── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
-│                      vice-libretro, built here with an Android.mk of ours
+│   ├── atari-online/  Atarimania, the Atari family's online archive, listed from our index
+│   ├── commodore/     The Commodore family (com.rainbowdev.pocket.commodore): the C64 on
+│   │                  vice-libretro, built here with an Android.mk of ours
+│   └── atari/         The Atari family (com.rainbowdev.pocket.atari): the 800XL, 130XE and
+│                      400/800 on libretro-atari800, with AltirraOS built in
 └── apps/
     └── pocket6502/    The app: its Application, Activity, palette and font, hint texts,
                        settings migration steps
@@ -113,7 +116,7 @@ They hold only names, disk labels, boot disks and ROM marks: no disk images or a
 
 ```bash
 # JVM unit tests: the shared modules, the Apple family and the app.
-./gradlew testDebugUnitTest testExternalDebugUnitTest testExternalAsimovDebugUnitTest
+./gradlew testDebugUnitTest testExternalDebugUnitTest testExternalOnlineDebugUnitTest
 
 # Native tests (keyboard state, and the IIgs engine: input, disks, relaunch, save states).
 # Needs KEGS/; the IIgs tests also need your own ROMs and disks (listed in
@@ -135,7 +138,7 @@ in-memory fakes rather than Android or the emulator.
 
 The on-device smoke test (`apps/pocket6502/src/androidTest/.../LaunchSmokeTest.kt`) starts the app,
 rebuilds the screen and checks the render thread pauses and resumes. Build both APKs with
-`./gradlew assembleExternalAsimovDebug assembleExternalAsimovDebugAndroidTest`, put them next
+`./gradlew assembleExternalOnlineDebug assembleExternalOnlineDebugAndroidTest`, put them next
 to `adb` with `tools/smoke.bat`, and run it. It installs over the existing app, so saves and
 settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes them).
 
@@ -143,7 +146,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -171,7 +174,7 @@ ours, listed below.
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
-| libretro-atari800 (atari800's libretro port; the Atari 8-bit, in no release yet) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
+| libretro-atari800 (atari800's libretro port; the Atari 8-bit, from the next release) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -213,15 +216,44 @@ short:
 libretro-atari800 is built with patches of ours too, in
 `tools/patches/atari800-libretro/`:
 
-- `0001-hold-console-keys-for-frames.patch` lets a tape boot by itself
-  on the Atari 400/800. The core holds START at power-on and then
-  presses a key for you, but it let go after the OS had read the keys
-  twice, as Atari's own OS does; the free AltirraOS the core uses reads
-  them once. It now holds them for a second.
+- `0001-hold-start-until-the-beep.patch` lets a tape boot by itself on
+  every model and OS. The core holds START at power-on and then presses
+  a key for you, but it let go after the OS had read the keys twice:
+  AltirraOS's 400/800 OS reads them once, and Atari's own XL OS takes
+  START only at its second look, a second in. Now START is held until the
+  OS beeps for the tape, as a player holds it, and OPTION (BASIC off) for
+  a second.
 - `0002-report-the-tape-light.patch` tells the app when the tape is
   playing, through libretro's LED interface, as VICE does for its
   datasette. The app runs the emulator flat out while it is, so a tape
   loads in seconds rather than minutes.
+- `0003-start-empty-from-an-empty-list.patch` lets the machine start with
+  nothing in it, at its OS or its BASIC. The app hands the core a list of
+  files (`.m3u`), and an empty one crashed it; it now starts the machine
+  bare, as it does with no file at all.
+- `0004-reset-keeps-the-disk-in-the-drive.patch` makes a reset switch the
+  Atari off and on with the disk that's in its drive now, as the real
+  machine does. It put the game's first disk back, even after another
+  was swapped in, and didn't restart a machine started with nothing in it.
+- `0005-the-atari-keys-shift-and-ctrl.patch` makes SHIFT and CTRL with the
+  Atari's own keys do what they do on the real keyboard: SHIFT and `<`
+  clears the screen, SHIFT and `>` inserts a line, CTRL and `-` moves the
+  cursor up, SHIFT and BACK S deletes the line. The core typed the PC's
+  characters for some of them. Either Shift or Ctrl key now counts.
+- `0006-start-on-the-chosen-tv.patch` starts an NTSC Atari as one. The core
+  set the machine up as PAL and switched at its first frame, so an NTSC
+  400/800 given Atari's ROMs chose a PAL one's OS.
+- `0007-a-memory-map-for-the-frontend.patch` lets the app read the Atari's
+  screen for WORDS: the core now describes its memory to the app, the
+  CPU's 64K and the video chip ANTIC's registers, as VICE does the C64's.
+- `0008-the-tape-runs-on-the-machines-own-clock.patch` lets a PAL Atari
+  read tapes: the core timed every tape by the NTSC Atari's faster CPU
+  clock, so a PAL one's OS read it wrong (BOOT ERROR).
+- `0009-a-tape-deck-for-the-frontend.patch` gives the Atari's tape
+  recorder its keys and counter, for the TAPE menu: PLAY, STOP, REWIND,
+  FORWARD, and a counter that counts the take-up reel's turns. As on the
+  410 and 1010, the Atari powers the recorder's motor, so the tape moves,
+  winding too, only when the Atari has the motor on.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

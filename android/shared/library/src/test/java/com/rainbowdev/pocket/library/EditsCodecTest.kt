@@ -11,7 +11,7 @@ import org.junit.Test
 
 /** The library edits file: every version read, a newer app's file never written over. */
 class EditsCodecTest {
-    private val codec = EditsCodec(ORB_READERS)
+    private val codec = EditsCodec(ORB_MACHINE_READERS)
     private fun read(text: String) = codec.decode(text)
     private fun versionOf(text: String) = Json.parseToJsonElement(text).jsonObject.getValue("schemaVersion").jsonPrimitive.int
 
@@ -22,11 +22,11 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to listOf("A", "B")), read(text).programs)
     }
 
-    /** As LibraryStore wrote it with org.json: read, and written back key for key. */
+    /** As LibraryStore writes it (as org.json did, plus `models`): read, and written back key for key. */
     @Test
     fun aFileIsWrittenBackAsItWasWritten() {
         val before = """{"schemaVersion":2,"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{},
-            "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"titles":{"g":["Oil Baron","Joust"]},
+            "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"models":{"g":84},"titles":{"g":["Oil Baron","Joust"]},
             "starts":{"g":{"Oil Baron":{"disk":"atom.dsk","file":"OIL BARON","type":"A"}}}}"""
         assertEquals(Json.parseToJsonElement(before), Json.parseToJsonElement(codec.encode(read(before))))
     }
@@ -113,6 +113,15 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to "disk a.dsk"),
             read("""{"schemaVersion":2,"boots":{"g":"Disk A.DSK","h":""}}""").boots)
         assertEquals(emptyMap<String, String>(), read("""{"schemaVersion":2}""").boots)
+    }
+
+    /** A game's model: saved as its stored id, with no new version; an older file has none. */
+    @Test
+    fun modelsRoundTripAndAnOlderFileHasNone() {
+        val text = codec.encode(LibraryEdits(models = mapOf("g" to 84)))
+        assertEquals(mapOf("g" to 84), read(text).models)
+        assertEquals("the same version: older apps ignore the key", 2, versionOf(text))
+        assertEquals(emptyMap<String, Int>(), read("""{"schemaVersion":2,"roms":{"g":"03"}}""").models)
     }
 
     /** A game's ROM: saved as its label, and one this version doesn't know is kept (it's AUTO on the card). */

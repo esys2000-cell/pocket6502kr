@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionBehavior
 import com.rainbowdev.pocket.core.KeyActionMetadata
@@ -70,9 +71,10 @@ private class HeldButtons(private val send: (Int) -> Unit) {
 
 /**
  * The touch controls', controllers' and keyboards' input, to the machine.
- * The stick and fire buttons drive the engine's analogue joystick (the
- * Apple's paddles); on an engine without one, its digital joystick, the
- * stick's eight ways and any fire button its one.
+ * The stick and fire buttons drive the joystick the machine says it has
+ * ([KeyboardLayout.joystick]): an analogue one (the Apple's paddles) where
+ * they're put, or a digital one, the stick's eight ways and any fire button
+ * its one.
  */
 class KeyInputHandler(
     private val engine: Engine,
@@ -135,7 +137,15 @@ class KeyInputHandler(
      * is sent; when it lets go, the next one takes over, so a touch joystick
      * and (later) a controller stick don't fight.
      */
-    private val paddleAxesOwners = LinkedHashMap<String, Pair<Float, Float>>()
+    private val paddleAxesOwners = LinkedHashMap<String, StickHold>()
+
+    /** The dial's PADDLE FIRE holds the analogue joystick's button 0 ([setDial]). */
+    private var dialFiring = false
+
+    /** Where a holder put the stick, and the directions that holds on a digital joystick (kept for its stay, [JoystickState.ofAxes]). */
+    private data class StickHold(val x: Float, val y: Float, val directions: JoystickState) {
+        val centred: Boolean get() = x == 0f && y == 0f
+    }
 
     /** The fire buttons held, for a digital joystick's one. */
     private var fireMask = 0
@@ -293,41 +303,73 @@ class KeyInputHandler(
 
     /**
      * [source] (e.g. a touch joystick's control ID) moves the joystick to
-     * [x], [y] in -1..1. The newest holder wins. Buzzes once when the stick
-     * leaves the centre (its dead zone already reads as exactly 0, 0).
+     * [x], [y] in -1..1 (its dead zone already reads as exactly 0, 0). The
+     * newest holder wins. The machine's [JoystickKind] says which it is, as
+     * the touch stick is drawn: an analogue joystick goes there, buzzing once as
+     * it leaves the centre; a digital one holds the directions that is,
+     * each source's own ([JoystickState.ofAxes]), buzzing as each new one
+     * closes, like a real stick's switches. Returns which, for the knob.
      */
-    fun setPaddleAxesSource(source: String, x: Float, y: Float, haptic: Boolean = true) {
+    fun setPaddleAxesSource(source: String, x: Float, y: Float, haptic: Boolean = true): StickMove {
         val previous = paddleAxesOwners.remove(source)
-        val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
-        if (haptic && wasCentred && (x != 0f || y != 0f)) touchHaptic()
-        paddleAxesOwners[source] = x to y
-        stickMoved(x, y)
+        val was = previous?.directions ?: JoystickState.NONE
+        val hold = StickHold(x, y, JoystickState.ofAxes(x, y, was))
+        paddleAxesOwners[source] = hold
+        return when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> {
+                if (haptic && (previous == null || previous.centred) && !hold.centred) touchHaptic()
+                engine.capabilities.analogueJoystick?.setAxes(x, y)
+                StickMove.AsPut
+            }
+            JoystickKind.DIGITAL -> {
+                if (haptic && hold.directions != was && hold.directions != JoystickState.NONE) touchHaptic()
+                sendDigital()
+                StickMove.Holds(hold.directions)
+            }
+        }
+    }
+
+    /**
+     * A DIAL turned to [turn] (0 to 1) with its PADDLE FIRE [firing]: to the
+     * machine's own paddles where it has them ([com.rainbowdev.pocket.core.Capabilities.dial]).
+     * On a machine whose paddles are its analogue joystick (the Apple's),
+     * the dial is paddle 0, the stick's left and right, and PADDLE FIRE its
+     * button 0: one more holder of the stick, the newest winning, where it
+     * stays turned once the finger's off, as a paddle's knob does.
+     */
+    fun setDial(turn: Float, firing: Boolean) {
+        engine.capabilities.dial?.let { return it.set(turn, firing) }
+        if (keyboard().joystick != JoystickKind.ANALOGUE) return
+        setPaddleAxesSource(DIAL_SOURCE, turn * 2f - 1f, 0f, haptic = false)
+        if (firing == dialFiring) return
+        dialFiring = firing
+        fireButton(0)?.let { setPaddleButtonMaskSource(it.held, DIAL_SOURCE, firing, haptic = false) }
     }
 
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
-        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
-        stickMoved(x, y)
-    }
-
-    private fun stickMoved(x: Float, y: Float) {
-        val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null) analogue.setAxes(x, y) else sendDigital()
+        val now = paddleAxesOwners.values.lastOrNull()
+        when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> engine.capabilities.analogueJoystick?.setAxes(now?.x ?: 0f, now?.y ?: 0f)
+            JoystickKind.DIGITAL -> sendDigital()
+        }
     }
 
     private fun fireChanged(mask: Int) {
         fireMask = mask
-        val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null) analogue.setButtons(mask) else sendDigital()
+        when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> engine.capabilities.analogueJoystick?.setButtons(mask)
+            JoystickKind.DIGITAL -> sendDigital()
+        }
     }
 
     /** The stick and fire, as the digital joystick has them, to the port it's in (none when unplugged); a port it left is let go. */
     private fun sendDigital() {
         val sticks = engine.capabilities.digitalJoysticks ?: return
-        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
+        val directions = paddleAxesOwners.values.lastOrNull()?.directions ?: JoystickState.NONE
         val fire = if (fireMask != 0) JoystickState.FIRE else JoystickState.NONE
-        val now = stickPort()?.let { port -> port to JoystickState.ofAxes(x, y) + fire }
+        val now = stickPort()?.let { port -> port to directions + fire }
         val last = digitalSent
         if (now == last) return
         if (last != null && last.first != now?.first) sticks.set(last.first, JoystickState.NONE)
@@ -391,9 +433,13 @@ class KeyInputHandler(
         fireButtons.clear()
         machineButtons.clear()
         paddleAxesOwners.clear()
+        dialFiring = false
         fireMask = 0
         digitalSent = null
         engine.releaseAllInput()
         cancellationEpoch += 1
     }
 }
+
+/** The DIAL's hold on an analogue joystick ([KeyInputHandler.setDial]). */
+private const val DIAL_SOURCE = "dial"

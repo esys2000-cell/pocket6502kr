@@ -14,7 +14,7 @@ import org.junit.experimental.categories.Category
  * - atari800_sioaccel off: with AltirraOS's 800XL the core's fast tape
  *   loading never reads the tape, and the boot fails. At the tape's own
  *   speed it boots.
- * The core then presses a key for the OS's beep (patch 0001).
+ * The core lets go of START at the OS's beep and presses a key (patch 0001).
  */
 @Category(PcHostTest::class)
 class AtariTapeBootTest {

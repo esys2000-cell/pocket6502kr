@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.design.hints
 import com.rainbowdev.pocket.core.FAKE_TERMS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -31,19 +32,32 @@ class HintCatalogTest {
 
     @Test
     fun aFamilyThatLeavesOutAHintsTextIsRefused() {
-        val short = FamilyHints(family.written - HintId.ROM_HELP, placed = emptyList(), seenTag = null)
-        assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, short) }
+        val short = FamilyHints(family.written - HintId.DIALOG_PASTE_LONG_LINE, placed = emptyList(), seenTag = null)
+        assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, short, FakeHints.ORB_INPUTS) }
     }
 
     @Test
     fun aFamilyThatWritesAHintTheCatalogueWritesItselfIsRefused() {
         val extra = FamilyHints(family.written + (HintId.SAVE_REMINDER to "Save!"), placed = emptyList(), seenTag = null)
-        assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, extra) }
+        assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, extra, FakeHints.ORB_INPUTS) }
+    }
+
+    @Test
+    fun aFamilyWithNoMouseWritesNoMouseHintsAndShowsNone() {
+        val mouseHints = setOf(HintId.STRIP_TOUCHPAD, HintId.MOUSE_ON_PICTURE)
+        assertEquals(HintCatalog.FAMILY_WRITTEN - mouseHints, HintCatalog.writtenBy(emptySet()))
+        val noMouse = FamilyHints(family.written - mouseHints, placed = emptyList(), seenTag = null)
+        val ids = HintCatalog.shared(FAKE_TERMS, noMouse, emptySet()).map { it.id }
+        assertTrue("no hint about a mouse it hasn't got", ids.none { it in mouseHints })
+        assertEquals("the rest as a machine with a mouse has them", FakeHints.SHARED.map { it.id } - mouseHints, ids)
+        assertThrows("a mouse's text it can't show is refused", IllegalArgumentException::class.java) {
+            HintCatalog.shared(FAKE_TERMS, family, emptySet())
+        }
     }
 
     @Test
     fun withNothingAddedItIsTheSharedCatalogue() {
-        assertEquals(FakeHints.SHARED.map { it.id }, HintCatalog.with(FAKE_TERMS, family, emptyList()).map { it.id })
+        assertEquals(FakeHints.SHARED.map { it.id }, HintCatalog.with(FAKE_TERMS, family, FakeHints.ORB_INPUTS, emptyList()).map { it.id })
     }
 
     @Test
@@ -51,6 +65,7 @@ class HintCatalogTest {
         val ids = HintCatalog.with(
             FAKE_TERMS,
             FamilyHints(family.written, listOf(placed("first", HintId.SAVE_REMINDER)), seenTag = null),
+            FakeHints.ORB_INPUTS,
             listOf(placed("second", HintId.SAVE_REMINDER), placed("other", HintId.ROM_HELP))
         ).map { it.id }
         val reminder = ids.indexOf(HintId.SAVE_REMINDER)
@@ -62,7 +77,7 @@ class HintCatalogTest {
     @Test
     fun aHintPlacedBeforeOneTheCatalogueHasNotIsRefused() {
         assertThrows(IllegalArgumentException::class.java) {
-            HintCatalog.with(FAKE_TERMS, family, listOf(placed("lost", HintId("no_such_hint"))))
+            HintCatalog.with(FAKE_TERMS, family, FakeHints.ORB_INPUTS, listOf(placed("lost", HintId("no_such_hint"))))
         }
     }
 }

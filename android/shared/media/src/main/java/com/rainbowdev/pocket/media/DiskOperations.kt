@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.FileSize
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.BootRoms
 import com.rainbowdev.pocket.core.MachineController
@@ -77,8 +78,7 @@ class DiskOperations(
             ui.report(unsupportedMessage(fileName))
             null
         } catch (e: DiskTooLargeException) {
-            val limitMb = e.maxBytes / (1024 * 1024)
-            ui.report("$fileName is too large for the ${drives.slot(drive).label} drive (over $limitMb MB).")
+            ui.report("$fileName is too large for the ${drives.slot(drive).label} drive (over ${FileSize.text(e.maxBytes)}).")
             null
         } catch (e: Exception) {
             log.warn("can't read $fileName", e)
@@ -108,7 +108,7 @@ class DiskOperations(
             ui.report(messages + "File error: ${e.message}")
             return false
         }
-        if (machine.alive) {
+        if (machine.hasDrive(drive)) {
             // The engine says why it refused (AppleWin's image error, KEGS's "no free drive").
             val refusal = machine.onControl {
                 val result = insert(drive, workingCopy.absolutePath)
@@ -116,7 +116,8 @@ class DiskOperations(
             }
             if (refusal != null) {
                 drives.eject(drive)
-                messages += "Couldn't put $fileName in ${drives.slot(drive).label}: $refusal."
+                // The engine's reason may be a sentence of its own ("The machine stopped.").
+                messages += "Couldn't put $fileName in ${drives.slot(drive).label}: ${refusal.trimEnd('.')}."
             }
         }
         display.disksChanged()
@@ -144,7 +145,7 @@ class DiskOperations(
     suspend fun setWriteProtect(drive: SlotId, on: Boolean) {
         if (!drives.slot(drive).takesWriteProtect) return
         if (!drives.setWriteProtected(drive, on)) return
-        if (machine.alive) {
+        if (machine.hasDrive(drive)) {
             when (val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }) {
                 // The drive keeps the setting; an engine with WRITE PROTECT takes it at start.
                 null -> log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
@@ -172,14 +173,15 @@ class DiskOperations(
         ui.report(writeBackMessages(withContext(io) { drives.writeBackAll() }))
     }
 
+    /** Takes [drive]'s disk out of the running machine, when it's one of its drives (another family's isn't). */
     private suspend fun ejectFromMachine(drive: SlotId) {
-        if (!machine.alive) return
+        if (!machine.hasDrive(drive)) return
         machine.onControl { eject(drive) }
     }
 
     companion object {
         /** A file its drive doesn't take: another machine's disk, or none. */
-        fun unsupportedMessage(fileName: String) = "Unsupported: $fileName"
+        fun unsupportedMessage(fileName: String) = "This drive can't use $fileName."
 
         // One line break: MessageDialog shows each line as its own paragraph.
 

@@ -201,8 +201,25 @@ data class LibretroGame(
     /** The ROMs and data the core reads. */
     val systemFolder: String,
     /** What the core can change during play; null when it can change nothing. */
-    val swap: MediaSwap?
+    val swap: MediaSwap?,
+    /** Sectors a drive reads as given from the start, its disk unchanged ([SectorRead]). */
+    val sectorReads: List<SectorRead> = emptyList()
 )
+
+/**
+ * The core's [drive] (1, the first) reads its [sector] as [bytes], the
+ * sector's own size, until the disk is taken out or swapped; the disk
+ * itself isn't changed, and a write to the sector ends it. A start has the
+ * machine's DOS load another file than its own start-up file this way.
+ */
+class SectorRead(val drive: Int, val sector: Int, val bytes: ByteArray) {
+    override fun equals(other: Any?): Boolean =
+        other is SectorRead && other.drive == drive && other.sector == sector && other.bytes.contentEquals(bytes)
+
+    override fun hashCode(): Int = (drive * 31 + sector) * 31 + bytes.contentHashCode()
+
+    override fun toString(): String = "SectorRead(drive $drive, sector $sector, ${bytes.size} bytes)"
+}
 
 /**
  * The slot whose media the core changes during play, and the files

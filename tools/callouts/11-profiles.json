@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "The tabs",
+      "at": [
+        512,
+        39
+      ]
+    },
+    {
+      "on": "compatibility line",
+      "at": [
+        262,
+        120
+      ]
+    },
+    {
+      "on": "the list",
+      "at": [
+        760,
+        230
+      ]
+    },
+    {
+      "on": "the buttons",
+      "at": [
+        885,
+        395
+      ]
+    },
+    {
+      "on": "FIND",
+      "at": [
+        920,
+        39
+      ]
+    }
+  ]
+}

@@ -30,17 +30,18 @@ class AppleLibraryTest {
 
     @Test
     fun onlyIigsGamesChooseARomNewestFirst() {
-        assertEquals(listOf(IigsRom.ROM_03, IigsRom.ROM_01), rules.romChoices(IIGS_GROUP))
-        assertEquals(emptyList<IigsRom>(), rules.romChoices(APPLE_II_GROUP))
-        assertEquals(IigsRom.ROM_01, rules.romChoice(IIGS_GROUP, "01"))
-        assertNull(rules.romChoice(IIGS_GROUP, "02"))
-        assertNull("an Apple II game has no ROM choice", rules.romChoice(APPLE_II_GROUP, "01"))
+        val roms = AppleRoms.catalog
+        assertEquals(listOf(IigsRom.ROM_03, IigsRom.ROM_01), roms.choicesFor(IIGS_GROUP))
+        assertEquals(emptyList<IigsRom>(), roms.choicesFor(APPLE_II_GROUP))
+        assertEquals(IigsRom.ROM_01, roms.choice(IIGS_GROUP, "01"))
+        assertNull(roms.choice(IIGS_GROUP, "02"))
+        assertNull("an Apple II game has no ROM choice", roms.choice(APPLE_II_GROUP, "01"))
     }
 
     @Test
     fun aRomChoicesFileIsItsCatalogSpecs() {
-        assertEquals("AppleIIgs_ROM03.rom", rules.romFile(IigsRom.ROM_03))
-        assertEquals("AppleIIgs_ROM01.rom", rules.romFile(IigsRom.ROM_01))
+        assertEquals("AppleIIgs_ROM03.rom", AppleRoms.catalog.filesOf(IigsRom.ROM_03, AppleModel.IIGS).single())
+        assertEquals("AppleIIgs_ROM01.rom", AppleRoms.catalog.filesOf(IigsRom.ROM_01, AppleModel.IIGS).single())
     }
 
     @Test

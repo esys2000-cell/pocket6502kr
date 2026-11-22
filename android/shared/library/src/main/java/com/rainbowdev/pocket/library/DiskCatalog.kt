@@ -26,7 +26,13 @@ class DiskCatalog(
          * Names of the game's releases ("4am crack", "san inc pack · ProDOS",
          * "Release 3"): set n is releases[n - 1]. Empty when there's one.
          */
-        val releases: List<String> = emptyList()
+        val releases: List<String> = emptyList(),
+        /**
+         * The model it needs, as catalogs name models ([com.rainbowdev.pocket.core.MachineModel.catalogName]):
+         * "130XE" for a 128K Atari game. It starts on it unless the player chose
+         * one; null when any of its group's will do.
+         */
+        val model: String? = null
     ) {
         fun releaseName(set: Int?): String? = set?.let { releases.getOrNull(it - 1) }
     }
@@ -95,7 +101,8 @@ private class StoredCatalog(val games: Map<String, Game>, val disks: Map<String,
         val title: String,
         val contains: List<String> = emptyList(),
         val machine: String? = null,
-        val releases: List<String> = emptyList()
+        val releases: List<String> = emptyList(),
+        val model: String? = null
     )
 
     @Serializable
@@ -109,7 +116,7 @@ private class StoredCatalog(val games: Map<String, Game>, val disks: Map<String,
     )
 
     fun toCatalog() = DiskCatalog(
-        games = games.mapValues { (id, g) -> DiskCatalog.Game(id, g.title, g.contains, g.machine, g.releases) },
+        games = games.mapValues { (id, g) -> DiskCatalog.Game(id, g.title, g.contains, g.machine, g.releases, g.model) },
         disks = disks.entries.associate { (name, d) ->
             val key = name.lowercase()
             key to DiskCatalog.Disk(key, d.game, d.set, d.label, d.boot, d.extra, d.rom?.ifEmpty { null })

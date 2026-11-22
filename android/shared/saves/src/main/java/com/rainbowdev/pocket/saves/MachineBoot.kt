@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.BootRoms
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.GameSlotStep
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineController
@@ -11,8 +12,8 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachinePolls
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaKind
-import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.ResetAction
 import com.rainbowdev.pocket.core.RomChoice
@@ -23,6 +24,7 @@ import com.rainbowdev.pocket.core.StartResult
 import com.rainbowdev.pocket.core.StartSettings
 import com.rainbowdev.pocket.core.StartStep
 import com.rainbowdev.pocket.core.UiFeedback
+import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskOperations
 import com.rainbowdev.pocket.media.DriveDisplay
 import com.rainbowdev.pocket.media.Drives
@@ -42,6 +44,10 @@ data class GameBoot(
     val gameDisks: Set<String>,
     /** The model group it starts on. */
     val group: ModelGroup,
+    /** The model chosen on its page, one of [group]'s, else SYS: the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
+    val model: GameChoice<MachineModel> = GameChoice.Default,
+    /** The model its catalog says it needs, of SYS's variant; started on unless [model] is its own. */
+    val catalogModel: MachineModel? = null,
     /** START A PROGRAM: start this file instead of the disk's menu ([FamilyStart]). */
     val familyStart: FamilyStart? = null,
     /**
@@ -80,8 +86,8 @@ class MachineBoot(
     private val roms: BootRoms,
     /** Run before every start from the drives (the IIgs System disk). */
     private val startSteps: List<StartStep>,
-    /** Makes a model the current one (kept, with its speeds). */
-    private val useModel: (MachineModel) -> Unit,
+    /** Makes a model the current one (kept, with its speeds), its group's from now on or not ([ModelUse]). */
+    private val useModel: (MachineModel, ModelUse) -> Unit,
     /** The app's CAPS LOCK, given to every new machine. */
     private val capsLock: () -> Boolean,
     /** A machine has just started (the settings read it back, e.g. a switched sound card). */
@@ -195,14 +201,17 @@ class MachineBoot(
     suspend fun restart(): List<String> = boot(gameFromDrives(), machine.romChoice)
 
     /**
-     * SYS → MODEL: [model] becomes the current one and the running machine,
-     * if any, restarts as it. Nothing happens if it's already current, or
-     * its ROMs aren't there (ROM setup opens). What to tell the user.
+     * SYS → MODEL: [model] becomes the current one, always switched off, as
+     * a real one is when it's plugged in. A running machine is switched off
+     * first by [powerOff] (as SYS → POWER OFF does), after [model]'s ROMs
+     * are checked. Nothing happens if it's already current, or its ROMs
+     * aren't there (ROM setup opens and the game carries on).
      */
-    suspend fun chooseModel(model: MachineModel): List<String> {
-        if (model == machineUi.current.model) return emptyList()
-        if (!switchModel(model, slotsWithMedia(model))) return emptyList()
-        return if (machine.alive) restart() else emptyList()
+    suspend fun chooseModel(model: MachineModel, powerOff: suspend () -> Unit) {
+        if (model == machineUi.current.model) return
+        val switch = checkModel(model, slotsWithMedia(model), romChoice = null, ModelUse.GROUPS_FROM_NOW_ON) ?: return
+        if (machine.alive) powerOff()
+        use(switch)
     }
 
     /**
@@ -257,8 +266,8 @@ class MachineBoot(
                 machineUi.update { it.copy(emuRunning = false) }
                 when (val problem = result.problem) {
                     is StartProblem.MissingRom ->
-                        roms.showSetup("Missing required user-supplied ROM: ${problem.anyOf.joinToString(" or ")}")
-                    is StartProblem.Failed -> ui.report("Emulator initialization failed: ${problem.reason}")
+                        roms.showSetup("Missing ROM: ${problem.anyOf.joinToString(" or ")}")
+                    is StartProblem.Failed -> ui.report("The machine couldn't start: ${problem.reason}")
                 }
                 return emptyList()
             }
@@ -276,27 +285,23 @@ class MachineBoot(
         }
     }
 
+    /** A model whose ROMs are there ([checkModel]), to be made current with [use] as [use] says. */
+    class ModelSwitch(val model: MachineModel, val romWarning: String?, val use: ModelUse)
+
     /**
-     * Makes [model] the current one, once its ROMs are there ([romChoice]: the
-     * one the game being booted needs); false, with ROM setup open, when they
-     * aren't. Doesn't restart the machine: the caller does.
+     * [model]'s ROMs, checked before it's made current ([romChoice]: the one
+     * the game being booted needs); null, with ROM setup open, when they
+     * aren't there.
      */
-    suspend fun switchModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice? = null): Boolean =
-        checkModel(model, withMedia, romChoice)?.also(::use) != null
-
-    /** A model whose ROMs are there ([checkModel]), to be made current with [use]. */
-    class ModelSwitch(val model: MachineModel, val romWarning: String?)
-
-    /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
-    private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?): ModelSwitch? {
+    private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, use: ModelUse): ModelSwitch? {
         val romSync = roms.beforeBoot(model, withMedia)
         if (!romSync.canBoot) return null
         if (!hasRoms(model, withMedia, romChoice, "The ${model.label} requires: ")) return null
-        return ModelSwitch(model, romSync.warning)
+        return ModelSwitch(model, romSync.warning, use)
     }
 
     private fun use(switch: ModelSwitch) {
-        useModel(switch.model)
+        useModel(switch.model, switch.use)
         switch.romWarning?.let(ui::report)
     }
 
@@ -315,7 +320,8 @@ class MachineBoot(
     /**
      * BOOT a game: puts the disk in the booting slot that takes it
      * ([bootSlotFor]: a floppy's, a hard disk's), takes out disks of
-     * other games from the other drives (those not in [GameBoot.keepDrives]),
+     * other games from the machine's other drives (those not in
+     * [GameBoot.keepDrives]; another family's drives keep theirs),
      * then restarts the machine, or starts it if it isn't running. A hard
      * disk left in slot 7 would boot instead of D1, so it's taken out too.
      * The card's title and disk file names become the running game, so saves
@@ -323,15 +329,19 @@ class MachineBoot(
      */
     suspend fun bootGame(request: GameBoot) {
         val slot = request.disk?.let(drives.slots::bootSlotFor)
-            ?: return ui.report("${request.name} can't be booted: none of the machine's drives takes it.")
+            ?: return ui.report("${request.name} can't be started: this machine has no drive for it.")
         val drive = slot.id
-        // The machine follows the game ([LastModels.forGame]). Switching
-        // engines stops the old machine first, so the new disk isn't put in
-        // a drive that can't take it (an 800K disk in AppleWin's Disk II).
-        val model = machineUi.current.lastModels.forGame(request.group)
+        // The machine follows the game ([LastModels.forGame]): its own model,
+        // which stays the game's, else its group's. Switching engines stops
+        // the old machine first, so the new disk isn't put in a drive that
+        // can't take it (an 800K disk in AppleWin's Disk II).
+        val model = machineUi.current.lastModels.forGame(request.group, request.model, request.catalogModel)
+        // The game's own model, or its catalog's, is the game's: SYS → MODEL stays what other games start on.
+        val gamesOwn = request.model == GameChoice.Own(model) || (request.model == GameChoice.Default && model == request.catalogModel)
+        val use = if (gamesOwn) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON
         // The game's own ROM choice is checked with the model's: a missing one changes nothing.
         val switchTo = if (model == machineUi.current.model) null
-            else checkModel(model, setOf(drive), ownChoice(model, request.romChoice)) ?: return
+            else checkModel(model, setOf(drive), ownChoice(model, request.romChoice), use) ?: return
         val switching = switchTo != null
         if (!switching) refreshFirmware(drive)
         // Read before anything changes: a disk that can't be leaves the running game alone.
@@ -341,7 +351,8 @@ class MachineBoot(
             if (machine.alive) stop()
         }
         if (!disks.put(disk, request.folderPath)) return
-        val others = drives.slots
+        // Only the model's own drives: another family's keep their media for its next start.
+        val others = model.slots
             .filter { it.id != drive && it.id !in request.keepDrives && drives.hasDisk(it.id) }
         for (other in others) disks.eject(other.id)
         // A reset is enough for a floppy. A hard disk needs a full restart:

@@ -4,11 +4,10 @@ pages:
   script:
     - pip install --no-cache-dir -r tools/requirements-help.txt
     - (cd tools && python3 -m unittest test_build_help)
-    - mkdir -p public/screenshots
+    - mkdir -p public
     - cp docs/privacy-policy.html public/index.html
     - cp docs/old_help.html public/old_help.html
     - cp docs/terms.html public/terms.html
-    - cp docs/screenshots/*.jpg public/screenshots/
     - python3 tools/build_help.py public
   artifacts:
     paths:

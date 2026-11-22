@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.OrbKeyCodes
@@ -158,6 +160,42 @@ class KeyInputHandlerTest {
         press(2, "1")
         assertEquals(Call.KeyDown(2, '1'.code), engine.inputCalls.last())
         assertTrue(input.activeShiftKeys.isEmpty())
+    }
+
+    // --- The DIAL ---------------------------------------------------------
+
+    @Test
+    fun onAMachineWhosePaddlesAreItsStickTheDialIsPaddleZeroAndItsFireButtonZero() {
+        input.setDial(0f, firing = false)
+        input.setDial(1f, firing = true)
+        input.setDial(0.5f, firing = false)
+        assertEquals(
+            "the turn is the stick's left and right, PADDLE FIRE its button 0",
+            listOf(
+                FakeInputEngine.Call.PaddleAxes(-1f, 0f),
+                FakeInputEngine.Call.PaddleAxes(1f, 0f),
+                FakeInputEngine.Call.PaddleButtons(0b01),
+                FakeInputEngine.Call.PaddleAxes(0f, 0f),
+                FakeInputEngine.Call.PaddleButtons(0)
+            ),
+            engine.inputCalls
+        )
+        assertEquals("the dial doesn't buzz through the stick: it has its own feel", 0, buzzes)
+    }
+
+    @Test
+    fun aDialTurnedStaysWhereItIsWhenTheStickLetsGo() {
+        input.setDial(0.25f, firing = false)
+        input.setPaddleAxesSource("stick", 0.3f, 0.6f, haptic = false)
+        input.releasePaddleAxesSource("stick")
+        assertEquals(FakeInputEngine.Call.PaddleAxes(-0.5f, 0f), engine.inputCalls.last())
+    }
+
+    @Test
+    fun aMachineWithPaddlesOfItsOwnGetsTheDialThere() {
+        val withPaddles = FakeInputEngine(hasDial = true)
+        KeyInputHandler(withPaddles, { family }, ticker = ticker).setDial(0.75f, firing = true)
+        assertEquals(listOf(FakeInputEngine.Call.Dial(0.75f, true)), withPaddles.inputCalls)
     }
 
     // --- Fire buttons and machine buttons ---------------------------------
@@ -494,7 +532,59 @@ class KeyInputHandlerTest {
 
     private var port: Int? = 0
     private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
-    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port }, ticker = ticker)
+    /** The Orb's keyboard on a machine whose joystick is eight switches. */
+    private val digitalKeyboard = object : KeyboardLayout by OrbKeyboard.FULL {
+        override val joystick = JoystickKind.DIGITAL
+    }
+    private val digital = KeyInputHandler(digitalEngine, { digitalKeyboard }, touchHaptic = { buzzes++ }, stickPort = { port }, ticker = ticker)
+
+    @Test
+    fun theMachinesJoystickKindDecidesHowTheStickWorksAsItsDrawn() {
+        val declaredDigital = KeyInputHandler(engine, { digitalKeyboard }, ticker = ticker)
+        assertEquals(
+            "drawn eight-way, so it works eight-way: never put on the analogue joystick",
+            StickMove.Holds(JoystickState.RIGHT),
+            declaredDigital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        )
+        assertEquals("an engine offering both gets the digital one", listOf(Call.Joystick(0, JoystickState.RIGHT)), engine.inputCalls)
+    }
+
+    /** [degrees] round from right, y down the screen: -35 is 35° up from right. */
+    private fun KeyInputHandler.pushAt(degrees: Double, source: String = "touch:stick") =
+        Math.toRadians(degrees).let { setPaddleAxesSource(source, kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat()) }
+
+    @Test
+    fun aThumbDriftingUpWhileWalkingRightKeepsWalking() {
+        digital.pushAt(0.0)
+        assertEquals("35° up, past right's edge: still right", StickMove.Holds(JoystickState.RIGHT), digital.pushAt(-35.0))
+        assertEquals(StickMove.Holds(JoystickState.UP + JoystickState.RIGHT), digital.pushAt(-45.0))
+        assertEquals(
+            listOf(Call.Joystick(0, JoystickState.RIGHT), Call.Joystick(0, JoystickState.UP + JoystickState.RIGHT)),
+            digitalEngine.inputCalls
+        )
+    }
+
+    @Test
+    fun eachStickKeepsItsOwnDirection() {
+        digital.pushAt(0.0)
+        assertEquals("a second stick at 35° up has held nothing to keep", StickMove.Holds(JoystickState.UP + JoystickState.RIGHT), digital.pushAt(-35.0, "pad:1"))
+        digital.releasePaddleAxesSource("pad:1")
+        assertEquals("the touch stick takes over, still right", Call.Joystick(0, JoystickState.RIGHT), digitalEngine.inputCalls.last())
+    }
+
+    @Test
+    fun theStickBuzzesAsEachNewDirectionClosesNotAsItWobbles() {
+        digital.pushAt(0.0)
+        digital.pushAt(-20.0)
+        digital.pushAt(-45.0)
+        digital.setPaddleAxesSource("touch:stick", 0f, 0f)
+        assertEquals("right, then up and right; none for the wobble or the centre", 2, buzzes)
+    }
+
+    @Test
+    fun anAnalogueStickIsDrawnWhereItsPut() {
+        assertEquals(StickMove.AsPut, input.setPaddleAxesSource("touch:stick", 0.5f, -0.2f))
+    }
 
     @Test
     fun theStickIsEightWaysAndAnyFireButtonIsFire() {

@@ -1,0 +1,46 @@
+{
+  "callouts": [
+    {
+      "on": "Left, top row",
+      "at": [
+        226,
+        29
+      ]
+    },
+    {
+      "on": "Left, numbers and menu keys",
+      "at": [
+        226,
+        148
+      ]
+    },
+    {
+      "on": "Left, the D-pad",
+      "at": [
+        226,
+        384
+      ]
+    },
+    {
+      "on": "Right, party members",
+      "at": [
+        798,
+        59
+      ]
+    },
+    {
+      "on": "Right, commands",
+      "at": [
+        798,
+        236
+      ]
+    },
+    {
+      "on": "Right, bottom keys",
+      "at": [
+        798,
+        379
+      ]
+    }
+  ]
+}

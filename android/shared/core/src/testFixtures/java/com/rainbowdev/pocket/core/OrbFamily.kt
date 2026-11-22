@@ -58,7 +58,7 @@ val HD = OrbSlots.HD.id
 
 /** The Orb's speeds: multiples on the Marks, MHz on the Grand. */
 object OrbSpeeds {
-    val MARK = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent") { "${it / 100f}X".replace(".0X", "X") }
+    val MARK = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent", MachineSpeeds::multiple)
     val GRAND = MachineSpeeds(listOf(37, MachineSpeeds.STOCK_PERCENT, 286), "speed_percent_grand") { "${it * 28 / 1000f} MHz" }
 }
 

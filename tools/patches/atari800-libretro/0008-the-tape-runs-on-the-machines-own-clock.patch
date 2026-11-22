@@ -1,0 +1,149 @@
+Run the tape on the machine's own clock, so a PAL Atari reads tapes.
+
+A real PAL Atari's CPU runs at 1.773 MHz, an NTSC one's at 1.790 MHz,
+and the OS times the tape by the CPU it runs on. atari800 timed every
+tape event (its gaps, its bytes at their baud rate, an "fsk " chunk's
+signals) by the NTSC clock, 1789790 ticks a second, whatever the TV.
+On a PAL machine the tape ran about 1% slow against its OS, which read
+the records wrong: a tape booted at its own speed (the SIO patch off)
+stopped with BOOT ERROR, with Atari's own OS and with AltirraOS alike.
+NTSC machines were right, and still are.
+
+atari.h now names both clocks, and Atari800_CpuClock() gives the one the
+machine runs on (Atari800_tv_mode). The tape's times are turned into
+CPU ticks and back by it: in img_tape.c's reading, writing and the
+POKEY's line state, and in the SIO patch's gap in cassette.c.
+
+--- a/atari800/src/atari.h
++++ b/atari800/src/atari.h
+@@ -90,6 +90,14 @@
+ #define Atari800_FPS_NTSC 59.9227434
+ /*59.9227434 = (3.579545*1000000)/(262*228)*/
+ 
++/* The CPU's clock, in ticks a second: half the NTSC colour carrier's
++   3.579545 MHz, as POKEYSND_FREQ_17_EXACT; or for PAL, half four fifths
++   of its 4.43361875 MHz. */
++#define Atari800_CPU_CLOCK_NTSC 1789790
++#define Atari800_CPU_CLOCK_PAL 1773447
++/* The CPU's clock on the machine's TV (Atari800_tv_mode). */
++int Atari800_CpuClock(void);
++
+ /* Video system / Number of scanlines per frame. Do not set this variable
+    directly; instead use Atari800_SetTVMode(). */
+ extern int Atari800_tv_mode;
+--- a/atari800/src/atari.c
++++ b/atari800/src/atari.c
+@@ -270,6 +270,11 @@
+ #endif /* NETSIO */
+ }
+ 
++int Atari800_CpuClock(void)
++{
++	return Atari800_tv_mode == Atari800_TV_PAL ? Atari800_CPU_CLOCK_PAL : Atari800_CPU_CLOCK_NTSC;
++}
++
+ void Atari800_Coldstart(void)
+ {
+ 	PBI_Reset();
+--- a/atari800/src/img_tape.c
++++ b/atari800/src/img_tape.c
+@@ -89,6 +89,35 @@
+ end of the chunk.
+ */
+ 
++/* Times on the tape as the CPU's ticks, and back, by the machine's own
++   clock: a PAL Atari's runs slower than an NTSC one's, and its OS times
++   the tape by it. */
++static unsigned int MsToTicks(unsigned int ms)
++{
++	return (unsigned int)((double)ms * Atari800_CpuClock() / 1000);
++}
++
++static unsigned int TenthsOfMsToTicks(unsigned int tenths)
++{
++	return (unsigned int)((double)tenths * Atari800_CpuClock() / 10000);
++}
++
++static int TicksToMs(ULONG ticks)
++{
++	return (int)((double)ticks * 1000 / Atari800_CpuClock());
++}
++
++/* A bit at BAUDRATE, and a byte's ten, in the CPU's ticks. */
++static unsigned int BitTicks(int baudrate)
++{
++	return Atari800_CpuClock() / baudrate;
++}
++
++static unsigned int ByteTicks(int baudrate)
++{
++	return 10 * Atari800_CpuClock() / baudrate;
++}
++
+ int IMG_TAPE_FileSupported(UBYTE const start_bytes[4])
+ {
+ 	/* Note: doesn't detect raw binary files. */
+@@ -400,8 +429,7 @@
+ 			return FALSE;
+ 		file->next_blockbyte = 0;
+ 		if (gap > 0) {
+-			/* Convert gap from ms to CPU ticks. */
+-			*duration = gap * 1789 + gap * 790 / 1000; /* (gap * 1789790 / 1000), avoiding overflow */
++			*duration = MsToTicks(gap);
+ 			*is_gap = TRUE;
+ 			return TRUE;
+ 		}
+@@ -412,14 +440,13 @@
+ 		unsigned int len = file->buffer[file->next_blockbyte++];
+ 		len |= ((unsigned int)file->buffer[file->next_blockbyte++]) << 8;
+ 
+-		/* Convert len from 1/10ms to CPU ticks. */
+-		*duration = len * 178 + len * 9790 / 10000; /* (len * 1789790 / 10000), avoiding overflow */
++		*duration = TenthsOfMsToTicks(len);
+ 		*is_gap = TRUE;
+ 	} else {
+ 		*byte = file->buffer[file->next_blockbyte++];
+ 		*is_gap = FALSE;
+ 		/* Next event will be after 10 bits of data gets loaded. */
+-		*duration = 10 * 1789790 / (file->isCAS ? file->block_baudrates[file->current_block] : 600);
++		*duration = ByteTicks(file->isCAS ? file->block_baudrates[file->current_block] : 600);
+ 	}
+ 	return TRUE;
+ }
+@@ -442,9 +469,9 @@
+ {
+ 	/* put_delay is time between end of last byte write / motor start, and
+ 	   start of writing of current BYTE (in ms). */
+-	/* Note: byte duration in seconds: pokey_counter / (1789790/2) * 10
+-	 * in milliseconds: pokey_counter * 10 * 1000 / 1789790/2 */
+-	int put_delay = file->savetime /1790 - 10 * pokey_counter / 895; /* better accuracy not needed */
++	/* Note: POKEY_COUNTER counts a bit at half the CPU's clock: a byte's
++	 * ten take 20 * pokey_counter CPU ticks. */
++	int put_delay = TicksToMs(file->savetime) - TicksToMs(20 * pokey_counter);
+ 	if (put_delay > 05) {
+ 
+ 		/* write previous block */
+@@ -511,8 +538,8 @@
+ 
+ 		/* exam rate; if time_to_irq < duration of one byte */
+ 		if (event_time_left <
+-			10 * 1789790 / (file->isCAS ? file->block_baudrates[file->current_block] : 600) - 1) {
+-			bit = event_time_left / (1789790 / (file->isCAS ? file->block_baudrates[file->current_block] : 600));
++			ByteTicks(file->isCAS ? file->block_baudrates[file->current_block] : 600) - 1) {
++			bit = event_time_left / BitTicks(file->isCAS ? file->block_baudrates[file->current_block] : 600);
+ 		}
+ 		else {
+ 			bit = 0;
+--- a/atari800/src/cassette.c
++++ b/atari800/src/cassette.c
+@@ -429,8 +429,8 @@
+ 	if (!CASSETTE_readable)
+ 		return 0;
+ 
+-	/* Convert wait_time to ms ( wait_time * 1000 / 1789790 ) and subtract. */
+-	cassette_gapdelay -= event_time_left / 1789; /* better accuracy not needed */
++	/* Convert wait_time to ms, by the CPU's clock, and subtract. */
++	cassette_gapdelay -= (int)((double)event_time_left * 1000 / Atari800_CpuClock());
+ 	if (!IMG_TAPE_SkipToData(cassette_file, cassette_gapdelay)) {
+ 		/* Ignore the eventual error, assume it is the end of file */
+ 		cassette_gapdelay = 0;

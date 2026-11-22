@@ -1,41 +1,72 @@
-- **Make controls for a game:** Create a profile with only the keys your
-    game needs, e.g. I, J, K and M to move plus SPC to fire. Put the movement
-    keys on a D-pad, use ARRANGE to line everything up, then MOVE to
-    fine-tune.
-- **Name your keys:** Rename keys to what they do in the game, e.g.
-    **LOOK**, **CAST** or **SAVE**, so you don't need the manual.
-- **One-tap combinations:** Games that use Ctrl-S or SHIFT+1? Add
-    <span class="kbd">^S</span> or <span class="kbd">!</span> from the CTRL
-    and ⇧ SHIFT keys instead of holding two keys.
-- **Share profiles:** SHARE a profile from INPUT → PROFILES and send it to a
-    friend. They open the file and it's imported.
-- **Save before risky moves:** SAVES → ★ SAVE takes a moment and needs no
-    name. Make several saves as you go.
-- **Get a disk back from a save:** EXPORT FILES in the save states list puts
-    the save's files back into your library folder.
-- **Stop any time:** Just leave the app. Next time you open it, tap **▶
-    CONTINUE** to go back to where you were, even if Android closed it in the
-    meantime. Or set SAVES → AUTOSAVE SESSION → AUTO RESUME to go straight
-    back in.
-- **Swap disks:** When a game asks for another disk, tap the drive's **▾**
-    on the toolbar and pick it from the list. No need to eject first, or to
-    open the library.
-- **Find more software:** On a machine with an online library, open it from
-    the library to download games.
-- **Make your library look like a shelf:** On a game's title screen, tap
-    SAVES → ▣ SET AS PICTURE. Its card shows that picture from then on.
-- **Find a game fast:** In a big folder, tap FIND and type a few letters, or
-    slide your finger along the A-Z strip.
-- **Skip a compilation's menu:** On its title page, tap ▶ START A PROGRAM
-    and pick the game.
-- **Bigger keys:** Split has one big key for each letter, with digits and
-    the rest a layer away. Or use FULL for the whole keyboard at once.
-- **Old-monitor look:** VIEW → SHADER → FULL CRT. Where VIDEO has GREEN or
-    AMBER, combine them for a classic monochrome screen.
-- **Crisp text:** VIEW → SHADER → SHARP keeps letters sharp at any display
-    size.
-- **Long typing sessions:** For BASIC programs or text adventures, plug in a
-    Bluetooth keyboard and type as on the real machine. Use a mouse for the
-    menus.
-- **Feel the D-pad:** Turn on INPUT → HAPTICS with a short LENGTH (10-20 ms)
-    to feel each new direction without looking at the controls.
+Small things that make playing easier.
+
+**Make controls for a game.** Make a set of controls (a profile) with only
+the keys your game needs. For example, a game might use I, J, K and M to move
+and SPC to fire.
+
+1. Put the four movement keys on a D-pad.
+2. Add the SPC key.
+3. Use **ARRANGE** to line the controls up.
+4. Use **MOVE** to put each one exactly where you want it.
+
+**Name your keys.** Rename each key to what it does in the game, such as
+**LOOK**, **CAST** or **SAVE**. Then you don't need the game's manual to
+remember them.
+
+**Press two keys with one tap.** Some games use two keys at once, such as
+Ctrl-S or SHIFT+1. You can make one key that does both. Add
+<span class="kbd">^S</span> from the **CTRL** keys, or
+<span class="kbd">!</span> from the **⇧ SHIFT** keys.
+
+**Share your controls.** Go to **INPUT → PROFILES** and tap **SHARE** on a
+profile. Send the file to a friend. When they open it, the profile is added
+to their app.
+
+**Save before a risky move.** **SAVES → ★ SAVE** takes a moment and doesn't
+ask for a name. Save often, so you have several to go back to.
+
+**Get a disk back from a save.** In the list of save states, tap **EXPORT
+FILES**. The save's files go back into your library folder.
+
+**Stop whenever you like.** You can leave the app at any time. The next time
+you open it, tap **▶ CONTINUE** to go back to where you were. This works even
+if Android closed the app while you were away. To go straight back in
+without tapping, turn on **SAVES → AUTOSAVE SESSION → AUTO RESUME**.
+
+**Swap disks.** When a game asks for another disk, tap the drive's **▾** on
+the toolbar and pick the disk from the list. You don't need to take the old
+disk out, or open the library. See [Swapping disks
+quickly](getting-started.md#quick-swap).
+
+**Find more games.** Some computers have an online library. Open it from the
+library to download games.
+
+**Give your games pictures.** When a game shows its title screen, tap
+**SAVES → ▣ SET AS PICTURE**. The game's card in the library shows that
+picture from then on.
+
+**Find a game fast.** In a big folder, tap **FIND** and type a few letters
+of the name. Or slide your finger along the A-Z strip.
+
+**Skip a menu of games.** Some disks hold several games and start with a menu.
+On that disk's page in the library, tap **▶ START A PROGRAM** and pick the
+game you want.
+
+**Bigger keys.** **SPLIT** has one big key for each letter. Numbers and the
+other keys are on a second layer. If you'd rather see the whole keyboard at
+once, use **FULL**.
+
+**An old monitor's look.** Choose **VIEW → SHADER → FULL CRT**. If **VIDEO**
+has **GREEN** or **AMBER**, choose one of those too, for a one-colour screen
+like old monitors had.
+
+**Sharp text.** Choose **VIEW → SHADER → SHARP**. It keeps letters sharp at
+any size.
+
+**Lots of typing.** For typing in BASIC programs or playing text adventures,
+connect a Bluetooth keyboard. You type as you would on the real computer. A
+mouse helps with the menus.
+
+**Feel the D-pad.** Turn on **INPUT → HAPTICS** and set **LENGTH** short,
+10 to 20 ms. The phone gives a small buzz each time you move to a new
+direction, so you don't need to look at the controls.

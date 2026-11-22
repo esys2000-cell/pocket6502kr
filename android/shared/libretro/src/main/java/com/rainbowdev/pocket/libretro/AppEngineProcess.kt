@@ -72,6 +72,9 @@ internal class AppEngineProcess(
     override fun insertTape(path: String): MediaResult =
         across(MediaResult.Gone) { HostCodes.mediaResult(engine.insertTape(path), engine::lastMessage) }
 
+    override fun readSectorAs(read: SectorRead): MediaResult =
+        across(MediaResult.Gone) { HostCodes.mediaResult(engine.readSectorAs(read.drive, read.sector, read.bytes), engine::lastMessage) }
+
     override fun ejectTape(): MediaResult =
         across(MediaResult.Gone) { HostCodes.mediaResult(engine.ejectTape(), engine::lastMessage) }
 

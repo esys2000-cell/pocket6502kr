@@ -1,0 +1,8 @@
+{
+  "callouts": [
+    {"on": "The picture", "at": [230, 358]},
+    {"on": "CONTINUE", "at": [614, 323]},
+    {"on": "The details", "at": [752, 376]},
+    {"on": "The close button", "at": [742, 276]}
+  ]
+}

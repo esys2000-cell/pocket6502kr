@@ -24,10 +24,14 @@ interface KeyboardLayout {
     val tabLabel: String
     /** The built-in Gamepad profile for this keyboard (empty strips, the default buttons). */
     val gamepadProfileId: String
-    /** The key that stops a program or backs out of one (ESC, RUN/STOP): the Gamepad's SELECT. */
-    val stopKey: String
+    /** The key a game controller's START presses by default: RETURN, or the Atari's START. */
+    val padStartKey: String
+    /** The key a game controller's SELECT presses by default: one that stops a program (ESC, RUN/STOP), or the Atari's SELECT. */
+    val padSelectKey: String
     /** The fire buttons its profiles place and its controller maps press: the Apple's B0, B1 and B0+B1, the C64's FIRE. */
     val fireButtons: FireButtons
+    /** The joystick its profiles and controller maps drive: the Apple's analogue one, the C64's and Atari's digital. */
+    val joystick: JoystickKind
     /** The Full keyboard's key its hint points at (the IIgs's RESET, for Ctrl-Reset), or null. */
     val hintedKey: String?
 

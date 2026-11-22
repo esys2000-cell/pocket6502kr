@@ -1,0 +1,87 @@
+Give each of the Atari's own keys its code with SHIFT's and CTRL's bits,
+and make either Shift or Ctrl key the Atari's SHIFT or CTRL.
+
+The core chose what a shifted key types by the PC's characters, so some
+of the Atari's keys typed what no Atari does: SHIFT and < typed < where
+the Atari clears the screen, SHIFT and > typed > where it inserts a line,
+SHIFT and - typed nothing where it types _, and SHIFT and CTRL with BACK S
+were swapped (DELETE LINE and DELETE CHAR). CTRL and - wasn't the cursor
+up.
+
+POKEY reports these keys as the key's code with the SHIFT bit (0x40) and
+the CTRL bit (0x80), and the OS gives them their meanings (akey.h's own
+AKEY_CLEAR is AKEY_SHFT | AKEY_LESS). The keys <, >, -, =, +, * and BACK S
+now report exactly that.
+
+SHIFT and CTRL were toggled by the right-hand keys alone, so the left
+ones did nothing. Each is now down while either key is.
+
+--- a/libretro/platform.c
++++ b/libretro/platform.c
+@@ -381,6 +381,22 @@
+ 	if (key_control)
+ 		shiftctrl ^= AKEY_CTRL;
+ 
++	/* The Atari's own keys whose SHIFT and CTRL meanings are the OS's
++	 * (CLEAR, INSERT, DELETE, the cursor arrows, _ | \ ^): the key's
++	 * code with SHIFT's and CTRL's bits, as POKEY reports it. */
++	{
++		static const struct { int retrok; int akey; } own_keys[] = {
++			{ RETROK_LESS, AKEY_LESS },   { RETROK_GREATER, AKEY_GREATER },
++			{ RETROK_MINUS, AKEY_MINUS }, { RETROK_EQUALS, AKEY_EQUAL },
++			{ RETROK_PLUS, AKEY_PLUS },   { RETROK_ASTERISK, AKEY_ASTERISK },
++			{ RETROK_BACKSPACE, AKEY_BACKSPACE }
++		};
++		unsigned k;
++		for (k = 0; k < sizeof(own_keys) / sizeof(own_keys[0]); k++)
++			if (Key_State[own_keys[k].retrok])
++				return own_keys[k].akey | shiftctrl;
++	}
++
+ 	if (Key_State[RETROK_BACKQUOTE] || Key_State[RETROK_LSUPER] )
+ 		return AKEY_ATARI ^ shiftctrl;
+ 	if (Key_State[RETROK_RSUPER] ){
+--- a/libretro/core-mapper.c
++++ b/libretro/core-mapper.c
+@@ -390,14 +390,16 @@
+       {
+ 		 if(Key_State[i] && Key_State[i]!=old_Key_State[i]  )
+          {
+-            if(i==RETROK_RCTRL)
++            /* SHIFT and CTRL are down while either of the keyboard's
++             * is, as the Atari has one of each. */
++            if(i==RETROK_RCTRL || i==RETROK_LCTRL)
+             {
+-               CTRLON=-CTRLON;
++               CTRLON=(Key_State[RETROK_RCTRL] || Key_State[RETROK_LCTRL]) ? 1 : -1;
+                continue;
+             }
+-            if(i==RETROK_RSHIFT)
++            if(i==RETROK_RSHIFT || i==RETROK_LSHIFT)
+             {
+-               SHIFTON=-SHIFTON;
++               SHIFTON=(Key_State[RETROK_RSHIFT] || Key_State[RETROK_LSHIFT]) ? 1 : -1;
+                continue;
+             }
+ 
+@@ -412,14 +414,16 @@
+          }
+          else if ( !Key_State[i] && Key_State[i]!=old_Key_State[i]  )
+          {
+-            if(i==RETROK_RCTRL)
++            /* SHIFT and CTRL are down while either of the keyboard's
++             * is, as the Atari has one of each. */
++            if(i==RETROK_RCTRL || i==RETROK_LCTRL)
+             {
+-               CTRLON=-CTRLON;
++               CTRLON=(Key_State[RETROK_RCTRL] || Key_State[RETROK_LCTRL]) ? 1 : -1;
+                continue;
+             }
+-            if(i==RETROK_RSHIFT)
++            if(i==RETROK_RSHIFT || i==RETROK_LSHIFT)
+             {
+-               SHIFTON=-SHIFTON;
++               SHIFTON=(Key_State[RETROK_RSHIFT] || Key_State[RETROK_LSHIFT]) ? 1 : -1;
+                continue;
+             }
+ 

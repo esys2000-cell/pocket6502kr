@@ -31,6 +31,8 @@ interface ILibretroEngine {
     // A cassette into the deck during play, and out.
     int insertTape(String path);
     int ejectTape();
+    // The core's drive (1, the first) reads its sector as these bytes, its disk unchanged.
+    int readSectorAs(int drive, int sector, in byte[] bytes);
     int saveState(String path);
     int loadState(String path);
     // `size` bytes from `address` in the core's memory map's address space

@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickKind
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
@@ -52,14 +54,13 @@ import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.JoystickResponse
 import com.rainbowdev.pocket.input.PhysicalKeyTokens
+import com.rainbowdev.pocket.input.StickMove
 import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.TouchpadFeel
 import com.rainbowdev.pocket.input.Turbo
 import com.rainbowdev.pocket.input.followTouchpad
 import com.rainbowdev.pocket.input.rememberPictureTouchpad
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -75,7 +76,8 @@ fun CustomInputStrip(
     onKeyUp: (Long) -> Unit,
     /** A fire button pressed or let go, with its TURBO (null: off). */
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean, turbo: Turbo?) -> Unit,
-    onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    /** The stick moved: returns what that did, for its knob. */
+    onPaddleAxesChange: (source: String, x: Float, y: Float) -> StickMove,
     onPaddleAxesRelease: (source: String) -> Unit,
     /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
     touchMouse: TouchMouse,
@@ -134,6 +136,7 @@ fun CustomInputStrip(
                 )
                 is ControlSettings.Joystick -> RuntimeJoystick(
                     source = "touch:${control.id}",
+                    kind = keyboard.joystick,
                     deadZone = settings.shape.deadZone,
                     sensitivity = settings.shape.sensitivity,
                     responseCurve = settings.shape.responseCurve,
@@ -449,8 +452,8 @@ internal fun DpadFace(
             drawCircle(colors.Panel, radius, center)
             fun fillSlice(sector: DpadSector, color: Color = colors.ActiveFill) = drawArc(
                 color = color,
-                startAngle = dpadAngle(sector) - 22.5f,
-                sweepAngle = 45f,
+                startAngle = sliceOf(sector).start.toFloat(),
+                sweepAngle = sliceOf(sector).let { it.endInclusive - it.start }.toFloat(),
                 useCenter = true,
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2f, radius * 2f)
@@ -474,10 +477,10 @@ internal fun DpadFace(
                     style = Stroke(5.dp.toPx())
                 )
             }
-            // Dividers sit between directions (22.5° either side of each),
-            // so every segment you see is exactly one slice.
-            repeat(8) { index ->
-                val angle = Math.toRadians((index * 45.0) - 90.0 + 22.5)
+            // A divider at each slice's first edge (so between every two), so
+            // every segment you see is exactly what that direction presses.
+            DIRECTION_SECTORS.forEach { sector ->
+                val angle = Math.toRadians(sliceOf(sector).start)
                 drawLine(
                     color = colors.PhosphorDim,
                     start = Offset(
@@ -551,7 +554,7 @@ internal fun DpadFace(
                 val (dx, dy) = if (sector == DpadSector.CENTRE) {
                     0f to 0f
                 } else {
-                    val angle = Math.toRadians(dpadAngle(sector).toDouble())
+                    val angle = Math.toRadians(requireNotNull(JoystickState.degreesOf(sector.directions)))
                     val distance = radius * 0.65f
                     (cos(angle) * distance).toFloat() to (sin(angle) * distance).toFloat()
                 }
@@ -586,16 +589,20 @@ internal fun DpadFace(
 @Composable
 private fun RuntimeJoystick(
     source: String,
+    /** The machine's joystick: how the stick is drawn, as it works. */
+    kind: JoystickKind,
     deadZone: Float,
     sensitivity: Float,
     responseCurve: Float,
-    onAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    onAxesChange: (source: String, x: Float, y: Float) -> StickMove,
     onAxesRelease: (source: String) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
-    val colors = PocketTheme.colors
-    var knob by remember { mutableStateOf(Offset.Zero) }
+    /** Where the finger is, in the stick's radius. */
+    var finger by remember { mutableStateOf(Offset.Zero) }
+    // A digital joystick's knob sits in the direction it holds, not under the finger: what the machine gets.
+    var move by remember { mutableStateOf<StickMove>(StickMove.AsPut) }
     var pressed by remember { mutableStateOf(false) }
     val latestOnAxesChange by rememberUpdatedState(onAxesChange)
     val latestOnAxesRelease by rememberUpdatedState(onAxesRelease)
@@ -615,7 +622,7 @@ private fun RuntimeJoystick(
                         } else {
                             delta
                         }
-                        knob = clamped
+                        finger = clamped / radius
                         val (x, y) = JoystickResponse.apply(
                             clamped.x / radius,
                             clamped.y / radius,
@@ -623,7 +630,7 @@ private fun RuntimeJoystick(
                             sensitivity = sensitivity,
                             responseCurve = responseCurve
                         )
-                        latestOnAxesChange(source, x, y)
+                        move = latestOnAxesChange(source, x, y)
                     }
                     update(down.position)
                     try {
@@ -636,72 +643,25 @@ private fun RuntimeJoystick(
                         }
                     } finally {
                         pressed = false
-                        knob = Offset.Zero
+                        finger = Offset.Zero
+                        move = StickMove.AsPut
                         latestOnAxesRelease(source)
                     }
                 }
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val radius = size.minDimension * 0.46f
-            val knobRadius = radius * 0.25f
-            val center = this.center
-            val renderedKnob = Offset(knob.x * 0.70f, knob.y * 0.70f)
-            val knobCenter = center + renderedKnob
-            drawCircle(colors.Panel, radius, center)
-            drawCircle(
-                colors.PhosphorDim.copy(alpha = 0.55f),
-                radius * deadZone.coerceIn(0.05f, 0.95f),
-                center,
-                style = Stroke(1.dp.toPx())
-            )
-            if (pressed) {
-                val angle = Math.toDegrees(
-                    atan2(renderedKnob.y.toDouble(), renderedKnob.x.toDouble())
-                ).toFloat()
-                drawArc(
-                    color = colors.Phosphor,
-                    startAngle = angle - 22f,
-                    sweepAngle = 44f,
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = Stroke(2.dp.toPx())
-                )
-                drawCircle(
-                    colors.Phosphor.copy(alpha = 0.10f),
-                    radius,
-                    center,
-                    style = Stroke(10.dp.toPx())
-                )
-            }
-            drawCircle(
-                if (pressed) colors.Phosphor else colors.PhosphorDim,
-                radius,
-                center,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
-            )
-            if (pressed) {
-                drawCircle(
-                    colors.Phosphor.copy(alpha = 0.18f),
-                    knobRadius,
-                    knobCenter,
-                    style = Stroke(10.dp.toPx())
-                )
-            }
-            drawCircle(
-                if (pressed) colors.ActiveFill else colors.Panel,
-                knobRadius,
-                knobCenter
-            )
-            drawCircle(
-                if (pressed) colors.Phosphor else colors.PhosphorDim,
-                knobRadius,
-                knobCenter,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
-            )
-        }
+        JoystickFace(
+            kind = kind,
+            deadZone = deadZone,
+            modifier = Modifier.fillMaxSize(),
+            pressed = pressed,
+            knob = when (val now = move) {
+                StickMove.AsPut -> finger
+                is StickMove.Holds -> knobFor(now.directions)
+            },
+            held = (move as? StickMove.Holds)?.directions ?: JoystickState.NONE
+        )
     }
 }
 
@@ -939,9 +899,12 @@ private const val UP_DEGREES = -90f
 private const val DIAL_STILL_FRACTION = 0.15f
 
 /**
- * Which part of a D-pad [size] wide/high a point falls in: the same slices the
- * game uses. [previous] keeps the current direction while sliding (pass null
- * for a single tap or drop).
+ * Which part of a D-pad [width] × [height] a point falls in: the centre, or
+ * one of eight directions sliced as a digital joystick's are
+ * ([JoystickState.ofAxes]: up, down, left and right wider than the
+ * diagonals, a held one kept until clearly left). The game and the editor
+ * both use it, and [DpadFace] draws the same slices. [previous] keeps the
+ * current sector while sliding (null for a single tap or a drop).
  */
 internal fun dpadSector(
     position: Offset,
@@ -955,41 +918,16 @@ internal fun dpadSector(
     val distance = sqrt(delta.x * delta.x + delta.y * delta.y)
     val centerThreshold = radius * if (previous == DpadSector.CENTRE) 0.34f else 0.27f
     if (distance <= centerThreshold) return DpadSector.CENTRE
-
-    val angle = (
-        Math.toDegrees(atan2(delta.y.toDouble(), delta.x.toDouble())) + 360.0
-        ) % 360.0
-    if (previous != null && previous != DpadSector.CENTRE) {
-        val previousAngle = dpadAngle(previous).toDouble().let {
-            if (it < 0.0) it + 360.0 else it
-        }
-        val difference = abs(angle - previousAngle).let { minOf(it, 360.0 - it) }
-        if (difference <= 27.5) return previous
-    }
-    val sectors = arrayOf(
-        DpadSector.EAST,
-        DpadSector.SOUTH_EAST,
-        DpadSector.SOUTH,
-        DpadSector.SOUTH_WEST,
-        DpadSector.WEST,
-        DpadSector.NORTH_WEST,
-        DpadSector.NORTH,
-        DpadSector.NORTH_EAST
-    )
-    return sectors[((angle + 22.5) / 45.0).toInt() % sectors.size]
+    return DpadSector.holding(JoystickState.ofAxes(delta.x, delta.y, previous?.directions ?: JoystickState.NONE))
 }
 
-private fun dpadAngle(sector: DpadSector): Float = when (sector) {
-    DpadSector.NORTH -> -90f
-    DpadSector.NORTH_EAST -> -45f
-    DpadSector.EAST -> 0f
-    DpadSector.SOUTH_EAST -> 45f
-    DpadSector.SOUTH -> 90f
-    DpadSector.SOUTH_WEST -> 135f
-    DpadSector.WEST -> 180f
-    DpadSector.NORTH_WEST -> 225f
-    DpadSector.CENTRE -> 0f
+/** Where [sector]'s slice is, in degrees clockwise from right (y down): the joystick's ([JoystickState.sliceOf]). */
+private fun sliceOf(sector: DpadSector): ClosedFloatingPointRange<Double> = requireNotNull(JoystickState.sliceOf(sector.directions)) {
+    "the centre has no slice"
 }
+
+/** The D-pad's eight directions, without its centre. */
+private val DIRECTION_SECTORS = DpadSector.entries.filter { it != DpadSector.CENTRE }
 
 internal fun sectorGlyph(sector: DpadSector) = when (sector) {
     DpadSector.NORTH_WEST -> "↖"

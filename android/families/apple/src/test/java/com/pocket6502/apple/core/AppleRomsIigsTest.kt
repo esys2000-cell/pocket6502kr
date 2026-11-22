@@ -20,7 +20,7 @@ class AppleRomsIigsTest {
     val temporaryFolder = TemporaryFolder()
 
     private val iigs = AppleModel.IIGS
-    private fun spec(rom: IigsRom) = catalog.specOf(rom)
+    private fun spec(rom: IigsRom) = catalog.specsOf(rom, iigs).single()
     private val iigsNames = IigsRom.entries.map { spec(it).canonicalName }.toSet()
     private fun spec(name: String) = requireNotNull(catalog.find(name))
 
@@ -142,7 +142,7 @@ class AppleRomsIigsTest {
             RomStatus(spec(IigsRom.ROM_01), RomValidationState.VALID),
             RomStatus(spec("DISK2.rom"), RomValidationState.VALID)
         )
-        assertEquals(setOf<RomChoice>(IigsRom.ROM_01), RomCatalog.validChoices(statuses))
+        assertEquals(setOf<RomChoice>(IigsRom.ROM_01), RomCatalog.validChoices(statuses, iigs))
     }
 
     @Test

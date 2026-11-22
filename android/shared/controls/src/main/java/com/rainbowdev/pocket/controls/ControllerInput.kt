@@ -4,12 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.input.JoystickResponse
 import com.rainbowdev.pocket.input.KeyInputHandler
 import com.rainbowdev.pocket.input.PhysicalKeyTokens
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.sqrt
 
 /**
@@ -338,18 +337,13 @@ class ControllerInput(private val keys: KeyInputHandler) {
         return ControllerSectors.stickSector(x, y, deadZone, previous)
     }
 
+    /**
+     * The joystick from [device], when it's the one driving it: the first of
+     * its D-pad and sticks set to JOYSTICK that's pushed (a digital joystick's
+     * may be several; an analogue one's, one), centred when none is.
+     */
     private fun updateJoystick(device: Device, map: ControllerMap?) {
-        val which = map?.joystick?.takeIf { joystickDeviceId == device.id }
-        val (x, y) = when {
-            map == null || which == null -> 0f to 0f
-            which == PadDirectional.DPAD -> position(device, which)
-            else -> {
-                val (rawX, rawY) = position(device, which)
-                val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
-                val shape = map[which].shape
-                JoystickResponse.apply(cx, cy, shape.deadZone, shape.sensitivity, shape.responseCurve)
-            }
-        }
+        val (x, y) = map?.takeIf { joystickDeviceId == device.id }?.let { pushed(device, it) } ?: CENTRED
         if (x == 0f && y == 0f) {
             // Not driving it, or at rest: let go, so a resting stick never
             // takes the joystick from touch.
@@ -359,6 +353,19 @@ class ControllerInput(private val keys: KeyInputHandler) {
             keys.setPaddleAxesSource(joystickSource(device), x, y, haptic = false)
             device.holdsJoystick = true
         }
+    }
+
+    /** Where [device]'s first pushed joystick input in [map] puts it; null when none is pushed. */
+    private fun pushed(device: Device, map: ControllerMap): Pair<Float, Float>? =
+        map.joysticks.asSequence().map { joystickPosition(device, it, map) }.firstOrNull { it != CENTRED }
+
+    /** Where [which] puts the joystick: the D-pad as it is, a stick shaped by its settings in [map]. */
+    private fun joystickPosition(device: Device, which: PadDirectional, map: ControllerMap): Pair<Float, Float> {
+        if (which == PadDirectional.DPAD) return position(device, which)
+        val (rawX, rawY) = position(device, which)
+        val (cx, cy) = ControllerSectors.clampToCircle(rawX, rawY)
+        val shape = map[which].shape
+        return JoystickResponse.apply(cx, cy, shape.deadZone, shape.sensitivity, shape.responseCurve)
     }
 
     private fun position(device: Device, directional: PadDirectional): Pair<Float, Float> = when (directional) {
@@ -427,11 +434,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
     }
 }
 
+/** A joystick at rest. */
+private val CENTRED = 0f to 0f
+
 /** Stick maths shared by keys and joystick; plain functions for tests. */
 internal object ControllerSectors {
-    /** Extra degrees a stick must turn past a border to change direction. */
-    private const val SECTOR_HYSTERESIS = 8.0
-
     /** The two arrows either side of a diagonal (none for an arrow). */
     fun besideDiagonal(sector: DpadSector): Set<DpadSector> = when (sector) {
         DpadSector.NORTH_EAST -> setOf(DpadSector.NORTH, DpadSector.EAST)
@@ -447,24 +454,14 @@ internal object ControllerSectors {
         return if (magnitude > 1f) (x / magnitude) to (y / magnitude) else x to y
     }
 
-    /** The direction a stick points (8 slices), or null inside [deadZone]. */
+    /**
+     * The direction a stick points, or null inside [deadZone]: eight ways
+     * as a digital joystick takes them ([JoystickState.ofAxes]), so a stick
+     * pressing keys feels the same, [previous] staying until clearly left.
+     */
     fun stickSector(x: Float, y: Float, deadZone: Float, previous: DpadSector?): DpadSector? {
         val (cx, cy) = clampToCircle(x, y)
         if (sqrt(cx * cx + cy * cy) <= deadZone) return null
-        val angle = (Math.toDegrees(atan2(cy.toDouble(), cx.toDouble())) + 360.0) % 360.0
-        if (previous != null) {
-            val difference = abs(angle - angleOf(previous)).let { minOf(it, 360.0 - it) }
-            if (difference <= 22.5 + SECTOR_HYSTERESIS) return previous
-        }
-        val slice = (((angle + 22.5) % 360.0) / 45.0).toInt()
-        return SLICES[slice]
+        return DpadSector.holding(JoystickState.ofAxes(cx, cy, previous?.directions ?: JoystickState.NONE))
     }
-
-    /** Clockwise from east, y down (as the screen). */
-    private val SLICES = listOf(
-        DpadSector.EAST, DpadSector.SOUTH_EAST, DpadSector.SOUTH, DpadSector.SOUTH_WEST,
-        DpadSector.WEST, DpadSector.NORTH_WEST, DpadSector.NORTH, DpadSector.NORTH_EAST
-    )
-
-    private fun angleOf(sector: DpadSector): Double = SLICES.indexOf(sector) * 45.0
 }

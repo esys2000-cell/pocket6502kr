@@ -44,6 +44,11 @@ typedef struct {
 
 static core_api core;
 static lr_config config;
+// The folders the core is given (GET_SYSTEM_DIRECTORY, GET_SAVE_DIRECTORY):
+// the host's own copies, kept until lr_close. A core may keep the pointer as
+// long as it runs (atari800 searches its system folder for ROMs as the game
+// loads), after the caller's strings are gone.
+static char *system_dir, *save_dir;
 static bool game_loaded;
 // The game has run a frame since it was loaded.
 static bool game_ran;
@@ -55,6 +60,8 @@ static struct retro_keyboard_callback keyboard_cb;
 static struct retro_disk_control_ext_callback disk_cb;
 // The core's tape deck (pocket_libretro.h); all NULL when it has none.
 static struct pocket_tape_control tape_cb;
+// The core's sectors read as given (pocket_libretro.h); NULL when it has none.
+static struct pocket_disk_reads disk_reads_cb;
 
 static void logf_(lr_log_level level, const char *fmt, ...) {
     char buf[1024];
@@ -531,6 +538,9 @@ static bool environment(unsigned cmd, void *data) {
     case POCKET_ENVIRONMENT_SET_TAPE_CONTROL:
         tape_cb = *(const struct pocket_tape_control *)data;
         return true;
+    case POCKET_ENVIRONMENT_SET_DISK_READS:
+        disk_reads_cb = *(const struct pocket_disk_reads *)data;
+        return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
         return true;
@@ -562,6 +572,15 @@ static void *must_find(const char *name, int *missing) {
         (*missing)++;
     }
     return f;
+}
+
+// A copy of [path] the host keeps until lr_close; NULL, said in the log, when
+// there's no memory for it (the core then has no such folder).
+static char *owned_path(const char *path, const char *what) {
+    if (!path) return NULL;
+    char *copy = strdup(path);
+    if (!copy) logf_(LR_LOG_WARN, "out of memory: the core is given no %s", what);
+    return copy;
 }
 
 lr_result lr_open(const lr_config *c) {
@@ -611,6 +630,8 @@ lr_result lr_open(const lr_config *c) {
     logf_(LR_LOG_INFO, "core: %s %s", info.library_name, info.library_version);
 
     for (size_t i = 0; i < c->n_options; i++) set_in(overrides, &n_overrides, c->options[i].key, c->options[i].value);
+    config.system_dir = system_dir = owned_path(c->system_dir, "system folder");
+    config.save_dir = save_dir = owned_path(c->save_dir, "save folder");
     core.set_environment(environment);
     core.set_video_refresh(video_refresh);
     core.set_audio_sample(audio_sample);
@@ -823,6 +844,20 @@ lr_result lr_eject_tape(void) {
     return LR_OK;
 }
 
+// ---- sectors read as given ----
+
+lr_result lr_read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size) {
+    if (!disk_reads_cb.read_as) {
+        logf_(LR_LOG_ERROR, "the core can't read a sector as given");
+        return LR_REFUSED;
+    }
+    if (!disk_reads_cb.read_as(drive, sector, bytes, size)) {
+        logf_(LR_LOG_ERROR, "drive %u didn't take sector %u as given (%zu bytes)", drive, sector, size);
+        return LR_REFUSED;
+    }
+    return LR_OK;
+}
+
 size_t lr_state_size(void) {
     return core.serialize_size();
 }
@@ -850,9 +885,14 @@ void lr_close(void) {
     keyboard_cb = (struct retro_keyboard_callback){0};
     disk_cb = (struct retro_disk_control_ext_callback){0};
     tape_cb = (struct pocket_tape_control){0};
+    disk_reads_cb = (struct pocket_disk_reads){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();
+    free(system_dir);
+    free(save_dir);
+    system_dir = save_dir = NULL;
+    config.system_dir = config.save_dir = NULL;
     options_changed = false;
     atomic_store(&mouse_dx_since, 0);
     atomic_store(&mouse_dy_since, 0);

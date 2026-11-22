@@ -193,7 +193,8 @@ internal fun GameArea(
                             EmulatorToolbar(
                                 emuState = emuState,
                                 driveLights = emuState.machine.model.driveLights,
-                                models = emulator.models.all,
+                                makers = emulator.makers,
+                                romOrigin = emulator.romOrigin(emuState.machine.model, emuState.roms.statuses),
                                 inputMode = inputMode,
                                 fullKeyboardHidden = input.keysHidden,
                                 fullKeyboardReturns = input.pulledDown,

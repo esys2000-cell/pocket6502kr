@@ -163,7 +163,7 @@ class GameSaves(
             bookmark.soundCardVolume?.let { capabilities.soundCard?.setVolume(it) }
             bookmark.audioMuted?.let { setAudioMuted(it) }
             if (restoredPorts != null && capabilities.controlPortWiring?.wire(restoredPorts) == false) {
-                messages += "What the save had in its ${restoredPorts.hardware.title.lowercase()} couldn't be plugged in."
+                messages += "The devices this save had in its ${restoredPorts.hardware.title.lowercase()} couldn't be plugged back in."
             }
             messages
         }
@@ -202,7 +202,7 @@ class GameSaves(
      * reported instead of saving a broken bookmark.
      */
     suspend fun saveGame(controls: SavedControls): BookmarkResult {
-        if (!machine.alive) return BookmarkResult.Error("Emulator not running")
+        if (!machine.alive) return BookmarkResult.Error("The machine isn't running")
         // D1 can be empty: hard-disk games boot from HD with no floppy.
         if (!anyDiskMounted()) return BookmarkResult.Error("No disk loaded")
         if (withContext(io) { list.count() } >= MAX_BOOKMARKS) {

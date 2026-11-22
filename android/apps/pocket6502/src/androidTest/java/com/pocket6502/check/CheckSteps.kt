@@ -12,6 +12,7 @@ import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.pocket6502.screenshots.appSaves
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.DiskFolderAccess
 import com.rainbowdev.pocket.media.DocumentDiskFolder
@@ -120,6 +121,15 @@ internal fun TourDriver.systemMenu(row: String) {
     tap("SYS")
     if (has("<  SYSTEM")) tap("<  SYSTEM")
     tap(row)
+}
+
+/** SYS → MODEL → [model], which is chosen switched off, then SYS → RESET: [model] running. */
+internal fun TourDriver.switchModelAndStart(model: MachineModel) {
+    systemMenu("MODEL")
+    tap(model.label)
+    waitForState("${model.label} chosen, switched off") { it.machine.model == model && !it.machine.emuRunning }
+    systemMenu("RESET")
+    waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
 }
 
 /** [slider] swiped to its right end, then its left: the [value] it sets follows it, by [minTravel] at least. */

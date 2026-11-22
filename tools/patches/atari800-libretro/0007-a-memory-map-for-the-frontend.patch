@@ -1,0 +1,76 @@
+Give the frontend the machine's memory map: the CPU's 64K, and ANTIC's
+registers.
+
+A frontend reads a machine's screen (WORDS, tap-on-text) through the
+memory map a core sets (SET_MEMORY_MAPS); this core set none, giving its
+RAM only through retro_get_memory_data. It now describes the CPU's 64K as
+the CPU sees it ("" address space), and ANTIC's registers at $D400 ("IO").
+ANTIC keeps those in variables (the CPU only writes them), so they're
+mirrored into a 16-byte array after each frame: DMACTL, CHACTL, the
+display list's address (as the list's closing jump left it, its start),
+HSCROL, VSCROL, PMBASE, CHBASE and NMIEN.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1831,6 +1831,44 @@
+ void retro_virtualkb(void);
+ extern int SHOWKEY;
+ 
++/* What a frontend can read of the machine (SET_MEMORY_MAPS): the CPU's 64K
++ * as it sees it, and ANTIC's registers at $D400 ("IO"), which the CPU only
++ * writes, so ANTIC keeps them in variables: mirrored here after each
++ * frame, the display list's address as its closing jump left it, which is
++ * where the list starts. */
++static uint8_t antic_registers[16];
++
++static void mirror_antic(void)
++{
++    antic_registers[0x0] = ANTIC_DMACTL;
++    antic_registers[0x1] = ANTIC_CHACTL;
++    antic_registers[0x2] = (uint8_t)(ANTIC_dlist & 0xff);
++    antic_registers[0x3] = (uint8_t)(ANTIC_dlist >> 8);
++    antic_registers[0x4] = ANTIC_HSCROL;
++    antic_registers[0x5] = ANTIC_VSCROL;
++    antic_registers[0x7] = ANTIC_PMBASE;
++    antic_registers[0x9] = ANTIC_CHBASE;
++    antic_registers[0xe] = ANTIC_NMIEN;
++}
++
++static void set_memory_maps(void)
++{
++    static struct retro_memory_descriptor descriptors[2];
++    struct retro_memory_map map;
++    memset(descriptors, 0, sizeof(descriptors));
++    descriptors[0].ptr = MEMORY_mem;
++    descriptors[0].start = 0;
++    descriptors[0].len = 0x10000;
++    descriptors[0].addrspace = "";
++    descriptors[1].ptr = antic_registers;
++    descriptors[1].start = 0xd400;
++    descriptors[1].len = sizeof(antic_registers);
++    descriptors[1].addrspace = "IO";
++    map.descriptors = descriptors;
++    map.num_descriptors = 2;
++    environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &map);
++}
++
+ void retro_run(void)
+ {
+     bool updated = false;
+@@ -1873,6 +1911,7 @@
+ 
+         libretro_run_frame();
+         update_leds();
++        mirror_antic();
+ 
+         if (retro_sound_finalized)
+             retro_sound_update();
+@@ -1984,6 +2023,8 @@
+     /* One-time emulator init now runs synchronously (no fiber). After
+      * this returns the core is ready and retro_run() will drive frames. */
+     libretro_emu_init_run();
++    mirror_antic();
++    set_memory_maps();
+     led_tape_reported = -1;
+ 
+     UpdateExternalPalette();

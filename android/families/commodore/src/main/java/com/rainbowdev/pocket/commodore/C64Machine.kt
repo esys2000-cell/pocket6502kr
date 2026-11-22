@@ -4,7 +4,6 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
-import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
@@ -20,10 +19,9 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.media.DiskUnpack
+import com.rainbowdev.pocket.libretro.ZippedDisks
 import com.rainbowdev.pocket.roms.RomSpec
 import java.io.File
-import java.io.IOException
 
 /**
  * vice-libretro's C64 (x64sc) for the libretro engine (SHARED_MODULES_DESIGN.md 9.11).
@@ -141,7 +139,7 @@ class C64Machine(
         val keyboard = try {
             C64RomKeyboard.read(roms)
         } catch (notRoms: IllegalArgumentException) {
-            return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM isn't one: ${notRoms.message}"))
+            return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM doesn't look right: ${notRoms.message}"))
         }
         return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap), keyboard)
     }
@@ -151,13 +149,8 @@ class C64Machine(
      * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
      * saves would have nowhere to go. VICE opens a `.gz` itself.
      */
-    override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile {
-        if (!Packing.isZip(path)) return CoreFile(path)
-        val drive = C64Slots.ALL.first { it.id == slot }
-        val disk = DiskUnpack(drive.formats).unpack(File(path), drive.maxBytes, folder)
-        if (!disk.setReadOnly()) throw IOException("Can't write-protect ${disk.name}")
-        return CoreFile(disk.path, staysProtected = ZIP_STAYS_PROTECTED)
-    }
+    override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
+        ZIPPED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
 
     private fun c64(model: MachineModel): C64Model =
         model as? C64Model ?: error("${model.fullName} isn't a C64")
@@ -214,16 +207,16 @@ class C64Machine(
         /** Why the core can't start these, or null. */
         fun problem(): String? {
             listOfNotNull(disk, tape, cartridge).firstOrNull { '"' in it }?.let { path ->
-                return "The C64 can't open ${File(path).name}: a file name with \" in it doesn't fit its command line."
+                return "The C64 can't open ${File(path).name} because its file name contains \"."
             }
             if ((program != null || run != null) && cartridge != null) {
-                return "A program doesn't start with a cartridge in. Take the cartridge out to run it."
+                return "A program can't start while a cartridge is in. Take the cartridge out to run it."
             }
             if (diskAfterLoad != null && tape != null) {
-                return "A program starts with a disk or a tape in for it, not both. Take one of them out."
+                return "A program can't start with both a disk and a tape in. Take one of them out."
             }
             if (run != null && disk == null) {
-                return "${run.title} is on a disk, and drive 8 hasn't got one in."
+                return "${run.title} is on a disk, but drive 8 is empty."
             }
             return null
         }
@@ -268,9 +261,8 @@ class C64Machine(
         const val GAME_FILE = "game.m3u"
         const val SYSTEM_FOLDER = "system"
 
-        const val ZIP_STAYS_PROTECTED =
-            "This disk is zipped. The C64 runs it from a temporary unzipped copy, so its writes wouldn't reach " +
-                "the zip, thus write-protection stays ON.\nTo save games on it, unzip it and put the unzipped disk in the drive."
+        /** VICE opens no zips here ([coreFile]). */
+        private val ZIPPED = ZippedDisks(C64Model.TERMS)
 
         // libretro-core.h's RETRO_LED_DRIVE and RETRO_LED_TAPE.
         private const val LED_DRIVE = 1

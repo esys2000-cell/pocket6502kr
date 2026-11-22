@@ -1,0 +1,110 @@
+Keep a save state's cartridge and disks: save their paths whole, and keep
+those in when a state's can't be read.
+
+Found on the phone: Bruce X (a 1 MB cartridge) loaded from a save state,
+then reset, went to SELF TEST. A state names the cartridge's and each
+drive's file, and loading it puts them in from those files. Saving made a
+path under the working folder relative, skipping the folder's name and
+one character more for the separator, but checked only that the path
+started with the folder's name. An Android app's process works in "/",
+so every path matched and lost its first two characters:
+"/data/user/0/…/_atari_cart_cache.car" was saved as "ata/user/0/…". On
+loading, CARTRIDGE_Insert took the cartridge out and couldn't put that
+one in, leaving none: the game ran on from memory until a reset found
+no cartridge. Each drive's disk was lost the same way.
+
+- statesav.c: in_folder: a path is saved relative only when the folder
+  isn't "/" and a separator follows its name (atari800's own XXX), for
+  both StateSav_SaveFNAME and the libretro build's Retro_SaveFNAME.
+- cartridge.c, sio.c (the libretro build's readers): a file the state
+  names that can't be read here leaves the cartridge already in, and each
+  drive's own disk with its write protection, rather than taking them
+  out. The frontend starts a state's own media before loading it, so
+  states saved before this load with their cartridge and disks too.
+
+--- a/atari800/src/statesav.c
++++ b/atari800/src/statesav.c
+@@ -27,6 +27,18 @@
+ #include <string.h>
+ #include <stdlib.h>
+ 
++/* Pocket6502: whether [filename] is in the folder [dirname] or one under
++   it, a separator right after the folder's name, so saving it relative
++   (skipping the name and the separator) keeps the rest whole. Saving
++   compared only the start, so with the working folder "/" (an Android
++   app's) every path matched and lost its first two characters: a state's
++   cartridge and disks then couldn't be put back when it was loaded. */
++static int in_folder(const char *filename, const char *dirname)
++{
++	size_t len = strlen(dirname);
++	return len > 1 && strncmp(filename, dirname, len) == 0 && (filename[len] == '/' || filename[len] == '\\');
++}
++
+ #if defined(__LIBRETRO__)
+ #include <libretro.h>
+ #include <streams/memory_stream.h>
+@@ -253,7 +265,7 @@
+ #ifdef HAVE_GETCWD
+ 	char dirname[FILENAME_MAX] = "";
+ 	if (getcwd(dirname, FILENAME_MAX) != NULL) {
+-		if (strncmp(filename, dirname, strlen(dirname)) == 0)
++		if (in_folder(filename, dirname))
+ 			filename += strlen(dirname) + 1;
+ 	}
+ #endif
+@@ -454,10 +466,8 @@
+ 	/* Check to see if file is in application tree, if so, just save as
+ 	   relative path....*/
+ 	Util_getcwd(dirname, FILENAME_MAX);
+-	if (strncmp(filename, dirname, strlen(dirname)) == 0) {
+-		/* XXX: check if '/' or '\\' follows dirname in filename? */
++	if (in_folder(filename, dirname))
+ 		filename += strlen(dirname) + 1;
+-	}
+ 
+ 	namelen = strlen(filename);
+ 	/* Save the length of the filename, followed by the filename */
+--- a/atari800/src/cartridge.c
++++ b/atari800/src/cartridge.c
+@@ -2258,7 +2258,14 @@
+ 	Retro_ReadINT(&saved_type, 1);
+ 	if (saved_type != CARTRIDGE_NONE) {
+ 		Retro_ReadFNAME(filename);
+-		if (filename[0]) {
++		/* Pocket6502: a file the state names that can't be read here (a
++		   state whose path lost its start, before statesav.c's in_folder,
++		   or one from another device) leaves in the cartridge already in:
++		   the frontend starts a state's own cartridge before loading it.
++		   Inserting would take that one out and put none in. */
++		if (filename[0] && !Util_fileexists(filename) && CARTRIDGE_main.type != CARTRIDGE_NONE)
++			Log_print("State's cartridge %s isn't here: the one in stays", filename);
++		else if (filename[0]) {
+ 			/* Insert the cartridge... */
+ 			if (CARTRIDGE_Insert(filename) >= 0) {
+ 				/* And set the type to the saved type, in case it was a raw cartridge image */
+--- a/atari800/src/sio.c
++++ b/atari800/src/sio.c
+@@ -2063,6 +2063,7 @@
+ 	for (i = 0; i < 8; i++) {
+ 		int saved_drive_status;
+ 		char filename[FILENAME_MAX];
++		SIO_UnitStatus status_in = SIO_drive_status[i];
+ 
+ 		Retro_ReadINT(&saved_drive_status, 1);
+ 		SIO_drive_status[i] = (SIO_UnitStatus)saved_drive_status;
+@@ -2071,6 +2072,15 @@
+ 		if (filename[0] == 0)
+ 			continue;
+ 
++		/* Pocket6502: as for the cartridge (Retro_CARTRIDGE_StateRead): a
++		   file that can't be read here leaves the drive's own disk in, as
++		   it was, its write protection too; mounting would take it out. */
++		if (!Util_fileexists(filename) && disk[i] != NULL) {
++			SIO_drive_status[i] = status_in;
++			Log_print("State's disk %s isn't here: D%d's own stays", filename, i + 1);
++			continue;
++		}
++
+ 		/* If the disk drive wasn't empty or off when saved,
+ 		   mount the disk */
+ 		switch (saved_drive_status) {

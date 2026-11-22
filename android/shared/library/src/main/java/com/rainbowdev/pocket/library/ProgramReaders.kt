@@ -4,16 +4,14 @@ import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.fileExtension
 
 /**
- * A family's [ProgramReader]s, one per disk system, each disk read by the
- * one its extension names. A [StartFile]'s type is its disk's reader's, so
+ * One machine family's [ProgramReader]s, one per disk system, each disk
+ * read by the one its extension names; none for a family whose machines
+ * start no disk's programs. A game asks its own machine's only
+ * ([MachineReaders.of]). A [StartFile]'s type is its disk's reader's, so
  * what's asked about a file goes to that reader; a saved start keeps its
  * disk's name, so nothing more is stored.
  */
 class ProgramReaders(val readers: List<ProgramReader>) {
-
-    init {
-        require(readers.isNotEmpty()) { "A family reads at least one disk system" }
-    }
 
     private val byExtension: Map<String, ProgramReader> = readers.flatMap { r -> r.extensions.map { it to r } }
         .groupBy({ it.first }, { it.second })
@@ -34,11 +32,12 @@ class ProgramReaders(val readers: List<ProgramReader>) {
         read.groupBy({ forDisk(it.first) }, { it.second })
             .flatMap { (reader, files) -> reader?.suggestions(files).orEmpty() }
 
-    /** The disk formats the [disks] would be read as, for "not DOS 3.3 / ProDOS"; every one when none is read. */
-    fun formats(disks: List<String>): String {
-        val ofDisks = disks.mapNotNull(::forDisk).distinct()
-        return ofDisks.ifEmpty { readers }.joinToString(" / ") { it.formats }
-    }
+    /** The readers of the [disks] (file names) that have one, each once. */
+    fun forDisks(disks: List<String>): List<ProgramReader> = disks.mapNotNull(::forDisk).distinct()
+
+    /** The disk files these read, as a sentence names them (".atr or .xfd"); null when they read none. */
+    val reads: String? = readers.flatMap { it.extensions }.sorted().map { ".$it" }.takeIf { it.isNotEmpty() }
+        ?.let { if (it.size < 2) it.single() else it.dropLast(1).joinToString(", ") + " or " + it.last() }
 
     /** START A PROGRAM can start [file]: its disk's reader starts its type. */
     fun canStart(file: StartFile): Boolean = forDisk(file.disk)?.canStart(file.type) == true

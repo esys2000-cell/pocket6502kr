@@ -81,6 +81,16 @@ class MachineController(
     private var emptyAtStart: Set<SlotId> = emptySet()
 
     /**
+     * The running machine's own drives ([MachineModel.slots]). The app keeps
+     * every family's drives, but only these can be told about a disk.
+     */
+    @Volatile
+    private var drivesAtStart: Set<SlotId> = emptySet()
+
+    /** A machine is running and [drive] is one of its own: a disk put in or taken out of it reaches the machine. */
+    fun hasDrive(drive: SlotId): Boolean = alive && drive in drivesAtStart
+
+    /**
      * The running engine's reset starts the disks ([Capabilities.resetStartsMedia]).
      * False on the IIgs, so RESET and BOOT restart it instead.
      */
@@ -211,6 +221,7 @@ class MachineController(
             engine.run()
             messages
         }
+        drivesAtStart = start.model.slots.mapTo(HashSet()) { it.id }
         alive = true
         emptyAtStart = start.model.slots.filter { it.onlyAtStart && it.id !in start.media }.mapTo(HashSet()) { it.id }
         resetStartsDisks = engine.capabilities.resetStartsMedia

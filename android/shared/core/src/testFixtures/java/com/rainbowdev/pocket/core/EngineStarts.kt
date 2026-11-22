@@ -10,7 +10,8 @@ fun engineStart(
     familyStart: FamilyStart? = null,
     romDirectory: String? = null,
     controlPorts: ControlPorts? = null,
-    fastLoading: Boolean = false
+    fastLoading: Boolean = false,
+    romChoice: RomChoice? = null
 ) = EngineStart(
     model = model,
     media = media,
@@ -26,5 +27,6 @@ fun engineStart(
         fastLoading = fastLoading
     ),
     protectedSlots = protectedSlots,
-    familyStart = familyStart
+    familyStart = familyStart,
+    romChoice = romChoice
 )

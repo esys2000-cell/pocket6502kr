@@ -18,4 +18,5 @@ object KitPrograms : ProgramReader {
     override fun start(file: StartFile, program: String) = OrbStart("Kit: $program")
 }
 
+/** The Kit family's readers: its `.kit` cartridges. */
 val KIT_READERS = ProgramReaders(listOf(KitPrograms))

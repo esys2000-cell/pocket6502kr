@@ -25,6 +25,7 @@ object CommodoreFamily {
         val saveFolder = File(folder, "saves")
         return MachineFamily(
             id = "commodore",
+            maker = "COMMODORE",
             machines = FamilyMachines(
                 models = C64Model.CATALOG,
                 slots = C64Slots.ALL,
@@ -33,7 +34,7 @@ object CommodoreFamily {
                 createEngine = { LibretroEngine(C64Machine(), processes, gameFolder, saveFolder) },
                 powerOnFronts = C64PowerOnFronts
             ),
-            library = FamilyLibrary(games = C64Library.rules, programs = C64Library.readers, snapshotUpgrades = emptyList()),
+            library = FamilyLibrary(games = C64Library.rules, programs = listOf(C64Programs), snapshotUpgrades = emptyList()),
             hints = C64Hints.FAMILY,
             wordLists = C64WordLists.ALL,
             saveUpgrades = emptyList(),

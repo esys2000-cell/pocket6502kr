@@ -50,6 +50,8 @@ value class HintId(val key: String) {
         val PAGE_NO_PICTURE = HintId("page_no_picture")
         val PAGE_START_PROGRAM = HintId("page_start_program")
         val PAGE_LOAD_SAVE = HintId("page_load_save")
+        val PAGE_STARTS_ON = HintId("page_starts_on")
+        val PAGE_ROM_CHOICE = HintId("page_rom_choice")
 
         // Save states
         val SAVES_SELECT = HintId("saves_select")
@@ -68,6 +70,7 @@ value class HintId(val key: String) {
         val EDITOR_CONTROLLER_PRESS = HintId("editor_controller_press")
         val EDITOR_TOUCHPAD_GEAR = HintId("editor_touchpad_gear")
         val EDITOR_FIRE_GEAR = HintId("editor_fire_gear")
+        val EDITOR_JOYSTICK_GEAR = HintId("editor_joystick_gear")
 
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
@@ -85,6 +88,7 @@ value class HintId(val key: String) {
         val ROM_PICK_FOLDER = HintId("rom_pick_folder")
         val ROM_NOT_USABLE = HintId("rom_not_usable")
         val ROM_HELP = HintId("rom_help")
+        val ROM_CHOICES = HintId("rom_choices")
         val ROM_RESCAN = HintId("rom_rescan")
 
         // PROGRAMS ON DISK
@@ -200,7 +204,9 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PAGE_PICTURE = HintTarget("PAGE_PICTURE", HintLayer.LIBRARY)
         val PAGE_START_PROGRAM = HintTarget("PAGE_START_PROGRAM", HintLayer.LIBRARY)
         val PAGE_LOAD_SAVE = HintTarget("PAGE_LOAD_SAVE", HintLayer.LIBRARY)
-        /** A game's ROM row (AUTO, or one of its model's ROMs). */
+        /** The box on a game's page saying what BOOT starts it on (MODEL, ROM), which opens its drums. */
+        val PAGE_STARTS_ON = HintTarget("PAGE_STARTS_ON", HintLayer.LIBRARY)
+        /** The same box, only for a game that has a ROM drum. */
         val PAGE_ROM_CHOICE = HintTarget("PAGE_ROM_CHOICE", HintLayer.LIBRARY)
 
         // Save states
@@ -229,6 +235,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val EDITOR_TOUCHPAD_GEAR = HintTarget("EDITOR_TOUCHPAD_GEAR", HintLayer.EDITOR)
         /** The ⚙ of the profile's first fire button on a strip. */
         val EDITOR_FIRE_GEAR = HintTarget("EDITOR_FIRE_GEAR", HintLayer.EDITOR)
+        /** The ⚙ of the profile's first joystick on a strip. */
+        val EDITOR_JOYSTICK_GEAR = HintTarget("EDITOR_JOYSTICK_GEAR", HintLayer.EDITOR)
 
         // Inside popups
         /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */

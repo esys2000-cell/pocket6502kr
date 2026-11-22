@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.controls
 
 import android.content.Context
 import com.rainbowdev.pocket.core.DeviceControlNames
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.PortInput
@@ -98,16 +99,25 @@ enum class CustomControlType(
     DIAL_FIRE(2f..8f, 2f..8f, round = true, ControlSize(4f, 4f), PortInput.Dial, DeviceControlNames.DIAL_FIRE, sinceSchema = 4)
 }
 
-enum class DpadSector(val jsonName: String) {
-    NORTH_WEST("northWest"),
-    NORTH("north"),
-    NORTH_EAST("northEast"),
-    WEST("west"),
-    CENTRE("centre"),
-    EAST("east"),
-    SOUTH_WEST("southWest"),
-    SOUTH("south"),
-    SOUTH_EAST("southEast")
+/**
+ * A slice of a D-pad, or a stick's way: the eight directions a digital
+ * joystick has ([directions]), and the centre between them.
+ */
+enum class DpadSector(val jsonName: String, val directions: JoystickState) {
+    NORTH_WEST("northWest", JoystickState.UP + JoystickState.LEFT),
+    NORTH("north", JoystickState.UP),
+    NORTH_EAST("northEast", JoystickState.UP + JoystickState.RIGHT),
+    WEST("west", JoystickState.LEFT),
+    CENTRE("centre", JoystickState.NONE),
+    EAST("east", JoystickState.RIGHT),
+    SOUTH_WEST("southWest", JoystickState.DOWN + JoystickState.LEFT),
+    SOUTH("south", JoystickState.DOWN),
+    SOUTH_EAST("southEast", JoystickState.DOWN + JoystickState.RIGHT);
+
+    companion object {
+        /** The sector a stick holding [directions] is in ([JoystickState.ofAxes]'s ways; none: the centre). */
+        fun holding(directions: JoystickState): DpadSector = entries.first { it.directions == directions }
+    }
 }
 
 data class LogicalBounds(

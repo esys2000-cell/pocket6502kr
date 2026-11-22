@@ -1,0 +1,74 @@
+{
+  "callouts": [
+    {
+      "on": "Drives",
+      "at": [
+        268,
+        135
+      ]
+    },
+    {
+      "on": "Change Folder",
+      "at": [
+        250,
+        346
+      ]
+    },
+    {
+      "on": "the online libraries",
+      "at": [
+        250,
+        413
+      ]
+    },
+    {
+      "on": "top bar",
+      "at": [
+        600,
+        34
+      ]
+    },
+    {
+      "on": "a title card",
+      "at": [
+        614,
+        233
+      ]
+    },
+    {
+      "on": "A-Z strip",
+      "at": [
+        1001,
+        450
+      ]
+    },
+    {
+      "on": "machine tab",
+      "at": [
+        942,
+        274
+      ]
+    },
+    {
+      "on": "2 DISKS",
+      "at": [
+        397,
+        388
+      ]
+    },
+    {
+      "on": "4 PROGRAMS",
+      "at": [
+        538,
+        388
+      ]
+    },
+    {
+      "on": "tags under the name",
+      "at": [
+        458,
+        447
+      ]
+    }
+  ]
+}

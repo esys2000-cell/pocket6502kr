@@ -1,0 +1,26 @@
+package com.pocket6502
+
+import com.pocket6502.asimov.AsimovSource
+import com.rainbowdev.pocket.atari.online.AtarimaniaSource
+import com.rainbowdev.pocket.design.hints.PlacedHint
+import com.rainbowdev.pocket.library.OnlineLibrary
+import com.rainbowdev.pocket.online.OnlineBrowser
+import com.rainbowdev.pocket.online.OnlineHints
+import com.rainbowdev.pocket.online.OnlineHttp
+
+/** What the online flavour adds: its online libraries, a button each on every machine, and their hints. */
+object OnlineFeature {
+    val hints: List<PlacedHint> = OnlineHints.PLACED
+
+    /**
+     * Every request the libraries make names the app, its version and its
+     * home, so the sites know who's asking (and nothing of the phone, which
+     * Android's own default would say).
+     */
+    private val http = OnlineHttp("Pocket6502/${BuildConfig.VERSION_NAME} (+https://gitlab.com/rainbowdev-studio/pocket6502)")
+
+    val libraries: List<OnlineLibrary> = listOf(
+        OnlineBrowser(AsimovSource(http), http),
+        OnlineBrowser(AtarimaniaSource.LIBRARY, http)
+    )
+}

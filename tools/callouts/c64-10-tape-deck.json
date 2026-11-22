@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "PLAY, pushed in",
+      "at": [
+        483,
+        204
+      ]
+    },
+    {
+      "on": "The counter",
+      "at": [
+        714,
+        204
+      ]
+    },
+    {
+      "on": "The tape in the deck",
+      "at": [
+        666,
+        233
+      ]
+    },
+    {
+      "on": "The TAPE light",
+      "at": [
+        736,
+        412
+      ]
+    }
+  ]
+}

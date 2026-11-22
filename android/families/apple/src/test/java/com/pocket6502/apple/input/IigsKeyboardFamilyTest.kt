@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.KeyboardCatalog
 import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.StripLayer
 import com.rainbowdev.pocket.input.split.splitLabel
+import com.rainbowdev.pocket.core.PortInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -49,7 +50,8 @@ class IigsKeyboardFamilyTest {
 
     @Test
     fun onlyTheIIgsHasAMouseAndARESETHint() {
-        assertEquals(listOf(iigs), AppleKeyboardFamily.entries.filter { it.deviceControls != null })
+        assertEquals(listOf(iigs), AppleKeyboardFamily.entries.filter { PortInput.Mouse in it.deviceControls.inputs })
+        assertTrue("every Apple's game port takes the DIAL", AppleKeyboardFamily.entries.all { PortInput.Dial in it.deviceControls.inputs })
         assertEquals("RESET", iigs.hintedKey)
         assertEquals(null, iie.hintedKey)
     }

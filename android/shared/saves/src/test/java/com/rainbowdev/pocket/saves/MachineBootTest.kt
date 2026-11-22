@@ -4,6 +4,10 @@ import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.GameChoice
+import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
@@ -13,13 +17,13 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.switchedTo
 import com.rainbowdev.pocket.media.WriteBackResult
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlinx.coroutines.runBlocking
 
 class MachineBootTest {
     private val rig = MachineRig()
@@ -84,7 +88,7 @@ class MachineBootTest {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.Failed("bad disk image"))
         boot.start(null, romChoice = null)
         assertFalse(machineUi.current.emuRunning)
-        assertEquals("Emulator initialization failed: bad disk image", dialog.current)
+        assertEquals("The machine couldn't start: bad disk image", dialog.current)
         assertTrue(roms.setups.isEmpty())
     }
 
@@ -93,7 +97,7 @@ class MachineBootTest {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.MissingRom(listOf("ROM3", "ROM1")))
         boot.start(null, romChoice = null)
         assertFalse(machineUi.current.emuRunning)
-        assertEquals(listOf("Missing required user-supplied ROM: ROM3 or ROM1"), roms.setups)
+        assertEquals(listOf("Missing ROM: ROM3 or ROM1"), roms.setups)
         assertEquals("", dialog.current)
     }
 
@@ -146,6 +150,23 @@ class MachineBootTest {
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), engine.calls)
         assertEquals("Karateka", running.current?.title)
+    }
+
+    /** Found on the phone: the Atari's cartridge, still in, was taken out of AppleWin, which has no such drive, and the app crashed. */
+    @Test
+    fun bootingAGameLeavesAnotherFamilysCartridgeInItsPort() = runBlocking {
+        MachineRig(slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            twoFamilies.drives.insert(KitSlots.CARTRIDGE.id, "Lode Runner.kit")
+            twoFamilies.drives.insert(D1, "Old.dsk")
+            twoFamilies.boot.bootDrives(null, romChoice = null)
+            val name = "Karateka.dsk"
+            twoFamilies.boot.bootGame(
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), group = OrbModel.MARK_GROUP)
+            )
+            assertEquals("Karateka.dsk", twoFamilies.drives.fileName(D1))
+            assertEquals("the Kit's cartridge is kept for the Kit's next start", "Lode Runner.kit", twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
+            assertTrue(twoFamilies.machine.alive)
+        }
     }
 
     @Test
@@ -210,7 +231,7 @@ class MachineBootTest {
         boot.bootGame(game("Notes.txt"))
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(emptyList<String>(), engine.calls)
-        assertEquals("Notes.txt can't be booted: none of the machine's drives takes it.", dialog.current)
+        assertEquals("Notes.txt can't be started: this machine has no drive for it.", dialog.current)
     }
 
     @Test
@@ -230,6 +251,25 @@ class MachineBootTest {
         assertEquals(listOf(OrbModel.GRAND), models)
         assertTrue(machine.alive)
         assertEquals(OrbModel.GRAND.storedId, machineUi.current.model.storedId)
+    }
+
+    @Test
+    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheGroups() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
+        assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
+        assertEquals("the game's own: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+
+        boot.bootGame(game("Ultima.dsk"))
+        assertEquals("a game on SYS starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+    }
+
+    @Test
+    fun aGameStartsOnItsCatalogsModelWhichLeavesSysAsItWas() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(catalogModel = OrbModel.MARK_I))
+        assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
+        assertEquals("the catalog's is the game's: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
     }
 
     @Test
@@ -313,11 +353,15 @@ class MachineBootTest {
     }
 
     @Test
-    fun aModelWithoutItsRomsIsNotSwitchedTo() = runBlocking {
+    fun aModelWithoutItsRomsIsNotSwitchedToAndTheGameCarriesOn() = runBlocking {
+        boot.bootDrives(null, romChoice = null)
         roms.missingOne()
-        assertFalse(boot.switchModel(OrbModel.MARK_I, withMedia = emptySet()))
+        var poweredOff = false
+        boot.chooseModel(OrbModel.MARK_I) { poweredOff = true }
         assertTrue(models.isEmpty())
         assertTrue(roms.setups.single().startsWith("The Mark I requires: "))
+        assertFalse("ROM setup opened: the running game isn't switched off for nothing", poweredOff)
+        assertTrue(machine.alive)
     }
 
     @Test
@@ -330,18 +374,36 @@ class MachineBootTest {
         assertEquals(1, rig.starts)
     }
 
+    /** Stops the machine as SYS → POWER OFF would, counting the times it's asked to. */
+    private var powerOffs = 0
+    private val powerOff: suspend () -> Unit = { powerOffs++; boot.stop() }
+
     @Test
-    fun choosingAModelRestartsOnlyARunningMachine() = runBlocking {
-        boot.chooseModel(OrbModel.MARK_I)
+    fun aChosenModelIsAlwaysLeftSwitchedOff() = runBlocking {
+        boot.chooseModel(OrbModel.MARK_I, powerOff)
         assertEquals(listOf(OrbModel.MARK_I), models)
-        assertEquals("nothing was running", 0, rig.starts)
+        assertEquals("nothing was running: nothing to switch off", 0, powerOffs)
+        assertEquals(0, rig.starts)
         boot.bootDrives(null, romChoice = null)
-        boot.chooseModel(OrbModel.MARK_I)
-        assertEquals("already the model: nothing to do", 1, rig.starts)
-        boot.chooseModel(OrbModel.GRAND)
-        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
-        assertEquals(2, rig.starts)
+        boot.chooseModel(OrbModel.MARK_I, powerOff)
+        assertEquals("already the model: nothing to do", 0, powerOffs)
         assertTrue(machine.alive)
+        boot.chooseModel(OrbModel.GRAND, powerOff)
+        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
+        assertEquals("the running game is switched off as POWER OFF does", 1, powerOffs)
+        assertEquals("the new model isn't started", 1, rig.starts)
+        assertFalse(machine.alive)
+        assertFalse(machineUi.current.emuRunning)
+    }
+
+    @Test
+    fun theRunningGameIsSwitchedOffBeforeTheModelChanges() = runBlocking {
+        boot.bootDrives(null, romChoice = null)
+        val ranOn = machineUi.current.model
+        var modelWhenOff: MachineModel? = null
+        boot.chooseModel(OrbModel.GRAND) { modelWhenOff = machineUi.current.model; boot.stop() }
+        assertEquals("its session is saved as the model it ran on", ranOn, modelWhenOff)
+        assertEquals(OrbModel.GRAND, machineUi.current.model)
     }
 
     @Test

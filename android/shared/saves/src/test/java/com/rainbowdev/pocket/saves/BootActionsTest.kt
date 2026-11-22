@@ -32,7 +32,7 @@ class BootActionsTest {
     private val jobs = MachineJobs(rig.machine, scope)
     private val store = MemoryMachineSettingsStore()
     private val settings = MachineSettingsUi(machineUi, rig.ui, rig.machine, MachineSettings(rig.machine, store), store, AppLog.NONE)
-    private val actions = BootActions(rig.boot, settings, rig.ui, jobs, scope)
+    private val actions = BootActions(rig.boot, settings, rig.ui, jobs, scope, powerOff = { rig.boot.stop() })
 
     @After
     fun tearDown() {

@@ -19,7 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.LastModels
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.FindState
@@ -49,10 +50,12 @@ class LibraryActions(
      */
     val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     /**
-     * START A PROGRAM is offered for a game of [group]: the model it starts on
-     * ([com.rainbowdev.pocket.core.LastModels.forGame]) can ([com.rainbowdev.pocket.core.MachineModel.startsPrograms]).
+     * SYS → MODEL's model for each group now: with a game's own and its
+     * catalog's ([LibraryGame.startsOn]), the model BOOT starts it on, whether
+     * START A PROGRAM is offered ([com.rainbowdev.pocket.core.MachineModel.startsPrograms])
+     * and which ROM files its ROM choices need.
      */
-    val startsPrograms: (group: ModelGroup) -> Boolean,
+    val lastModels: () -> LastModels,
     /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
     val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
                         target: FamilyStart) -> Unit,
@@ -60,7 +63,9 @@ class LibraryActions(
     /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
     val onEditPrograms: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
-    val onDismiss: () -> Unit
+    val onDismiss: () -> Unit,
+    /** A drum on a game's page (MODEL, ROM) turned past a stop: its click, if haptics are on. */
+    val onDrumStep: () -> Unit
 )
 
 @Composable
@@ -71,8 +76,8 @@ fun GameLibraryPane(
     drives: List<DriveContents>,
     machineRunning: Boolean,
     runningGame: RunningGame?,
-    /** The ROM choices in the ROM folder, for a game's ROM row ([RomCatalog.validChoices]). */
-    availableRoms: Set<RomChoice>,
+    /** The ROM choices there for a model, for a game's ROM row ([RomCatalog.validChoices]). */
+    availableRoms: (MachineModel) -> Set<RomChoice>,
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {

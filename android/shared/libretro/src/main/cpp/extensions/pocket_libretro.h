@@ -11,6 +11,8 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include "libretro.h"
 
@@ -54,4 +56,24 @@ struct pocket_tape_control {
     bool (*insert)(const char *path);
     // Takes the cassette out, the deck's keys let up.
     void (*eject)(void);
+};
+
+// ---- sectors read as given ----
+// A disk drive's sectors read as the frontend says, without changing the
+// disk: a start that has the machine's DOS load another file than its own
+// start-up file. A core with drives hands this over with
+// POCKET_ENVIRONMENT_SET_DISK_READS (data: a const struct
+// pocket_disk_reads *, copied by the host).
+
+#define POCKET_ENVIRONMENT_SET_DISK_READS (2 | RETRO_ENVIRONMENT_PRIVATE)
+
+// Called on the core's thread, between frames, as every other core call.
+struct pocket_disk_reads {
+    // From now until the disk in `drive` (1, the first) is taken out or
+    // swapped, a read of its `sector` gives `bytes` (`size` of them, the
+    // sector's own size) instead of what the disk holds. The disk isn't
+    // changed; a write to the sector ends it, and a reset keeps it. False
+    // when the drive has no disk the core can do this with, or the sector
+    // isn't on it or isn't that size.
+    bool (*read_as)(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size);
 };

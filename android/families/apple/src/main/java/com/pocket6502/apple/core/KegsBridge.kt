@@ -269,11 +269,14 @@ class KegsBridge(
 
     /** [chosen]'s file in [directory]; null when there's no choice (no IIgs ROM is valid) or it isn't there. */
     private fun romFile(directory: String, chosen: RomChoice?): File? =
-        chosen?.let { File(directory, AppleRoms.catalog.specOf(it).canonicalName) }?.takeIf { it.isFile }
+        chosen?.let { File(directory, romName(it)) }?.takeIf { it.isFile }
 
     /** The files that would start the IIgs: [chosen]'s, or either ROM's. */
     private fun romNames(chosen: RomChoice?): List<String> =
-        (chosen?.let(::listOf) ?: AppleRoms.catalog.choicesFor(AppleModel.IIGS)).map { AppleRoms.catalog.specOf(it).canonicalName }
+        (chosen?.let(::listOf) ?: AppleRoms.catalog.choicesFor(AppleModel.IIGS)).map(::romName)
+
+    /** [choice]'s file: each of the IIgs's ROM choices is one ROM. */
+    private fun romName(choice: RomChoice): String = AppleRoms.catalog.filesOf(choice, AppleModel.IIGS).single()
 
     private fun slotOf(path: String) = KegsDiskPlacement.slotFor(File(path).length())
 

@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "The drum's middle",
+      "at": [
+        660,
+        199
+      ]
+    },
+    {
+      "on": "the next stop",
+      "at": [
+        588,
+        237
+      ]
+    },
+    {
+      "on": "what it means",
+      "at": [
+        730,
+        287
+      ]
+    },
+    {
+      "on": "DONE",
+      "at": [
+        840,
+        361
+      ]
+    }
+  ]
+}

@@ -60,6 +60,8 @@ class LibretroEngineTest {
         var given: EngineStart? = null
         /** As a core that would start drive 1's disk in place of the game's own start. */
         var driveOneAfterLoad = false
+        /** The sectors its drive reads as given from the start. */
+        var sectorReads = emptyList<SectorRead>()
         override var textScreen: CoreTextScreen? = null
         override var videoModes: CoreVideoModes? = null
         override var tapeDeck: CoreTapeDeck? = null
@@ -93,7 +95,7 @@ class LibretroEngineTest {
             val listed = if (afterLoad != null) start.media - OrbSlots.D1.id else start.media
             val list = File(folder, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
             val swap = MediaSwap(OrbSlots.D1.id, setOf("dsk"), afterLoad)
-            return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap), keyboard)
+            return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap, sectorReads), keyboard)
         }
 
         /** Its core can't open a zip: it's given the disk inside, made in the engine's folder. */
@@ -232,6 +234,13 @@ class LibretroEngineTest {
         assertEquals(0, engine.insert(OrbSlots.HD.id, "/disks/other.hdv"))
         assertEquals(0, engine.eject(OrbSlots.HD.id))
         assertEquals(emptyList<String>(), process.mediaCalls())
+    }
+
+    @Test
+    fun aSlotThatTakesMediaOnlyAtStartTakesItWhileTheLastMachineCloses() {
+        started(mapOf(OrbSlots.D1.id to "/disks/one.dsk")).crash()
+        assertEquals("it goes in at the next start, which needs no machine now", 0, engine.insert(OrbSlots.HD.id, "/disks/other.hdv"))
+        assertEquals("a disk the running machine would take can't go in", LibretroEngine.NOT_RUNNING, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
     }
 
     @Test
@@ -509,6 +518,25 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aGamesSectorsReadAsGivenOnceTheDiskTheyAreAboutIsIn() {
+        machine.driveOneAfterLoad = true
+        machine.sectorReads = listOf(SectorRead(1, 37, ByteArray(128)), SectorRead(1, 38, ByteArray(128)))
+        val process = started(mapOf(OrbSlots.D1.id to "/disks/one.dsk"))
+        assertEquals(listOf("load", "insert /disks/one.dsk", "readSectorAs 1 37", "readSectorAs 1 38"), process.calls)
+    }
+
+    @Test
+    fun aSectorTheCoreWontReadAsGivenStopsTheStart() {
+        machine.sectorReads = listOf(SectorRead(1, 37, ByteArray(128)))
+        launcher.mediaResult = MediaResult.Refused("drive 1 didn't take sector 37 as given (128 bytes)")
+        assertEquals(
+            EngineStartResult.NotStarted(StartProblem.Failed("drive 1 didn't take sector 37 as given (128 bytes)")),
+            engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk")))
+        )
+        assertEquals("the process is closed, not left half ready", listOf("load", "readSectorAs 1 37", "close"), launcher.launched.single().calls)
+    }
+
+    @Test
     fun onlyAFileTheSlotTakesGoesInAfterLoad() {
         assertThrows(IllegalArgumentException::class.java) { MediaSwap(OrbSlots.D1.id, setOf("dsk"), inAfterLoad = "/disks/one.woz") }
     }
@@ -533,6 +561,12 @@ class LibretroEngineTest {
         engine.capabilities.border!!.show(false)
         screen.read()
         assertEquals(listOf(ScreenArea(32 / 384f, 36 / 272f, 352 / 384f, 236 / 272f), ScreenArea.WHOLE), areas)
+    }
+
+    @Test
+    fun startAProgramIsTheCoresStartWithTheGame() {
+        started()
+        assertEquals(ProgramStartOutcome.Ended(LibretroEngine.PROGRAM_STARTED_BY_CORE), engine.capabilities.programStart!!.outcome())
     }
 
     @Test

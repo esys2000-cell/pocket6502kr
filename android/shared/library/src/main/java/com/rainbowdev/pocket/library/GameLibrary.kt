@@ -5,10 +5,14 @@ import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rainbowdev.pocket.core.GameChoice
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.core.anyTakes
 import com.rainbowdev.pocket.media.DiskDocument
@@ -34,10 +38,14 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
+    /** The ROMs a game can be started on (the IIgs's, the Atari's OS): its page's ROM row. */
+    val roms: RomChoices,
+    /** The models a game can be started on: its page's MODEL row, its group's. */
+    val models: ModelCatalog,
     /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
     private val slots: List<MediaSlot>,
-    /** The family's: its disks' programs, by disk system (PROGRAMS ON DISK, START A PROGRAM). */
-    val programs: ProgramReaders,
+    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS ON DISK, START A PROGRAM). */
+    val programs: MachineReaders,
     private val store: LibraryStore
 ) {
 
@@ -151,7 +159,7 @@ class GameLibrary(
     suspend fun setPicture(disks: DiskFolder, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, slots) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, roms, models, slots) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -394,14 +402,30 @@ class GameLibrary(
         }
     }
 
-    /** ROM on a game's page: the ROM BOOT starts [game] on from now on; null: AUTO (no edit). */
-    fun setRomChoice(game: LibraryGame, rom: RomChoice?) {
+    /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
+    fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
         val key = folder?.libraryKey ?: return
-        val choices = rules.romChoices(game.group)
-        if (choices.isEmpty() || (rom != null && rom !in choices)) return
+        val choices = roms.choicesFor(game.group)
+        if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(roms = if (rom == null) e.roms - id else e.roms + (id to rom.label))
+            e.copy(roms = when (rom) {
+                GameChoice.Default -> e.roms - id
+                is GameChoice.Own -> e.roms + (id to rom.value.label)
+            })
+        }
+    }
+
+    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
+    fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
+        val key = folder?.libraryKey ?: return
+        if (model is GameChoice.Own && model.value !in models.modelsOf(game.group)) return
+        edit { e0 ->
+            val (e, id) = pinned(e0, game, key)
+            e.copy(models = when (model) {
+                GameChoice.Default -> e.models - id
+                is GameChoice.Own -> e.models + (id to model.value.storedId)
+            })
         }
     }
 
@@ -413,12 +437,13 @@ class GameLibrary(
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**
-     * The files on the folder's disk [fileName] (PROGRAMS ON DISK, START A
-     * PROGRAM), or null when it can't be read. Slow: call off the main thread.
-     * At most its reader's [ProgramReader.maxBytes] are read, so a hard disk never is.
+     * The files on the folder's disk [fileName], one of [game]'s (PROGRAMS ON
+     * DISK, START A PROGRAM), as its own machine reads them; null when it
+     * can't. Slow: call off the main thread. At most its reader's
+     * [ProgramReader.maxBytes] are read, so a hard disk never is.
      */
-    fun readFiles(fileName: String): List<DiskFile>? {
-        val reader = programs.forDisk(fileName) ?: return null
+    fun readFiles(game: LibraryGame, fileName: String): List<DiskFile>? {
+        val reader = programs.of(game.group).forDisk(fileName) ?: return null
         val uri = fileUri(fileName) ?: return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -503,7 +528,7 @@ class GameLibrary(
         edits: LibraryEdits,
         names: List<String> = snapshot.files.map { it.first },
         diskGroups: Map<String, ModelGroup> = snapshot.diskGroups(rules)
-    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, slots, edits, diskGroups, snapshot.diskNames)
+    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, roms, models, slots, edits, diskGroups, snapshot.diskNames)
 
     /**
      * The model group [game] starts on. For a card whose group isn't sure

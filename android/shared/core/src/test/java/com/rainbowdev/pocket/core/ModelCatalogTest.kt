@@ -29,6 +29,30 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun aGamesGroupOffersItsModelsAndItsOwnChoiceWinsOverTheGroups() {
+        assertEquals(OrbModel.entries.filter { it.group == OrbModel.MARK_GROUP }, orb.modelsOf(OrbModel.MARK_GROUP))
+        assertEquals(listOf<MachineModel>(OrbModel.GRAND), orb.modelsOf(OrbModel.GRAND_GROUP))
+        val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
+        assertEquals("SYS: the group's", OrbModel.DEFAULT, last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Default))
+        assertEquals(OrbModel.MARK_III, last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Own(OrbModel.MARK_III)))
+        assertEquals("a model of another group isn't the game's", OrbModel.DEFAULT,
+            last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Own(OrbModel.GRAND)))
+    }
+
+    @Test
+    fun aGamesCatalogModelStartsItUnlessItsOwnIsChosen() {
+        val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
+        val catalog = orb.catalogModel(OrbModel.MARK_III.catalogName, last.forGame(OrbModel.MARK_GROUP))
+        assertEquals("a catalog name is its model's", OrbModel.MARK_III, catalog)
+        assertEquals("the catalog's over SYS", OrbModel.MARK_III, last.forGame(OrbModel.MARK_GROUP, GameChoice.Default, catalog))
+        assertEquals("the player's own over the catalog's", OrbModel.MARK_I,
+            last.forGame(OrbModel.MARK_GROUP, GameChoice.Own(OrbModel.MARK_I), catalog))
+        assertEquals("another group's isn't the game's", OrbModel.DEFAULT,
+            last.forGame(OrbModel.MARK_GROUP, GameChoice.Default, OrbModel.GRAND))
+        assertEquals("a name no model has", null, orb.catalogModel("Mark IX", OrbModel.DEFAULT))
+    }
+
+    @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {
             ModelCatalog(listOf(OrbModel.MARK_I), OrbModel.GRAND, OrbModel.CATALOG.keyboards.profileFormat)

@@ -1,6 +1,7 @@
 package com.pocket6502.apple.input
 
 import com.rainbowdev.pocket.core.KeyActionBehavior
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.KeyActionCategory
 import com.rainbowdev.pocket.core.KeyActionMetadata
 import com.rainbowdev.pocket.core.KeyActionRegistry
@@ -8,6 +9,7 @@ import com.rainbowdev.pocket.core.KeyActions
 import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.Modifiers
+import com.rainbowdev.pocket.core.DeviceControlNames
 import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.FireButton
 import com.rainbowdev.pocket.core.FireButtons
@@ -18,6 +20,17 @@ import com.rainbowdev.pocket.core.PasteEncoder
 import com.rainbowdev.pocket.core.PasteRead
 import com.rainbowdev.pocket.core.PasteSwitch
 import com.rainbowdev.pocket.core.PhysicalKeyResult
+import com.rainbowdev.pocket.core.PortInput
+
+/** The DIAL and PADDLE FIRE: paddle 0 and its button, in every Apple's game port. */
+private val PADDLES = DeviceControls("PADDLES", setOf(PortInput.Dial))
+
+/** The IIgs's: its mouse too. */
+private val MOUSE_OR_PADDLES = DeviceControls(
+    "MOUSE OR PADDLES",
+    setOf(PortInput.Mouse, PortInput.Dial),
+    mouseButtons = listOf(DeviceControlNames.MOUSE_BUTTON)
+)
 
 /**
  * A keyboard that Apple models share: what keys it has, its layouts and its profiles.
@@ -32,7 +45,8 @@ enum class AppleKeyboardFamily(
     /** What SOLID_APPLE is called on this keyboard. */
     val solidAppleLabel: String,
     override val gamepadProfileId: String,
-    override val deviceControls: DeviceControls? = null,
+    /** The paddles its game port takes (the DIAL, paddle 0), and the IIgs's mouse. */
+    override val deviceControls: DeviceControls,
     override val hintedKey: String? = null,
     /** [KeyActionRegistry]'s actions this keyboard has no key for. */
     lacks: Set<String>
@@ -43,6 +57,7 @@ enum class AppleKeyboardFamily(
         hasLowerCase = false,
         solidAppleLabel = "SA",
         gamepadProfileId = "game-controller-ii",
+        deviceControls = PADDLES,
         lacks = setOf("TAB", "CAPS", "DEL", "OPEN_APPLE", "SOLID_APPLE", "↑", "↓")
     ),
     APPLE_IIE(
@@ -51,6 +66,7 @@ enum class AppleKeyboardFamily(
         hasLowerCase = true,
         solidAppleLabel = "SA",
         gamepadProfileId = "game-controller",
+        deviceControls = PADDLES,
         lacks = setOf("REPT")
     ),
     /** The IIe's keys for now; Solid Apple is the IIgs's Option key. Its hint is the IIgs's Ctrl-Reset. */
@@ -60,14 +76,16 @@ enum class AppleKeyboardFamily(
         hasLowerCase = true,
         solidAppleLabel = "OPTION",
         gamepadProfileId = "game-controller-gs",
-        deviceControls = DeviceControls.MOUSE,
+        deviceControls = MOUSE_OR_PADDLES,
         hintedKey = "RESET",
         lacks = setOf("REPT")
     );
 
     override val id: String get() = name
-    override val stopKey: String get() = "ESC"
+    override val padStartKey: String get() = "RET"
+    override val padSelectKey: String get() = "ESC"
     override val fireButtons: FireButtons get() = PADDLE_BUTTONS
+    override val joystick: JoystickKind get() = JoystickKind.ANALOGUE
 
     override val actions = KeyActions((KeyActionRegistry.SHARED + APPLE_ACTIONS).filter { it.action !in lacks })
 

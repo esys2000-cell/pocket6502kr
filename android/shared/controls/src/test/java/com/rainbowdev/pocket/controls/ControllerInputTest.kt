@@ -82,6 +82,20 @@ class ControllerInputTest {
         assertEquals(OrbKeyCodes.RIGHT_ARROW, keyDowns().single().code)
     }
 
+    /** A digital joystick's D-pad and stick both drive it (the Atari's default): whichever is pushed moves it. */
+    @Test
+    fun aDigitalJoystickMovesWithTheDpadOrTheStick() {
+        pad.setMap(ControllerMap(dpad = PadDirectionalMap.JOYSTICK, leftStick = PadDirectionalMap.JOYSTICK))
+        down(codeRight, dpadRight)
+        assertEquals(Call.PaddleAxes(1f, 0f), lastAxes())
+        up(codeRight)
+        assertEquals("let go: centred", Call.PaddleAxes(0f, 0f), lastAxes())
+        pad.motion(1, PadAxes(leftX = -1f), gameScreen = true)
+        assertTrue("the stick pushes it left", checkNotNull(lastAxes()).x < 0f)
+        down(codeUp, dpadUp)
+        assertEquals("the D-pad, pushed too, comes first", Call.PaddleAxes(0f, -1f), lastAxes())
+    }
+
     // --- Off: FULL, SPLIT, pulled-down keyboard ---------------------------
 
     @Test
@@ -311,19 +325,15 @@ class ControllerInputTest {
 
     @Test
     fun stickDirectionDoesntChatterOnABorder() {
-        // 22.5° is the border between east and south-east; a few degrees
-        // either side keeps the direction already held.
-        val east = ControllerSectors.stickSector(1f, 0f, 0.15f, null)
+        // 30° is the edge between east and south-east (JoystickState.ofAxes);
+        // a few degrees past it keeps the direction already held.
+        fun at(degrees: Double, previous: DpadSector?) = Math.toRadians(degrees).let {
+            ControllerSectors.stickSector(kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat(), 0.15f, previous)
+        }
+        val east = at(0.0, null)
         assertEquals(DpadSector.EAST, east)
-        val nearBorder = Math.toRadians(26.0)
-        assertEquals(
-            DpadSector.EAST,
-            ControllerSectors.stickSector(kotlin.math.cos(nearBorder).toFloat(), kotlin.math.sin(nearBorder).toFloat(), 0.15f, east)
-        )
-        assertEquals(
-            DpadSector.SOUTH_EAST,
-            ControllerSectors.stickSector(kotlin.math.cos(nearBorder).toFloat(), kotlin.math.sin(nearBorder).toFloat(), 0.15f, null)
-        )
+        assertEquals("held east, just past its edge", DpadSector.EAST, at(35.0, east))
+        assertEquals("not held, past the edge", DpadSector.SOUTH_EAST, at(35.0, null))
     }
 
     @Test

@@ -21,6 +21,7 @@ import com.rainbowdev.pocket.family.FamilyWiring
 import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.CombinedGameRules
 import com.rainbowdev.pocket.library.GameRules
+import com.rainbowdev.pocket.library.MachineReaders
 import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.media.DiskChooser
@@ -58,6 +59,9 @@ class AppMachines(val families: List<MachineFamily>) {
         first.machines.models.keyboards.profileFormat
     )
 
+    /** SYS → MODEL's models, each family's under its maker, in the families' order. */
+    val makers: List<MakerModels> = families.map { MakerModels(it.maker, it.machines.models.all) }
+
     /** Every drive any model has, as the drives keep them. */
     val slots: List<MediaSlot> = families.flatMap { it.machines.slots }
 
@@ -72,7 +76,7 @@ class AppMachines(val families: List<MachineFamily>) {
 
     val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.library.games, it.machines.slots, it.machines.models.groups) })
 
-    val programs = ProgramReaders(families.flatMap { it.library.programs.readers })
+    val programs = MachineReaders(families.map { MachineReaders.Family(it.machines.models.groups, ProgramReaders(it.library.programs)) })
 
     /** WORDS's lists of the machines' commands, family by family. */
     val wordLists: List<BuiltInWordList> = families.flatMap { it.wordLists }
@@ -155,3 +159,6 @@ private class CombinedScreens(
     @Composable
     override fun dialogShowing(): Boolean = all.map { it.dialogShowing() }.any { it }
 }
+
+/** The models one maker made ([AppMachines.makers]): SYS → MODEL lists them under [maker]. */
+class MakerModels(val maker: String, val models: List<MachineModel>)

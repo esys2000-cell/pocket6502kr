@@ -1,11 +1,16 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.DiskNames
+import com.rainbowdev.pocket.core.LastModels
+import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
 
@@ -75,19 +80,37 @@ data class LibraryGame(
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
-    /** The ROM the user chose for it ([GameRules.romChoices]); null: AUTO, and always when there's no choice. */
-    val romChoice: RomChoice? = null
+    /** The ROM chosen on its page ([RomChoices]), else AUTO; always AUTO when there's no choice. */
+    val romChoice: GameChoice<RomChoice> = GameChoice.Default,
+    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else its catalog's, else SYS: the group's (SYS → MODEL). */
+    val model: GameChoice<MachineModel> = GameChoice.Default,
+    /** The model its catalog says it needs, by the catalog's name for it ([DiskCatalog.Game.model]); null: any. */
+    val catalogModel: String? = null
 ) {
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
      * chose, else the one that disk's release only runs on (the catalog's);
      * null: AUTO, the first of the choices that's there.
      */
-    fun romChoiceFor(fileName: String): RomChoice? =
-        romChoice ?: disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+    fun romChoiceFor(fileName: String): RomChoice? = when (romChoice) {
+        is GameChoice.Own -> romChoice.value
+        GameChoice.Default -> disks.firstOrNull { it.fileName.equals(fileName, ignoreCase = true) }?.rom
+    }
 
     /** The disk the card's file [fileName] holds ([LibraryDisk.holds]); null when that isn't known. */
     fun diskIn(fileName: String): String? = disks.firstOrNull { it.fileName == fileName }?.holds
+
+    /**
+     * The model its catalog names ([catalogModel]), as one of [models] of
+     * SYS's variant ([last]: the TV standard SYS → MODEL has); null when it
+     * names none, or none its group has.
+     */
+    fun catalogModelOf(models: ModelCatalog, last: LastModels): MachineModel? =
+        catalogModel?.let { models.catalogModel(it, last.forGame(group)) }
+
+    /** The model BOOT starts it on: its own, else its catalog's, else SYS's ([LastModels.forGame]). */
+    fun startsOn(models: ModelCatalog, last: LastModels): MachineModel =
+        last.forGame(group, model, catalogModelOf(models, last))
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -172,7 +195,13 @@ data class LibraryEdits(
      * [GameRules.romChoice]); none: AUTO. A label this version doesn't know
      * is AUTO here, and kept.
      */
-    val roms: Map<String, String> = emptyMap()
+    val roms: Map<String, String> = emptyMap(),
+    /**
+     * Game id → the stored id of the model the user chose for it (MODEL on
+     * its page); none: SYS (SYS → MODEL's). An id not of the game's group
+     * reads as SYS here, and is kept.
+     */
+    val models: Map<String, Int> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -211,6 +240,7 @@ data class LibraryEdits(
         val started = starts[game.id]
         val booted = boots[game.id]
         val rom = roms[game.id]
+        val model = models[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
@@ -218,7 +248,8 @@ data class LibraryEdits(
             programs = if (listed == null) programs else programs - game.id + (id to listed),
             starts = if (started == null) starts else starts - game.id + (id to started),
             boots = if (booted == null) boots else boots - game.id + (id to booted),
-            roms = if (rom == null) roms else roms - game.id + (id to rom)
+            roms = if (rom == null) roms else roms - game.id + (id to rom),
+            models = if (model == null) models else models - game.id + (id to model)
         ) to id
     }
 }
@@ -257,6 +288,8 @@ object GameGrouper {
         fileNames: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        roms: RomChoices,
+        models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
         diskGroups: Map<String, ModelGroup> = emptyMap(),
@@ -297,7 +330,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, folderRules, slots, edits, diskGroups, disks) }
+            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, models, slots, edits, diskGroups, disks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -311,6 +344,8 @@ object GameGrouper {
         files: List<String>,
         catalog: DiskCatalog,
         rules: GameRules,
+        roms: RomChoices,
+        models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits,
         diskGroups: Map<String, ModelGroup>,
@@ -327,7 +362,7 @@ object GameGrouper {
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = rules.romChoice(group, entry.rom),
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = roms.choice(group, entry.rom),
                     holds = disks.of(name))
             } else {
                 LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true, holds = disks.of(name))
@@ -347,7 +382,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = rules.romChoice(group, it.rom), holds = disks.of(it.fileName))
+                        release = game.releaseName(it.set), rom = roms.choice(group, it.rom), holds = disks.of(it.fileName))
                 }
         }
 
@@ -407,7 +442,9 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = rules.romChoice(group, edits.roms[id])
+            romChoice = GameChoice.of(roms.choice(group, edits.roms[id])),
+            model = GameChoice.of(edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group }),
+            catalogModel = game?.model
         )
     }
 

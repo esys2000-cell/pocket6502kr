@@ -41,6 +41,8 @@ internal object LibretroHost {
     /** Puts the cassette at [path] in the deck, during play; an lr_result. */
     external fun nativeInsertTape(path: String): Int
     external fun nativeEjectTape(): Int
+    /** The core's [drive] reads its [sector] as [bytes] ([SectorRead]); an lr_result. */
+    external fun nativeReadSectorAs(drive: Int, sector: Int, bytes: ByteArray): Int
     external fun nativeSaveState(path: String): Int
     external fun nativeLoadState(path: String): Int
     external fun nativeReadMemory(space: String, address: Long, size: Int): ByteArray?

@@ -5,9 +5,22 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** Which slot BOOT puts a disk in: the booting one that takes it ([bootSlotFor]). */
+/** Which slot BOOT puts a disk in ([bootSlotFor]), and a file tapped in the library's list ([slotFor]). */
 class BootSlotsTest {
     private val slots = OrbSlots.ALL
+
+    @Test
+    fun aTappedFileGoesToTheHighlightedDriveWhenItTakesIt() {
+        assertEquals("D2 picked, a disk D2 takes", OrbSlots.D2, slots.slotFor("Karateka.dsk", OrbSlots.D2))
+        assertEquals("a zip: any drive may take one", OrbSlots.D2, slots.slotFor("Karateka.zip", OrbSlots.D2))
+    }
+
+    @Test
+    fun aTappedFileTheHighlightedDriveCantTakeGoesToTheSlotThatDoes() {
+        assertEquals(OrbSlots.TAPE, slots.slotFor("Pitfall.tap", OrbSlots.D1))
+        assertEquals(OrbSlots.CARTRIDGE, slots.slotFor("Gorf.crt", OrbSlots.D2))
+        assertNull("nothing takes it", slots.slotFor("Notes.txt", OrbSlots.D1))
+    }
 
     @Test
     fun eachDiskGoesToTheBootingSlotOfItsKind() {

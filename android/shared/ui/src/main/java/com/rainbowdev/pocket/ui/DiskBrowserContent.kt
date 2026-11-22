@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.anyMayTake
+import com.rainbowdev.pocket.core.slotFor
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
@@ -44,9 +46,10 @@ fun DiskBrowserContent(
     val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
-    val filteredFiles = remember(browser.files, targetDrive, choosing) {
-        if (choosing != null) browser.files
-        else emulator.slot(targetDrive).let { drive -> browser.files.filter { drive.mayTake(it.name) } }
+    // Every file this machine can use; a tap puts it in the highlighted drive, or the slot that takes it (slotFor).
+    val slots = emuState.machine.model.slots
+    val machineFiles = remember(browser.files, slots, choosing) {
+        if (choosing != null) browser.files else browser.files.filter { slots.anyMayTake(it.name) }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
@@ -67,7 +70,9 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                group = group, familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
+                group = group, model = game.model,
+                catalogModel = game.catalogModelOf(browser.library.models, emuState.machine.lastModels),
+                familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))
             browser.close()
         }
@@ -80,14 +85,16 @@ fun DiskBrowserContent(
     DiskLibrary(
         list = DiskFileList(
             subfolders = browser.subfolders,
-            files = filteredFiles,
+            files = machineFiles,
             canGoBack = browser.canGoBack,
             onOpenFile = { doc ->
                 if (choosing != null) {
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
                     browser.finishChoosing()
                 } else {
-                    emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, targetDrive, browser.pathOf(doc.name))
+                    slots.slotFor(doc.name, emulator.slot(targetDrive))?.let { slot ->
+                        emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, slot.id, browser.pathOf(doc.name))
+                    }
                 }
             },
             onOpenFolder = { folder -> browser.openSubfolder(folder.name, folder.documentId) },
@@ -125,7 +132,7 @@ fun DiskBrowserContent(
                 drives = drives,
                 machineRunning = emuState.machine.emuRunning,
                 runningGame = emuState.runningGame,
-                availableRoms = remember(emuState.roms.statuses) { RomCatalog.validChoices(emuState.roms.statuses) },
+                availableRoms = { model -> RomCatalog.validChoices(emuState.roms.statuses, model) },
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },
@@ -134,12 +141,13 @@ fun DiskBrowserContent(
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
                     onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
-                    startsPrograms = { group -> emuState.machine.lastModels.forGame(group).startsPrograms },
+                    lastModels = { emuState.machine.lastModels },
                     onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,
-                    onDismiss = { browser.close() }
+                    onDismiss = { browser.close() },
+                    onDrumStep = emulator.haptics::dialTick
                 ),
                 modifier = modifier
             )

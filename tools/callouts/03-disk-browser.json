@@ -1,0 +1,60 @@
+{
+  "callouts": [
+    {
+      "on": "Drives",
+      "at": [
+        451,
+        151
+      ]
+    },
+    {
+      "on": "eject",
+      "at": [
+        500,
+        86
+      ]
+    },
+    {
+      "on": "padlock",
+      "at": [
+        370,
+        86
+      ]
+    },
+    {
+      "on": "Change Folder",
+      "at": [
+        213,
+        346
+      ]
+    },
+    {
+      "on": "the online libraries",
+      "at": [
+        213,
+        413
+      ]
+    },
+    {
+      "on": "files",
+      "at": [
+        640,
+        182
+      ]
+    },
+    {
+      "on": "item count",
+      "at": [
+        640,
+        34
+      ]
+    },
+    {
+      "on": "scroll bar",
+      "at": [
+        996,
+        148
+      ]
+    }
+  ]
+}

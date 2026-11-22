@@ -1,0 +1,91 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_II",
+  "profile": {
+    "schemaVersion": 3,
+    "id": "game-joystick-ii",
+    "name": "Joystick",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "aj-esc",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "ESC",
+        "action": "ESC"
+      },
+      {
+        "id": "aj-space",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE",
+        "action": "SPC"
+      },
+      {
+        "id": "aj-stick",
+        "type": "joystick",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "aj-return",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 12.0,
+          "height": 3.5
+        },
+        "text": "RETURN",
+        "action": "RET"
+      },
+      {
+        "id": "aj-button1",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 11.0,
+          "width": 8.0,
+          "height": 8.0
+        },
+        "buttonIndex": 1
+      },
+      {
+        "id": "aj-button0",
+        "type": "paddle_button",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 21.0,
+          "width": 8.0,
+          "height": 8.0
+        },
+        "buttonIndex": 0
+      }
+    ]
+  }
+}

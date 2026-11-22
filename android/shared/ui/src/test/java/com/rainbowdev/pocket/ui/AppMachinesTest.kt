@@ -33,11 +33,12 @@ import com.rainbowdev.pocket.library.KitPrograms
 import com.rainbowdev.pocket.library.ORB_GAMES
 import com.rainbowdev.pocket.library.ORB_READERS
 import com.rainbowdev.pocket.library.OrbPrograms
-import com.rainbowdev.pocket.library.ProgramReaders
+import com.rainbowdev.pocket.library.ProgramReader
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.words.BuiltInWordList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -52,12 +53,13 @@ class AppMachinesTest {
         models: ModelCatalog,
         slots: List<MediaSlot>,
         games: GameRules,
-        programs: ProgramReaders,
+        programs: List<ProgramReader>,
         wordLists: List<BuiltInWordList>,
         createEngine: () -> FakeEngine = { FakeEngine() },
         powerOnFronts: PowerOnFronts = PowerOnFronts.NONE
     ) = MachineFamily(
         id = id,
+        maker = id.uppercase(),
         machines = FamilyMachines(models, slots, RomCatalog(emptyList()), FrameSize(320, 200), createEngine, powerOnFronts),
         library = FamilyLibrary(games, programs, snapshotUpgrades = emptyList()),
         hints = FamilyHints(HintCatalog.FAMILY_WRITTEN.associateWith { "$id: ${it.key}" }, emptyList(), seenTag = id),
@@ -68,14 +70,14 @@ class AppMachinesTest {
 
     private val orb = family(
         "orb", OrbModel.CATALOG, OrbSlots.ALL,
-        ORB_GAMES, ORB_READERS, listOf(BuiltInWordList("orb_basic", "ORB BASIC", commands = true))
+        ORB_GAMES, ORB_READERS.readers, listOf(BuiltInWordList("orb_basic", "ORB BASIC", commands = true))
     )
     private fun kit(
         slots: List<MediaSlot> = KitSlots.ALL,
         wordLists: List<BuiltInWordList> = listOf(BuiltInWordList("kit_basic", "KIT BASIC", commands = true))
     ) = family(
         "kit", KitModel.CATALOG, slots,
-        KIT_GAMES, KIT_READERS, wordLists, createEngine = { kitEngines++; FakeEngine() },
+        KIT_GAMES, KIT_READERS.readers, wordLists, createEngine = { kitEngines++; FakeEngine() },
         powerOnFronts = { _, romDirectory -> KeyFronts(mapOf("$romDirectory" to KeyFront(emptyList()))) }
     )
 
@@ -88,7 +90,7 @@ class AppMachinesTest {
         }
         val kit = family(
             "kit", ModelCatalog(listOf(kitUnderTheOrbsKey), kitUnderTheOrbsKey, "kit-custom-profile"),
-            KitSlots.ALL, KIT_GAMES, KIT_READERS, emptyList()
+            KitSlots.ALL, KIT_GAMES, KIT_READERS.readers, emptyList()
         )
         assertThrows(IllegalArgumentException::class.java) { AppMachines(listOf(orb, kit)) }
     }
@@ -102,13 +104,31 @@ class AppMachinesTest {
         assertEquals("kit", machines.familyOf(KitModel.ONE).id)
     }
 
+    /** SYS → MODEL lists each family's models under its maker, in the families' order. */
+    @Test
+    fun theModelsAreListedUnderTheirMakers() {
+        assertEquals(listOf("ORB", "KIT"), machines.makers.map { it.maker })
+        assertEquals(listOf(OrbModel.entries, KitModel.entries), machines.makers.map { it.models })
+    }
+
     @Test
     fun theDrivesReadersWordListsAndGamesAreEveryFamilys() {
         assertEquals(OrbSlots.ALL + KitSlots.ALL, machines.slots)
-        assertSame(OrbPrograms, machines.programs.forDisk("Lode.dsk"))
-        assertSame(KitPrograms, machines.programs.forDisk("Blocks.kit"))
+        assertSame(OrbPrograms, machines.programs.of(OrbModel.MARK_GROUP).forDisk("Lode.dsk"))
+        assertSame(KitPrograms, machines.programs.of(KitModel.GROUP).forDisk("Blocks.kit"))
+        assertNull("a Kit game's files are the Kit's to read, never the Orb's", machines.programs.of(KitModel.GROUP).forDisk("Lode.dsk"))
         assertEquals(listOf("orb_basic", "kit_basic"), machines.wordLists.map { it.key })
         assertEquals(KitModel.GROUP, machines.games.gamesGroupFor("Blocks.kit"))
+    }
+
+    /** A family whose models start no programs reads no disk system; the app reads the others'. */
+    @Test
+    fun aFamilyThatReadsNoDiskSystemStillJoins() {
+        val kit = family("kit", KitModel.CATALOG, KitSlots.ALL, KIT_GAMES, emptyList(), emptyList())
+        val machines = AppMachines(listOf(orb, kit))
+        assertSame(OrbPrograms, machines.programs.of(OrbModel.MARK_GROUP).forDisk("Lode.dsk"))
+        assertNull("the kit reads no disks", machines.programs.of(KitModel.GROUP).forDisk("Blocks.kit"))
+        assertNull("and says so, naming no other machine's", machines.programs.of(KitModel.GROUP).reads)
     }
 
     /** WORDS's book on a machine has English and its own family's lists, not another family's. */

@@ -1,0 +1,610 @@
+Hand the tape recorder to the frontend as a tape deck.
+
+Pocket6502 shows a machine's tape deck in the TAPE light's menu: PLAY,
+STOP, REWIND, FORWARD, and the counter. Games that load each level from
+tape, or need the tape rewound, need those keys during play. atari800 has
+no recorder keys: a tape plays whenever the computer's motor line is on.
+
+The recorder (cassette.c) now has its keys, one down at a time, and one
+motor, as the 410 and 1010 have: the computer's motor line powers it
+whatever the key, so the tape plays with PLAY down and the line on, and
+winds with FORWARD or REWIND down and the line on. With the line off,
+as BASIC leaves it, the tape doesn't wind, as on the real thing (Atari's
+books had players POKE 54018,52 to rewind). The tape winds 300 times
+faster than it plays, and stops winding at the start of the record it's
+in, ready to play it. Taking a tape out, or putting one in, lets the
+keys up.
+
+The counter is a reel counter, as the recorder's: it counts the take-up
+reel's turns, so it moves fastest at the tape's start. The tape's time
+from its start, which turns it, comes from its records (img_tape.c: each
+one's gap, then its bytes at their baud rate or an "fsk " chunk's
+signals, less what's left of the one playing). The reel is our model, from
+the cassette's standard sizes (4.76 cm/s, a 1.1 cm hub, tape 18 um
+thick), not a measured 410's. A tape put in or taken out leaves the
+counter as it was; RESET_COUNTER sets it to 000 where the tape is.
+
+A recording stops when the tape is full, at as many records as a tape
+is read with: WriteRecord appended past the end of its tables of records
+(block_offsets, and now block_start_ms) without a check.
+
+The app's libretro host defines the deck's interface in its extensions
+to libretro.h (pocket_libretro.h, put on the include path by the app's
+builds): an environment call in libretro's range for frontends' own,
+made in retro_init beside the disk control, as vice-libretro's patch
+0007 does for the C64's datasette.
+
+- press: the recorder's keys (CASSETTE_PressKey), RESET_COUNTER its
+  counter's; false when no tape is in.
+- motion: the key down, or EMPTY when no tape is in.
+- counter: the reel counter (CASSETTE_GetCounter).
+- insert: a cassette into the recorder during play (CASSETTE_Insert),
+  the keys up.
+- eject: the cassette out (CASSETTE_Remove).
+
+A start with a tape in, and a reset that starts the tape again, press
+PLAY, as the Atari's tape boot asks before its key. The tape winds in
+pokey.c's scanline whether the SIO patch reads the tape or not.
+
+--- a/atari800/src/cassette.c
++++ b/atari800/src/cassette.c
+@@ -27,6 +27,9 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#include <math.h>
++
++#include "antic.h"
+ #include "atari.h"
+ #include "cpu.h"
+ #include "cassette.h"
+@@ -68,8 +71,26 @@
+ 
+ char CASSETTE_description[CASSETTE_DESCRIPTION_MAX];
+ static int cassette_gapdelay = 0;	/* in ms, includes leader and all gaps */
++/* The tape plays: the motor runs with PLAY down. */
+ static int cassette_motor = 0;
+ 
++/* The recorder (Pocket6502's tape deck): the computer's motor line, the key
++   down, where the reels have wound the tape to while FORWARD or REWIND is
++   down, and the counter, which showed counter_base when the take-up reel
++   had made counter_base_turns. */
++static int motor_line = 0;
++static CASSETTE_key_t key_down = CASSETTE_KEYS_UP;
++static double wind_ms = 0;
++static double counter_base = 0;
++static double counter_base_turns = 0;
++
++/* How many times faster than it plays the tape winds: a C60's side in six seconds. */
++static const double WIND_SPEED = 300;
++
++static void SetMotor(void);
++static double CounterNow(void);
++static void CounterFrom(double counter);
++
+ int CASSETTE_hold_start_on_reboot = 0;
+ int CASSETTE_hold_start = 0;
+ int CASSETTE_press_space = 0;
+@@ -219,12 +240,17 @@
+ 
+ void CASSETTE_Remove(void)
+ {
++	double counter = CounterNow();
+ 	if (cassette_file != NULL) {
+ 		IMG_TAPE_Close(cassette_file);
+ 		cassette_file = NULL;
+ 	}
+ 	CASSETTE_status = CASSETTE_STATUS_NONE;
+ 	CASSETTE_description[0] = '\0';
++	/* The tape out: its keys let up, and the counter stays as it is. */
++	key_down = CASSETTE_KEYS_UP;
++	CounterFrom(counter);
++	SetMotor();
+ 	UpdateFlags();
+ }
+ 
+@@ -265,19 +291,24 @@
+ 	return IMG_TAPE_GetSize(cassette_file);
+ }
+ 
++/* The tape was moved to a block's start: it reads from there. */
++static void TapeMoved(void)
++{
++	event_time_left = 0;
++	pending_serin = FALSE;
++	passing_gap = FALSE;
++	eof_of_tape = 0;
++	CASSETTE_record = FALSE;
++	UpdateFlags();
++}
++
+ void CASSETTE_Seek(unsigned int position)
+ {
+ 	if (cassette_file != NULL) {
+ 		if (position > 0)
+ 			position --;
+ 		IMG_TAPE_Seek(cassette_file, position);
+-
+-		event_time_left = 0;
+-		pending_serin = FALSE;
+-		passing_gap = FALSE;
+-		eof_of_tape = 0;
+-		CASSETTE_record = FALSE;
+-		UpdateFlags();
++		TapeMoved();
+ 	}
+ }
+ 
+@@ -302,8 +333,10 @@
+ 		IMG_TAPE_WriteByte(cassette_file, byte, POKEY_AUDF[POKEY_CHAN3] + POKEY_AUDF[POKEY_CHAN4]*0x100);
+ }
+ 
+-void CASSETTE_TapeMotor(int onoff)
++/* The tape plays when the motor runs with PLAY down. */
++static void SetMotor(void)
+ {
++	int onoff = motor_line && key_down == CASSETTE_KEY_PLAY;
+ 	if (cassette_motor != onoff) {
+ 		if (CASSETTE_record && CASSETTE_writable)
+ 			/* Recording disabled, flush the tape */
+@@ -313,6 +346,12 @@
+ 	}
+ }
+ 
++void CASSETTE_TapeMotor(int onoff)
++{
++	motor_line = onoff;
++	SetMotor();
++}
++
+ int CASSETTE_ToggleWriteProtect(void)
+ {
+ 	if (CASSETTE_status != CASSETTE_STATUS_READ_WRITE)
+@@ -465,6 +504,101 @@
+ 	return result;
+ }
+ 
++/* --- The recorder's keys and counter (Pocket6502's tape deck) --- */
++
++static int Winding(void)
++{
++	return key_down == CASSETTE_KEY_FORWARD || key_down == CASSETTE_KEY_REWIND;
++}
++
++/* How far into the tape it is now, in ms of play: where the reels have wound
++   it to, or how far it has played, less what's left of the event playing. */
++static double TimeMs(void)
++{
++	double ms;
++	if (cassette_file == NULL)
++		return 0;
++	if (Winding())
++		return wind_ms;
++	ms = IMG_TAPE_GetTimeMs(cassette_file);
++	if (event_time_left > 0)
++		ms -= (double)event_time_left * 1000 / Atari800_CpuClock();
++	return ms > 0 ? ms : 0;
++}
++
++/* The take-up reel's turns with MS of play wound onto it: the tape at
++   4.76 cm/s, round a 1.1 cm hub, 18 um thick (a C60's). Our model of the
++   reel, from the cassette's standard sizes, not a measured 410's. */
++static double TakeUpTurns(double ms)
++{
++	static const double CM_PER_S = 4.76;
++	static const double HUB_CM = 1.1;
++	static const double TAPE_CM = 0.0018;
++	static const double PI = 3.14159265358979;
++	double cm = CM_PER_S * ms / 1000;
++	return (sqrt(HUB_CM * HUB_CM + cm * TAPE_CM / PI) - HUB_CM) / TAPE_CM;
++}
++
++/* The counter's digits now, as a number that goes on past 999 and below 0. */
++static double CounterNow(void)
++{
++	return counter_base + TakeUpTurns(TimeMs()) - counter_base_turns;
++}
++
++/* The counter shows COUNTER with the tape where it is now. */
++static void CounterFrom(double counter)
++{
++	counter_base = counter;
++	counter_base_turns = TakeUpTurns(TimeMs());
++}
++
++unsigned int CASSETTE_GetCounter(void)
++{
++	long digits = (long)floor(CounterNow()) % 1000;
++	return (unsigned int)(digits < 0 ? digits + 1000 : digits);
++}
++
++void CASSETTE_ResetCounter(void)
++{
++	CounterFrom(0);
++}
++
++void CASSETTE_PressKey(CASSETTE_key_t key)
++{
++	double now = TimeMs();
++	if (Winding() && cassette_file != NULL) {
++		IMG_TAPE_SeekTimeMs(cassette_file, (ULONG)now);
++		TapeMoved();
++	}
++	key_down = key;
++	wind_ms = now;
++	SetMotor();
++}
++
++CASSETTE_key_t CASSETTE_KeyDown(void)
++{
++	return key_down;
++}
++
++void CASSETTE_WindScanLine(void)
++{
++	double step, end;
++	if (!Winding() || !motor_line || cassette_file == NULL)
++		return;
++	/* A scanline's tape, WIND_SPEED times over. */
++	step = WIND_SPEED * ANTIC_LINE_C * 1000 / Atari800_CpuClock();
++	if (key_down == CASSETTE_KEY_FORWARD) {
++		end = IMG_TAPE_GetLengthMs(cassette_file);
++		wind_ms += step;
++		if (wind_ms > end)
++			wind_ms = end;
++	}
++	else {
++		wind_ms -= step;
++		if (wind_ms < 0)
++			wind_ms = 0;
++	}
++}
+ 
+ /*
+ vim:ts=4:sw=4:
+--- a/atari800/src/cassette.h
++++ b/atari800/src/cassette.h
+@@ -85,6 +85,32 @@
+ void CASSETTE_LeaderLoad(void);
+ void CASSETTE_LeaderSave(void);
+ 
++/* --- The recorder's keys and counter (Pocket6502's tape deck) --- */
++
++/* The recorder's keys that stay down. Its motor runs while one is down and
++   the computer's motor line is on (CASSETTE_TapeMotor): the line powers it
++   whatever the key, so the tape winds only when the computer lets it, as on
++   the 410 and 1010. A tape put in, or taken out, finds the keys up. */
++typedef enum {
++	CASSETTE_KEYS_UP,
++	CASSETTE_KEY_PLAY,
++	CASSETTE_KEY_FORWARD,
++	CASSETTE_KEY_REWIND
++} CASSETTE_key_t;
++
++/* Presses KEY, letting up the one down (STOP is CASSETTE_KEYS_UP). The tape
++   stops winding at the start of the record it's in, ready to play it. */
++void CASSETTE_PressKey(CASSETTE_key_t key);
++/* The key down now. */
++CASSETTE_key_t CASSETTE_KeyDown(void);
++/* Advance the reels by a scanline while the tape winds. */
++void CASSETTE_WindScanLine(void);
++/* The counter, 0 to 999: it counts the take-up reel's turns, so it moves
++   fastest at the tape's start. A tape put in or taken out leaves it as it is. */
++unsigned int CASSETTE_GetCounter(void);
++/* Sets the counter to 000 where the tape is now. */
++void CASSETTE_ResetCounter(void);
++
+ /* Indicates whether the tape can be read from, ie. it's mounted and not on its
+    end. */
+ extern int CASSETTE_readable;
+--- a/atari800/src/img_tape.c
++++ b/atari800/src/img_tape.c
+@@ -41,6 +41,10 @@
+ /* Baudrate for all written blocks and for reading from raw files. */
+ enum { DEFAULT_BAUDRATE = 600 };
+ 
++/* A raw file's records' gaps, in ms: the leader before the first, then the
++   gap between records. */
++enum { RAW_LEADER_MS = 19200, RAW_GAP_MS = 260 };
++
+ struct IMG_TAPE_t {
+ 	FILE *file; /* Stream for reading/writing of the tape image */
+ 	int isCAS; /* Indicates if the file is in CAS format, or a raw binary file */
+@@ -55,6 +59,7 @@
+ 	int num_blocks; /* Number of data blocks in the whole file */
+ 	ULONG block_offsets[MAX_BLOCKS]; /* File offsets for each data block*/
+ 	int block_baudrates[MAX_BLOCKS]; /* Baudrates for each data block in the file */
++	ULONG block_start_ms[MAX_BLOCKS + 1]; /* Where each data block of a CAS file starts, in ms of play from the tape's start; the last one's end after it */
+ 	char description[CASSETTE_DESCRIPTION_MAX]; /* Tape description, only for CAS files */
+ 	int was_writing; /* Indicated if the last operation on the file was writing */
+ };
+@@ -125,6 +130,42 @@
+ 	    && start_bytes[2] == 'J' && start_bytes[3] == 'I';
+ }
+ 
++/* How long a record plays, in ms: its gap, then LENGTH bytes of 10 bits at BAUDRATE. */
++static ULONG RecordMs(int gap, int length, int baudrate)
++{
++	return gap + (ULONG)length * 10 * 1000 / baudrate;
++}
++
++/* How long the signals of an "fsk " chunk play, in ms: LENGTH bytes of them
++   read from F at its position, which is left as it was. */
++static ULONG SignalsMs(FILE *f, int length)
++{
++	long data = ftell(f);
++	ULONG tenths = 0;
++	int i;
++	for (i = 0; i + 1 < length; i += 2) {
++		int lo = fgetc(f);
++		int hi = fgetc(f);
++		if (hi == EOF)
++			break;
++		tenths += lo | (hi << 8);
++	}
++	fseek(f, data, SEEK_SET);
++	return tenths / 10;
++}
++
++/* Where BLOCK starts on the tape, in ms of play; with BLOCK == num_blocks,
++   where the tape ends. A raw file's records are all alike. */
++static ULONG BlockStartMs(IMG_TAPE_t *file, unsigned int block)
++{
++	if (file->isCAS)
++		return file->block_start_ms[block];
++	if (block == 0)
++		return 0;
++	return RecordMs(RAW_LEADER_MS, DEFAULT_BUFFER_SIZE, DEFAULT_BAUDRATE)
++	       + (block - 1) * RecordMs(RAW_GAP_MS, DEFAULT_BUFFER_SIZE, DEFAULT_BAUDRATE);
++}
++
+ /* Write contents of the file's block buffer to file, as a separate record;
+    then empty the buffer.
+    Returns TRUE on success or FALSE on write error. */
+@@ -137,6 +178,10 @@
+ 	    only 1 file and could cause confusion */
+ 	if (!file->isCAS)
+ 		return FALSE;
++	/* The tape's full: its tables of records have room for no more, as
++	   IMG_TAPE_Open reads no more. */
++	if (file->num_blocks + 1 >= MAX_BLOCKS)
++		return FALSE;
+ 	/* always append */
+ 	if (fseek(file->file, file->block_offsets[file->num_blocks], SEEK_SET) != 0)
+ 		return FALSE;
+@@ -152,6 +197,8 @@
+ 	file->block_baudrates[file->num_blocks] = DEFAULT_BAUDRATE;
+ 	file->num_blocks++;
+ 	file->block_offsets[file->num_blocks] = file->block_offsets[file->num_blocks - 1] + file->block_length + 8;
++	file->block_start_ms[file->num_blocks] = file->block_start_ms[file->num_blocks - 1]
++		+ RecordMs(file->save_gap, file->block_length, DEFAULT_BAUDRATE);
+ 	file->current_block = file->num_blocks;
+ 	/* write record */
+ 	result = fwrite(file->buffer, 1, file->block_length, file->file) == file->block_length;
+@@ -221,6 +268,7 @@
+ 		blocks = 0;
+ 		img->block_baudrates[0] = DEFAULT_BAUDRATE;
+ 		img->block_offsets[0] = ftell(img->file);
++		img->block_start_ms[0] = 0;
+ 		for (;;) {
+ 			/* chunk header is always 8 bytes */
+ 			if (fread(&header, 1, 8, img->file) != 8)
+@@ -241,12 +289,17 @@
+ 			          header.identifier[1] == 's' &&
+ 			          header.identifier[2] == 'k' &&
+ 			          header.identifier[3] == ' ')) {
++				int gap = header.aux_lo + (header.aux_hi << 8);
++				ULONG ms = header.identifier[0] == 'f'
++					? gap + SignalsMs(img->file, length)
++					: RecordMs(gap, length, baudrate);
+ 				img->block_baudrates[blocks] = baudrate;
+ 				if (++blocks >= MAX_BLOCKS) {
+ 					--blocks;
+ 					break;
+ 				}
+ 				img->block_offsets[blocks] = img->block_offsets[blocks - 1] + length + 8;
++				img->block_start_ms[blocks] = img->block_start_ms[blocks - 1] + ms;
+ 			}
+ 			/* skip possibly present data block */
+ 			fseek(img->file, length, SEEK_CUR);
+@@ -330,6 +383,7 @@
+ 	img->current_block = 0;
+ 	img->num_blocks = 0;
+ 	img->block_offsets[0] = strlen(description) + 16;
++	img->block_start_ms[0] = 0;
+ 	img->buffer = (UBYTE *)Util_malloc((img->buffer_size = DEFAULT_BUFFER_SIZE) * sizeof(UBYTE));
+ 	img->was_writing = TRUE;
+ 
+@@ -386,9 +440,9 @@
+ 	}
+ 	else {
+ 		file->block_is_fsk = FALSE;
+-		length = 132;
++		length = DEFAULT_BUFFER_SIZE;
+ 		/* Don't enlarge buffer - its default size is at least 132. */
+-		*gap = (file->current_block == 0 ? 19200 : 260);
++		*gap = (file->current_block == 0 ? RAW_LEADER_MS : RAW_GAP_MS);
+ 		file->buffer[0] = 0x55;
+ 		file->buffer[1] = 0x55;
+ 		if (file->current_block + 1 >= file->num_blocks) {
+@@ -524,6 +578,42 @@
+ 	file->block_length = 0;
+ }
+ 
++ULONG IMG_TAPE_GetTimeMs(IMG_TAPE_t *file)
++{
++	ULONG left;
++	int i;
++
++	if (file->block_length == 0 || file->current_block >= file->num_blocks)
++		return BlockStartMs(file, file->current_block);
++	/* A block being read: its end, less what's still to read of it. */
++	if (file->block_is_fsk) {
++		ULONG tenths = 0;
++		for (i = file->next_blockbyte; i + 1 < file->block_length; i += 2)
++			tenths += file->buffer[i] | (file->buffer[i + 1] << 8);
++		left = tenths / 10;
++	}
++	else
++		left = RecordMs(0, file->block_length - file->next_blockbyte,
++		                file->isCAS ? file->block_baudrates[file->current_block] : DEFAULT_BAUDRATE);
++	return BlockStartMs(file, file->current_block + 1) - left;
++}
++
++ULONG IMG_TAPE_GetLengthMs(IMG_TAPE_t *file)
++{
++	return BlockStartMs(file, file->num_blocks);
++}
++
++void IMG_TAPE_SeekTimeMs(IMG_TAPE_t *file, ULONG ms)
++{
++	unsigned int block = 0;
++	if (ms >= IMG_TAPE_GetLengthMs(file))
++		block = file->num_blocks;
++	else
++		while (BlockStartMs(file, block + 1) <= ms)
++			block++;
++	IMG_TAPE_Seek(file, block);
++}
++
+ int IMG_TAPE_SerinStatus(IMG_TAPE_t *file, int event_time_left)
+ {
+ 	if (file->was_writing || file->next_blockbyte == 0)
+--- a/atari800/src/img_tape.h
++++ b/atari800/src/img_tape.h
+@@ -75,6 +75,18 @@
+    0). */
+ void IMG_TAPE_Seek(IMG_TAPE_t *file, unsigned int position);
+ 
++/* --- The tape's running time (Pocket6502's tape deck) --- */
++
++/* Returns how far into the tape FILE is, in ms of play from its start: the
++   start of the current block, or while it's being read, how far it has been
++   read, the last event (its gap, a byte or a signal) whole. */
++ULONG IMG_TAPE_GetTimeMs(IMG_TAPE_t *file);
++/* Returns how long the whole tape plays, in ms. */
++ULONG IMG_TAPE_GetLengthMs(IMG_TAPE_t *file);
++/* Positions the file at the start of the block playing at MS into the tape,
++   or at its end when MS is past it. */
++void IMG_TAPE_SeekTimeMs(IMG_TAPE_t *file, ULONG ms);
++
+ /* Returns direct state of POKEY's serial input port during tape reading.
+    EVENT_TIME_LEFT is number of CPU ticks left till the end of the byte that's
+    currently being read. */
+--- a/atari800/src/pokey.c
++++ b/atari800/src/pokey.c
+@@ -561,6 +561,9 @@
+ 						/* but it looks to be the best place to put it. */
+ #endif
+ 
++	/* The tape winds whether it's read at its own speed or by the SIO patch. */
++	CASSETTE_WindScanLine();
++
+ 	/* on nonpatched i/o-operation, enable the cassette timing */
+ 	if (!ESC_enable_sio_patch) {
+ 		if (CASSETTE_AddScanLine())
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -2,6 +2,7 @@
+ #include <string/stdstring.h>
+ 
+ #include "libretro.h"
++#include "pocket_libretro.h"
+ #include "libretro_core_options.h"
+ 
+ #include "libretro-core.h"
+@@ -1584,6 +1585,68 @@
+     environ_cb(RETRO_ENVIRONMENT_SHUTDOWN, NULL);
+ }
+ 
++/* Pocket6502's tape deck (pocket_libretro.h): the recorder's keys, and what
++ * it's doing with its counter (cassette.c). */
++static bool pocket_tape_press(unsigned key)
++{
++    if (CASSETTE_status == CASSETTE_STATUS_NONE)
++        return false;
++    switch (key)
++    {
++        case POCKET_TAPE_STOP:          CASSETTE_PressKey(CASSETTE_KEYS_UP); break;
++        case POCKET_TAPE_PLAY:          CASSETTE_PressKey(CASSETTE_KEY_PLAY); break;
++        case POCKET_TAPE_FORWARD:       CASSETTE_PressKey(CASSETTE_KEY_FORWARD); break;
++        case POCKET_TAPE_REWIND:        CASSETTE_PressKey(CASSETTE_KEY_REWIND); break;
++        case POCKET_TAPE_RESET_COUNTER: CASSETTE_ResetCounter(); break;
++        default: return false;
++    }
++    return true;
++}
++
++static unsigned pocket_tape_motion(void)
++{
++    if (CASSETTE_status == CASSETTE_STATUS_NONE)
++        return POCKET_TAPE_EMPTY;
++    switch (CASSETTE_KeyDown())
++    {
++        case CASSETTE_KEY_PLAY:    return POCKET_TAPE_PLAYING;
++        case CASSETTE_KEY_FORWARD: return POCKET_TAPE_FORWARDING;
++        case CASSETTE_KEY_REWIND:  return POCKET_TAPE_REWINDING;
++        default:                   return POCKET_TAPE_STOPPED;
++    }
++}
++
++static unsigned pocket_tape_counter(void)
++{
++    return CASSETTE_GetCounter();
++}
++
++static bool pocket_tape_insert(const char *path)
++{
++    return CASSETTE_Insert(path);
++}
++
++static void pocket_tape_eject(void)
++{
++    CASSETTE_Remove();
++}
++
++static const struct pocket_tape_control pocket_tape = {
++    pocket_tape_press,
++    pocket_tape_motion,
++    pocket_tape_counter,
++    pocket_tape_insert,
++    pocket_tape_eject,
++};
++
++/* A start with a tape in the recorder: the player presses PLAY, as the
++ * Atari's tape boot and BASIC's CLOAD ask before their key. */
++static void press_play_for_a_start(void)
++{
++    if (CASSETTE_status != CASSETTE_STATUS_NONE)
++        CASSETTE_PressKey(CASSETTE_KEY_PLAY);
++}
++
+ void retro_reset(void) {
+ 
+     /* A disk in the drive: switch the Atari off and on with it still in,
+@@ -1623,6 +1686,7 @@
+         }
+         CASSETTE_hold_start = hold;
+         Atari800_Coldstart();
++        press_play_for_a_start();
+     }
+     else
+     {
+@@ -1740,6 +1804,9 @@
+     else
+         environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &disk_interface);
+ 
++    /* Pocket6502's tape deck */
++    environ_cb(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&pocket_tape);
++
+     Emu_init();
+     texture_init();
+ 
+@@ -2023,6 +2090,7 @@
+     /* One-time emulator init now runs synchronously (no fiber). After
+      * this returns the core is ready and retro_run() will drive frames. */
+     libretro_emu_init_run();
++    press_play_for_a_start();
+     mirror_antic();
+     set_memory_maps();
+     led_tape_reported = -1;

@@ -1,0 +1,41 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "ATARI",
+  "profile": {
+    "schemaVersion": 2,
+    "id": "game-controller-atari",
+    "name": "Gamepad",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [],
+    "controller": {
+      "buttons": {
+        "a": {
+          "fire": 0
+        },
+        "b": {
+          "fire": 0
+        },
+        "start": {
+          "key": "START"
+        },
+        "select": {
+          "key": "SELECT"
+        }
+      },
+      "dpad": {
+        "mode": "joystick"
+      },
+      "leftStick": {
+        "mode": "joystick"
+      },
+      "rightStick": {
+        "mode": "none"
+      }
+    }
+  }
+}

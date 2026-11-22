@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.design.hints
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.deviceInputs
 
 /**
  * An app's hints for each of its machines ([HintCatalog.with]): the same
@@ -27,7 +28,7 @@ class HintCatalogs(families: List<Family>, features: List<PlacedHint>) {
 
     private val byModel: Map<MachineModel, List<HintSpec>> = families.flatMap { family ->
         val byTerms = family.models.all.map { it.terms }.distinct()
-            .associateWith { HintCatalog.with(it, family.hints, features) }
+            .associateWith { HintCatalog.with(it, family.hints, family.models.all.flatMapTo(HashSet()) { model -> model.deviceInputs }, features) }
         family.models.all.map { it to byTerms.getValue(it.terms) }
     }.toMap()
 

@@ -38,8 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** [source]'s files, browsed and downloaded into the disk folder: an app's [OnlineLibrary]. */
-class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrary {
+/** [source]'s files, browsed and downloaded ([fetch]) into the disk folder: an app's [OnlineLibrary]. */
+class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fetch: OnlineFetch) : OnlineLibrary {
 
     override val name = source.libraryName
 
@@ -62,7 +62,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         val downloads = remember {
             OnlineDownloads(
                 siteName = source.siteName,
-                fetch = OnlineHttp,
+                fetch = fetch,
                 saver = DownloadSaver(source.media),
                 staging = DownloadStaging(context.cacheDir),
                 scope = scope,
@@ -140,7 +140,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
         val displayedEntries = if (!find.filtering) entries else entries.filter { e ->
             val saved = (e as? OnlineEntry.File)?.let { downloadStates[it.url] as? DownloadState.Complete }?.saved
             val unpacked = (saved as? SavedDownload.Unpacked)?.disks.orEmpty()
-            find.matches(listOf(e.name) + unpacked.map { it.name })
+            find.matches(listOfNotNull(e.name, (e as? OnlineEntry.File)?.shown) + unpacked.map { it.name })
         }
 
         LaunchedEffect(place) {
@@ -402,8 +402,8 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
                     text = if (whole) {
                         "Download it again and replace it? Any changes saved to it will be lost."
                     } else {
-                        "REPLACE puts the downloaded disks over yours: any changes saved to them are lost. " +
-                            "SKIP keeps yours and saves only the new ones."
+                        "REPLACE overwrites your copies with the downloaded disks, and any changes saved to them are lost. " +
+                            "SKIP keeps your copies and saves only the new disks."
                     },
                     color = PocketTheme.colors.PhosphorBright,
                     fontFamily = PocketTheme.fontFamily,
@@ -502,7 +502,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>) : OnlineLibrar
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = entry.name.substringBeforeLast('.'),
+                        text = entry.shown,
                         color = colors.PhosphorBright,
                         fontSize = 12.sp,
                         fontFamily = PocketTheme.fontFamily,

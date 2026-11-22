@@ -1,0 +1,8 @@
+{
+  "callouts": [
+    {"on": "WRITE PROTECT", "at": [786, 102]},
+    {"on": "The disk in the drive", "at": [640, 167]},
+    {"on": "Other disks", "at": [640, 251]},
+    {"on": "BROWSE FILES", "at": [640, 392]}
+  ]
+}

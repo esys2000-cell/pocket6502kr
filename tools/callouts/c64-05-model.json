@@ -1,0 +1,18 @@
+{
+  "callouts": [
+    {
+      "on": "COMMODORE heading",
+      "at": [
+        348,
+        300
+      ]
+    },
+    {
+      "on": "ACTIVE",
+      "at": [
+        440,
+        328
+      ]
+    }
+  ]
+}

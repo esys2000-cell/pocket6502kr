@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.media
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
@@ -74,7 +76,7 @@ class DiskOperationsTest {
         assertFalse(disks.insert(userFile("notes.txt"), null, D1, null))
         val huge = userFile("Huge.dsk").also { drives.tooLarge += it }
         assertFalse(disks.insert(huge, null, D1, null))
-        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large for the D1 drive (over 40 MB).", dialog.current)
+        assertEquals("This drive can't use notes.txt.\nHuge.dsk is too large for the D1 drive (over 40 MB).", dialog.current)
         assertFalse(drives.hasDisk(D1))
     }
 
@@ -82,7 +84,7 @@ class DiskOperationsTest {
     @Test
     fun aDriveRefusesAFileItDoesntTake() = runBlocking {
         assertFalse(disks.insert(userFile("Blocks.crt"), null, D1, null))
-        assertEquals("Unsupported: Blocks.crt", dialog.current)
+        assertEquals("This drive can't use Blocks.crt.", dialog.current)
         assertFalse(drives.hasDisk(D1))
     }
 
@@ -92,7 +94,7 @@ class DiskOperationsTest {
         val game = userFile("Game.zip").also { drives.zipDisks[it] = "Game.dsk" }
         assertFalse(disks.insert(userFile("Docs.zip"), null, D1, null))
         assertFalse(disks.insert(game, null, HD, null))
-        assertEquals("Unsupported: Docs.zip\nUnsupported: Game.zip", dialog.current)
+        assertEquals("This drive can't use Docs.zip.\nThis drive can't use Game.zip.", dialog.current)
         assertTrue(disks.insert(game, null, D1, null))
         assertEquals("Game.zip", drives.fileName(D1))
         assertFalse(drives.hasDisk(HD))
@@ -124,6 +126,15 @@ class DiskOperationsTest {
     }
 
     @Test
+    fun aReasonThatIsItsOwnSentenceEndsWithOneFullStop() = runBlocking {
+        startMachine()
+        engine.insertResult = -1
+        engine.errorText = "The machine stopped."
+        assertFalse(disks.insert(userFile("Game.po"), null, D2, null))
+        assertEquals("Couldn't put Game.po in D2: The machine stopped.", dialog.current)
+    }
+
+    @Test
     fun ejectSavesTheDiskThenTakesItOut() = runBlocking {
         startMachine()
         drives.insert(D2, "Data.dsk")
@@ -132,6 +143,18 @@ class DiskOperationsTest {
         assertEquals(listOf("eject 2"), engine.calls)
         assertEquals(listOf("writeBack 2", "eject 2"), drives.log)
         assertEquals("Couldn't save changes to Data.dsk: read-only folder", dialog.current)
+    }
+
+    @Test
+    fun anotherFamilysDriveIsEmptiedWithoutAskingTheRunningMachine() = runBlocking {
+        DiskRig(slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            twoFamilies.machine.start(engineStart(OrbModel.MARK_III_PLUS))
+            twoFamilies.engine.calls.clear()
+            twoFamilies.drives.insert(KitSlots.CARTRIDGE.id, "Lode Runner.kit")
+            twoFamilies.disks.eject(KitSlots.CARTRIDGE.id)
+            assertFalse(twoFamilies.drives.hasDisk(KitSlots.CARTRIDGE.id))
+            assertEquals("the Orb has no cartridge port to be told of", emptyList<String>(), twoFamilies.engine.calls)
+        }
     }
 
     @Test

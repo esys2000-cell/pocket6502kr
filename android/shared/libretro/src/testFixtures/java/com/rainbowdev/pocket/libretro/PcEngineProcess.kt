@@ -74,6 +74,10 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
         HostCodes.mediaResult(LibretroHost.nativeEjectTape(), LibretroHost::nativeLastMessage)
     }
 
+    override fun readSectorAs(read: SectorRead): MediaResult = whileRunning(MediaResult.Gone) {
+        HostCodes.mediaResult(LibretroHost.nativeReadSectorAs(read.drive, read.sector, read.bytes), LibretroHost::nativeLastMessage)
+    }
+
     override fun saveState(path: String): SaveStateResult = whileRunning(SaveStateResult.NotRunning) {
         HostCodes.stateResult(LibretroHost.nativeSaveState(path), LibretroHost::nativeLastMessage)
     }

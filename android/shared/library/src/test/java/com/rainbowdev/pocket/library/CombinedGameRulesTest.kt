@@ -2,10 +2,8 @@ package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.KitModel
-import com.rainbowdev.pocket.core.KitRom
 import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.OrbModel
-import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,14 +58,6 @@ class CombinedGameRulesTest {
         assertNull(rules.naming.guessBoot(emptyList()))
     }
 
-    @Test
-    fun aGroupsRomsAreItsFamilys() {
-        assertEquals(OrbRom.entries, rules.romChoices(OrbModel.GRAND_GROUP))
-        assertEquals(listOf(KitRom), rules.romChoices(KitModel.GROUP))
-        assertEquals("orb.rom", rules.romFile(OrbRom.ROM_A))
-        assertEquals("kit.rom", rules.romFile(KitRom))
-        assertEquals(KitRom, rules.romChoice(KitModel.GROUP, "1"))
-    }
 
     @Test
     fun aCatalogsMachineIsTheFamilysThatKnowsIt() {

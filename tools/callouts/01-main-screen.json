@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "Left strip",
+      "at": [
+        190,
+        300
+      ]
+    },
+    {
+      "on": "The computer's screen",
+      "at": [
+        380,
+        230
+      ]
+    },
+    {
+      "on": "Right strip",
+      "at": [
+        925,
+        122
+      ]
+    },
+    {
+      "on": "Toolbar",
+      "at": [
+        175,
+        452
+      ]
+    },
+    {
+      "on": "Drive lights",
+      "at": [
+        755,
+        410
+      ]
+    }
+  ]
+}

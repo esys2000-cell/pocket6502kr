@@ -1,6 +1,6 @@
 {
   "title": "Pocket6502 Help",
-  "subtitle": "Apple II and Commodore 64 emulator for Android",
+  "subtitle": "Apple II, Commodore 64 and Atari 8-bit emulator for Android",
   "old_anchors": { "rom-setup": "system.md#roms" },
   "groups": [
     {
@@ -20,7 +20,8 @@
       "title": "Your machines",
       "pages": [
         { "slug": "apple-ii", "title": "Apple II" },
-        { "slug": "commodore-64", "title": "Commodore 64" }
+        { "slug": "commodore-64", "title": "Commodore 64" },
+        { "slug": "atari-8-bit", "title": "Atari 8-bit" }
       ]
     }
   ]

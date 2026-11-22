@@ -1,0 +1,35 @@
+Reset the Atari with its cartridge still in.
+
+retro_reset loaded the game's file again through AFILE_OpenFile. For a
+raw cartridge image (.rom, .bin) that carries no type, the core chose the
+type at the start, by the image's checksum or size (-cart-type, built in
+cmdline.c); AFILE_OpenFile has no such choice and, where several types
+fit (8K, 16K), atari800 would ask the user which. It can't here, so the
+reset left the slot empty, and the Atari started without the cartridge:
+SELF TEST on Atari's XL OS.
+
+A reset with a cartridge now cold-starts the machine with the cartridge
+as it is, as switching a real Atari off and on does. Its file is never
+read again, which is also right because a cartridge doesn't change
+during play.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1664,6 +1664,17 @@
+ 
+ void retro_reset(void) {
+ 
++    /* A cartridge: switch the Atari off and on with it still in, as on the
++     * real machine. Its file isn't read again: a raw image's type was
++     * chosen at the start by its checksum or size (cmdline.c's -cart-type),
++     * which AFILE_OpenFile can't do without asking, and would leave the
++     * slot empty; and a cartridge doesn't change during play. */
++    if (autorunCartridge == A800_CART)
++    {
++        Atari800_Coldstart();
++        return;
++    }
++
+     /* A disk in the drive: switch the Atari off and on with it still in,
+      * as on the real machine, whichever disk of the list was swapped in. */
+     if (dc && dc->count > 0 && get_image_unit() == DC_IMAGE_TYPE_FLOPPY)

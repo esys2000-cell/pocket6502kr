@@ -1,8 +1,12 @@
 package com.rainbowdev.pocket.design.hints
 
-/** The hints for the library, title pages, save states, the editor and popups ([HintCatalog]). */
+/**
+ * The hints for the library, title pages, save states, the editor and popups ([HintCatalog]).
+ * The library's, the editor's and ROM SETUP's take no machine's wording: they
+ * show whichever machine is current, over games, profiles and ROMs of every machine.
+ */
 internal object HintCatalogScreens {
-    fun library(wording: HintWording) = listOf(
+    val library = listOf(
         HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
@@ -42,7 +46,7 @@ internal object HintCatalogScreens {
             target = HintTarget.LIST_SELECTION_BAR,
             title = "SELECT MORE",
             text = "Tap other folders and files to select them too, and DELETE them all at once. " +
-                "RENAME is for one folder: a file keeps its name, as that's how the library knows its game."
+                "RENAME works on one folder at a time. Files keep their names, because that's how the library knows their games."
         ),
         HintSpec(
             id = HintId.DRIVE_PADLOCK,
@@ -84,10 +88,24 @@ internal object HintCatalogScreens {
             text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
         ),
         HintSpec(
+            id = HintId.PAGE_STARTS_ON,
+            target = HintTarget.PAGE_STARTS_ON,
+            title = "WHAT IT STARTS ON",
+            text = "BOOT starts this game on what this box says. Tap it to choose another model or ROM " +
+                "for this game alone.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.PAGE_ROM_CHOICE,
+            target = HintTarget.PAGE_ROM_CHOICE,
+            title = "WHICH ROM IT STARTS ON",
+            text = "If this game won't start, tap here and choose another ROM. BOOT will then always start it on that one."
+        ),
+        HintSpec(
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, SAVES → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
+            text = "While the game is playing, SAVES → SET AS PICTURE makes what's on screen this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
@@ -148,14 +166,21 @@ internal object HintCatalogScreens {
             target = HintTarget.EDITOR_TOUCHPAD_GEAR,
             title = "TOUCHPAD SETTINGS",
             text = "Tap ⚙ for SENSITIVITY (how far the pointer goes for your finger) and ACCELERATION " +
-                "(how much further a fast swipe throws it). Green once changed.",
+                "(how much further a fast swipe throws it). The ⚙ turns green once you change them.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.EDITOR_FIRE_GEAR,
             target = HintTarget.EDITOR_FIRE_GEAR,
             title = "FIRE SETTINGS",
-            text = "Tap ⚙ for TURBO: hold the button for rapid fire, at the RATE you set. Green once on.",
+            text = "Tap ⚙ for TURBO: hold the button for rapid fire, at the RATE you set. The ⚙ turns green when it's on.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
+            id = HintId.EDITOR_JOYSTICK_GEAR,
+            target = HintTarget.EDITOR_JOYSTICK_GEAR,
+            title = "JOYSTICK SETTINGS",
+            text = "Tap ⚙ for DEAD ZONE (how far you move it before it pushes) and how it responds. The ⚙ turns green once you change them.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -193,7 +218,7 @@ internal object HintCatalogScreens {
     )
 
     /** ROM setup: where the ROMs come from, what's wrong with one, and where to read more. */
-    fun romSetup(wording: HintWording) = listOf(
+    val romSetup = listOf(
         HintSpec(
             id = HintId.ROM_PICK_FOLDER,
             target = HintTarget.ROM_SELECT_FOLDER,
@@ -211,11 +236,18 @@ internal object HintCatalogScreens {
             warning = true
         ),
         HintSpec(
+            id = HintId.ROM_CHOICES,
+            target = HintTarget.ROM_CHOICE_ROW,
+            title = "MORE THAN ONE ROM",
+            text = "Any one of these runs the machine, and AUTO picks one when a game doesn't say. Keep them all: " +
+                "some games only start on one of them (choose it on the game's page)."
+        ),
+        HintSpec(
             id = HintId.ROM_HELP,
             target = HintTarget.ROM_HELP_LINK,
             title = "MORE ABOUT ROMS",
-            text = wording.written(HintId.ROM_HELP),
-            seenKey = wording.seenKey(HintId.ROM_HELP),
+            text = "HELP opens the online help: each machine's ROMs, with their file names, sizes and hashes, " +
+                "and how to check a file yourself.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -278,9 +310,9 @@ internal object HintCatalogScreens {
         HintSpec(
             id = HintId.PROGRAMS_ADD_FROM_DISK,
             target = HintTarget.PROGRAMS_DISK_ROW,
-            title = "PUT IT ON THE CARD",
-            text = "These are the programs on the disk. Tap one to move it onto the card, " +
-                "so START A PROGRAM can run it.",
+            title = "PUT THEM ON THE CARD",
+            text = "These are the programs on the disk. Tap them to move them onto the card. " +
+                "With two or more on it, START A PROGRAM can run each one.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

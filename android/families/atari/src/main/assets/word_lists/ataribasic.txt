@@ -1,0 +1,82 @@
+run	1.00	v
+list	0.99	v
+load	0.98	v
+save	0.96	v
+print	0.95	v
+goto	0.94	v
+new	0.93	v
+input	0.92	v
+gosub	0.90	v
+return	0.89	v
+if	0.88	v
+then	0.87	
+for	0.85	v
+next	0.84	v
+to	0.83	
+step	0.82	
+end	0.81	v
+rem	0.79	v
+let	0.78	v
+dim	0.77	v
+poke	0.76	v
+graphics	0.75	v
+color	0.73	v
+plot	0.72	v
+drawto	0.71	v
+position	0.70	v
+setcolor	0.69	v
+sound	0.67	v
+enter	0.66	v
+cload	0.65	v
+csave	0.64	v
+open	0.62	v
+close	0.61	v
+get	0.60	v
+put	0.59	v
+xio	0.58	v
+note	0.56	v
+point	0.55	v
+status	0.54	v
+trap	0.53	v
+on	0.52	v
+pop	0.50	v
+clr	0.49	v
+cont	0.48	v
+stop	0.47	v
+read	0.46	v
+data	0.44	v
+restore	0.43	v
+deg	0.42	v
+rad	0.41	v
+locate	0.40	v
+lprint	0.38	v
+dos	0.37	v
+bye	0.36	v
+random	0.35	
+peek	0.33	
+stick	0.32	
+strig	0.31	
+paddle	0.30	
+ptrig	0.29	
+usr	0.27	
+adr	0.26	
+asc	0.25	
+chr$	0.24	
+len	0.23	
+str$	0.21	
+val	0.20	
+fre	0.19	
+int	0.18	
+abs	0.17	
+sgn	0.15	
+sqr	0.14	
+sin	0.13	
+cos	0.12	
+atn	0.10	
+exp	0.09	
+log	0.08	
+clog	0.07	
+rnd	0.06	
+and	0.04	
+or	0.03	
+not	0.02	

@@ -1,0 +1,158 @@
+Let the frontend have a drive read a sector as it gives it.
+
+Pocket6502's START A PROGRAM starts a program through the disk's own
+Atari DOS 2. Once booted, DOS loads the file its DOS.SYS names at its
+start, D1:AUTORUN.SYS, which on a compilation is its menu; given another
+name there, DOS loads that file instead, with DOS staying in for it.
+
+The name can't be changed on the disk: the frontend writes the disk the
+core plays back to the player's own file. So a drive now reads a sector
+as the frontend gives it, the disk unchanged (sio.c's SIO_ReadSectorAs,
+up to four sectors a drive): a read of the sector gives those bytes, a
+write to it ends it, and a disk taken out or swapped (SIO_Dismount, which
+SIO_Mount calls first) ends them all. A reset, a cold start with the disk
+left in (patch 0004), keeps them. Only plain images (.atr, .xfd, and a
+.dcm, which the core unpacks to an .atr) take one: an .atx or .pro has
+its own sector timing and copies.
+
+The app's libretro host defines the interface in its extensions to
+libretro.h (pocket_libretro.h): an environment call in libretro's range
+for frontends' own, made in retro_init beside the tape deck's (patch
+0009).
+
+- read_as: drive (1, the first), sector, its bytes and their count, the
+  sector's own size; false when the drive hasn't a plain image in, or the
+  sector isn't on it or isn't that size.
+
+--- a/atari800/src/sio.c
++++ b/atari800/src/sio.c
+@@ -169,6 +169,44 @@
+ /* Additional Info for all copy protected disk types */
+ static void *additional_info[SIO_MAX_DRIVES];
+ 
++/* Pocket6502: the sectors each drive reads as the frontend gave them
++   (SIO_ReadSectorAs), until its disk is taken out or swapped. */
++#define SECTOR_READS 4
++static struct {
++	int sector; /* 0: unused */
++	int size;
++	UBYTE bytes[256];
++} sector_reads[SIO_MAX_DRIVES][SECTOR_READS];
++
++/* The place of drive `unit`'s entry for `sector` (0: a free one), or -1. */
++static int sector_read_index(int unit, int sector)
++{
++	int i;
++	for (i = 0; i < SECTOR_READS; i++)
++		if (sector_reads[unit][i].sector == sector)
++			return i;
++	return -1;
++}
++
++int SIO_ReadSectorAs(int unit, int sector, const UBYTE *bytes, int size)
++{
++	int i;
++	if (unit < 0 || unit >= SIO_MAX_DRIVES || disk[unit] == NULL
++		|| (image_type[unit] != IMAGE_TYPE_ATR && image_type[unit] != IMAGE_TYPE_XFD)
++		|| sector <= 0 || sector > sectorcount[unit]
++		|| size != (sector <= 3 ? 128 : sectorsize[unit]))
++		return FALSE;
++	i = sector_read_index(unit, sector);
++	if (i < 0)
++		i = sector_read_index(unit, 0);
++	if (i < 0)
++		return FALSE;
++	sector_reads[unit][i].sector = sector;
++	sector_reads[unit][i].size = size;
++	memcpy(sector_reads[unit][i].bytes, bytes, size);
++	return TRUE;
++}
++
+ SIO_UnitStatus SIO_drive_status[SIO_MAX_DRIVES];
+ char SIO_filename[SIO_MAX_DRIVES][FILENAME_MAX];
+ 
+@@ -575,6 +613,7 @@
+ 
+ void SIO_Dismount(int diskno)
+ {
++	memset(sector_reads[diskno - 1], 0, sizeof(sector_reads[diskno - 1]));
+ 	if (disk[diskno - 1] != NULL) {
+ 		Util_fclose(disk[diskno - 1], sio_tmpbuf[diskno - 1]);
+ 		disk[diskno - 1] = NULL;
+@@ -847,6 +886,11 @@
+ 	if (fread(buffer, 1, size, disk[unit]) < size) {
+ 		Log_print("incomplete sector num:%d", sector);
+ 	}
++	{
++		int i = sector_read_index(unit, sector);
++		if (i >= 0)
++			memcpy(buffer, sector_reads[unit][i].bytes, sector_reads[unit][i].size);
++	}
+ 	io_success[unit] = 0;
+ 	return 'C';
+ }
+@@ -861,6 +905,12 @@
+ 		return 'N';
+ 	if (SIO_drive_status[unit] != SIO_READ_WRITE || sector <= 0 || sector > sectorcount[unit])
+ 		return 'E';
++	{
++		/* What's written is what the drive reads from now on. */
++		int i = sector_read_index(unit, sector);
++		if (i >= 0)
++			sector_reads[unit][i].sector = 0;
++	}
+ 	SIO_last_op = SIO_LAST_WRITE;
+ 	SIO_last_op_time = 1;
+ 	SIO_last_drive = unit + 1;
+--- a/atari800/src/sio.h
++++ b/atari800/src/sio.h
+@@ -59,6 +59,11 @@
+ int SIO_DriveStatus(int unit, UBYTE *buffer);
+ int SIO_WriteStatusBlock(int unit, const UBYTE *buffer);
+ int SIO_WriteSector(int unit, int sector, const UBYTE *buffer);
++/* Pocket6502: from now until drive `unit`'s disk is taken out or swapped,
++   a read of its `sector` gives `bytes` instead; the disk isn't changed, and
++   a write to the sector ends it. FALSE when the drive has no plain disk
++   image (.atr, .xfd) in, or the sector isn't on it or isn't `size` long. */
++int SIO_ReadSectorAs(int unit, int sector, const UBYTE *bytes, int size);
+ void SIO_StateSave(void);
+ void SIO_StateRead(void);
+ 
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -310,6 +310,7 @@
+ 
+ extern void SIO_Dismount(int diskno);
+ extern int SIO_Mount(int diskno, const char* filename, int b_open_readonly);
++extern int SIO_ReadSectorAs(int unit, int sector, const unsigned char *bytes, int size);
+ extern void CART_Remove(void);
+ extern int CASSETTE_Insert(const char* filename);
+ extern void CASSETTE_Remove(void);
+@@ -1646,6 +1647,18 @@
+     CASSETTE_Remove();
+ }
+ 
++/* Pocket6502's sectors read as given (pocket_libretro.h, patch 0012): a
++ * drive's sector reads as the frontend's bytes until its disk changes. */
++static bool pocket_disk_read_as(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size)
++{
++    return drive >= 1 && sector <= 0xFFFF && size <= 256
++        && SIO_ReadSectorAs((int)drive - 1, (int)sector, bytes, (int)size);
++}
++
++static const struct pocket_disk_reads pocket_disk_reads = {
++    pocket_disk_read_as,
++};
++
+ static const struct pocket_tape_control pocket_tape = {
+     pocket_tape_press,
+     pocket_tape_motion,
+@@ -1832,6 +1845,8 @@
+ 
+     /* Pocket6502's tape deck */
+     environ_cb(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&pocket_tape);
++    /* Pocket6502's sectors read as given */
++    environ_cb(POCKET_ENVIRONMENT_SET_DISK_READS, (void *)&pocket_disk_reads);
+ 
+     Emu_init();
+     texture_init();

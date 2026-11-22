@@ -111,23 +111,17 @@ class LibretroEngine(
             OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
         }
         saveFolder.mkdirs()
-        when (val loaded = opened.load(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
-            LoadResult.Loaded -> Unit
-            is LoadResult.NotLoaded -> {
+        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
+            ReadyResult.Ready -> Unit
+            is ReadyResult.NotLoaded -> {
                 opened.close()
-                return notStarted(wordsFor(loaded))
+                return notStarted(wordsFor(loaded.result))
             }
-            LoadResult.Gone -> return notStarted(STOPPED)
-        }
-        ready.swap?.inAfterLoad?.let { path ->
-            when (val put = opened.insert(path)) {
-                MediaResult.Done -> Unit
-                is MediaResult.Refused -> {
-                    opened.close()
-                    return notStarted(put.reason)
-                }
-                MediaResult.Gone -> return notStarted(STOPPED)
+            is ReadyResult.Refused -> {
+                opened.close()
+                return notStarted(loaded.reason)
             }
+            ReadyResult.Gone -> return notStarted(STOPPED)
         }
         process = opened
         game = ready
@@ -210,7 +204,8 @@ class LibretroEngine(
      * its tape deck); otherwise it waits for the next start, if one will take it.
      */
     override fun insert(slot: SlotId, path: String): Int {
-        val running = live() ?: return NOT_RUNNING
+        // What waits for the next start needs no machine now: the last one may be closing.
+        val running = live() ?: return if (waitsForStart(slot)) 0 else NOT_RUNNING
         machine.tapeDeck?.takeIf { it.slot == slot }?.let { deck -> intoDeck(running, deck, path)?.let { return it } }
         val swap = game?.swap
         if (swap == null || slot != swap.slot) {
@@ -534,9 +529,9 @@ class LibretroEngine(
         const val REFUSED = -2
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
-        const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
+        const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
-        const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+        const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."
         const val CANT_OPEN = "The machine couldn't open the file."
         const val CANT_PROTECT = "The disk couldn't be write-protected."
         const val NOTHING_IN_SLOT = "There's nothing in that drive."

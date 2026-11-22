@@ -1,9 +1,16 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.engineStart
+import com.rainbowdev.pocket.libretro.CoreMemory
 import com.rainbowdev.pocket.libretro.EngineProcess
+import com.rainbowdev.pocket.libretro.FrameCrop
+import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
-import com.rainbowdev.pocket.libretro.LoadResult
+import com.rainbowdev.pocket.libretro.ReadyResult
+import com.rainbowdev.pocket.libretro.loadReady
 import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
@@ -60,10 +67,20 @@ class AtariOnPc : ExternalResource() {
         fastLoading: Boolean = false,
     ) {
         val system = File(folder, "system").apply { mkdirs() }
+        start(LibretroGame(content.path, options, system.path, null), speedPercent, loadingLights, fastLoading)
+    }
+
+    /** Starts [game], as the family's [AtariMachine] makes one ([start]'s speeds and lights). */
+    fun start(
+        game: LibretroGame,
+        speedPercent: Int = AS_FAST_AS_IT_GOES,
+        loadingLights: Set<Int> = emptySet(),
+        fastLoading: Boolean = false,
+        typing: TypingTable = NO_TYPING,
+    ) {
         val saves = File(folder, "saves").apply { mkdirs() }
-        val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, game, saves.path, NO_TYPING, loadingLights)))
+        assertEquals(ReadyResult.Ready, process.loadReady(GameLoad(core.path, game, saves.path, typing, loadingLights)))
         process.setSpeedPercent(speedPercent)
         process.setFastLoading(fastLoading)
         process.run()
@@ -91,6 +108,55 @@ class AtariOnPc : ExternalResource() {
         }
     }
 
+    /**
+     * [model] started bare, as [AtariMachine] starts it with [roms] as the
+     * ROM folder (null: none): BASIC in, the core choosing the OS and BASIC;
+     * with [options] changed over its own.
+     */
+    fun startBare(model: AtariModel, roms: File?, options: Map<String, String> = emptyMap(), os: AtariOs? = null) {
+        startGame(model, media = emptyMap(), roms = roms, options = options, os = os)
+    }
+
+    /**
+     * [model] started with [media] in its slots, as [AtariMachine] starts it
+     * with [roms] as the ROM folder (null: none) and the game's [os] (null: AUTO),
+     * with [options] changed over its own; [run] is START A PROGRAM's.
+     */
+    fun startGame(
+        model: AtariModel, media: Map<SlotId, String>, roms: File? = null, options: Map<String, String> = emptyMap(),
+        os: AtariOs? = null, run: AtariStart? = null
+    ) {
+        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os, familyStart = run), newFolder())
+        val ready = plan as GamePlan.Ready
+        start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
+    }
+
+    /** Returns once the Atari has shown [frames] more frames (at most 255), by its own clock (RTCLOK). */
+    fun awaitFrames(frames: Int) {
+        require(frames in 1..MAX_JIFFIES) { "RTCLOK's last byte counts $MAX_JIFFIES frames" }
+        val from = peek(JIFFIES)
+        eventually { Unit.takeIf { (peek(JIFFIES) - from) and MAX_JIFFIES >= frames } }
+    }
+
+    /** The bytes from [address] to the top of the Atari's 64K, as its CPU sees them. */
+    fun top(address: Int): List<Int> = (address..0xFFFF).map(::peek)
+
+    /** A folder of the test's own, for a start's files ([AtariMachine.game]'s folder). */
+    fun newFolder(): File = folders.newFolder()
+
+    /** The core's memory as the app reads it: through the host's memory map (patch 0007). */
+    val memory = CoreMemory { space, address, size -> process.readMemory(space, address, size) }
+
+    /** The core's whole frame now; null before the first. */
+    fun frame(): Frame? = process.snapshotFrame(FrameCrop.NONE)?.let { snapshot ->
+        Frame(FrameSize(snapshot[0], snapshot[1]), snapshot.copyOfRange(2, snapshot.size))
+    }
+
+    /** A frame's [pixels], a row of [size]'s width after another. */
+    class Frame(val size: FrameSize, private val pixels: IntArray) {
+        fun at(x: Int, y: Int): Int = pixels[x + y * size.width]
+    }
+
     /** The byte at [address] in the Atari's RAM. */
     fun peek(address: Int): Int = ram()[address].toInt() and 0xFF
 
@@ -102,12 +168,18 @@ class AtariOnPc : ExternalResource() {
 
         /** The core's RETRO_LED_TAPE (patch 0002): on while the tape plays. */
         const val LED_TAPE = 0
+        /** The core's RETRO_LED_DRIVE (patch 0013): on while D1 reads or writes, and a moment after. */
+        const val LED_DRIVE = 1
 
         /** The emulator thread runs frames back to back. */
         private const val AS_FAST_AS_IT_GOES = 100_000
 
         /** Nothing typed: these tests press no keys. */
         private val NO_TYPING = TypingTable.of(emptyMap())
+
+        /** RTCLOK's last byte, which the OS counts up each frame. */
+        private const val JIFFIES = 0x14
+        private const val MAX_JIFFIES = 0xFF
 
         /** SDLSTL, where the OS keeps the display list's address for ANTIC. */
         private const val DISPLAY_LIST = 0x230

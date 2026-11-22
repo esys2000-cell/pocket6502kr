@@ -1,0 +1,53 @@
+{
+  "callouts": [
+    {
+      "on": "Picture",
+      "at": [
+        312,
+        230
+      ]
+    },
+    {
+      "on": "name and facts",
+      "at": [
+        768,
+        69
+      ]
+    },
+    {
+      "on": "buttons",
+      "at": [
+        890,
+        146
+      ]
+    },
+    {
+      "on": "the box: what BOOT starts it on",
+      "at": [
+        878,
+        252
+      ]
+    },
+    {
+      "on": "disk rows",
+      "at": [
+        625,
+        370
+      ]
+    },
+    {
+      "on": "lit BOOT mark",
+      "at": [
+        676,
+        318
+      ]
+    },
+    {
+      "on": "RENAME",
+      "at": [
+        862,
+        34
+      ]
+    }
+  ]
+}

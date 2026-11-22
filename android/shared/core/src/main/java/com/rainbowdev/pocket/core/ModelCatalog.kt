@@ -46,6 +46,19 @@ class ModelCatalog(
     fun defaultOf(group: ModelGroup): MachineModel =
         default.takeIf { it.group == group } ?: all.first { it.group == group }
 
+    /** [group]'s models (one of [groups]), in menu order: what a game of it can choose to start on. */
+    fun modelsOf(group: ModelGroup): List<MachineModel> = all.filter { it.group == group }
+
+    /**
+     * The model a game catalog names [name] ([MachineModel.catalogName]), of
+     * [like]'s group and, among those of that name, of [like]'s variant (SYS
+     * → MODEL's TV standard); null when the group has none of that name.
+     */
+    fun catalogModel(name: String, like: MachineModel): MachineModel? {
+        val named = all.filter { it.group == like.group && it.catalogName == name }
+        return named.firstOrNull { it.variant == like.variant } ?: named.firstOrNull()
+    }
+
     /** The model kept as [id] in settings and saves, or null if none is. */
     fun byStoredId(id: Int): MachineModel? = all.firstOrNull { it.storedId == id }
 

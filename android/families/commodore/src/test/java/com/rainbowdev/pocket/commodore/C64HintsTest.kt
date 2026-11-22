@@ -44,7 +44,7 @@ class C64HintsTest {
         assertNull("plugged into port 1, it works", next(nothing.with(0, PortOccupant.Joystick(0)), HintTarget.STRIP_JOYSTICK))
         assertNull("as the C64 starts, it's in port 2", next(ports.default, HintTarget.STRIP_JOYSTICK))
         val text = catalog.single { it.id.key == "c64_joystick_unplugged" }.text
-        assertTrue("it names the port the joystick starts in: $text", "most games read CONTROL PORT 2." in text)
+        assertTrue("it names the port the joystick starts in: $text", "Most games read CONTROL PORT 2." in text)
     }
 
     @Test
@@ -81,6 +81,6 @@ class C64HintsTest {
         val inTheMenu = HintRules.next(HintSignals(front = HintLayer.DIALOG), setOf(HintTarget.TAPE_DECK_KEYS), emptySet(), catalog)?.id
         assertEquals("the keys' own, once the menu shows them", HintId("c64_tape_keys"), inTheMenu)
         val text = catalog.single { it.id.key == "c64_tape_keys" }.text
-        assertTrue("it says the real deck's rule: $text", "press STOP before rewinding or winding on" in text)
+        assertTrue("it says the real deck's rule: $text", "Press STOP before rewinding or winding on" in text)
     }
 }

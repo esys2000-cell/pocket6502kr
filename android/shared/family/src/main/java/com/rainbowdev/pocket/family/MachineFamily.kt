@@ -14,6 +14,8 @@ import com.rainbowdev.pocket.words.BuiltInWordList
 class MachineFamily(
     /** "apple": stable, for logs and stored names. */
     val id: String,
+    /** Who made its machines, as SYS → MODEL heads their models: "APPLE". */
+    val maker: String,
     val machines: FamilyMachines,
     val library: FamilyLibrary,
     /** Its texts for the shared hints about its machine alone, and its own hints ([com.rainbowdev.pocket.design.hints.HintCatalogs]). */

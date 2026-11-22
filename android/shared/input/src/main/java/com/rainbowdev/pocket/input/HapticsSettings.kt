@@ -71,7 +71,7 @@ class HapticsSettings(
         if (h.enabled) buzzer.buzz(h.strengthPercent, h.lengthMs)
     }
 
-    /** A DIAL passed one of its ticks, if haptics are on: a light buzz, half the strength. */
+    /** A DIAL passed one of its ticks, or a drum one of its stops, if haptics are on: a light buzz, half the strength. */
     fun dialTick() {
         val h = shown.current
         if (h.enabled) buzzer.buzz((h.strengthPercent / 2).coerceAtLeast(1), h.lengthMs)

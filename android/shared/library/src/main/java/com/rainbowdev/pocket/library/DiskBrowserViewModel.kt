@@ -11,6 +11,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.rainbowdev.pocket.core.MediaSlot
+import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.media.AppDiskFolderStore
@@ -36,12 +38,16 @@ import kotlinx.coroutines.withContext
 class DiskBrowserViewModel(
     application: Application,
     private val folderStore: AppDiskFolderStore,
-    /** The family's: which machine a game starts on, and its ROM choices. */
+    /** The families': which machine a game starts on. */
     rules: GameRules,
+    /** The app's ROMs: which ones a game can be started on. */
+    roms: RomChoices,
+    /** The app's models: which ones a game can be started on. */
+    models: ModelCatalog,
     /** The family's: where BOOT puts each game's disk; the files the list shows are those they take. */
     private val slots: List<MediaSlot>,
-    /** The family's: its disks' programs. */
-    programs: ProgramReaders,
+    /** Every machine's disk readers, a game asking its own ([MachineReaders.of]). */
+    programs: MachineReaders,
     /** The family's: how the library's cards are kept. */
     snapshots: SnapshotCodec
 ) : AndroidViewModel(application) {
@@ -80,7 +86,7 @@ class DiskBrowserViewModel(
     private val store = LibraryStore(application, snapshots, programs)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope, rules, slots, programs, store)
+    val library = GameLibrary(application, viewModelScope, rules, roms, models, slots, programs, store)
 
     /** The plain list's RENAME and DELETE. */
     private val editor = DiskFolderEditor(store, library::cardIds)
@@ -228,7 +234,7 @@ class DiskBrowserViewModel(
                 try {
                     change(here)
                 } catch (e: java.io.IOException) {
-                    "Done, but the library couldn't keep its cards here: tap BUILD in the grid."
+                    "Done, but the library couldn't save its cards for this folder. Tap BUILD in the grid."
                 }
             }
             editing = false
@@ -267,15 +273,17 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
+            roms: RomChoices,
+            models: ModelCatalog,
             slots: List<MediaSlot>,
-            programs: ProgramReaders,
+            programs: MachineReaders,
             snapshots: SnapshotCodec
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, slots, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, roms, models, slots, programs, snapshots) as T
                 }
             }
     }

@@ -36,8 +36,26 @@ interface MachineModel {
     val controlPorts: ControlPortHardware?
     /** What the app's mouse drives on it; null when it has nothing a mouse could drive. */
     val mouse: MouseHardware?
+    /**
+     * What its built-in game port takes beside the stick, always in (the
+     * Apple's: its paddles, which the DIAL turns): none on a model whose
+     * devices plug into [controlPorts].
+     */
+    val gamePortInputs: Set<PortInput> get() = emptySet()
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
+    /**
+     * The name a game catalog gives it ("130XE"): models that differ only in
+     * their [variant] share it, and a game the catalog says needs it starts on
+     * the one of SYS's variant ([ModelCatalog.catalogModel]).
+     */
+    val catalogName: String get() = label
+    /**
+     * What sets models of one [catalogName] apart, opaque to shared code (a
+     * TV standard, "PAL" or "NTSC"): the player's, kept when a game's catalog
+     * picks the model. Empty when its catalog name is its own.
+     */
+    val variant: String get() = ""
 }
 
 /** One of VIEW → VIDEO's colour modes. */
@@ -106,6 +124,16 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
     /** The model a game of [group] (one of the family's) starts on. */
     fun forGame(group: ModelGroup): MachineModel = byGroup.getValue(group)
 
+    /**
+     * The model a game of [group] starts on: its [own], chosen on its page
+     * and of its group; else the one its [catalog] names
+     * ([ModelCatalog.catalogModel]), of its group; else the group's ([forGame]).
+     */
+    fun forGame(group: ModelGroup, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel = when (own) {
+        GameChoice.Default -> catalog?.takeIf { it.group == group } ?: forGame(group)
+        is GameChoice.Own -> own.value.takeIf { it.group == group } ?: forGame(group)
+    }
+
     /** [model] (one of the family's) is now its group's. */
     fun using(model: MachineModel): LastModels = copy(byGroup = byGroup + (model.group to model))
 
@@ -123,6 +151,9 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
     }
 }
 
-/** The app's inputs [this] model's devices take beside the sticks: the mouse when it has one, and its port devices' ([DeviceControls]). */
+/**
+ * The app's inputs [this] model's devices take beside the sticks: the mouse
+ * when it has one, its game port's, and its port devices' ([DeviceControls]).
+ */
 val MachineModel.deviceInputs: Set<PortInput>
-    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + controlPorts?.devices.orEmpty().map { it.input }
+    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + gamePortInputs + controlPorts?.devices.orEmpty().map { it.input }

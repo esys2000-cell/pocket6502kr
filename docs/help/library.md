@@ -1,513 +1,778 @@
-Tap <span class="kbd">LIBRARY</span> on the toolbar to open your game library.
-It shows your games' files as **title cards**: all the disks of one game are
-one card, with a clean name, instead of a long list of file names. Games for
-every machine share the library; each card says which machine it runs on.
+The library is where you find your games and start them. To open it, tap
+<span class="kbd">LIBRARY</span> on the toolbar.
 
-<div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, 50 TITLES with FIND, REFRESH and LIST, and the title cards: the folders C64GAMES, IIgs and ROMS, then Apple II games, among them A Question of Scruples marked 2 DISKS and two compilations marked 4 PROGRAMS and 3 PROGRAMS, with the A-Z strip on the right" src="screenshots/03-library-grid-annotated.jpg"/></div>
+The library shows each game as a **title card**. A game with several disks
+still has only one card, with a clean name. Games for every machine are in the
+same library, and each card says which machine its game runs on.
 
-<p class="caption">Above: The library, with folders first, a game with several disks (<strong>2 DISKS</strong>), and compilation disks (<strong>4 PROGRAMS</strong>, <strong>3 PROGRAMS</strong>). Each card's tag says which machine it's for.</p>
+<div class="screenshot"><img alt="The library. Callout 1 is on the drives D1, D2 and HD at the left, all empty. 2 is on Change Folder, 3 between the buttons Asimov (Apple II) and Atarimania (Atari). 4 is on the top bar, which shows 51 TITLES, FIND, REFRESH, LIST and a red close button. 5 is on the folder card C64GAMES, among the folder cards ATARI, C64GAMES, IIgs and ROMS. 6 is at the foot of the A-Z strip on the right edge. On the row of Apple II game cards, 7 is beside the APPLE II tab of Adventure Construction Set, 8 beside the 2 DISKS label of A Question of Scruples, 9 beside the 4 PROGRAMS label of a compilation disk, and 10 beside the words 4am crack under A Question of Scruples" src="screenshots/03-library-grid-annotated.jpg"/></div>
+
+<p class="caption">Above: The library. Folders come first, then the games.</p>
 
 <ul class="callout-list">
-<li><strong>Drives</strong> - what's in each of the machine's drives, with ⏏ to take it out. To put a disk in, use the buttons on its <a href="#title-page">title page</a></li>
-<li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
-<li><strong>Online library</strong> - on a machine that has one, browse and download games (your machine's page says which)</li>
-<li><strong>Top bar</strong> - how many titles, FIND, REFRESH, <strong>☰ LIST</strong> and <strong>✕</strong> to close</li>
-<li><strong>Title cards</strong> - one per game. Tap one to open its page</li>
+<li><strong>Drives</strong> - what's in each of the machine's drives. When a drive has a disk in it, ⏏ takes the disk out. To put a disk in, use the buttons on the game's <a href="#title-page">title page</a></li>
+<li><strong>Change Folder</strong> - chooses the folder where your games' files are. Before you choose one, it says <strong>Set Folder</strong></li>
+<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong> and <strong>Atarimania (Atari)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Top bar</strong> - how many titles the folder has, then <strong>FIND</strong>, <strong>REFRESH</strong>, <strong>☰ LIST</strong> and <strong>✕</strong>, which closes the library</li>
+<li><strong>Title cards</strong> - one for each game or folder. Tap a card to open it</li>
+<li><strong>A-Z strip</strong> - jumps to a letter</li>
+<li><strong>Machine tab</strong> - the machine the game runs on</li>
+<li><strong>Disk count</strong> - how many disks the game has</li>
+<li><strong>Programs count</strong> - a disk with several programs on it</li>
+<li><strong>Under the name</strong> - the subtitle or the tags</li>
 </ul>
 
-With more than 24 cards, an **A-Z** strip on the right lets you tap a letter
-to jump there, or slide your finger up and down it: the cards follow as you
-go, and a big letter beside the strip shows where you are.
+When a folder has more than 24 cards, the **A-Z** strip (6) shows on the
+right. Tap a letter to jump to the cards that start with it. You can also slide
+your finger up and down the strip. The cards move as you slide, and a big
+letter beside the strip shows where you are.
 
 ## The first time you open a folder
 
-Making the cards means reading every file name in the folder, which can take a
-while in a big folder, so Pocket6502 waits for you. The first time, a banner
-says **Title cards aren't built for this folder yet**. Tap **BUILD**. You'll
-see "Reading your disks… 1200 of 5000" while it works. The cards are kept, so
-next time they show at once.
+Before the library can show cards, it has to read the name of every file in
+the folder. In a big folder this takes a while, so the library waits until you
+ask.
 
-- If you add, delete or rename disks outside the app, the banner says
-    **Folder changed.** Tap **UPDATE** to bring the cards up to date
-- **REFRESH** on the top bar does the same at any time. Use it if the cards
-    look out of date and no banner shows
-- Games you download from an online library are added straight away
-- Subfolders show as folder cards. Tap one to open it, and **.. (back)** to
-    go back up. Folders are how you sort games into groups of your own (see
-    [Organising games your own way](#organising))
+1. Open a folder for the first time. A banner says **Title cards aren't built
+    for this folder yet**.
+2. Tap **BUILD**. While it works, it shows how far it has got, such as
+    "Reading your disks… 1200 of 5000".
+
+The cards are kept. The next time you open the folder, they show straight
+away.
+
+To keep the cards up to date:
+
+- If you add, delete or rename disks outside the app, a banner says **Folder
+    changed.** Tap **UPDATE** to bring the cards up to date.
+- **REFRESH** on the top bar does the same, at any time. Use it if the cards
+    look out of date and no banner shows.
+- Games you download from an online library get their cards straight away.
+
+Folders inside your folder show as folder cards. Tap one to open it. Tap
+**.. (back)** to go back up. You can use folders to sort your games into groups
+of your own (see [Organising games your own way](#organising)).
 
 ## Reading a card
 
-- **The picture** is one you chose with [SET AS PICTURE](#pictures). Until
-    then the card shows the name on a coloured background, always the same
-    colour for the same game
-- **The tab** on the picture's corner names the machine the game runs on
-- **The strip under the picture**: **IN** and the drive's name (amber) when
-    one of its disks is in a drive, and on the right how many disks it has
-    (**6 DISKS**), the kind of file for a game that isn't on floppies (such as
-    **HD**, **TAPE**, **T64** or **CART**), or **4 PROGRAMS** (amber) for a disk with
-    several games or programs on it (see [Disks with several
-    programs](#programs))
-- **Under the name**: the subtitle (*Secret of the Inner Sanctum* under
-    *Might and Magic*), tags from the file name (*4am crack*), or "5 of 8
-    disks" when some of the game's disks aren't in the folder
-- Long names get two lines. A name that doesn't fit scrolls once, then ends
-    in "…". The full name is on the title page
-<div class="tip">Some machines have a list of games built into the app, which
-gives their names, disk numbers and boot disks (your machine's page says
-whether it has one). Other disks are grouped by their file names:
-<em>Ultima V - Disk 1</em>, <em>ultima_v_disk2</em>, <em>Side B</em> and
-<em>(Disk 1 of 2)</em> are understood. If a disk lands on the wrong card, see
-<a href="#fixing-cards">Fixing a card</a>. Your files are never renamed or
+A game's card has these parts. The numbers are on the picture at the top of
+this page.
+
+- **The picture.** This is a picture you chose with [SET AS
+    PICTURE](#pictures). Until you choose one, the card shows the game's name
+    on a coloured background. The same game always gets the same colour.
+- **The tab (7)** at the picture's top-left corner. It names the machine the
+    game runs on.
+- **The strip under the picture.** On its left, it says **IN** and a drive's
+    name, in amber, when one of the game's disks is in that drive. On its
+    right, it shows one of these:
+    - how many disks the game has, such as **2 DISKS** (8)
+    - what kind of file the game is, when it isn't on floppy disks, such as
+      **HD**, **TAPE**, **T64** or **CART**
+    - how many programs are on the disk, such as **4 PROGRAMS** (9), in amber,
+      for a disk with several games or programs on it (see [Disks with several
+      programs](#programs))
+- **The line under the name (10).** It shows the game's subtitle, such as
+    *Secret of the Inner Sanctum* under *Might and Magic*. Or it shows tags
+    from the file name, such as *4am crack*. If some of the game's disks
+    aren't in the folder, it says how many are, such as "5 of 8 disks".
+
+A long name takes two lines. If it still doesn't fit, it scrolls once and then
+ends in "…". The title page shows the full name.
+
+<div class="tip">How disks are grouped into cards: some machines have a list of
+games built into the app. The list gives each game's name, its disk numbers and
+the disk it starts from. Your machine's page says whether it has one. Other
+disks are grouped by their file names. For example, <em>Ultima V - Disk 1</em>,
+<em>ultima_v_disk2</em>, <em>Side B</em> and <em>(Disk 1 of 2)</em> are all
+understood. If a disk ends up on the wrong card, see <a
+href="#fixing-cards">Fixing a card</a>. Your files are never renamed or
 moved.</div>
 
 ## Searching with FIND {#find}
 
-The library, the profile list and the online libraries all search the same
-way. Tap **FIND** and start typing: the list shows only what matches as you
-type, with how many match (e.g. *12 / 340*). Case doesn't matter. Tap
-**CLEAR** to empty the box and see everything again.
+The library, the profile list and the online libraries all have a **FIND**
+button. It works the same way in all three.
 
-In the library FIND looks at the titles, the games on a compilation disk
-and the file names, so *choplifter* also finds a disk named
+1. Tap **FIND**.
+2. Start typing. As you type, the list shows only what matches. It also shows
+    how many match, such as *12 / 340*.
+3. To see everything again, tap **CLEAR**. This empties the box.
+
+Capital and small letters don't matter.
+
+In the library, FIND searches the titles, the names of the games on a
+compilation disk, and the file names. So *choplifter* also finds a disk named
 *angel-1\_choplifter\_minitman\_phaserfire*.
 
 ## The title page {#title-page}
 
-Tap a card to open its page. This is where you start the game and put its
-disks in the drives.
+Tap a card to open its title page. This is where you start the game and put
+its disks in the drives.
 
-<div class="screenshot"><img alt="The title page of a game with several disks, with numbered callouts: the picture (NO PICTURE YET), the name and file count, the BOOT, ★ LOAD SAVE and PROGRAMS ON DISK buttons, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME" src="screenshots/20-title-page-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The title page of Ultima V. Callout 1 is beside the picture, which says NO PICTURE YET with instructions under it. 2 is beside the name Ultima V, its subtitle Warriors of Destiny and 8 files. 3 is beside the buttons BOOT, LOAD SAVE and PROGRAMS ON DISK. 4 is beside the box under them, which reads MODEL SYS · IIe Original. 5 is on the disk row Britannia, below the row Program and above Castle. 6 is beside the lit BOOT button on the Program row; the other rows have an unlit BOOT button, then D1, D2 and MOVE TO TITLE. 7 is beside RENAME at the top right" src="screenshots/20-title-page-annotated.jpg"/></div>
 
-<p class="caption">Above: The page of <strong>Ultima V</strong>, with all 8 disks in the folder and none in a drive yet.</p>
+<p class="caption">Above: The page of <strong>Ultima V</strong>. All 8 of its disks are in the folder, and none is in a drive yet.</p>
 
 <ul class="callout-list">
-<li><strong>The picture</strong>, or "▣ NO PICTURE YET" and instructions on how to set one.
-  <strong>CLEAR PICTURE</strong> under it removes a picture</li>
-<li><strong>Name and facts</strong> - the name (at most two lines; a longer
-  one ends in "…"), subtitle, tags and how many disks, then
-  what its disks are doing:
-    <ul>
-<li><em>playing now</em> - this game is running</li>
-<li><em>in</em> and a drive's name (as in the screenshot above) - its
-      disks are in those drives, but the game isn't running (for example, you
-      put a disk in but haven't started it, or you swapped one in while
-      playing another game)</li>
-<li>nothing - none of its disks are in a drive</li>
+<li><strong>The picture</strong> - the card's picture. Without one, it says <strong>▣ NO PICTURE YET</strong> and how to set one. When the card has a picture, <strong>CLEAR PICTURE</strong> under it removes the picture</li>
+<li><strong>Name</strong> - the game's name, subtitle and tags, and how many files it has</li>
+<li><strong>Buttons</strong> - start the game, load a save, and see the programs on the disk</li>
+<li><strong>The box</strong> - what BOOT starts the game on (see <a href="#game-model">What a game starts on</a>)</li>
+<li><strong>Disk rows</strong> - one row for each disk, in order</li>
+<li><strong>★ BOOT</strong> - lit on the disk that BOOT starts</li>
+<li><strong>RENAME</strong> - changes the name on the card</li>
 </ul>
-</li>
-<li><strong>The buttons</strong> - <strong>▶ BOOT</strong> starts the game.
-  <strong>★ LOAD SAVE</strong> shows only this game's save states; loading one
-  takes you straight to the game. <strong>PROGRAMS ON DISK</strong> lists what's
-  on the disk (see <a href="#programs">Disks with several programs</a>). A disk
-  with several programs also has <strong>▶ START A PROGRAM</strong>. If the
-  buttons don't fit on one line, they carry on on the next</li>
-<li><strong>The disks</strong> - under a line, one row each, in order, with
-  a button for each drive it fits and <strong>MOVE TO TITLE</strong>. On a game with
-  several disks, each one BOOT could start also has a BOOT mark:
-  <strong>★ BOOT</strong>, lit, on the disk BOOT starts, and
-  <strong>☆ BOOT</strong> on the others (see <a href="#booting">Starting a game</a>)</li>
-<li><strong>RENAME</strong> - change the name shown on the card, up to 80
-  characters. <strong>ORIGINAL NAME</strong> brings back the first name; SAVE
-  stays grey while the box is empty. Your files aren't renamed</li>
+
+**Under the name (2)**, a few words say what the game's disks are doing:
+
+- *playing now* - the game is running.
+- *in* and a drive's name - its disks are in that drive, but the game isn't
+    running. For example, you put a disk in but haven't started it. Or you
+    swapped the disk in while you played another game.
+- nothing - none of its disks are in a drive.
+
+**The buttons (3):**
+
+- **▶ BOOT** starts the game.
+- **★ LOAD SAVE** shows this game's save states only. When you load one, you
+    go straight to the game.
+- **PROGRAMS ON DISK** lists the programs on the disk (see [PROGRAMS ON
+    DISK](#programs-on-disk)).
+- **▶ START A PROGRAM** is only on a disk with several programs (see [START A
+    PROGRAM](#start-a-program)).
+
+If the buttons don't fit on one line, they continue on the next line.
+
+**Each disk row (5)** has:
+
+- On a game with several disks, a BOOT mark on each disk that BOOT could
+    start. **★ BOOT** (6) is lit on the disk BOOT starts. **☆ BOOT** is on the
+    others. See [Starting a game](#booting).
+- A button for each drive the disk fits, such as **D1** and **D2**. See
+    [Putting a disk in a drive](#putting-in).
+- **MOVE TO TITLE**, which moves the disk to another card. See [Fixing a
+    card](#fixing-cards).
+
+**RENAME (7)** changes the name shown on the card. The name can be up to 80
+characters long. **ORIGINAL NAME** brings back the first name. **SAVE** stays
+grey while the box is empty. Your files aren't renamed.
+
+## What a game starts on {#game-model}
+
+Each game's page has a box that shows what **▶ BOOT** will start the game on.
+
+<div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
+
+<p class="caption">Above: The page of <strong>Tass Times in Tonetown</strong>.</p>
+
+<ul class="callout-list">
+<li><strong>The box</strong> - what BOOT starts this game on</li>
 </ul>
+
+The box has one line for each setting:
+
+- **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
+    starts on the model chosen in SYS → MODEL, which is the 130XE.
+- **ROM** is the computer's operating system. Here it says **AUTO · Atari's
+    own OS**: the app chooses, and it chose Atari's own OS.
+
+### Changing what a game starts on
+
+1. Tap the box. The **BOOT STARTS IT ON** window opens.
+2. Drag the drum up or down until the setting you want is in the middle. You
+    can also tap the setting just above or below the middle.
+3. Tap **DONE**.
+
+The change is saved straight away. It only affects this game.
+
+<div class="screenshot"><img alt="The BOOT STARTS IT ON window for the IIgs game Alien Mind. Callout 1 is on the drum's middle, which shows AUTO; 2 on the setting below it, 03; 3 on the line AUTO starts it on IIgs ROM 01, the only ROM it runs on; 4 on DONE" src="screenshots/46-starts-on-drums-annotated.jpg"/></div>
+
+<p class="caption">Above: The BOOT STARTS IT ON window for <strong>Alien Mind</strong>, an Apple IIgs game.</p>
+
+<ul class="callout-list">
+<li><strong>The drum</strong> - the setting in the middle is the one in use. Here it's AUTO</li>
+<li><strong>The next setting</strong> - tap it to move the drum to it</li>
+<li><strong>What it means</strong> - here, that AUTO starts the game on ROM 01, because the game only runs on that ROM</li>
+<li><strong>DONE</strong> - closes the window</li>
+</ul>
+
+### The settings
+
+**MODEL** (on machines that have more than one model):
+
+- **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
+    This is how every game starts until you change it.
+- **A model's name** - the game always starts on that model. Your other games
+    don't change.
+- **GAME** - shown instead of SYS when the game needs one particular model,
+    for example an Atari game that needs the 130XE's extra memory. The game
+    starts on that model. If you chose PAL or NTSC in SYS → MODEL, it keeps
+    your choice.
+
+**ROM** (on machines whose games can need different ROMs):
+
+- **AUTO** - the app chooses the ROM. The window tells you which one.
+- **A ROM's name** - the game always starts on that ROM.
+
+More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
+Atari's ROMs](atari-8-bit.md#roms).
+
+If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
+the box.
 
 ## Starting a game (BOOT) {#booting}
 
-Tap **▶ BOOT**. The game's boot disk (or its tape, cartridge or program) goes
-into the drive that starts it, and the game's machine starts. Your machine's
-page says which drive that is.
+Tap **▶ BOOT** on the game's title page. The game's boot disk goes into the
+drive the machine starts from, and the game's machine starts. If the game is a
+tape, a cartridge or a program file, that goes in instead of a disk. Your
+machine's page says which drive it is.
 
-- **Which disk:** for games in a machine's built-in list, the disk the game
-    starts from (*Program*, *Boot*, *Disk 1*). Otherwise Pocket6502 picks the
-    likeliest disk: one named *boot*, *program*, *master* or *player*, then
-    the lowest disk number or side A, then the first name A-Z
-- The disk BOOT starts has a lit **★ BOOT** on its row. To start from
-    another disk, tap **☆ BOOT** on that row: it lights up, and BOOT starts
-    that disk from now on. This works on any card, including games in the
-    built-in list. Tap ☆ BOOT on the list's own disk to go back to it
-- When Pocket6502 can only guess, no ★ BOOT is lit and the page says *BOOT
-    asks which disk · or tap ☆ BOOT on one to choose*. Tapping **▶ BOOT** then
-    lists the disks, with **▶** on the likeliest one. The disk you pick is
-    remembered, so BOOT doesn't ask again
+**Which disk BOOT starts:**
+
+- For a game in a machine's built-in list, BOOT starts the disk the list
+    names, such as *Program*, *Boot* or *Disk 1*.
+- For other games, Pocket6502 picks the likeliest disk. First it looks for a
+    disk named *boot*, *program*, *master* or *player*. Next it takes the
+    lowest disk number, or side A. Last, it takes the first name in A-Z order.
+
+On the title page, the disk BOOT starts has a lit **★ BOOT** on its row.
+
+**To start from a different disk,** tap **☆ BOOT** on that disk's row. It
+lights up, and BOOT starts that disk from now on. This works on any card,
+including games in the built-in list. To go back to the list's own disk, tap
+its ☆ BOOT.
+
+**When BOOT asks which disk:** sometimes Pocket6502 can only guess. Then no ★
+BOOT is lit, and the page says *BOOT asks which disk · or tap ☆ BOOT on one to
+choose*.
+
+1. Tap **▶ BOOT**. A list of the game's disks opens. The likeliest disk has a
+    **▶** in front of it.
+2. Tap the disk you want. The game starts from it.
+
+BOOT remembers your choice, and the disk you picked gets the lit ★ BOOT. BOOT
+doesn't ask again.
+
+<div class="screenshot"><img alt="A window over the page of A Question of Scruples (4am crack). It asks: Which one do you want to start from? BOOT will start it from now on. It lists Disk A, with a triangle in front of it, and Disk B, with a CANCEL button under them. Callout 1 is just to the right of Disk A" src="screenshots/31-boot-asks-annotated.jpg"/></div>
+
+<p class="caption">Above: <strong>▶ BOOT</strong> on <em>A Question of Scruples</em> (4am crack). This game isn't in the machine's built-in list, so BOOT asks.</p>
+
+<ul class="callout-list">
+<li><strong>The likeliest disk</strong> - it has a ▶ in front of it</li>
+</ul>
+
+**Good to know:**
+
 - A disk you [moved onto the card](#fixing-cards) from another game is never
-    BOOT's pick, even if its name reads *Disk 1*. To start from it, tap its
-    **☆ BOOT**
-- Disks of **other games** are taken out of the drives (and any saves on
-    them are written back to your files). Disks of the same game stay where
-    they are
-- BOOT starts the game straight away (or as soon as you pick a disk, when it
-    asks), even if another game is running. To come back to the game you're
-    playing, make a save state with <span class="kbd">SAVES</span> → **★
-    SAVE** before you open the library
+    BOOT's choice, even if its name is *Disk 1*. To start from it, tap its
+    **☆ BOOT**.
+- BOOT takes the disks of other games out of the drives. Anything those games
+    saved on them is written back to your files. Disks of the same game stay
+    where they are.
+- BOOT starts the game straight away, even if another game is running. If
+    BOOT asks which disk, the game starts as soon as you pick one. If you want
+    to come back to the game you're playing, save it first. Tap <span
+    class="kbd">SAVES</span> → **★ SAVE** before you open the library.
 
-<div class="screenshot"><img alt="Which one do you want to start from? BOOT will start it from now on. Over the A Question of Scruples (4am crack) page: ▶ Disk A, then Disk B, and a CANCEL button" src="screenshots/31-boot-asks.jpg"/></div>
+## Putting a disk in a drive {#putting-in}
 
-<p class="caption">Above: <strong>▶ BOOT</strong> on the 4am crack of <em>A Question of
-Scruples</em>, which isn't in its machine's built-in list. The <strong>▶</strong> marks
-the likeliest disk; the one you pick gets the lit ★ BOOT.</p>
+On the title page, each disk row has a button for each drive the disk fits.
+The buttons have the drives' names, such as **D1** and **D2**.
 
-## Putting a disk in a drive
+- To put the disk in a drive, tap that drive's button. The button lights up.
+- To take the disk out again, tap the lit button.
 
-Each disk row has a button for each drive it fits, named like the drive. Tap
-one to put that disk in that drive; the button lights up. Tap a lit button to
-take the disk out again. This is how you put the second disk of a two-disk game
-in a second drive, or swap disks while you play.
+This is how you put the second disk of a two-disk game in the second drive. It
+is also how you swap disks while you play.
 
-During a game, the drive lights on the toolbar are quicker:
-see [Swapping disks quickly](getting-started.md#quick-swap). And if you open
-the library while a game with several disks is running, it opens straight on
-that game's page.
+During a game, the drive lights on the toolbar are quicker (see [Swapping disks
+quickly](getting-started.md#quick-swap)). If you open the library while a game
+with several disks is running, it opens on that game's title page.
 
 ## Missing disks
 
-For games in a machine's built-in list, Pocket6502 knows all of the game's
-disks, so the page also lists the ones that aren't in this folder, greyed out,
-marked *not in this folder*.
+For a game in a machine's built-in list, Pocket6502 knows all of the game's
+disks. So the title page also lists the disks that aren't in this folder. Their
+rows are greyed out and say *not in this folder*.
 
-- If the missing disk is in **another folder whose cards you've built**, the
-    row says where it is, such as *in folder "More"*, and its drive buttons
-    still work. A folder here is a real folder on your phone, such as a
-    subfolder of your library folder, not another card. A disk in the folder you
-    chose with Set Folder says *in folder* and that folder's name, or *in your
-    main library folder* if your phone doesn't give the name
-- If you moved the disk onto **another card** in this folder with [MOVE TO
-    TITLE](#fixing-cards), the row says *on the* … *card* (for example *on the
-    Bandits card*) and has no drive buttons. Open that card and use **Put
-    back** to bring it home
-- If the **boot file** is missing, the page says so and the button becomes
-    **▶ CHOOSE WHAT TO BOOT**, which asks which file to start from
-- If a disk was deleted or renamed since the cards were built, BOOT or a
-    drive button shows a **PROBLEM** message saying the file isn't in its folder any
-    more. Nothing in the drives changes, so a game you're playing carries on.
-    The **Folder changed** banner then offers **UPDATE**
+Sometimes the row tells you where the disk is:
+
+- **The disk is in another folder whose cards you've built.** The row says
+    which folder, such as *in folder "More"*. Its drive buttons still work.
+    This means a real folder on your phone, such as a subfolder of your
+    library folder. It doesn't mean another card.
+- **The disk is in the folder you chose with Set Folder.** The row says *in
+    folder* and that folder's name. If your phone doesn't give the folder's
+    name, the row says *in your main library folder*.
+- **You moved the disk onto another card in this folder,** with [MOVE TO
+    TITLE](#fixing-cards). The row says which card, such as *on the Bandits
+    card*. It has no drive buttons. To bring the disk back, open that card and
+    use **Put back**.
+
+Two other problems:
+
+- If the game's **boot file** is missing, the page says so. The BOOT button
+    becomes **▶ CHOOSE WHAT TO BOOT**. Tap it to choose which file to start
+    from.
+- If a disk was deleted or renamed after the cards were built, BOOT or a drive
+    button shows a **PROBLEM** message. It says the file isn't in its folder
+    any more. Nothing in the drives changes, so a game you're playing carries
+    on. Then the **Folder changed** banner shows, with **UPDATE**.
 
 ## Fixing a card {#fixing-cards}
 
-Names can fool the grouping. A disk you renamed (*wastboot\_mine*) isn't
-found in its machine's built-in list any more, and *zork\_1*, *zork\_2* and *zork\_3*
-look like three disks of one game. You can fix both by hand. The fixes are
-kept in the app; your files aren't changed.
+File names can fool the grouping, so a disk can end up on the wrong card. Two
+examples:
 
-**Moving a disk to another card:**
+- You renamed a disk, for example to *wastboot\_mine*. Pocket6502 can't find
+    the new name in the machine's built-in list any more.
+- *zork\_1*, *zork\_2* and *zork\_3* are three different games. But their
+    names look like three disks of one game, so they share a card.
 
-1. Open the title page of the card the disk is on now
-2. Tap **MOVE TO TITLE** on that disk's row
-3. Pick the card it belongs on, or **New title** to give it a card of its own
+You can fix both by hand. The fixes are kept in the app. Your files aren't
+changed.
 
-<div class="screenshot"><img alt="The Ultima V title page with a callout on the MOVE TO TITLE button of the Program disk row" src="screenshots/23-move-to-title-button.jpg"/></div>
+**To move a disk to another card:**
 
-<p class="caption">Above: <strong>MOVE TO TITLE</strong> (1) is at the end of every
-disk row that's in the folder. Greyed-out missing disks don't have it. Tap it to
-choose where the disk goes.</p>
+1. Open the title page of the card the disk is on now.
+2. Tap **MOVE TO TITLE** on that disk's row. A list of cards opens.
+3. Tap the card the disk belongs on. Or tap **New title** to give the disk a
+    card of its own.
 
-<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: New title, then A Question of Scruples and the other titles in the folder, and a CANCEL button. Callouts: 1 on New title, 2 on A Question of Scruples, the first of the other titles" src="screenshots/22-move-to-title-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The title page of Ultima V. Callout 1 is just above the MOVE TO TITLE button at the right end of the first disk row, Program" src="screenshots/23-move-to-title-button-annotated.jpg"/></div>
 
-<p class="caption">Above: The list that opens, for a Boulder Dash disk.</p>
-
-<ul class="callout-list">
-<li><strong>New title</strong> - gives the disk a card of its own, for a disk
-  wrongly joined to another game. Not shown when the disk already has a card to
-  itself</li>
-<li><strong>The other cards</strong> in this folder, with how many disks each
-  has. Tap one to move the disk there. If that game has missing disks, it then
-  asks <strong>As which disk?</strong>: pick one (for example <em>Boot</em>) and
-  the disk takes its place, so BOOT works again. <strong>Just add it</strong>
-  keeps the disk's own name</li>
-</ul>
-
-**Putting a disk back:** if you moved a disk to the wrong card, open the card
-it's on now. Here, *boulderdash\_1.dsk* was moved onto **Bandits**:
-
-<div class="screenshot"><img alt="The Bandits title page: rows 1 Bandits, bandits.dsk with ★ BOOT lit and 2 Disk 1, boulderdash_1.dsk with ☆ BOOT. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button" src="screenshots/24-moved-disk-annotated.jpg"/></div>
-
-<p class="caption">Above: The Bandits page. The moved disk is just another row. BOOT
-still starts bandits.dsk (★ BOOT); tap ☆ BOOT on the moved disk to start from it
-instead (see <a href="#booting">Starting a game</a>).</p>
+<p class="caption">Above: The page of <strong>Ultima V</strong>.</p>
 
 <ul class="callout-list">
-<li><strong>The moved disk</strong> - boulderdash_1.dsk, which doesn't
-  belong to Bandits</li>
-<li>Its <strong>MOVE TO TITLE</strong> - tap it</li>
+<li><strong>MOVE TO TITLE</strong> - at the end of every disk row that's in the folder. Greyed-out missing disks don't have it</li>
 </ul>
 
-<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: Put back, New title, then the other titles, and a CANCEL button. Callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title" src="screenshots/25-put-back-annotated.jpg"/></div>
+<div class="screenshot"><img alt="A window titled Move boulderdash_1.dsk to which title? Callout 1 is at the right of its first row, New title, Make this disk a card of its own. Callout 2 is at the right of the second row, A Question of Scruples, 2 disks. More cards follow below, and a CANCEL button" src="screenshots/22-move-to-title-annotated.jpg"/></div>
 
-<p class="caption">Above: The list for a disk you've moved.</p>
+<p class="caption">Above: The list that opens for a Boulder Dash disk.</p>
 
 <ul class="callout-list">
-<li><strong>Put back</strong> (in amber) - shown only for a disk you've moved
-  to another card or to a New title. It returns the disk to the card it was on
-  before, here Boulder Dash, and clears any <strong>As which disk?</strong>
-  choice</li>
-<li><strong>New title</strong> - as above, a card of its own</li>
+<li><strong>New title</strong> - gives the disk a card of its own. Use it for a disk that was wrongly put with another game. It isn't shown when the disk already has a card to itself</li>
+<li><strong>The other cards</strong> in this folder, each with how many disks it has. Tap one to move the disk there</li>
 </ul>
 
-<div class="tip">A move is kept for that file name. If you rename the file
-again, the move is forgotten and the disk is grouped afresh.</div>
+If the card you choose has missing disks, a second question opens: **As which
+disk?**
+
+- Tap one of the missing disks, for example *Boot*. Your disk takes its
+    place, so BOOT works again.
+- Or tap **Just add it**. Your disk keeps its own name.
+
+**To put a disk back** after you moved it to the wrong card:
+
+1. Open the card the disk is on now. In the picture below, *boulderdash\_1.dsk*
+    was moved onto **Bandits**.
+2. Tap **MOVE TO TITLE** on the moved disk's row.
+3. Tap **Put back**.
+
+<div class="screenshot"><img alt="The title page of Bandits, with two disk rows: 1 Bandits, bandits.dsk, with a lit BOOT button, and 2 Disk 1, boulderdash_1.dsk, with an unlit BOOT button. Callout 1 is on the second row, after its file name. Callout 2 is just below that row's MOVE TO TITLE button" src="screenshots/24-moved-disk-annotated.jpg"/></div>
+
+<p class="caption">Above: The page of <strong>Bandits</strong>, with the moved disk as its second row.</p>
+
+<ul class="callout-list">
+<li><strong>The moved disk</strong> - boulderdash_1.dsk, which doesn't belong to Bandits</li>
+<li><strong>MOVE TO TITLE</strong> - the moved disk's button. Tap it</li>
+</ul>
+
+The moved disk is an ordinary row. BOOT still starts *bandits.dsk*, which has
+the lit ★ BOOT. To start from the moved disk instead, tap its ☆ BOOT (see
+[Starting a game](#booting)).
+
+<div class="screenshot"><img alt="The window Move boulderdash_1.dsk to which title? for the moved disk. Callout 1 is at the right of its first row, Put back, Undo the move and put it back where the catalog had it. Callout 2 is at the right of the second row, New title, Make this disk a card of its own. The other cards follow, and a CANCEL button" src="screenshots/25-put-back-annotated.jpg"/></div>
+
+<p class="caption">Above: The list for a disk you moved.</p>
+
+<ul class="callout-list">
+<li><strong>Put back</strong> (in amber) - puts the disk back on the card it was on before, here Boulder Dash. It also clears any <strong>As which disk?</strong> choice. It's only shown for a disk you moved to another card or to a New title</li>
+<li><strong>New title</strong> - gives the disk a card of its own, as above</li>
+</ul>
+
+<div class="tip">A move is kept for that file name. If you rename the file, the
+move is forgotten, and the disk is grouped again by its new name.</div>
 
 ## Organising games your own way {#organising}
 
-A card is always **one game**: its disks, one BOOT, one picture, its saves. To
-sort games into groups of your own, such as *RPG* or *Action*, use **folders**
-on your phone, not cards:
+A card is always **one game**. It has the game's disks, one BOOT, one picture
+and the game's saves. To sort your games into groups, such as *RPG* or
+*Action*, use **folders** on your phone, not cards.
 
 1. In your phone's Files app, make folders inside your library folder, for
-    example *RPG* and *Action*
-2. Move the disk files into them: all of Ultima I-V and your SSI games into
-    *RPG*, Bandits and Galaxian into *Action*
-3. In Pocket6502, tap **UPDATE** (or **REFRESH**). Each folder shows as a
-    folder card; tap one and **BUILD** it the first time
+    example *RPG* and *Action*.
+2. Move the disk files into them. For example, put Ultima I-V and your SSI
+    games in *RPG*, and Bandits and Galaxian in *Action*.
+3. In Pocket6502, tap **UPDATE** (or **REFRESH**). Each new folder shows as a
+    folder card.
+4. Tap a folder card to open it. The first time, tap **BUILD**.
 
-Inside each folder, disks are grouped into games as usual, so Ultima V's disks
-are still one Ultima V card with its own BOOT.
+Inside each folder, disks are grouped into games as usual. So Ultima V's disks
+are still one Ultima V card, with its own BOOT.
 
-<div class="tip">Organise first, then play. Pictures, RENAME, MOVE TO TITLE
-and PROGRAMS ON DISK are kept per folder, so they don't follow a disk to a new folder. A save
-state made before the move still loads, from its own copy of the disk, but
-what the game writes to disk then doesn't reach the file you moved.</div>
+<div class="tip">Sort your games into folders first, then play. Your changes
+to a card are kept for each folder, so they don't follow a disk to a new
+folder. This goes for pictures, RENAME, MOVE TO TITLE and PROGRAMS ON DISK. A
+save state made before the move still loads, because it has its own copy of the
+disk. But what the game then writes to disk doesn't reach the file you
+moved.</div>
 
-Don't use **MOVE TO TITLE** to make a shelf like *RPG* out of one card: BOOT
-would only start one of the games, and the moved disks lose their names and
-their place in their own game.
+Don't use **MOVE TO TITLE** to make one card hold a group such as *RPG*. BOOT
+would only start one of the games. The moved disks would also lose their names
+and their place in their own game.
 
 ## Disks with several programs {#programs}
 
-Some disks hold several games or programs: compilations, cracked collections,
-utility disks. Their card lists the programs (*Congo · Cyclod · Gold Rush …*)
-and says **4 PROGRAMS** in amber. **BOOT** starts the disk, and you pick the
-program from its own menu, as on the real machine. Or skip the menu with [START
-A PROGRAM](#start-a-program).
+Some disks hold several games or programs. Examples are compilations, cracked
+collections and utility disks. The card of such a disk lists the programs,
+such as *Congo · Cyclod · Gold Rush …*. It also says how many there are, such
+as **4 PROGRAMS**, in amber.
 
-A card is one **title**; the games and programs on its disk are **programs**.
-So the library counts *28 TITLES*, and a compilation's card says *6 PROGRAMS*.
+There are two ways to start one of the programs:
 
-<div class="screenshot"><img alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…, playing now: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE" src="screenshots/26-compilation-page-annotated.jpg"/></div>
+- Tap **▶ BOOT**. The disk starts and shows its own menu. Pick the program
+    there, as on the real machine.
+- Tap **▶ START A PROGRAM** to skip the menu (see [START A
+    PROGRAM](#start-a-program)).
 
-<p class="caption">Above: The page of a compilation disk with six driving games. Its name lists them all, so it stops after two lines.</p>
+In this help, a card is one **title**. The games and programs on its disk are
+its **programs**. So the library may count *28 TITLES*, while a compilation's
+card says *6 PROGRAMS*.
+
+<div class="screenshot"><img alt="The page of a compilation disk named Autobahn, Burnout, Formula 1 Racer, Intlgr…, with 1 file · playing now under it. Callout 1 is just below the end of the name, where it is cut off with …. Callout 2 is beside START A PROGRAM, which is next to BOOT. Callout 3 is beside PROGRAMS ON DISK, which is next to LOAD SAVE. Under the buttons is the box MODEL SYS · IIe Original" src="screenshots/26-compilation-page-annotated.jpg"/></div>
+
+<p class="caption">Above: The page of a compilation disk with six driving games.</p>
 
 <ul class="callout-list">
-<li><strong>The name</strong> - a compilation's name can list every game, so
-  it stops after two lines with "…". PROGRAMS ON DISK shows them all</li>
-<li><strong>▶ START A PROGRAM</strong> - starts one program, skipping the
-  disk's menu</li>
-<li><strong>PROGRAMS ON DISK</strong> - the card's list of programs</li>
+<li><strong>The name</strong> - it lists all the games, so it's cut off after two lines with "…". PROGRAMS ON DISK shows them all</li>
+<li><strong>▶ START A PROGRAM</strong> - starts one program and skips the disk's menu</li>
+<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs</li>
 </ul>
 
 ## PROGRAMS ON DISK {#programs-on-disk}
 
-Tap **PROGRAMS ON DISK** on a title page to see and change the list of
-programs for its card. It opens **Programs on this disk**, with two sides,
-like a file manager:
+Tap **PROGRAMS ON DISK** on a title page to see the card's list of programs and
+change it. The **Programs on this disk** screen opens. It has two sides. The
+left side shows files on the disk. The right side shows the programs on the
+card.
 
-<div class="screenshot"><img alt="Programs on this disk: ON THE DISK (6) on the left lists Gran Prix, with ADD ALL FROM DISK under it; ON THE CARD (6) on the right has the line ✓ linked, ! fix, ? no file, tap to pick file, then Autobahn, Burnout and Formula 1 Racer with a tick, Intlgranprix with a question mark, and Night Driver+ and Spy Hunter with a tick. Callouts: 1 ON THE DISK, 2 ON THE CARD, 3 the line that explains the icons, 4 the icon before a program, 5 the Add a program box, 6 SAVE and CANCEL" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The Programs on this disk screen. On the left, ON THE DISK (6) lists one file, Gran Prix; callout 1 is beside that heading, and callout 2 beside the ADD ALL FROM DISK button at the bottom left. On the right, callout 3 is beside the heading ON THE CARD (6), and callout 4 beside the line under it: ✓ linked, ! fix, ? no file · tap to pick file. Six numbered programs follow, each with an icon, a name box and the buttons ▲, ▼ and ✕: Autobahn, Burnout and Formula 1 Racer with a tick, Intlgranprix with a question mark, then Night Driver+ and Spy Hunter with a tick. Callout 5 is just below the icon of the last program. Callout 6 is on the Add a program… box, with an ADD button at its right. Callout 7 is beside the SAVE and CANCEL buttons" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
 
-<p class="caption">Above: <strong>Programs on this disk</strong> for the same disk. Five of the disk's files are on the card, each with a ✓. <em>Intlgranprix</em>'s <strong>?</strong> says no file on the disk has that name; the file <em>Gran Prix</em> is still on the left.</p>
+<p class="caption">Above: <strong>Programs on this disk</strong> for the same compilation disk. Five programs have a ✓. <em>Intlgranprix</em> has a <strong>?</strong>, because no file on the disk has that name. The file <em>Gran Prix</em> is still on the left.</p>
 
 <ul class="callout-list">
-<li><strong>ON THE DISK</strong> (left) - the files the disk's catalog lists
-  that aren't on the card yet. Tap one to move it to the card. A long name
-  scrolls sideways when you swipe it. A file a program already uses isn't
-  listed, even when the names are written differently (<em>Beach Head</em> on
-  the card uses <em>BEACH-HEAD</em>)</li>
-<li><strong>ON THE CARD</strong> (right) - the card's programs, numbered.
-  Tap a name to change it, <strong>▲</strong> / <strong>▼</strong> to move it,
-  <strong>✕</strong> to remove it (a file from the disk goes back to the left).
-  Tap an empty part of the screen, or <strong>Done</strong> on the keyboard,
-  when you've finished typing</li>
-<li><strong>The line under ON THE CARD</strong> - what the three icons mean</li>
-<li><strong>The icon before each program</strong> - whether
-  <a href="#start-a-program">START A PROGRAM</a> knows which file to start it
-  from: <strong>✓</strong> it does, <strong>!</strong> (amber) it needs fixing,
-  <strong>?</strong> no file. Tap it to pick the file (see
-  <a href="#linking">Linking a program to its file</a>)</li>
-<li><strong>Add a program…</strong> and <strong>ADD</strong> - type a name
-  the disk doesn't list, for example when it can't be read</li>
-<li><strong>SAVE</strong> keeps your changes; <strong>CANCEL</strong> (or
-  Back) leaves the card as it was</li>
+<li><strong>ON THE DISK</strong> - the files on the disk that aren't on the card yet</li>
+<li><strong>ADD ALL FROM DISK</strong> - moves all of those files to the card at once. It's there when the left side lists files</li>
+<li><strong>ON THE CARD</strong> - the card's programs, numbered</li>
+<li><strong>The icons' line</strong> - what the three icons mean</li>
+<li><strong>A program's icon</strong> - whether START A PROGRAM knows which file to start. Tap it to pick the file (see <a href="#linking">Linking a program to its file</a>)</li>
+<li><strong>Add a program…</strong> and <strong>ADD</strong> - add a program the disk doesn't list</li>
+<li><strong>SAVE</strong> and <strong>CANCEL</strong></li>
 </ul>
 
-- **ADD ALL FROM DISK**, under the left side when it lists files, moves all
-    of them to the card at once
-- A name that's already on the card can't be added again, even written
-    differently: *Beach-head* is the same as *Beach Head*
-- A card can list up to **64** programs, each up to 80 characters
-- With no programs listed, the card shows as one title. List two or more and
-    it shows them, with **N PROGRAMS**
-- The left side reads the kinds of disk your machine's page lists for it,
-    zipped or not. For any other disk, or a copy-protected one, it says
-    **Can't read this disk**: type the programs on the right instead
-- For a game with several disks, the left side lists the files of all of
-    them
+**The left side (1)** lists the files in the disk's catalog.
+
+- Tap a file to move it to the card.
+- Swipe a long name sideways to read all of it.
+- A file that a program on the card already uses isn't listed, even if the
+    names are written differently. For example, *Beach Head* on the card uses
+    the file *BEACH-HEAD*.
+- For a game with several disks, the left side lists the files of all its
+    disks.
+
+**The right side (3)** lists the card's programs.
+
+- Tap a program's name to change it.
+- Tap **▲** or **▼** to move a program up or down.
+- Tap **✕** to remove a program. If it came from the disk, it goes back to the
+    left side.
+- When you've finished typing, tap an empty part of the screen, or **Done** on
+    the keyboard.
+- To add a program the disk doesn't list, type its name in the **Add a
+    program…** box (6) and tap **ADD**. Use this when the disk can't be read,
+    for example.
+- A name that's already on the card can't be added again, even if it's written
+    differently. *Beach-head* counts as the same name as *Beach Head*.
+- A card can list up to **64** programs. Each name can be up to 80 characters
+    long.
+
+Tap **SAVE** (7) to keep your changes. Tap **CANCEL** (or Back) to leave the
+card as it was.
+
+**Good to know:**
+
+- With no programs listed, the card shows as one title. With two or more, the
+    card shows them, and says how many (**N PROGRAMS**).
+- The left side reads the kinds of disk listed on your machine's page, zipped
+    or not. For a tape, a cartridge or another kind of file, it says which
+    disks it can read.
+- For a disk it can't read, such as a copy-protected disk or a hard disk, it
+    says **Can't read this disk**. Type the programs on the right instead.
+- Some disks hold one game, and their other files are only the game's data.
+    Then the screen says **Nothing on this disk starts by itself**. ▶ BOOT
+    starts the game, and the page has no START A PROGRAM.
 - Like the other fixes, the list is kept in the app, for this folder. Your
-    files aren't changed
+    files aren't changed.
 
 ## START A PROGRAM {#start-a-program}
 
 On a disk with several programs, **▶ START A PROGRAM** starts one of them
-straight away, without going through the disk's menu. Tap it and pick from
-**Start which program?**:
+straight away. It skips the disk's own menu.
 
-<div class="screenshot"><img alt="The Start which program? dialog: rows for Autobahn, Burnout, Formula 1 Racer and Night Driver+, each with its file and Binary under it and a START button; the note that it skips the disk's menu; the amber line 1 program has no file. Link it in PROGRAMS ON DISK; and CANCEL and PROGRAMS ON DISK buttons" src="screenshots/28-start-which-program.jpg"/></div>
+1. Tap **▶ START A PROGRAM** on the title page. The **Start which program?**
+    window opens.
+2. Find the program. The list scrolls.
+3. Tap **▶ START** on its row. A message says *Starting …*, and the program
+    starts.
 
-<p class="caption">Above: <strong>Start which program?</strong> The list scrolls; <em>Bolo</em> isn't in it, so the amber line says one program has no file.</p>
+<div class="screenshot"><img alt="The Start which program? window. It lists Autobahn, Burnout, Formula 1 Racer and Night Driver+, each with its file and Binary under its name and a START button at the right. Callout 1 is on the Autobahn row, after AUTOBAHN · Binary. Callout 2 is just left of the START button on the Burnout row. Under the list is a note that it skips the disk's menu. Callout 3 is at the end of the amber line 1 program has no file. Link it in PROGRAMS ON DISK. Callout 4 is just right of the PROGRAMS ON DISK button, next to CANCEL" src="screenshots/28-start-which-program-annotated.jpg"/></div>
 
-- Each row shows the program, the file it starts and the file's type. Tap
-    **▶ START**
-- Pocket6502 starts that file instead of the disk's menu. A message says
-    *Starting …*. The disk itself is never changed
-- It's best effort. If it can't start the file, the disk simply boots to its
-    own menu, and you pick the program there
-- Some programs need the menu to set things up first. If one doesn't run
-    properly this way, use **BOOT**
-- If some of the card's programs have no file to start, an amber line under
-    the list says how many, with a **PROGRAMS ON DISK** button next to
-    **CANCEL** to link them
+<p class="caption">Above: <strong>Start which program?</strong> for the compilation disk.</p>
 
-**When it's offered:**
+<ul class="callout-list">
+<li><strong>A program</strong> - its name, and under it the file it starts and the file's type</li>
+<li><strong>▶ START</strong> - starts that program</li>
+<li><strong>The amber line</strong> - how many of the card's programs have no file to start. These programs aren't in the list</li>
+<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs, so you can link those programs to their files</li>
+</ul>
+
+**Good to know:**
+
+- Pocket6502 starts the program's file instead of the disk's menu. The disk
+    itself is never changed.
+- It doesn't always work. If Pocket6502 can't start the file, the disk starts
+    its own menu instead. Then pick the program there.
+- Some programs need the disk's menu to set things up first. If a program
+    doesn't run properly this way, use **BOOT**.
+
+**When the page has START A PROGRAM:** both of these must be true.
 
 - The card lists two or more programs, and at least one of them has a file
-    it can start
+    that can be started.
 - The machine can start that kind of file from that kind of disk. Your
-    machine's page says which
+    machine's page says which.
 
-A program that won't start this way is marked *won't start directly*.
+A program that can't be started this way is marked *won't start directly*.
 
 ## Linking a program to its file {#linking}
 
 START A PROGRAM needs to know which file on the disk each program is. In
-PROGRAMS ON DISK, the icon before each program shows how it stands, and a line
-under **ON THE CARD** explains the three:
+PROGRAMS ON DISK, the icon before each program shows whether it knows. The line
+under **ON THE CARD** explains the three icons.
 
 <table class="gesture-table">
 <tr><th>The icon</th><th>What it means</th></tr>
-<tr><td>✓</td><td>It has a file: you moved it across from the disk, or picked it (it stays linked if you change the program's name). Or a file has the same name, ignoring case, spaces and punctuation (<em>Spy's Demise</em> and <em>SPYS DEMISE</em>): change the name and that link is lost</td></tr>
-<tr><td>! (amber)</td><td>It needs fixing: more than one file has that name, or the file it was linked to has gone (for example the disk was replaced). Until you pick one, it isn't offered</td></tr>
-<tr><td>? (dim)</td><td>No file has that name. Pick one, or it isn't offered</td></tr>
+<tr><td>✓</td><td>The program has a file. Either you moved it across from the disk, or you picked its file. It stays linked if you change the program's name. A ✓ also shows when a file has the same name, not counting capitals, spaces and punctuation. For example, <em>Spy's Demise</em> matches <em>SPYS DEMISE</em>. If you change the name, that link is lost.</td></tr>
+<tr><td>! (amber)</td><td>It needs fixing. Either more than one file has that name, or the file it was linked to has gone (for example, the disk was replaced). START A PROGRAM doesn't offer it until you pick a file.</td></tr>
+<tr><td>? (dim)</td><td>No file has that name. START A PROGRAM doesn't offer it until you pick a file.</td></tr>
 </table>
 
-Tapping the icon opens **Start "…" from which file?**: the files it can start,
-with the names closest to the program's at the top, and **●** on the one in
-use. With several disks, each file also says which disk it's on. Your pick is
-kept when you tap **SAVE**.
+To pick a program's file:
 
-<div class="screenshot"><img alt='The Start "Autobahn" from which file? dialog: ● AUTOBAHN at the top, then ○ GRAN PRIX, FORMULA 1 RACER, SPY HUNTER and BURNOUT, each marked Binary, with more below, and a CANCEL button' src="screenshots/29-link-file.jpg"/></div>
+1. Tap the icon before the program. The **Start "…" from which file?** window
+    opens. It lists the files that can be started. The names closest to the
+    program's name are at the top. The file in use has a **●**.
+2. Tap a file. On a game with several disks, each file also says which disk
+    it's on.
+3. Tap **SAVE** on the Programs on this disk screen to keep your choice.
 
-<p class="caption">Above: Picking the file for <strong>Autobahn</strong>. The ● shows the file it uses now; the list scrolls.</p>
+<div class="screenshot"><img alt='The window Start "Autobahn" from which file? It lists AUTOBAHN with a filled dot, then GRAN PRIX, FORMULA 1 RACER, SPY HUNTER and BURNOUT with empty dots, each marked Binary, with more below, and a CANCEL button. Callout 1 is just right of AUTOBAHN' src="screenshots/29-link-file-annotated.jpg"/></div>
+
+<p class="caption">Above: Picking the file for <strong>Autobahn</strong>. The list scrolls.</p>
+
+<ul class="callout-list">
+<li><strong>The file in use</strong> - it has a ●</li>
+</ul>
 
 <div class="tip">To keep a program out of START A PROGRAM, remove it from the
 card with <strong>✕</strong>.</div>
 
 ## The file list
 
-Prefer plain file names? Tap **☰ LIST** on the top bar for the list of files
-in the folder, and **▦ GRID** to go back to the cards. The online libraries
-also use this layout. The list is also where you rename folders and delete disks
-and folders: see [Renaming and deleting](#renaming-deleting).
+If you'd rather see plain file names, tap **☰ LIST** on the top bar. The
+library then shows the folder's files as a list. To go back to the cards, tap
+**▦ GRID**. The online libraries use the same layout. The list is also where
+you rename folders and delete disks and folders (see [Renaming and
+deleting](#renaming-deleting)).
 
-<div class="screenshot"><img alt="The file list with numbered callouts: drives, eject, Change Folder, Asimov Library, the files in the folder, and close" src="screenshots/03-disk-browser-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The file list. On the left are the drives: D1 holds Wavy Navy (4am crack).dsk and is highlighted, D2 and HD are empty; callout 1 is on the D2 row. Callout 3 is beside the padlock and callout 2 beside the eject button, both at the right of the D1 row. Callout 4 is on Change Folder and callout 5 between Asimov (Apple II) and Atarimania (Atari). On the right, callout 7 is beside the heading LOCAL (78), and callout 6 is beside the list of files, which starts with the folders ATARI, C64GAMES, IIgs and ROMS and continues with files marked DSK or ZIP. Callout 8 is just below the scroll bar at the right edge. GRID and a red close button are at the top right" src="screenshots/03-disk-browser-annotated.jpg"/></div>
 
-<p class="caption">Above: The file list with <strong>Wavy Navy</strong> in the first drive.</p>
+<p class="caption">Above: The file list, with <strong>Wavy Navy</strong> in drive D1.</p>
 
 <ul class="callout-list">
-<li><strong>Drives</strong> - the machine's drives. Tap a drive to choose where the next file goes</li>
-<li><strong>Eject (⏏)</strong> - removes what's in that drive</li>
-<li><strong>Padlock</strong> (drives for disks, next to ⏏) - tap it to write-protect
-  the disk, so the game can read it but not change it. Closed on a silver
-  patch, like the write-protect stickers on real floppies, while on; open
-  while off. Same as <strong>WRITE PROTECT</strong> in the drive's quick swap
-  menu</li>
-<li><strong>Set Folder / Change Folder</strong> - choose the folder where your games' files live</li>
-<li><strong>Online library</strong> - on a machine that has one, browse and download games</li>
-<li><strong>Your files</strong> - folders and games' files in your folder</li>
-<li><strong>✕</strong> - close the library</li>
+<li><strong>Drives</strong> - the machine's drives. Tap a drive to choose where the next file goes. That drive is highlighted</li>
+<li><strong>⏏</strong> - takes out what's in that drive</li>
+<li><strong>Padlock</strong> - write-protects the disk (see below)</li>
+<li><strong>Change Folder</strong> - chooses the folder where your games' files are</li>
+<li><strong>Online libraries</strong> - browse and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Your files</strong> - the folders and games' files in your folder</li>
+<li><strong>LOCAL (78)</strong> - how many items the folder has</li>
+<li><strong>Scroll bar</strong> - drag it to move quickly through a long list</li>
 </ul>
 
-In the list, the target drive works like this:
+**✕** at the top right closes the library.
 
-1. Tap **Set Folder** (the first time) and choose the folder that holds your
-    games' files
-2. Tap the drive you want. It's highlighted
-3. Tap a file in the list on the right. It goes into the highlighted drive
+**The padlock (3)** is on drives that take disks, next to ⏏. Tap it to
+write-protect the disk. The game can then read the disk but can't change it.
+While write protection is on, the padlock is closed, on a silver patch. While
+it's off, the padlock is open. It does the same as **WRITE PROTECT** in the
+drive's quick swap menu.
+
+To put a file in a drive from the list:
+
+1. The first time, tap **Set Folder** and choose the folder that holds your
+    games' files.
+2. Tap the drive you want. It's highlighted.
+3. Tap a file in the list on the right. It goes into the highlighted drive.
+
+If the highlighted drive doesn't take that kind of file, the file goes into
+the drive that does. For example, an Atari program goes to PRG, and a cartridge
+goes to CART.
 
 <!-- Python-Markdown merges adjacent lists -->
 
-- Tap a folder to open it; tap **← ..** at the top to go back
-- The header shows how many items the folder has, e.g. **LOCAL (29)**
-- The disk that's in the highlighted drive is highlighted in the list
-- Each file has a coloured badge showing its type, such as DSK or ZIP
-- Long names scroll so you can read them
-- Drag the scroll bar on the right to move quickly through a long list
+- Tap a folder to open it. Tap **← ..** at the top to go back.
+- The disk in the highlighted drive is highlighted in the list too.
+- Each file has a coloured badge that shows its type, such as DSK or ZIP.
+- Long names scroll so you can read them.
+- The list shows every file the machine can use, and zip files. A zip file is
+    checked when you put it in a drive.
 
-<div class="tip">Only the files the highlighted drive takes are listed, and
-zips, which are checked when one goes in.</div>
+<div class="tip">To swap a disk, tap a different one. You don't need to take the
+first one out. During a game, the drive's <strong>▾</strong> on the toolbar is
+quicker (see <a href="getting-started.md#quick-swap">Swapping disks
+quickly</a>).</div>
 
 #### Renaming and deleting {#renaming-deleting}
 
-Long-press a folder or a disk in the list to select it. While something is
-selected, a tap selects or drops more, and the top bar shows how many:
+1. Long-press a folder or a disk in the list. It's selected.
+2. To select more, tap them. To unselect one, tap it again. The top bar shows
+    how many are selected.
+3. Tap one of the buttons on the top bar:
 
-- **RENAME** - with one folder selected, gives it a new name. Its cards,
-    your edits and pictures, and those of the folders inside it, go with it
-- **DELETE** - deletes everything selected, after asking. A folder goes with
-    everything in it. This can't be undone
-- **CANCEL** - selects nothing
+<!-- Python-Markdown merges adjacent lists -->
 
-<div class="tip">Disks can't be renamed here: the library knows a game's disks
-by their file names, so a renamed disk would lose its card. A disk that's in a
-drive can't be deleted, and nor can the folder it's in, until you eject it.</div>
+- **RENAME** - gives a folder a new name. It only shows when exactly one
+    folder is selected. The folder's cards, your changes and its pictures go with it. So
+    do those of the folders inside it.
+- **DELETE** - deletes everything selected, after asking you. A folder is
+    deleted with everything in it. This can't be undone.
+- **CANCEL** - unselects everything.
 
-<div class="tip">To swap a disk, just tap a different one - you don't need to
-eject first. During a game, tapping a drive's <strong>▾</strong> on the toolbar
-is quicker; see <a href="getting-started.md#quick-swap">Swapping disks quickly</a>.</div>
+<div class="tip">You can't rename disks here. The library knows a game's disks
+by their file names, so a renamed disk would lose its card. You can't delete a
+disk that's in a drive, or the folder it's in. Eject the disk first.</div>
+
+## Online libraries {#online-libraries}
+
+The version of the app from Google Play has a button for each online library,
+on every machine. A game you download goes into the folder you're looking at.
+Its card shows straight away, with the name the library gives it.
+
+- **Asimov (Apple II)** - the Asimov archive of Apple II software, arranged in
+    its own folders. See [Asimov Library](apple-ii.md#asimov-library).
+- **Atarimania (Atari)** - Atari 8-bit games from
+    [Atarimania](https://www.atarimania.com), used with their permission.
+
+To download a game from Atarimania:
+
+1. Tap **Atarimania (Atari)**.
+2. Tap the first letter of the game's name.
+3. Find the game. Each row shows its title, year and publisher.
+4. Tap **⬇** on the game's row.
+
+Some games have more than one version. Their row shows how many in brackets,
+for example *(3)*, and has no ⬇. Tap the row to see the versions, then tap
+**⬇** on the one you want.
+
+<div class="screenshot"><img alt="Atarimania open at the letter H, on the right, next to your folder's files, on the left. Callout 1 is beside the heading LOCAL (9) of your folder's files. Callout 2 is beside the path /H/ under the heading ATARIMANIA. The list starts with .. and goes on with H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision and more, each with a download button at its left and ZIP at its right. Callout 3 is on the Hacker · 1985 · Activision row, after its text. Callout 4 is just left of the download button of the first game, H2O" src="screenshots/atari-09-atarimania-annotated.jpg"/></div>
+
+<p class="caption">Above: Atarimania at the letter H, next to the files in your folder.</p>
+
+<ul class="callout-list">
+<li><strong>Your folder</strong> - the files in your folder. Downloads go here</li>
+<li><strong>The letter</strong> - the letter you're looking at. Tap <strong>..</strong> to go back to the letters</li>
+<li><strong>A game</strong> - its title, year and publisher</li>
+<li><strong>⬇</strong> - downloads the game</li>
+</ul>
+
+After the download:
+
+- A game from Atarimania comes as a zip file. Pocket6502 unpacks its Atari
+    files into your folder. The game's notes aren't kept.
+- The sides of one game share one card. BOOT starts the first side.
+- A game that needs a particular Atari model starts on that model. Its title
+    page shows **GAME** on the MODEL line of the box (see [What a game starts
+    on](#game-model)).
+
+While a game downloads, its ⬇ shows the progress, in the same way as in
+Asimov. The table under [Asimov Library](apple-ii.md#asimov-library) explains
+it.
+
+You need a library folder before you can download. Until you set one, each
+library's button has **· Set Folder** after its name.
 
 ## Games that save to disk
 
-When you insert a disk, Pocket6502 copies it into the app's own storage and
-the game runs from that **working copy**. Your disk image file isn't touched
-while you play.
+When you put a disk in a drive, Pocket6502 copies it into the app's own
+storage. The game runs from that **working copy**. Your disk image file isn't
+touched while you play.
 
-When a game saves (high scores, saved games, characters), the change goes into
-the working copy first. Pocket6502 then copies it back to your file
-automatically when you:
+When the game saves something, such as a high score, a saved game or a
+character, the change goes into the working copy first. Pocket6502 copies it
+back to your file when you:
 
 - swap or eject the disk
-- leave the app (switch away or go to the home screen)
+- leave the app (switch to another app, or go to the home screen)
 - load a save state
 - close the app
 
-Only disks that have changed are written back. If your file can't be written
-(for example, it was moved or deleted), a **PROBLEM** message tells you which
-disk, and the changes are kept in the app's storage instead.
+Only disks that changed are written back. Sometimes your file can't be
+written, for example because it was moved or deleted. Then a **PROBLEM**
+message says which disk, and the changes are kept in the app's storage
+instead.
 
-<div class="warn">Don't copy a disk image off your phone while the game is
-running. Your file only gets the game's latest saves after one of the moments
-above, so leave the app first.</div>
+<div class="warn">Don't copy a disk image off your phone while its game is
+running. Your file only gets the game's latest saves at one of the moments
+above. So leave the app first.</div>
 
 ## Pictures {#pictures}
 
-Give a card a picture of the game itself, taken from the screen while you
-play:
+You can give a card a picture of the game, taken from the screen while you
+play.
 
-1. Play the game until the screen shows something you like: the title screen,
-    a map, your party
-2. Tap <span class="kbd">SAVES</span> → **▣ SET AS PICTURE**
-3. A message says **Picture set for** and the game's name, so you can see it
-    went to the right card
+1. Play the game until the screen shows something you like, such as the title
+    screen, a map or your party.
+2. Tap <span class="kbd">SAVES</span> on the toolbar.
+3. Tap **▣ SET AS PICTURE**.
 
-<div class="screenshot"><img alt="The SAVES menu open over The Bard's Tale III title screen: ★ SAVE, ▶ LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it" src="screenshots/21-game-menu.jpg"/></div>
+A message says **Picture set for** and the game's name. Check that it's the
+right game.
 
-<p class="caption">Above: The <strong>SAVES</strong> menu over the title screen of <strong>The Bard's Tale III</strong>, a good picture for its card.</p>
+<div class="screenshot"><img alt="The SAVES menu open over the title screen of The Bard's Tale III. The menu lists SAVE, LOAD, SET AS PICTURE, and AUTOSAVE SESSION with OFFER next to it. Callout 1 is just above the SAVES button on the toolbar at the bottom. Callout 2 is just right of SET AS PICTURE" src="screenshots/21-game-menu-annotated.jpg"/></div>
 
-- The picture goes to the game you started with BOOT (or loaded from a save
-    state), even if you've swapped other disks in since
-- It stays until you set another one, or tap **CLEAR PICTURE** on the title
-    page. Pictures are never replaced on their own
+<p class="caption">Above: The <strong>SAVES</strong> menu over the title screen of <strong>The Bard's Tale III</strong>. This screen makes a good picture for its card.</p>
+
+<ul class="callout-list">
+<li><strong>SAVES</strong> - opens the menu</li>
+<li><strong>▣ SET AS PICTURE</strong> - makes the screen the card's picture</li>
+</ul>
+
+**Good to know:**
+
+- The picture goes to the game you started with BOOT, or loaded from a save
+    state. This is so even if you've swapped other disks in since.
+- The picture stays until you set another one, or tap **CLEAR PICTURE** on the
+    title page. Pictures are never replaced on their own.
 - If the running disk isn't in your library folder (for example, you deleted
-    the file), it says **This file isn't in your library folder** and nothing
-    changes. With no game running, the item is greyed out
+    the file), a message says **This file isn't in your library folder**.
+    Nothing changes.
+- With no game running, SET AS PICTURE is greyed out.
 - Pictures are kept in the app's storage, not in your library folder. If you
-    rename the game's files, the card may go back to its plain cover
+    rename the game's files, the card may go back to its plain cover.
 
 <div class="tip">Pocket6502 never downloads box art or screenshots. Every
 picture is one you took.</div>

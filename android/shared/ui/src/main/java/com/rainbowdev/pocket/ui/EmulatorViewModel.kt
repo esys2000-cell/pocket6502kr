@@ -26,6 +26,7 @@ import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MachineUi
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.MouseButtons
 import com.rainbowdev.pocket.core.Notice
 import com.rainbowdev.pocket.core.PauseReason
@@ -49,7 +50,6 @@ import com.rainbowdev.pocket.input.ClipboardPaste
 import com.rainbowdev.pocket.input.HapticsSettings
 import com.rainbowdev.pocket.input.HapticsUi
 import com.rainbowdev.pocket.input.KeyInputHandler
-import com.rainbowdev.pocket.input.TouchKeys
 import com.rainbowdev.pocket.input.MachineDial
 import com.rainbowdev.pocket.input.MachineMouse
 import com.rainbowdev.pocket.input.MouseUi
@@ -58,6 +58,7 @@ import com.rainbowdev.pocket.input.PasteUi
 import com.rainbowdev.pocket.input.PreparedPaste
 import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchHaptics
+import com.rainbowdev.pocket.input.TouchKeys
 import com.rainbowdev.pocket.library.QuickSwapMenu
 import com.rainbowdev.pocket.media.DiskOperations
 import com.rainbowdev.pocket.media.DiskSnapshots
@@ -67,7 +68,9 @@ import com.rainbowdev.pocket.media.Drives
 import com.rainbowdev.pocket.media.DrivesUi
 import com.rainbowdev.pocket.media.TapeDeckControls
 import com.rainbowdev.pocket.roms.AppRoms
+import com.rainbowdev.pocket.roms.RomOrigin
 import com.rainbowdev.pocket.roms.RomScreen
+import com.rainbowdev.pocket.roms.RomStatus
 import com.rainbowdev.pocket.roms.RomUi
 import com.rainbowdev.pocket.saves.AppSaveFiles
 import com.rainbowdev.pocket.saves.AppSaveList
@@ -141,8 +144,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     private val buzzer: Buzzer = TouchHaptics(application)
     private val appRoms = AppRoms(application, machines.roms, appSettings.romFolder, bundled = app.config.bundledRoms)
 
-    /** The models the app runs: SYS → MODEL, and what stored model ids name. */
+    /** The models the app runs: what stored model ids name. */
     val models: ModelCatalog = machines.models
+
+    /** SYS → MODEL's models, under their makers. */
+    val makers: List<MakerModels> = machines.makers
 
     /** The native emulator: the one that runs the machine started last. */
     private val engine: Engine = machines.createEngine()
@@ -254,14 +260,17 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- The machine's dial (DIALs, PADDLE FIREs) ---
 
-    /** Turn / fire. The engine keeps the turn for the next machine; fires only while game input is on. */
+    /** Turn / fire ([KeyInputHandler.setDial]); fires only while game input is on. */
     private fun dialSet(turn: Float, firing: Boolean) {
-        engine.capabilities.dial?.set(turn, firing && machine.acceptsGameKeys())
+        keyInput.setDial(turn, firing && machine.acceptsGameKeys())
     }
 
 
     /** True while a native machine exists and accepts calls. */
     val nativeAlive: Boolean get() = machine.alive
+
+    /** Where [model]'s ROMs come from with [statuses] (the ROM screen's): SYS → ROMS. */
+    fun romOrigin(model: MachineModel, statuses: List<RomStatus>): RomOrigin = machines.roms.originOf(model, statuses)
 
     /** [model]'s picture with VIEW → BORDER at [showBorder], in its screen's shape ([com.rainbowdev.pocket.ui.GameLayout]). */
     fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape = machine.pictureShape(model, showBorder)
@@ -374,7 +383,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** RESET, SYS → MODEL, a sound card switched, BOOT on a game card (see [BootActions]). */
-    val bootActions = BootActions(boot, machineSettings, ui, jobs, viewModelScope)
+    val bootActions = BootActions(boot, machineSettings, ui, jobs, viewModelScope, powerOff = { saves.powerOff(saves.sessionControls) })
 
     // --- Pause (MachineController owns who wants the machine paused) ---
 
@@ -453,7 +462,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         stateDisks = SaveStateDisks(drives, saveFiles),
         models = models,
         roms = machines.roms,
-        useModel = machineSettings::useModel,
+        useModel = { model -> machineSettings.useModel(model, ModelUse.GROUPS_FROM_NOW_ON) },
         sessionSetting = appSettings.session
     )
 
@@ -508,7 +517,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- Settings (see [machineSettings]) ---
 
-    fun setModelForRestore(model: MachineModel) = machineSettings.useModel(model)
+    fun setModelForRestore(model: MachineModel) = machineSettings.useModel(model, ModelUse.GROUPS_FROM_NOW_ON)
 
     // --- Clipboard paste ---
 
@@ -559,7 +568,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     // bookmarkManager, ...) must already be declared above it.
     init {
         // The kept model's speeds and its speed pick (the state above starts at normal speed).
-        machineSettings.useModel(machineUi.current.model)
+        // It may be a game's own model: its group's stays as it was.
+        machineSettings.useModel(machineUi.current.model, ModelUse.GROUPS_UNCHANGED)
         // The drives outlive the ViewModel (they're the app's): show what they hold.
         driveDisplay.disksChanged()
         roms.showIfMissing(machineUi.current.model)
