@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.anyMayTake
+import com.rainbowdev.pocket.core.slotFor
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
@@ -44,9 +46,10 @@ fun DiskBrowserContent(
     val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
-    val filteredFiles = remember(browser.files, targetDrive, choosing) {
-        if (choosing != null) browser.files
-        else emulator.slot(targetDrive).let { drive -> browser.files.filter { drive.mayTake(it.name) } }
+    // Every file this machine can use; a tap puts it in the highlighted drive, or the slot that takes it (slotFor).
+    val slots = emuState.machine.model.slots
+    val machineFiles = remember(browser.files, slots, choosing) {
+        if (choosing != null) browser.files else browser.files.filter { slots.anyMayTake(it.name) }
     }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
@@ -82,14 +85,16 @@ fun DiskBrowserContent(
     DiskLibrary(
         list = DiskFileList(
             subfolders = browser.subfolders,
-            files = filteredFiles,
+            files = machineFiles,
             canGoBack = browser.canGoBack,
             onOpenFile = { doc ->
                 if (choosing != null) {
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
                     browser.finishChoosing()
                 } else {
-                    emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, targetDrive, browser.pathOf(doc.name))
+                    slots.slotFor(doc.name, emulator.slot(targetDrive))?.let { slot ->
+                        emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, slot.id, browser.pathOf(doc.name))
+                    }
                 }
             },
             onOpenFolder = { folder -> browser.openSubfolder(folder.name, folder.documentId) },

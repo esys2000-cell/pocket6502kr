@@ -80,6 +80,15 @@ fun List<MediaSlot>.anyTakes(fileName: String): Boolean = any { it.takes(fileNam
 fun List<MediaSlot>.anyMayTake(fileName: String): Boolean = any { it.mayTake(fileName) }
 
 /**
+ * Where a file tapped in the library's list goes: [highlighted] (the drive
+ * picked in the drive panel) when it takes [fileName], or may (a zip); else
+ * the first of these that does, so a program goes to its slot whichever
+ * drive is picked. Null when none of these does.
+ */
+fun List<MediaSlot>.slotFor(fileName: String, highlighted: MediaSlot): MediaSlot? =
+    highlighted.takeIf { it.mayTake(fileName) } ?: firstOrNull { it.mayTake(fileName) }
+
+/**
  * The booting slot of these that takes [fileName]: where BOOT puts that
  * disk, and so what kind of game it is. Null when no booting slot takes it.
  */

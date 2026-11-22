@@ -460,7 +460,8 @@ In the list, the target drive works like this:
 1. Tap **Set Folder** (the first time) and choose the folder that holds your
     games' files
 2. Tap the drive you want. It's highlighted
-3. Tap a file in the list on the right. It goes into the highlighted drive
+3. Tap a file in the list on the right. It goes into the highlighted drive,
+    or, when that drive doesn't take it, into the one that does
 
 <!-- Python-Markdown merges adjacent lists -->
 
@@ -471,8 +472,10 @@ In the list, the target drive works like this:
 - Long names scroll so you can read them
 - Drag the scroll bar on the right to move quickly through a long list
 
-<div class="tip">Only the files the highlighted drive takes are listed, and
-zips, which are checked when one goes in.</div>
+<div class="tip">Every file the machine can use is listed, and zips, which
+are checked when one goes in. A file the highlighted drive doesn't take goes
+to the slot that does: an Atari program to PRG, a cartridge to CART, whichever
+drive is highlighted.</div>
 
 #### Renaming and deleting {#renaming-deleting}
 
