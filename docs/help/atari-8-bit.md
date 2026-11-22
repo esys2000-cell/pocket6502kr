@@ -48,7 +48,7 @@ other ([What a game starts on](library.md#game-model)).
 <tr><td><em>.atx</em></td><td>Copy-protected disks, read at the real drive's speed</td></tr>
 <tr><td><em>.xex</em>, <em>.com</em></td><td>Programs on their own, not on a disk</td></tr>
 <tr><td><em>.cas</em></td><td>Tapes</td></tr>
-<tr><td><em>.car</em>, <em>.rom</em></td><td>Cartridges. A <em>.car</em> says what kind of cartridge it is; a <em>.rom</em> doesn't, so the Atari guesses from its size, and says so when it can't</td></tr>
+<tr><td><em>.car</em>, <em>.rom</em></td><td>Cartridges. A <em>.car</em> file has the cartridge type in it. A <em>.rom</em> doesn't, so the emulator works the type out from its size, and tells you when it can't</td></tr>
 </table>
 
 Any of these can also be in a *.zip*.
@@ -111,7 +111,7 @@ the disk in D1 instead. The Atari says why when it can't start what's in:
 <tr><td>A tape can't load while a cartridge is in.</td><td>Take the cartridge out</td></tr>
 <tr><td>A tape can't load while a program is in.</td><td>Take the program out</td></tr>
 <tr><td>A tape only loads when D1 is empty.</td><td>Take the disk out</td></tr>
-<tr><td>The Atari can't recognise this cartridge</td><td>Look for a <em>.car</em> version of the game. A <em>.car</em> file includes the cartridge type</td></tr>
+<tr><td>The emulator can't recognise this cartridge</td><td>The <em>.rom</em> isn't a standard cartridge size. Look for a <em>.car</em> version of the game, which has the cartridge type in it</td></tr>
 </table>
 
 ## Zipped disks stay write-protected {#always-protected}

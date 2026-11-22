@@ -18,20 +18,15 @@ class RawCartridgeTest {
 
     @Test
     fun aRawImageOfNoCartridgesSizeIsRefusedSayingWhy() {
-        val problem = checkNotNull(problem("Game.rom", 12))
-        assertTrue(problem, "it's 12 KB, which isn't a standard cartridge size" in problem)
+        assertEquals(RawCartridge.PROBLEM, problem("Game.rom", 12))
+        assertEquals("16 bytes over 128 KB", RawCartridge.PROBLEM, rules.startProblem("Game.rom") { ByteArray(128 * 1024 + 16).inputStream() })
+        assertEquals("an empty file", RawCartridge.PROBLEM, rules.startProblem("Game.rom") { ByteArray(0).inputStream() })
     }
 
+    /** atari800 reads an image that starts with a .car header as one, whatever its name (AtariRomNamedCarStartsTest). */
     @Test
-    fun aSizeThatIsntWholeKilobytesIsGivenInBytes() {
-        val problem = checkNotNull(rules.startProblem("Game.rom") { ByteArray(128 * 1024 + 16).inputStream() })
-        assertTrue("128 KB would hide the 16 bytes over: $problem", "it's 131088 bytes" in problem)
-    }
-
-    @Test
-    fun anImageLargerThanAnyCartridgeIsSaidToBeOverTheLargest() {
-        val problem = checkNotNull(rules.startProblem("Game.rom") { ByteArray(2 * 1024 * 1024).inputStream() })
-        assertTrue("the size is only read to just past the largest: $problem", "it's over 1024 KB" in problem)
+    fun aCarNamedRomStarts() {
+        assertNull(rules.startProblem("Game.rom") { (CART + ByteArray(12 + 128 * 1024)).inputStream() })
     }
 
     @Test
@@ -41,6 +36,15 @@ class RawCartridgeTest {
 
     @Test
     fun anImageIsReadNoFurtherThanTheLargestCartridge() {
-        assertEquals(1024L * 1024 + 1, RawCartridge.size(ByteArray(4 * 1024 * 1024).inputStream()))
+        var read = 0L
+        val endless = object : java.io.InputStream() {
+            override fun read(): Int = 0.also { read++ }
+        }
+        assertEquals(RawCartridge.PROBLEM, RawCartridge.problem(endless))
+        assertTrue("read $read bytes of an endless file", read <= 1024L * 1024 + 1)
+    }
+
+    private companion object {
+        val CART = "CART".toByteArray(Charsets.US_ASCII)
     }
 }
