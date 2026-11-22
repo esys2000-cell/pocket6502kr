@@ -167,6 +167,7 @@ ours, listed below.
 | 0.10.0 (versionCode 30) | `8dde16c7ee28703f158c4d7bafd93ee859980241` |
 | 0.11.0 (versionCode 33) | `b4db447b635c2a4f159c6ffaceb65992e058f048` |
 | 0.11.1 (versionCode 34) | `8da7f09aafad306cb196956b0fe424b2836e95a6` |
+| 0.12.0 (versionCode 35) | `d5cd7b667de869464dbdfddea5f64c58444e4dd2` |
 
 | Part | Version | Where |
 |---|---|---|
@@ -174,7 +175,7 @@ ours, listed below.
 | AppleWin (audetto's Linux port) | commit `2045a52d89363005476e670e45df048655edccf7` | [github.com/audetto/AppleWin](https://github.com/audetto/AppleWin), checked out as `AppleWin-audetto/` |
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
-| libretro-atari800 (atari800's libretro port; the Atari 8-bit, from the next release) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
+| libretro-atari800 (atari800's libretro port; the Atari 8-bit, from 0.12.0) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
