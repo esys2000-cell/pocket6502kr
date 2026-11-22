@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.FileSize
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
 import java.io.File
@@ -140,7 +141,7 @@ class DiskUnpack(private val images: Set<String>) {
             val n = input.read(buf)
             if (n < 0) break
             total += n
-            if (total > maxBytes) throw IOException("$what unpacks to more than ${maxBytes / (1024 * 1024)} MB")
+            if (total > maxBytes) throw IOException("$what unpacks to more than ${FileSize.text(maxBytes.toLong())}")
             output.write(buf, 0, n)
         }
     }

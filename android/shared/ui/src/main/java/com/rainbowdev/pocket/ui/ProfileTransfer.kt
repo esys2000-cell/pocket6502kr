@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.ui
 
+import com.rainbowdev.pocket.core.FileSize
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -143,7 +144,7 @@ private fun InputStream.readLimitedText(maxBytes: Int): String {
         val read = read(buffer)
         if (read < 0) break
         total += read
-        require(total <= maxBytes) { "Profile file is larger than ${maxBytes / (1024 * 1024)} MB" }
+        require(total <= maxBytes) { "Profile file is larger than ${FileSize.text(maxBytes.toLong())}" }
         output.write(buffer, 0, read)
     }
     return output.toString(Charsets.UTF_8.name())

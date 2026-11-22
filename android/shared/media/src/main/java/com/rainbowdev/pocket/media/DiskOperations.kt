@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.media
 
+import com.rainbowdev.pocket.core.FileSize
 import com.rainbowdev.pocket.core.AppLog
 import com.rainbowdev.pocket.core.BootRoms
 import com.rainbowdev.pocket.core.MachineController
@@ -77,8 +78,7 @@ class DiskOperations(
             ui.report(unsupportedMessage(fileName))
             null
         } catch (e: DiskTooLargeException) {
-            val limitMb = e.maxBytes / (1024 * 1024)
-            ui.report("$fileName is too large for the ${drives.slot(drive).label} drive (over $limitMb MB).")
+            ui.report("$fileName is too large for the ${drives.slot(drive).label} drive (over ${FileSize.text(e.maxBytes)}).")
             null
         } catch (e: Exception) {
             log.warn("can't read $fileName", e)

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.roms
 
+import com.rainbowdev.pocket.core.FileSize
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -269,7 +270,7 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
                 fontSize = 12.sp
             )
             Text(
-                "${status.spec.size} bytes · ${status.spec.usage}",
+                "${FileSize.inBytes(status.spec.size.toLong())} · ${status.spec.usage}",
                 color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp

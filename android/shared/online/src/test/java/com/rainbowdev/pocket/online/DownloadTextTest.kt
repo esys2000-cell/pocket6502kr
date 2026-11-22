@@ -116,13 +116,6 @@ class DownloadTextTest {
     }
 
     @Test
-    fun sizes() {
-        assertEquals("512 B", DownloadText.size(512))
-        assertEquals("140 KB", DownloadText.size(143_360))
-        assertEquals("1.5 MB", DownloadText.size(1_572_864))
-    }
-
-    @Test
     fun failuresSayWhyAndWhatToDo() {
         assertEquals(
             "No connection to the Orb Archive. Check your internet connection. Tap ✕ to try again",

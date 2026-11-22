@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.online
 
+import com.rainbowdev.pocket.core.FileSize
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -67,7 +68,7 @@ object DownloadText {
         is DownloadState.InProgress -> when {
             nowMs - state.lastDataMs >= STALL_MS -> "WAITING…"
             state.fraction != null -> "${(state.fraction * 100).toInt().coerceIn(0, 99)}%"
-            else -> size(state.bytes)
+            else -> FileSize.text(state.bytes)
         }
         DownloadState.Saving -> "SAVING"
         DownloadState.Unpacking -> "UNPACKING"
@@ -100,13 +101,6 @@ object DownloadText {
                 more = saved.files.size - listed.size
             )
         }
-    }
-
-    /** 84 KB, 1.2 MB. */
-    fun size(bytes: Long): String = when {
-        bytes < 1024 -> "$bytes B"
-        bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-        else -> "%.1f MB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024.0))
     }
 
     /** Why a download from [siteName] failed, in plain words, with what to do. */
