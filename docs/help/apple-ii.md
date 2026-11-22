@@ -100,10 +100,10 @@ the game uses. If the one you chose isn't in your ROM folder, the page says
 so, and BOOT opens SYS → ROMS. RESET and saves keep the ROM the IIgs is
 running on.
 
-<div class="screenshot"><img alt="The page of the Apple IIgs game Alien Mind, 4 files, with a NO PICTURE YET placeholder: BOOT, ★ LOAD SAVE and PROGRAMS ON DISK, then the ROM row with AUTO lit, 03 and 01, and under it AUTO starts it on ROM 01: it only runs on that one. Below, the disk rows Disk 1 with ★ BOOT, Disk 2, Disk 3 and Save with ☆ BOOT" src="screenshots/42-iigs-title-page.jpg"/></div>
+<div class="screenshot"><img alt="The page of the Apple IIgs game Alien Mind, 4 files, with a NO PICTURE YET placeholder: BOOT, ★ LOAD SAVE and PROGRAMS ON DISK, then the box ROM AUTO · IIgs ROM 01 with ›. Below, the disk rows Disk 1 with ★ BOOT, Disk 2, Disk 3 and Save with ☆ BOOT" src="screenshots/42-iigs-title-page.jpg"/></div>
 
-<p class="caption">Above: The page of <strong>Alien Mind</strong>. Under the ROM
-row, the page says which ROM AUTO picks for this game, and why.</p>
+<p class="caption">Above: The page of <strong>Alien Mind</strong>. Its ROM box
+says which ROM AUTO picks for this game; tap it to choose another.</p>
 
 ## The IIgs System disk (GS/OS) {#iigs-system-disk}
 

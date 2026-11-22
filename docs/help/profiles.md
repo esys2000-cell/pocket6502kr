@@ -9,7 +9,7 @@ can only use profiles from the tab that matches the model you're running. On
 another tab, the line under the tabs tells you to switch model in
 <span class="kbd">SYS</span> → **MODEL** to use them.
 
-<div class="screenshot"><img alt="Profile manager with numbered callouts: keyboard tabs, compatibility line, the list with MY PROFILES and BUILT-IN sections, SHARE and IMPORT, FIND" src="screenshots/11-profiles-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Profile manager with numbered callouts: keyboard tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI), compatibility line, the list with MY PROFILES and BUILT-IN sections, SHARE and IMPORT, FIND" src="screenshots/11-profiles-annotated.jpg"/></div>
 
 <p class="caption">Above: The profile manager on one keyboard's tab: your own profiles at the top, built-in game profiles below.</p>
 
@@ -278,7 +278,7 @@ The rate is the same at any [SPEED](system.md). You can place two fire buttons,
 one with turbo and one without, for games where holding fire also matters.
 A profile with a turbo button needs this version of the app or a newer one.
 
-<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile: TURBO ON, with Rapid fire while the button is held under it, then RATE at 10/S on its slider, the note on games that miss fast presses, and DONE. The FIRE button on the right has a green gear in its middle" src="screenshots/45-fire-settings.jpg"/></div>
+<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile: TURBO ON, with Rapid fire while the button is held under it, then RATE at 10/S on its slider, the note on games that miss fast presses, and DONE. The FIRE button on the right has a green gear in its middle; the joystick on the left has its compass arrows round a ⚙" src="screenshots/45-fire-settings.jpg"/></div>
 
 <p class="caption">Above: <strong>TURBO</strong> on for the Joystick profile's FIRE, at 10 presses a second.</p>
 

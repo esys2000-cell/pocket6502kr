@@ -25,22 +25,22 @@ RADIUS = 50
 CALLOUTS = {
     # Left strip, Apple II display, right strip, toolbar, disk activity.
     "01-main-screen": [(190, 300), (380, 230), (925, 122), (175, 452), (755, 410)],
-    # Drives, eject, padlock, Change Folder, Asimov Library, files, close.
-    "03-disk-browser": [(20, 130), (500, 86), (370, 86), (213, 391), (213, 436), (640, 182), (988, 22, RED)],
-    # Drives, Change Folder, online library, top bar, title cards.
-    "03-library-grid": [(268, 135), (250, 391), (250, 436), (600, 34), (661, 262)],
+    # Drives, eject, padlock, Change Folder, the online libraries, files, close.
+    "03-disk-browser": [(20, 130), (500, 86), (370, 86), (213, 346), (213, 413), (640, 182), (988, 22, RED)],
+    # Drives, Change Folder, the online libraries, top bar, title cards.
+    "03-library-grid": [(268, 135), (250, 346), (250, 413), (600, 34), (661, 262)],
     # CANCEL / SAVE, message line, ADD, left strip, right strip.
     "06-custom-editor": [(470, 27), (395, 114), (520, 150), (100, 260), (985, 445)],
     # Instructions (and HELP ›), a machine's models, buttons, ROM list.
     "09-rom-setup": [(193, 52), (940, 67), (176, 377), (760, 193)],
     # Keyboard tabs, compatibility line, the list, SHARE / IMPORT, FIND.
-    "11-profiles": [(512, 85), (262, 120), (760, 230), (885, 395), (920, 39)],
+    "11-profiles": [(612, 85), (262, 120), (760, 230), (885, 395), (920, 39)],
     # Picture, name and facts, buttons, disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE), RENAME.
     "20-title-page": [(312, 230), (800, 70), (890, 146), (650, 402), (862, 34)],
     # New title, the other titles.
     "22-move-to-title": [(690, 97), (690, 147)],
     # The moved disk's row, its MOVE TO TITLE.
-    "24-moved-disk": [(600, 335), (935, 385)],
+    "24-moved-disk": [(600, 350), (935, 400)],
     # Put back, New title.
     "25-put-back": [(690, 97), (690, 147)],
     # Name, START A PROGRAM, PROGRAMS ON DISK.

@@ -4,7 +4,7 @@ with the newer 8580 sound chip. Choose the model in
 <span class="kbd">SYS</span> → **MODEL**. Every C64 game starts on the model
 you used last.
 
-<div class="screenshot"><img alt="SYS → MODEL over the C64's blue start screen: SYSTEM at the top, then II, II Plus, IIe Original, IIe Enhanced, IIgs, C64 marked ACTIVE, and C64 NTSC" src="screenshots/c64-05-model.jpg"/></div>
+<div class="screenshot"><img alt="SYS → MODEL over the C64's blue start screen: SYSTEM at the top, then under APPLE: II, II Plus, IIe Original, IIe Enhanced and IIgs; under COMMODORE: C64 marked ACTIVE, C64 NTSC and C64C; then the ATARI heading" src="screenshots/c64-05-model.jpg"/></div>
 
 <p class="caption">Above: <strong>MODEL</strong> lists every machine under its maker; the C64s are under <strong>COMMODORE</strong>.</p>
 
@@ -355,7 +355,7 @@ with the joystick in **CONTROL PORT 2**, as it starts:
 <tr><td>The Last Ninja</td><td>The joystick and FIRE, SPACE to change weapon, F3 and F5 to change the object you hold, F7 to pause and F1 for the sound</td></tr>
 </table>
 
-<div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
+<div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, with eight arrows round it like a compass, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
 
 <p class="caption">Above: The <strong>Joystick</strong> profile. The C64's joystick has one fire button, so the controls editor offers one <strong>FIRE</strong>.</p>
 

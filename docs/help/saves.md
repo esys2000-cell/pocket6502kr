@@ -29,9 +29,9 @@ disks that haven't changed.</div>
 Tap <span class="kbd">SAVES</span> → **▶ LOAD** to see your **SAVE STATES**.
 The one you played most recently is at the top.
 
-<div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: two saves of the C64 game Old Tower, Saved 1h ago and Saved 17h ago, each with PRG: Old Tower.prg; then a save of the IIgs game Arkanoid, Saved 6h ago, with D1: Arkanoid.2mg; RESUME, EXPORT FILES, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
+<div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: an AUTOSAVE SESSION of the Atari game Space Invaders, Saved 29m ago, Nothing in the drives; then two saves of Bruce X, Saved 1h ago, each with CART: BruceX.car, each with a picture of the game; RESUME, EXPORT FILES, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
 
-<p class="caption">Above: The save states list, every machine's saves together: two of the C64 game <strong>Old Tower</strong>, then one of the IIgs game <strong>Arkanoid</strong>, each with its picture, when it was saved, the game, and what was in its drives.</p>
+<p class="caption">Above: The save states list, newest first, every machine's saves together: an autosave of the Atari's <strong>Space Invaders</strong>, then two of <strong>Bruce X</strong>, each with its picture, when it was saved, the game, and what was in its drives.</p>
 
 - Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
     ago", or a date after a week), the game that was running, and the full

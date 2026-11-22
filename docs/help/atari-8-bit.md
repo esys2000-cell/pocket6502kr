@@ -8,6 +8,10 @@ Atari game starts on the model you used last, unless its page says otherwise
 The 130XE runs nearly every 800XL game, and the few that need its extra
 memory. Pick the 400/800 for an old game that won't start on the XL or XE.
 
+<div class="screenshot"><img alt="Bruce Lee's title screen on the Atari, Bruce Lee kicking beside a burst of light over PRESS START, with the Joystick profile: START and SELECT at the top left, OPTION and SPACE at the top right, the joystick with eight arrows round it at the bottom left and FIRE at the bottom right; the toolbar ends with D1, TAPE and T00" src="screenshots/atari-01-joystick.jpg"/></div>
+
+<p class="caption">Above: <strong>Bruce Lee</strong> with the built-in <strong>Joystick</strong> profile.</p>
+
 ## ROMs {#roms}
 
 The Atari needs no ROMs. It runs on **AltirraOS** and **Altirra BASIC**, free
@@ -27,6 +31,10 @@ in bytes.
 <tr><td>ATARIOSA.ROM</td><td>10,240</td><td>400/800 OS A (PAL)</td><td class="hash">eac2e609e9d1f4bbb37081182604502d9d9bdf4112103fd7ab53b99d46a6c61c</td></tr>
 <tr><td>ATARIBAS.ROM</td><td>8,192</td><td>Atari BASIC, revision C</td><td class="hash">4988cb41121921f997ab17a59dd1909fece9273699eba0c6fbaafae104aa27b0</td></tr>
 </table>
+
+<div class="screenshot"><img alt="ROM SETUP scrolled to ATARI 8-BIT: 800XL, 130XE, 400/800, 800XL NTSC, 130XE NTSC and 400/800 NTSC all READY, then MACHINE ROMS ATARIOSB.ROM, ATARIOSA.ROM, ATARIXL.ROM, ATARIXE.ROM and ATARIBAS.ROM, each PRESENT with its size and what it's for" src="screenshots/atari-05-rom-setup.jpg"/></div>
+
+<p class="caption">Above: Atari's own ROMs in ROM SETUP, under <strong>ATARI 8-BIT</strong>. Without them, every model is READY all the same.</p>
 
 A game's page has a **ROM** drum for the OS: **AUTO** (Atari's when you have
 it), **ATARI** or **ALTIRRAOS**. A game that won't run on one may run on the
@@ -143,6 +151,10 @@ The on-screen keyboard has the XL's keys, with the console keys **HELP**,
 **START**, **SELECT**, **OPTION** and **RESET** beside SPACE, as they sit
 beside the real keyboard.
 
+<div class="screenshot"><img alt="The full keyboard at 45% over the Atari's READY prompt: ESC, 1 to 0 with what SHIFT types above each, &lt; with CLEAR, &gt; with INSERT, BACK S with DELETE and BRK; TAB with SET and CLR, Q to P, - and = with arrows, RETURN; CTL, A to L, ;, + and * with arrows, and CAPS lit; SHF, Z to /, SHF and INV; then SPACE, HELP, START, SELECT, OPTION and RESET. The opacity button shows 45%" src="screenshots/atari-02-keyboard.jpg"/></div>
+
+<p class="caption">Above: The Atari's keyboard over its screen, with CAPS on as the Atari starts.</p>
+
 <table class="gesture-table">
 <tr><th>Key</th><th>What to know</th></tr>
 <tr><td>START, SELECT, OPTION</td><td>What most games start and set up with: START to play, SELECT and OPTION to choose the game's options</td></tr>
@@ -221,7 +233,16 @@ each key is the Atari key in its place, not the character printed on it:
 
 The 800XL and 130XE have two controller ports, the 400/800 four.
 <span class="kbd">SYS</span> → **CONTROLLER PORTS** chooses what's plugged into
-each:
+each. Its row in the menu shows them all, port 1 first: **JOY · –** is the
+joystick in port 1 and nothing in port 2.
+
+<div class="screenshot"><img alt="The SYS menu in Split over the Atari's screen: RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROLLER PORTS JOY · –, MODEL 130XE and ROMS USER SUPPLIED, with the ABC layer's keys on both sides" src="screenshots/atari-03-sys-menu.jpg"/></div>
+
+<p class="caption">Above: The Atari's SYS menu. <strong>JOY · –</strong>: the joystick in port 1, port 2 empty.</p>
+
+<div class="screenshot"><img alt="SYS → CONTROLLER PORTS over the Atari's READY prompt: PORT 1 JOYSTICK and PORT 2 NOTHING" src="screenshots/atari-04-controller-ports.jpg"/></div>
+
+<p class="caption">Above: Tap a port to choose what's in it.</p>
 
 <table class="gesture-table">
 <tr><th>Device</th><th>What it is</th></tr>
@@ -254,6 +275,10 @@ both ends, as a real paddle's knob does, and you feel a tick as it turns and a
 bump at each end (with [haptics](input.md#haptics) on). **PADDLE FIRE** is
 its button. The controls editor's **PADDLES** row has the DIAL and PADDLE
 FIRE.
+
+<div class="screenshot"><img alt="Super Breakout's screen on the Atari, the wall of coloured bricks and BREAKOUT ONE PLAYER, with the Paddles profile: START and SELECT, OPTION and SPACE at the top, the DIAL on the left with its needle pointing up, and PADDLE FIRE on the right" src="screenshots/atari-06-paddles.jpg"/></div>
+
+<p class="caption">Above: <strong>Super Breakout</strong> with the PADDLES in port 1. Turn the DIAL to move the bat.</p>
 
 ## Built-in profiles {#builtin-profiles}
 

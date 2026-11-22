@@ -3,7 +3,7 @@ It shows your games' files as **title cards**: all the disks of one game are
 one card, with a clean name, instead of a long list of file names. Games for
 every machine share the library; each card says which machine it runs on.
 
-<div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, Asimov Library, 50 TITLES with FIND, REFRESH and LIST, and the title cards: the folders C64GAMES, IIgs and ROMS, then Apple II games, among them A Question of Scruples marked 2 DISKS and two compilations marked 4 PROGRAMS and 3 PROGRAMS, with the A-Z strip on the right" src="screenshots/03-library-grid-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Disk library with numbered callouts: the drives, Change Folder, the online libraries Asimov (Apple II) and Atarimania (Atari), 51 TITLES with FIND, REFRESH and LIST, and the title cards: the folders ATARI, C64GAMES, IIgs and ROMS, then Apple II games, among them A Question of Scruples marked 2 DISKS and a compilation marked 4 PROGRAMS, with the A-Z strip on the right" src="screenshots/03-library-grid-annotated.jpg"/></div>
 
 <p class="caption">Above: The library, with folders first, a game with several disks (<strong>2 DISKS</strong>), and compilation disks (<strong>4 PROGRAMS</strong>, <strong>3 PROGRAMS</strong>). Each card's tag says which machine it's for.</p>
 
@@ -77,7 +77,7 @@ and the file names, so *choplifter* also finds a disk named
 Tap a card to open its page. This is where you start the game and put its
 disks in the drives.
 
-<div class="screenshot"><img alt="The title page of a game with several disks, with numbered callouts: the picture (NO PICTURE YET), the name and file count, the BOOT, ★ LOAD SAVE and PROGRAMS ON DISK buttons, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME" src="screenshots/20-title-page-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The title page of a game with several disks, with numbered callouts: the picture (NO PICTURE YET), the name and file count, the BOOT, ★ LOAD SAVE and PROGRAMS ON DISK buttons with the line MODEL SYS · IIe Original under them, the disk rows with ★ BOOT on the disk BOOT starts, ☆ BOOT on the others, D1 and D2 buttons and MOVE TO TITLE, and RENAME" src="screenshots/20-title-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of <strong>Ultima V</strong>, with all 8 disks in the folder and none in a drive yet.</p>
 
@@ -101,7 +101,9 @@ disks in the drives.
   takes you straight to the game. <strong>PROGRAMS ON DISK</strong> lists what's
   on the disk (see <a href="#programs">Disks with several programs</a>). A disk
   with several programs also has <strong>▶ START A PROGRAM</strong>. If the
-  buttons don't fit on one line, they carry on on the next</li>
+  buttons don't fit on one line, they carry on on the next. Under them, the
+  box saying what BOOT starts the game on (see
+  <a href="#game-model">What a game starts on</a>)</li>
 <li><strong>The disks</strong> - under a line, one row each, in order, with
   a button for each drive it fits and <strong>MOVE TO TITLE</strong>. On a game with
   several disks, each one BOOT could start also has a BOOT mark:
@@ -118,9 +120,17 @@ Under a game's buttons, a box says what BOOT starts it on, a line for each
 choice, for example **MODEL SYS · 130XE** over **ROM AUTO · Atari's own OS**,
 with a **›**. Tap it to choose.
 
+<div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown, 2 files, NO PICTURE YET: BOOT, ★ LOAD SAVE and PROGRAMS ON DISK, then the box MODEL SYS · 130XE over ROM AUTO · Atari's own OS with ›. Below, the rows 1 Side A with ★ BOOT lit and 2 Side B with ☆ BOOT, each with D1 and MOVE TO TITLE" src="screenshots/atari-07-title-page.jpg"/></div>
+
+<p class="caption">Above: <strong>Tass Times in Tonetown</strong>'s page: it starts on the model SYS → MODEL has, a 130XE, on Atari's own OS.</p>
+
 The choices are on drums, like a combination lock's wheels: drag one, or
 flick it, and it clicks into place on a stop. Tap the stop above or below to
 turn to it. What a drum stops on is kept at once; **DONE** closes it.
+
+<div class="screenshot"><img alt="BOOT STARTS IT ON over the page of the IIgs game Alien Mind: the ROM drum with AUTO in its window between the stops above and 03 below, and the line AUTO starts it on IIgs ROM 01: it only runs on that one, then DONE" src="screenshots/46-starts-on-drums.jpg"/></div>
+
+<p class="caption">Above: The ROM drum for <strong>Alien Mind</strong>, on AUTO, saying which ROM that picks and why.</p>
 
 - **MODEL** (for a machine with more than one model): **SYS**, then each
   model, named as in [SYS → MODEL](system.md). On SYS, BOOT uses the model
@@ -134,7 +144,8 @@ turn to it. What a drum stops on is kept at once; **DONE** closes it.
   on another.
 - **ROM** (for a machine whose games can choose one): **AUTO** lets the app
   pick, and says which it picked; or choose one, and BOOT always starts this
-  game on it. See [Apple IIgs games](apple-ii.md#iigs-games).
+  game on it. See [Apple IIgs games](apple-ii.md#iigs-games) and the
+  [Atari's ROMs](atari-8-bit.md#roms).
 
 If the ROM BOOT needs isn't in your ROM folder, the page says so under the
 line.
@@ -246,7 +257,7 @@ choose where the disk goes.</p>
 **Putting a disk back:** if you moved a disk to the wrong card, open the card
 it's on now. Here, *boulderdash\_1.dsk* was moved onto **Bandits**:
 
-<div class="screenshot"><img alt="The Bandits title page: rows 1 Bandits, bandits.dsk with ★ BOOT lit and 2 Disk 1, boulderdash_1.dsk with ☆ BOOT. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button" src="screenshots/24-moved-disk-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The Bandits title page, MODEL SYS · IIe Original under its buttons: rows 1 Bandits, bandits.dsk with ★ BOOT lit and 2 Disk 1, boulderdash_1.dsk with ☆ BOOT. Callout 1 on the boulderdash_1.dsk row; callout 2 on that row's MOVE TO TITLE button" src="screenshots/24-moved-disk-annotated.jpg"/></div>
 
 <p class="caption">Above: The Bandits page. The moved disk is just another row. BOOT
 still starts bandits.dsk (★ BOOT); tap ☆ BOOT on the moved disk to start from it
@@ -309,7 +320,7 @@ A PROGRAM](#start-a-program).
 A card is one **title**; the games and programs on its disk are **programs**.
 So the library counts *28 TITLES*, and a compilation's card says *6 PROGRAMS*.
 
-<div class="screenshot"><img alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…, playing now: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE" src="screenshots/26-compilation-page-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The page of the compilation disk Autobahn, Burnout, Formula 1 Racer, Intlgr…, playing now: callout 1 on the name, cut off with … after two lines; 2 on START A PROGRAM next to BOOT; 3 on PROGRAMS ON DISK next to LOAD SAVE. Under them, MODEL SYS · IIe Original" src="screenshots/26-compilation-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of a compilation disk with six driving games. Its name lists them all, so it stops after two lines.</p>
 
@@ -437,7 +448,7 @@ in the folder, and **▦ GRID** to go back to the cards. The online libraries
 also use this layout. The list is also where you rename folders and delete disks
 and folders: see [Renaming and deleting](#renaming-deleting).
 
-<div class="screenshot"><img alt="The file list with numbered callouts: drives, eject, Change Folder, Asimov Library, the files in the folder, and close" src="screenshots/03-disk-browser-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The file list with numbered callouts: drives, eject, padlock, Change Folder, the online libraries Asimov (Apple II) and Atarimania (Atari), the files in the folder (the ATARI, C64GAMES, IIgs and ROMS folders first), and close" src="screenshots/03-disk-browser-annotated.jpg"/></div>
 
 <p class="caption">Above: The file list with <strong>Wavy Navy</strong> in the first drive.</p>
 
