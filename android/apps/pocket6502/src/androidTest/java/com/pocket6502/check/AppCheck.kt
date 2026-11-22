@@ -152,9 +152,7 @@ class AppCheck {
         CheckRoms.assume(AppleModel.IIGS)
         startIIe()
         for (model in listOf(AppleModel.IIGS, AppleModel.IIE_ENHANCED)) {
-            systemMenu("MODEL")
-            tap(model.label)
-            waitForState("${model.label} running", BOOT_MS) { it.machine.model == model && it.machine.emuRunning }
+            switchModelAndStart(model)
             waitForScreenLine("]", BOOT_MS)
             val answer = if (model == AppleModel.IIGS) "55" else "44"
             typeOnHardwareKeyboard("PRINT $answer")

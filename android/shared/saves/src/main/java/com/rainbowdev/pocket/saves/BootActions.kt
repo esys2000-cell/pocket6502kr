@@ -18,7 +18,9 @@ class BootActions(
     private val settings: MachineSettingsUi,
     private val ui: UiFeedback,
     private val jobs: MachineJobs,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** Switches the running machine off as SYS → POWER OFF does ([GameSaves.powerOff]): before SYS → MODEL changes it. */
+    private val powerOff: suspend () -> Unit
 ) {
     /** A boot is queued or running: further RESET taps while not running are ignored. */
     @Volatile
@@ -46,13 +48,14 @@ class BootActions(
         }
     }
 
+    /** SYS → MODEL ([MachineBoot.chooseModel]): the new model is left switched off. */
     fun selectModel(model: MachineModel) {
         // Taps queue up in order; only the latest pick is applied, so a quick
-        // A -> B -> A ends on A with at most one reboot per applied switch.
+        // A -> B -> A ends on A.
         requestedModel = model
         jobs.launch {
             if (requestedModel != model) return@launch
-            ui.report(boot.chooseModel(model))
+            boot.chooseModel(model, powerOff)
         }
     }
 

@@ -201,14 +201,17 @@ class MachineBoot(
     suspend fun restart(): List<String> = boot(gameFromDrives(), machine.romChoice)
 
     /**
-     * SYS → MODEL: [model] becomes the current one and the running machine,
-     * if any, restarts as it. Nothing happens if it's already current, or
-     * its ROMs aren't there (ROM setup opens). What to tell the user.
+     * SYS → MODEL: [model] becomes the current one, always switched off, as
+     * a real one is when it's plugged in. A running machine is switched off
+     * first by [powerOff] (as SYS → POWER OFF does), after [model]'s ROMs
+     * are checked. Nothing happens if it's already current, or its ROMs
+     * aren't there (ROM setup opens and the game carries on).
      */
-    suspend fun chooseModel(model: MachineModel): List<String> {
-        if (model == machineUi.current.model) return emptyList()
-        if (!switchModel(model, slotsWithMedia(model))) return emptyList()
-        return if (machine.alive) restart() else emptyList()
+    suspend fun chooseModel(model: MachineModel, powerOff: suspend () -> Unit) {
+        if (model == machineUi.current.model) return
+        val switch = checkModel(model, slotsWithMedia(model), romChoice = null, ModelUse.GROUPS_FROM_NOW_ON) ?: return
+        if (machine.alive) powerOff()
+        use(switch)
     }
 
     /**
@@ -282,18 +285,14 @@ class MachineBoot(
         }
     }
 
-    /**
-     * Makes [model] the current one, once its ROMs are there ([romChoice]: the
-     * one the game being booted needs); false, with ROM setup open, when they
-     * aren't. Doesn't restart the machine: the caller does.
-     */
-    suspend fun switchModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice? = null): Boolean =
-        checkModel(model, withMedia, romChoice, ModelUse.GROUPS_FROM_NOW_ON)?.also(::use) != null
-
     /** A model whose ROMs are there ([checkModel]), to be made current with [use] as [use] says. */
     class ModelSwitch(val model: MachineModel, val romWarning: String?, val use: ModelUse)
 
-    /** [model]'s ROMs, checked as [switchModel] does; null, with ROM setup open, when they aren't there. */
+    /**
+     * [model]'s ROMs, checked before it's made current ([romChoice]: the one
+     * the game being booted needs); null, with ROM setup open, when they
+     * aren't there.
+     */
     private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, use: ModelUse): ModelSwitch? {
         val romSync = roms.beforeBoot(model, withMedia)
         if (!romSync.canBoot) return null

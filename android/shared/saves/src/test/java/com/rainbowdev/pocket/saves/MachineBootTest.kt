@@ -353,11 +353,15 @@ class MachineBootTest {
     }
 
     @Test
-    fun aModelWithoutItsRomsIsNotSwitchedTo() = runBlocking {
+    fun aModelWithoutItsRomsIsNotSwitchedToAndTheGameCarriesOn() = runBlocking {
+        boot.bootDrives(null, romChoice = null)
         roms.missingOne()
-        assertFalse(boot.switchModel(OrbModel.MARK_I, withMedia = emptySet()))
+        var poweredOff = false
+        boot.chooseModel(OrbModel.MARK_I) { poweredOff = true }
         assertTrue(models.isEmpty())
         assertTrue(roms.setups.single().startsWith("The Mark I requires: "))
+        assertFalse("ROM setup opened: the running game isn't switched off for nothing", poweredOff)
+        assertTrue(machine.alive)
     }
 
     @Test
@@ -370,18 +374,36 @@ class MachineBootTest {
         assertEquals(1, rig.starts)
     }
 
+    /** Stops the machine as SYS → POWER OFF would, counting the times it's asked to. */
+    private var powerOffs = 0
+    private val powerOff: suspend () -> Unit = { powerOffs++; boot.stop() }
+
     @Test
-    fun choosingAModelRestartsOnlyARunningMachine() = runBlocking {
-        boot.chooseModel(OrbModel.MARK_I)
+    fun aChosenModelIsAlwaysLeftSwitchedOff() = runBlocking {
+        boot.chooseModel(OrbModel.MARK_I, powerOff)
         assertEquals(listOf(OrbModel.MARK_I), models)
-        assertEquals("nothing was running", 0, rig.starts)
+        assertEquals("nothing was running: nothing to switch off", 0, powerOffs)
+        assertEquals(0, rig.starts)
         boot.bootDrives(null, romChoice = null)
-        boot.chooseModel(OrbModel.MARK_I)
-        assertEquals("already the model: nothing to do", 1, rig.starts)
-        boot.chooseModel(OrbModel.GRAND)
-        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
-        assertEquals(2, rig.starts)
+        boot.chooseModel(OrbModel.MARK_I, powerOff)
+        assertEquals("already the model: nothing to do", 0, powerOffs)
         assertTrue(machine.alive)
+        boot.chooseModel(OrbModel.GRAND, powerOff)
+        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
+        assertEquals("the running game is switched off as POWER OFF does", 1, powerOffs)
+        assertEquals("the new model isn't started", 1, rig.starts)
+        assertFalse(machine.alive)
+        assertFalse(machineUi.current.emuRunning)
+    }
+
+    @Test
+    fun theRunningGameIsSwitchedOffBeforeTheModelChanges() = runBlocking {
+        boot.bootDrives(null, romChoice = null)
+        val ranOn = machineUi.current.model
+        var modelWhenOff: MachineModel? = null
+        boot.chooseModel(OrbModel.GRAND) { modelWhenOff = machineUi.current.model; boot.stop() }
+        assertEquals("its session is saved as the model it ran on", ranOn, modelWhenOff)
+        assertEquals(OrbModel.GRAND, machineUi.current.model)
     }
 
     @Test

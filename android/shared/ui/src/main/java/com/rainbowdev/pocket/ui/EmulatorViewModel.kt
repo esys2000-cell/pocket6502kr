@@ -383,7 +383,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     )
 
     /** RESET, SYS → MODEL, a sound card switched, BOOT on a game card (see [BootActions]). */
-    val bootActions = BootActions(boot, machineSettings, ui, jobs, viewModelScope)
+    val bootActions = BootActions(boot, machineSettings, ui, jobs, viewModelScope, powerOff = { saves.powerOff(saves.sessionControls) })
 
     // --- Pause (MachineController owns who wants the machine paused) ---
 
