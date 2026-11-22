@@ -58,8 +58,23 @@ class HintCatalogsTest {
             "With the keyboard hidden, VIEW → VIEWPORT lets you pinch the Kit's screen to any size.",
             catalogs.text(KitModel.ONE, HintId.FULL_KEYS_HIDDEN)
         )
-        assertEquals("The Kit's words for rom_help.", catalogs.text(KitModel.ONE, HintId.ROM_HELP))
-        assertEquals("The Orb's words for rom_help.", catalogs.text(OrbModel.MARK_II, HintId.ROM_HELP))
+        assertEquals("The Kit's words for dialog_paste_long_line.", catalogs.text(KitModel.ONE, HintId.DIALOG_PASTE_LONG_LINE))
+        assertEquals("The Orb's words for dialog_paste_long_line.", catalogs.text(OrbModel.MARK_II, HintId.DIALOG_PASTE_LONG_LINE))
+    }
+
+    /**
+     * The library, the editor, ROM SETUP and the save states show games,
+     * profiles and ROMs of every machine, whichever is current: a hint there
+     * reads the same for each (it named the current machine's screen on
+     * another machine's game card).
+     */
+    @Test
+    fun aHintOffTheGameScreenNamesNoMachine() {
+        val everyMachines = setOf(HintLayer.LIBRARY, HintLayer.EDITOR, HintLayer.ROM_SETUP, HintLayer.SAVE_STATES)
+        fun offTheGame(model: MachineModel) = catalogs.of(model).filter { it.target.layer in everyMachines }.associate { it.id to it.text }
+        val orb = offTheGame(OrbModel.MARK_II)
+        val kit = offTheGame(KitModel.ONE)
+        (orb.keys intersect kit.keys).forEach { id -> assertEquals("$id", orb[id], kit[id]) }
     }
 
     /** Seeing one family's own text of a hint mustn't hide another's; a shared hint is seen once for all. */

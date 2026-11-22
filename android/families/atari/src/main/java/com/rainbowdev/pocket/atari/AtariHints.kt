@@ -22,8 +22,6 @@ object AtariHints {
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
             "START, SELECT, OPTION and the Atari's other keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and Atari BASIC.",
-        HintId.ROM_HELP to "HELP opens the online help. The Atari doesn't need any ROMs: AltirraOS and Altirra BASIC " +
-            "are built in. If you add Atari's own OS and BASIC under the names shown here, it uses those instead.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Atari's BASIC takes a line of at most three screen rows, " +
             "so it cuts this one short. Split it first if you can."
     )

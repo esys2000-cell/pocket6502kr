@@ -1,8 +1,12 @@
 package com.rainbowdev.pocket.design.hints
 
-/** The hints for the library, title pages, save states, the editor and popups ([HintCatalog]). */
+/**
+ * The hints for the library, title pages, save states, the editor and popups ([HintCatalog]).
+ * The library's, the editor's and ROM SETUP's take no machine's wording: they
+ * show whichever machine is current, over games, profiles and ROMs of every machine.
+ */
 internal object HintCatalogScreens {
-    fun library(wording: HintWording) = listOf(
+    val library = listOf(
         HintSpec(
             id = HintId.LIBRARY_BUILDING,
             target = HintTarget.LIBRARY_BUILDING,
@@ -95,7 +99,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
-            text = "While playing, SAVES → SET AS PICTURE uses ${wording.terms.screen} as this card's picture."
+            text = "While the game is playing, SAVES → SET AS PICTURE makes what's on screen this card's picture."
         ),
         HintSpec(
             id = HintId.PAGE_MOVE_TO_TITLE,
@@ -208,7 +212,7 @@ internal object HintCatalogScreens {
     )
 
     /** ROM setup: where the ROMs come from, what's wrong with one, and where to read more. */
-    fun romSetup(wording: HintWording) = listOf(
+    val romSetup = listOf(
         HintSpec(
             id = HintId.ROM_PICK_FOLDER,
             target = HintTarget.ROM_SELECT_FOLDER,
@@ -229,8 +233,8 @@ internal object HintCatalogScreens {
             id = HintId.ROM_HELP,
             target = HintTarget.ROM_HELP_LINK,
             title = "MORE ABOUT ROMS",
-            text = wording.written(HintId.ROM_HELP),
-            seenKey = wording.seenKey(HintId.ROM_HELP),
+            text = "HELP opens the online help: each machine's ROMs, with their file names, sizes and hashes, " +
+                "and how to check a file yourself.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

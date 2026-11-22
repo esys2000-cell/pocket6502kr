@@ -32,7 +32,7 @@ class HintCatalogTest {
 
     @Test
     fun aFamilyThatLeavesOutAHintsTextIsRefused() {
-        val short = FamilyHints(family.written - HintId.ROM_HELP, placed = emptyList(), seenTag = null)
+        val short = FamilyHints(family.written - HintId.DIALOG_PASTE_LONG_LINE, placed = emptyList(), seenTag = null)
         assertThrows(IllegalArgumentException::class.java) { HintCatalog.shared(FAKE_TERMS, short, FakeHints.ORB_INPUTS) }
     }
 

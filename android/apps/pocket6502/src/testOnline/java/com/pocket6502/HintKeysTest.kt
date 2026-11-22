@@ -135,7 +135,9 @@ class HintKeysTest {
             // 2026-11: SPLIT's strips have no camera, so nothing to unlock, scroll or zoom
             "split_padlock",
             // 2026-11-20 (feat/atari-family): the Atari has no mouse, so its catalogue has no mouse hints
-            "strip_touchpad.atari", "mouse_on_picture.atari"
+            "strip_touchpad.atari", "mouse_on_picture.atari",
+            // 2026-11-22: ROM SETUP's HELP hint is one text for every machine, under the bare key
+            "rom_help.c64", "rom_help.atari"
         )
     }
 }

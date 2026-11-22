@@ -269,7 +269,6 @@ object HintCatalog {
         HintId.WORDS_LISTS,
         HintId.STRIP_TOUCHPAD,
         HintId.MOUSE_ON_PICTURE,
-        HintId.ROM_HELP,
         HintId.DIALOG_PASTE_LONG_LINE
     )
 
@@ -295,8 +294,8 @@ object HintCatalog {
         val notLeftToIt = family.written.keys - toWrite
         require(notLeftToIt.isEmpty()) { "The family writes hints the shared catalogue writes itself, or its machines can't show: $notLeftToIt" }
         val wording = HintWording(terms, family, inputs)
-        return words(wording) + game(wording) + HintCatalogScreens.library(wording) + HintCatalogScreens.editor +
-            HintCatalogScreens.romSetup(wording) + HintCatalogScreens.others(wording)
+        return words(wording) + game(wording) + HintCatalogScreens.library + HintCatalogScreens.editor +
+            HintCatalogScreens.romSetup + HintCatalogScreens.others(wording)
     }
 
     /**

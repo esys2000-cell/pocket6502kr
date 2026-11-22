@@ -23,8 +23,6 @@ object AppleHints {
             "the touchpad it started on, even if it crosses the screen. To drag, hold MOUSE BUTTON and swipe here.",
         HintId.MOUSE_ON_PICTURE to "Click the Apple's screen to use your mouse on the IIgs. " +
             "Right-click or press F12 to get it back.",
-        HintId.ROM_HELP to "HELP opens the online help: every ROM's file name, size and hash (the same files " +
-            "as audetto's AppleWin port), and how to check a file yourself.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Apple II takes at most ${AppleText.MAX_LINE_LENGTH} " +
             "characters per line, so BASIC cuts this one short. Split it first if you can."
     )

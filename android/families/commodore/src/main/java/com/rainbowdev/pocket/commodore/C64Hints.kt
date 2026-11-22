@@ -31,8 +31,6 @@ object C64Hints {
             "and tap to click. To drag, hold $LEFT_BUTTON and drag here.",
         HintId.MOUSE_ON_PICTURE to "Click the C64's screen to use your mouse as the 1351 " +
             "(SYS → ${C64Model.PORTS.title}). To get it back, press F12 or a mouse button the 1351 doesn't have.",
-        HintId.ROM_HELP to "HELP opens the online help. The C64 needs its BASIC, KERNAL and character ROMs, " +
-            "and the 1541-II's ROM for disks. Each one is the same as MAME's (same hash), under the name shown here.",
         HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Paste.MAX_LINE_LENGTH} characters " +
             "per line (two screen rows), so it cuts this one short. Split it first if you can."
     )
