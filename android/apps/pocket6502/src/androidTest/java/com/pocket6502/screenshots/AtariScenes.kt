@@ -70,16 +70,16 @@ internal object AtariScenes {
             openTitle("Tass Times", folder = FOLDER)
             shot("atari-07-title-page")
         },
-        // START A PROGRAM on the DOS 2 test disk: its machine-code programs.
+        // START A PROGRAM on the DOS 2 test disk, whose card is named after its two programs.
         scene("atari-08-start-program") {
             launch { onTheAtari() }
             ejectAll()
-            openTitle("DOSPACK", folder = FOLDER)
+            openTitle("DOSPACK", shown = "First · Reader", folder = FOLDER)
             tap("▶ START A PROGRAM")
             shot("atari-08-start-program")
             tap("CANCEL")
         },
-        // The Atarimania library at the letter P, Pac-Man first: each game's title, year and publisher.
+        // The Atarimania library at the letter H, Hacker in its first rows: each game's title, year and publisher.
         scene("atari-09-atarimania") {
             launch { onTheAtari() }
             openLibrary()
@@ -110,10 +110,13 @@ internal object AtariScenes {
     private const val PADDLES_PROFILE = "game-paddles-atari"
     /** ROM SETUP's last Atari ROM: scrolled to, the Atari's section shows whole. */
     private const val LAST_ROM = "ATARIBAS.ROM"
-    /** The online library's button, and a letter whose list starts with a game every Atari player knows. */
+    /**
+     * The online library's button, and a letter in view when it opens (A to J)
+     * whose list has a game Atari players know near its top.
+     */
     private const val ATARIMANIA = "Atarimania (Atari)"
-    private const val ATARIMANIA_LETTER = "P"
-    private const val ATARIMANIA_GAME = "Pac-Man"
+    private const val ATARIMANIA_LETTER = "H"
+    private const val ATARIMANIA_GAME = "Hacker"
     private const val GAME_START_MS = 20_000L
     private const val KEYBOARD_OPACITY_PERCENT = 45
     private const val READY_MS = 15_000L
