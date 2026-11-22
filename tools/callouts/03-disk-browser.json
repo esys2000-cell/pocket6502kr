@@ -1,0 +1,54 @@
+{
+  "callouts": [
+    {
+      "on": "Drives",
+      "at": [
+        20,
+        130
+      ]
+    },
+    {
+      "on": "eject",
+      "at": [
+        500,
+        86
+      ]
+    },
+    {
+      "on": "padlock",
+      "at": [
+        370,
+        86
+      ]
+    },
+    {
+      "on": "Change Folder",
+      "at": [
+        213,
+        346
+      ]
+    },
+    {
+      "on": "the online libraries",
+      "at": [
+        213,
+        413
+      ]
+    },
+    {
+      "on": "files",
+      "at": [
+        640,
+        182
+      ]
+    },
+    {
+      "on": "close",
+      "at": [
+        988,
+        22
+      ],
+      "colour": "red"
+    }
+  ]
+}

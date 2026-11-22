@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "CANCEL / SAVE",
+      "at": [
+        470,
+        27
+      ]
+    },
+    {
+      "on": "message line",
+      "at": [
+        395,
+        114
+      ]
+    },
+    {
+      "on": "ADD",
+      "at": [
+        520,
+        150
+      ]
+    },
+    {
+      "on": "left strip",
+      "at": [
+        100,
+        260
+      ]
+    },
+    {
+      "on": "right strip",
+      "at": [
+        985,
+        445
+      ]
+    }
+  ]
+}

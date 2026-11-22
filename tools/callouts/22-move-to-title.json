@@ -1,0 +1,18 @@
+{
+  "callouts": [
+    {
+      "on": "New title",
+      "at": [
+        690,
+        97
+      ]
+    },
+    {
+      "on": "the other titles",
+      "at": [
+        690,
+        147
+      ]
+    }
+  ]
+}

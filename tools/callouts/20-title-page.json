@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "Picture",
+      "at": [
+        312,
+        230
+      ]
+    },
+    {
+      "on": "name and facts",
+      "at": [
+        800,
+        70
+      ]
+    },
+    {
+      "on": "buttons",
+      "at": [
+        890,
+        146
+      ]
+    },
+    {
+      "on": "disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE)",
+      "at": [
+        650,
+        402
+      ]
+    },
+    {
+      "on": "RENAME",
+      "at": [
+        862,
+        34
+      ]
+    }
+  ]
+}

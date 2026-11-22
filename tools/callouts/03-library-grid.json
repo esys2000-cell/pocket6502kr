@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "Drives",
+      "at": [
+        268,
+        135
+      ]
+    },
+    {
+      "on": "Change Folder",
+      "at": [
+        250,
+        346
+      ]
+    },
+    {
+      "on": "the online libraries",
+      "at": [
+        250,
+        413
+      ]
+    },
+    {
+      "on": "top bar",
+      "at": [
+        600,
+        34
+      ]
+    },
+    {
+      "on": "title cards",
+      "at": [
+        661,
+        262
+      ]
+    }
+  ]
+}

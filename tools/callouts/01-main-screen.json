@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "Left strip",
+      "at": [
+        190,
+        300
+      ]
+    },
+    {
+      "on": "Apple II display",
+      "at": [
+        380,
+        230
+      ]
+    },
+    {
+      "on": "right strip",
+      "at": [
+        925,
+        122
+      ]
+    },
+    {
+      "on": "toolbar",
+      "at": [
+        175,
+        452
+      ]
+    },
+    {
+      "on": "disk activity",
+      "at": [
+        755,
+        410
+      ]
+    }
+  ]
+}

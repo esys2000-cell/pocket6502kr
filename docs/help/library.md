@@ -116,39 +116,66 @@ disks in the drives.
 
 ## What a game starts on {#game-model}
 
-Under a game's buttons, a box says what BOOT starts it on, a line for each
-choice, for example **MODEL SYS · 130XE** over **ROM AUTO · Atari's own OS**,
-with a **›**. Tap it to choose.
+Each game's page has a box that shows what **▶ BOOT** will start the game on.
 
-<div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown, 2 files, NO PICTURE YET: BOOT, ★ LOAD SAVE and PROGRAMS ON DISK, then the box MODEL SYS · 130XE over ROM AUTO · Atari's own OS with ›. Below, the rows 1 Side A with ★ BOOT lit and 2 Side B with ☆ BOOT, each with D1 and MOVE TO TITLE" src="screenshots/atari-07-title-page.jpg"/></div>
+<div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
 
-<p class="caption">Above: <strong>Tass Times in Tonetown</strong>'s page: it starts on the model SYS → MODEL has, a 130XE, on Atari's own OS.</p>
+<p class="caption">Above: The page of <strong>Tass Times in Tonetown</strong>.</p>
 
-The choices are on drums, like a combination lock's wheels: drag one, or
-flick it, and it clicks into place on a stop. Tap the stop above or below to
-turn to it. What a drum stops on is kept at once; **DONE** closes it.
+<ul class="callout-list">
+<li><strong>The box</strong> - what BOOT starts this game on</li>
+</ul>
 
-<div class="screenshot"><img alt="BOOT STARTS IT ON over the page of the IIgs game Alien Mind: the ROM drum with AUTO in its window between the stops above and 03 below, and the line AUTO starts it on IIgs ROM 01, the only ROM it runs on, then DONE" src="screenshots/46-starts-on-drums.jpg"/></div>
+The box has one line for each setting:
 
-<p class="caption">Above: The ROM drum for <strong>Alien Mind</strong>, on AUTO, saying which ROM that picks and why.</p>
+- **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
+    starts on the model chosen in SYS → MODEL, which is the 130XE.
+- **ROM** is the computer's operating system. Here it says **AUTO · Atari's
+    own OS**: the app chooses, and it chose Atari's own OS.
 
-- **MODEL** (for a machine with more than one model): **SYS**, then each
-  model, named as in [SYS → MODEL](system.md). On SYS, BOOT uses the model
-  you last chose in SYS → MODEL for that machine, and the drums say which.
-  Choose a model, and BOOT always starts this game on it; your other games
-  stay on SYS.
-- **GAME** in place of SYS: the game needs a particular model, as the
-  library knows (for example an Atari game that needs the 130XE's 128K).
-  BOOT starts it on that model, on your own TV standard (PAL or NTSC, as
-  SYS → MODEL has it), and the drums say why. Choose a model to start it
-  on another.
-- **ROM** (for a machine whose games can choose one): **AUTO** lets the app
-  pick, and says which it picked; or choose one, and BOOT always starts this
-  game on it. See [Apple IIgs games](apple-ii.md#iigs-games) and the
-  [Atari's ROMs](atari-8-bit.md#roms).
+### Changing what a game starts on
 
-If the ROM BOOT needs isn't in your ROM folder, the page says so under the
-line.
+1. Tap the box. The **BOOT STARTS IT ON** window opens.
+2. Drag the drum up or down until the setting you want is in the middle. You
+    can also tap the setting just above or below the middle.
+3. Tap **DONE**.
+
+The change is saved straight away. It only affects this game.
+
+<div class="screenshot"><img alt="The BOOT STARTS IT ON window for the IIgs game Alien Mind. Callout 1 is on the drum's middle, which shows AUTO; 2 on the setting below it, 03; 3 on the line AUTO starts it on IIgs ROM 01, the only ROM it runs on; 4 on DONE" src="screenshots/46-starts-on-drums-annotated.jpg"/></div>
+
+<p class="caption">Above: The BOOT STARTS IT ON window for <strong>Alien Mind</strong>, an Apple IIgs game.</p>
+
+<ul class="callout-list">
+<li><strong>The drum</strong> - the setting in the middle is the one in use. Here it's AUTO</li>
+<li><strong>The next setting</strong> - tap it to move the drum to it</li>
+<li><strong>What it means</strong> - here, that AUTO starts the game on ROM 01, because the game only runs on that ROM</li>
+<li><strong>DONE</strong> - closes the window</li>
+</ul>
+
+### The settings
+
+**MODEL** (on machines that have more than one model):
+
+- **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
+    This is how every game starts until you change it.
+- **A model's name** - the game always starts on that model. Your other games
+    don't change.
+- **GAME** - shown instead of SYS when the game needs one particular model,
+    for example an Atari game that needs the 130XE's extra memory. The game
+    starts on that model. If you chose PAL or NTSC in SYS → MODEL, it keeps
+    your choice.
+
+**ROM** (on machines whose games can need different ROMs):
+
+- **AUTO** - the app chooses the ROM. The window tells you which one.
+- **A ROM's name** - the game always starts on that ROM.
+
+More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
+Atari's ROMs](atari-8-bit.md#roms).
+
+If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
+the box.
 
 ## Starting a game (BOOT) {#booting}
 

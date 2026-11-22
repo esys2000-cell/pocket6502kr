@@ -1,0 +1,25 @@
+{
+  "callouts": [
+    {
+      "on": "Name",
+      "at": [
+        825,
+        124
+      ]
+    },
+    {
+      "on": "START A PROGRAM",
+      "at": [
+        945,
+        162
+      ]
+    },
+    {
+      "on": "PROGRAMS ON DISK",
+      "at": [
+        980,
+        214
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "callouts": [
+    {
+      "on": "ON THE DISK",
+      "at": [
+        415,
+        45
+      ]
+    },
+    {
+      "on": "ON THE CARD",
+      "at": [
+        640,
+        40
+      ]
+    },
+    {
+      "on": "the icons' line",
+      "at": [
+        878,
+        71
+      ]
+    },
+    {
+      "on": "a program's icon",
+      "at": [
+        521,
+        330
+      ]
+    },
+    {
+      "on": "Add a program",
+      "at": [
+        800,
+        400
+      ]
+    },
+    {
+      "on": "SAVE / CANCEL",
+      "at": [
+        845,
+        441
+      ]
+    }
+  ]
+}
