@@ -51,6 +51,7 @@ value class HintId(val key: String) {
         val PAGE_START_PROGRAM = HintId("page_start_program")
         val PAGE_LOAD_SAVE = HintId("page_load_save")
         val PAGE_STARTS_ON = HintId("page_starts_on")
+        val PAGE_ROM_CHOICE = HintId("page_rom_choice")
 
         // Save states
         val SAVES_SELECT = HintId("saves_select")
@@ -87,6 +88,7 @@ value class HintId(val key: String) {
         val ROM_PICK_FOLDER = HintId("rom_pick_folder")
         val ROM_NOT_USABLE = HintId("rom_not_usable")
         val ROM_HELP = HintId("rom_help")
+        val ROM_CHOICES = HintId("rom_choices")
         val ROM_RESCAN = HintId("rom_rescan")
 
         // PROGRAMS ON DISK

@@ -50,26 +50,6 @@ object AppleHints {
                 text = "Tap CTL, then RESET, for the IIgs's Ctrl-Reset, which stops a program. The toolbar's RESET " +
                     "restarts the IIgs instead. OA is the Apple key, and OPTION is the Option key."
             )
-        ),
-        PlacedHint(
-            before = HintId.PAGE_NO_PICTURE,
-            HintSpec(
-                id = HintId("page_iigs_rom"),
-                target = HintTarget.PAGE_ROM_CHOICE,
-                title = "SOME GAMES NEED ROM 01",
-                text = "If this game won't start, tap here and set ROM to 01 (or 03). BOOT will then always " +
-                    "start it on that ROM."
-            )
-        ),
-        PlacedHint(
-            before = HintId.ROM_HELP,
-            HintSpec(
-                id = HintId("rom_iigs_two"),
-                target = HintTarget.ROM_CHOICE_ROW,
-                title = "TWO IIGS ROMS",
-                text = "Either one runs the IIgs. With both, AUTO uses 03, the newer one. Keep 01 as well: " +
-                    "some older games only start on it (choose 01 on the game's page)."
-            )
         )
     )
 

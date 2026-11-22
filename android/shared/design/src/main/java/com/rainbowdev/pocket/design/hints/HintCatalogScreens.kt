@@ -96,6 +96,12 @@ internal object HintCatalogScreens {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.PAGE_ROM_CHOICE,
+            target = HintTarget.PAGE_ROM_CHOICE,
+            title = "WHICH ROM IT STARTS ON",
+            text = "If this game won't start, tap here and choose another ROM. BOOT will then always start it on that one."
+        ),
+        HintSpec(
             id = HintId.PAGE_NO_PICTURE,
             target = HintTarget.PAGE_PICTURE,
             title = "ADD A PICTURE",
@@ -228,6 +234,13 @@ internal object HintCatalogScreens {
             text = "MISSING: no file of this name in your folder. WRONG SIZE / WRONG HASH: " +
                 "the file is there, but it isn't the right ROM.",
             warning = true
+        ),
+        HintSpec(
+            id = HintId.ROM_CHOICES,
+            target = HintTarget.ROM_CHOICE_ROW,
+            title = "MORE THAN ONE ROM",
+            text = "Any one of these runs the machine, and AUTO picks one when a game doesn't say. Keep them all: " +
+                "some games only start on one of them (choose it on the game's page)."
         ),
         HintSpec(
             id = HintId.ROM_HELP,

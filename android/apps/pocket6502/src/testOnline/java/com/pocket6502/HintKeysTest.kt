@@ -74,7 +74,7 @@ class HintKeysTest {
             "full_opacity", "viewport_resize", "write_protect", "quick_swap", "speed_badge",
             "save_reminder", "continue_panel",
             "library_az", "library_find", "library_building", "library_update", "drive_padlock",
-            "page_boot_mark", "page_boot_asks", "page_drives", "page_move_to_title", "page_no_picture",
+            "page_boot_mark", "page_boot_asks", "page_drives", "page_move_to_title", "page_no_picture", "page_rom_choice", "rom_choices",
             "page_start_program", "page_load_save",
             "saves_select", "saves_export", "editor_arrange",
             "dialog_choose_disk", "dialog_rename", "dialog_start_program", "dialog_paste_long_line",
@@ -137,7 +137,9 @@ class HintKeysTest {
             // 2026-11-20 (feat/atari-family): the Atari has no mouse, so its catalogue has no mouse hints
             "strip_touchpad.atari", "mouse_on_picture.atari",
             // 2026-11-22: ROM SETUP's HELP hint is one text for every machine, under the bare key
-            "rom_help.c64", "rom_help.atari"
+            "rom_help.c64", "rom_help.atari",
+            // 2026-11-22: the ROM choice hints are shared, for any machine with ROMs to choose from
+            "page_iigs_rom", "rom_iigs_two"
         )
     }
 }
