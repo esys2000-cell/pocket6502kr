@@ -58,6 +58,14 @@ static bool start_stream(void) {
         stream = NULL;
         return false;
     }
+    // Which path the phone gave the stream: a reopened one can get another.
+    __android_log_print(ANDROID_LOG_INFO, TAG,
+        "sound stream %lu: %d Hz, %s, %s, burst %d frames, buffer %d of %d frames",
+        (unsigned long)generation, AAudioStream_getSampleRate(stream),
+        AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY ? "low latency" : "normal latency",
+        AAudioStream_getSharingMode(stream) == AAUDIO_SHARING_MODE_EXCLUSIVE ? "exclusive" : "shared",
+        AAudioStream_getFramesPerBurst(stream), AAudioStream_getBufferSizeInFrames(stream),
+        AAudioStream_getBufferCapacityInFrames(stream));
     return true;
 }
 
