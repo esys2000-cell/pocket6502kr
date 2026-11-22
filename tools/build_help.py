@@ -6,8 +6,8 @@ put into template.html. index.md (optional) opens the contents page,
 OUT/help/index.html. In a page's Markdown:
 
   - another page is <slug>.md, or <slug>.md#<id> for one of its headings;
-  - a screenshot is screenshots/<name> (docs/screenshots, which the Pages
-    job publishes as OUT/screenshots);
+  - a screenshot is screenshots/<name> (docs/screenshots, copied whole to
+    OUT/screenshots, so a local preview has every picture the site has);
   - links and sources are written in double quotes in raw HTML.
 
 The build stops, saying where, at a link to a page, heading or screenshot
@@ -25,6 +25,7 @@ since is in site.json's old_anchors, old id to <slug>.md#<id>.
 import html
 import json
 import re
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -239,7 +240,17 @@ def build(source: Path, screenshots: Path, out: Path) -> list[str]:
         pager="",
     ), encoding="utf-8")
     (out / "help.html").write_text(old_address(site, ids, renamed), encoding="utf-8")
+    publish_screenshots(screenshots, out / "screenshots")
     return []
+
+
+def publish_screenshots(screenshots: Path, target: Path) -> None:
+    """[target] made a copy of [screenshots]' pictures, and only them: one retaken shows new, one dropped goes."""
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True)
+    for shot in screenshots.glob("*.jpg"):
+        shutil.copy2(shot, target / shot.name)
 
 
 def main(argv: list[str]) -> int:

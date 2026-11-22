@@ -53,6 +53,17 @@ class BuildHelpTest(unittest.TestCase):
         self.assertNotIn("On this page", two)  # one section: no contents box
         self.assertIn('href="one.html">One</a> <span class="kbd">SYS</span>', self.page("index.html"))
 
+    def test_the_screenshots_are_published_beside_the_help_as_they_are_now(self):
+        self.write("one", "One.\n")
+        self.write("two", "Two.\n")
+        (self.out / "screenshots").mkdir(parents=True)
+        (self.out / "screenshots" / "dropped.jpg").write_bytes(b"old")
+        (self.screenshots / "shot.jpg").write_bytes(b"retaken")
+        self.assertEqual([], build(self.source, self.screenshots, self.out))
+        published = self.out / "screenshots"
+        self.assertEqual(["shot.jpg"], sorted(p.name for p in published.iterdir()), "a shot no longer in the help goes")
+        self.assertEqual(b"retaken", (published / "shot.jpg").read_bytes(), "a retaken shot shows new")
+
     def site_with_old_anchors(self, old_anchors: dict[str, str]) -> None:
         site = json.loads((self.source / "site.json").read_text())
         (self.source / "site.json").write_text(json.dumps(site | {"old_anchors": old_anchors}))
