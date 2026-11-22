@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.core
 
+import kotlin.math.abs
 import kotlin.math.atan2
 
 /**
@@ -17,14 +18,34 @@ value class JoystickState(val mask: Int) {
     companion object {
         /**
          * A stick at [x], [y] (−1 to 1, y down the screen, its dead zone
-         * already at 0, 0) as eight ways: the angle in 45° slices, each
-         * centred on its direction.
+         * already at 0, 0) as eight ways, the way a real stick's switches
+         * close: up, down, left and right each take a [STRAIGHT]° slice and
+         * a diagonal the narrower one between, so a thumb drifting off
+         * straight doesn't press a second direction (walking right in a
+         * game where up and right jumps). The directions [held] stay held
+         * until the stick is [STAY]° past their slice, so a thumb resting
+         * on an edge can't flicker between two.
          */
-        fun ofAxes(x: Float, y: Float): JoystickState {
+        fun ofAxes(x: Float, y: Float, held: JoystickState): JoystickState {
             if (x == 0f && y == 0f) return NONE
             val degrees = (Math.toDegrees(atan2(y.toDouble(), x.toDouble())) + 360.0) % 360.0
-            return SLICES[(((degrees + 22.5) % 360.0) / 45.0).toInt()]
+            val ways = JoystickState(held.mask and FIRE.mask.inv())
+            val kept = SLICES.indexOf(ways).takeIf { it >= 0 && offBy(degrees, it) <= halfSlice(it) + STAY }
+            return SLICES[kept ?: SLICES.indices.first { offBy(degrees, it) <= halfSlice(it) }]
         }
+
+        /** Degrees between [degrees] and the middle of slice [index]. */
+        private fun offBy(degrees: Double, index: Int): Double =
+            abs(degrees - index * 45.0).let { minOf(it, 360.0 - it) }
+
+        /** Half of slice [index]: a straight direction's (even, from east), or a diagonal's, the rest of 90°. */
+        private fun halfSlice(index: Int): Double = if (index % 2 == 0) STRAIGHT / 2 else (90.0 - STRAIGHT) / 2
+
+        /** The degrees each of up, down, left and right takes; a diagonal has 90° less this. */
+        const val STRAIGHT = 60.0
+
+        /** How many degrees past its slice a held direction stays held. */
+        const val STAY = 8.0
 
         val NONE = JoystickState(0)
         val UP = JoystickState(1)

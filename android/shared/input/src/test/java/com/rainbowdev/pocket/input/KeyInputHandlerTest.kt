@@ -494,7 +494,44 @@ class KeyInputHandlerTest {
 
     private var port: Int? = 0
     private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
-    private val digital = KeyInputHandler(digitalEngine, { family }, stickPort = { port }, ticker = ticker)
+    private val digital = KeyInputHandler(digitalEngine, { family }, touchHaptic = { buzzes++ }, stickPort = { port }, ticker = ticker)
+
+    /** [degrees] round from right, y down the screen: -35 is 35° up from right. */
+    private fun KeyInputHandler.pushAt(degrees: Double, source: String = "touch:stick") =
+        Math.toRadians(degrees).let { setPaddleAxesSource(source, kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat()) }
+
+    @Test
+    fun aThumbDriftingUpWhileWalkingRightKeepsWalking() {
+        digital.pushAt(0.0)
+        assertEquals("35° up, past right's edge: still right", StickMove.Holds(JoystickState.RIGHT), digital.pushAt(-35.0))
+        assertEquals(StickMove.Holds(JoystickState.UP + JoystickState.RIGHT), digital.pushAt(-45.0))
+        assertEquals(
+            listOf(Call.Joystick(0, JoystickState.RIGHT), Call.Joystick(0, JoystickState.UP + JoystickState.RIGHT)),
+            digitalEngine.inputCalls
+        )
+    }
+
+    @Test
+    fun eachStickKeepsItsOwnDirection() {
+        digital.pushAt(0.0)
+        assertEquals("a second stick at 35° up has held nothing to keep", StickMove.Holds(JoystickState.UP + JoystickState.RIGHT), digital.pushAt(-35.0, "pad:1"))
+        digital.releasePaddleAxesSource("pad:1")
+        assertEquals("the touch stick takes over, still right", Call.Joystick(0, JoystickState.RIGHT), digitalEngine.inputCalls.last())
+    }
+
+    @Test
+    fun theStickBuzzesAsEachNewDirectionClosesNotAsItWobbles() {
+        digital.pushAt(0.0)
+        digital.pushAt(-20.0)
+        digital.pushAt(-45.0)
+        digital.setPaddleAxesSource("touch:stick", 0f, 0f)
+        assertEquals("right, then up and right; none for the wobble or the centre", 2, buzzes)
+    }
+
+    @Test
+    fun anAnalogueStickIsDrawnWhereItsPut() {
+        assertEquals(StickMove.AsPut, input.setPaddleAxesSource("touch:stick", 0.5f, -0.2f))
+    }
 
     @Test
     fun theStickIsEightWaysAndAnyFireButtonIsFire() {

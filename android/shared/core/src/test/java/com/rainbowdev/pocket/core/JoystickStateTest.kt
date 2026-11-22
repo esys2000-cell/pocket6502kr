@@ -30,23 +30,46 @@ class JoystickStateTest {
         assertTrue(each.none { it.mask and (it.mask - 1) != 0 })
     }
 
+    private fun at(degrees: Double, held: JoystickState = JoystickState.NONE) = Math.toRadians(degrees).let {
+        JoystickState.ofAxes(kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat(), held)
+    }
+
     @Test
-    fun aStickIsEightWaysInSlicesCentredOnEachDirection() {
-        fun at(degrees: Double) = Math.toRadians(degrees).let { JoystickState.ofAxes(kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat()) }
+    fun aStickIsEightWaysWithWideStraightOnesAndNarrowDiagonals() {
         assertEquals(JoystickState.RIGHT, at(0.0))
-        assertEquals(JoystickState.RIGHT, at(22.0))
-        assertEquals(JoystickState.DOWN + JoystickState.RIGHT, at(23.0))
+        assertEquals("30° off straight is still straight", JoystickState.RIGHT, at(29.0))
+        assertEquals(JoystickState.DOWN + JoystickState.RIGHT, at(31.0))
         assertEquals(JoystickState.DOWN, at(90.0))
         assertEquals(JoystickState.DOWN + JoystickState.LEFT, at(135.0))
         assertEquals(JoystickState.LEFT, at(180.0))
         assertEquals(JoystickState.UP + JoystickState.LEFT, at(225.0))
         assertEquals(JoystickState.UP, at(270.0))
-        assertEquals(JoystickState.UP + JoystickState.RIGHT, at(315.0))
-        assertEquals(JoystickState.RIGHT, at(338.0))
+        assertEquals("y is down the screen: up and right", JoystickState.UP + JoystickState.RIGHT, at(315.0))
+        assertEquals(JoystickState.RIGHT, at(331.0))
+    }
+
+    @Test
+    fun aThumbDriftingUpWhileWalkingRightDoesntJump() {
+        val walking = at(0.0)
+        assertEquals("25° up: still walking", JoystickState.RIGHT, at(-25.0, walking))
+        assertEquals("35° up, past the edge but within the stay: still walking", JoystickState.RIGHT, at(-35.0, walking))
+        assertEquals("45° up, the diagonal itself: jumping", JoystickState.UP + JoystickState.RIGHT, at(-45.0, walking))
+    }
+
+    @Test
+    fun aHeldDiagonalStaysPastItsEdgeToo() {
+        val jumping = JoystickState.UP + JoystickState.RIGHT
+        assertEquals(jumping, at(-25.0, jumping))
+        assertEquals("well into right's slice", JoystickState.RIGHT, at(-5.0, jumping))
+    }
+
+    @Test
+    fun fireHeldWithTheDirectionsDoesntChangeTheStay() {
+        assertEquals(JoystickState.RIGHT, at(-35.0, JoystickState.RIGHT + JoystickState.FIRE))
     }
 
     @Test
     fun aCentredStickHoldsNothing() {
-        assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f))
+        assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f, JoystickState.RIGHT))
     }
 }

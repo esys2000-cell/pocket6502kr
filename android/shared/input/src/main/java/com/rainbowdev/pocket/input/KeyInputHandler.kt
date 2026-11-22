@@ -135,7 +135,12 @@ class KeyInputHandler(
      * is sent; when it lets go, the next one takes over, so a touch joystick
      * and (later) a controller stick don't fight.
      */
-    private val paddleAxesOwners = LinkedHashMap<String, Pair<Float, Float>>()
+    private val paddleAxesOwners = LinkedHashMap<String, StickHold>()
+
+    /** Where a holder put the stick, and the directions that holds on a digital joystick (kept for its stay, [JoystickState.ofAxes]). */
+    private data class StickHold(val x: Float, val y: Float, val directions: JoystickState) {
+        val centred: Boolean get() = x == 0f && y == 0f
+    }
 
     /** The fire buttons held, for a digital joystick's one. */
     private var fireMask = 0
@@ -293,27 +298,34 @@ class KeyInputHandler(
 
     /**
      * [source] (e.g. a touch joystick's control ID) moves the joystick to
-     * [x], [y] in -1..1. The newest holder wins. Buzzes once when the stick
-     * leaves the centre (its dead zone already reads as exactly 0, 0).
+     * [x], [y] in -1..1 (its dead zone already reads as exactly 0, 0). The
+     * newest holder wins. An analogue joystick goes there, buzzing once as
+     * it leaves the centre; a digital one holds the directions that is,
+     * each source's own ([JoystickState.ofAxes]), buzzing as each new one
+     * closes, like a real stick's switches. Returns which, for the knob.
      */
-    fun setPaddleAxesSource(source: String, x: Float, y: Float, haptic: Boolean = true) {
+    fun setPaddleAxesSource(source: String, x: Float, y: Float, haptic: Boolean = true): StickMove {
         val previous = paddleAxesOwners.remove(source)
-        val wasCentred = previous == null || (previous.first == 0f && previous.second == 0f)
-        if (haptic && wasCentred && (x != 0f || y != 0f)) touchHaptic()
-        paddleAxesOwners[source] = x to y
-        stickMoved(x, y)
+        val was = previous?.directions ?: JoystickState.NONE
+        val hold = StickHold(x, y, JoystickState.ofAxes(x, y, was))
+        paddleAxesOwners[source] = hold
+        val analogue = engine.capabilities.analogueJoystick
+        if (analogue != null || engine.capabilities.digitalJoysticks == null) {
+            if (haptic && (previous == null || previous.centred) && !hold.centred) touchHaptic()
+            analogue?.setAxes(x, y)
+            return StickMove.AsPut
+        }
+        if (haptic && hold.directions != was && hold.directions != JoystickState.NONE) touchHaptic()
+        sendDigital()
+        return StickMove.Holds(hold.directions)
     }
 
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
-        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
-        stickMoved(x, y)
-    }
-
-    private fun stickMoved(x: Float, y: Float) {
+        val now = paddleAxesOwners.values.lastOrNull()
         val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null) analogue.setAxes(x, y) else sendDigital()
+        if (analogue != null) analogue.setAxes(now?.x ?: 0f, now?.y ?: 0f) else sendDigital()
     }
 
     private fun fireChanged(mask: Int) {
@@ -325,9 +337,9 @@ class KeyInputHandler(
     /** The stick and fire, as the digital joystick has them, to the port it's in (none when unplugged); a port it left is let go. */
     private fun sendDigital() {
         val sticks = engine.capabilities.digitalJoysticks ?: return
-        val (x, y) = paddleAxesOwners.values.lastOrNull() ?: (0f to 0f)
+        val directions = paddleAxesOwners.values.lastOrNull()?.directions ?: JoystickState.NONE
         val fire = if (fireMask != 0) JoystickState.FIRE else JoystickState.NONE
-        val now = stickPort()?.let { port -> port to JoystickState.ofAxes(x, y) + fire }
+        val now = stickPort()?.let { port -> port to directions + fire }
         val last = digitalSent
         if (now == last) return
         if (last != null && last.first != now?.first) sticks.set(last.first, JoystickState.NONE)

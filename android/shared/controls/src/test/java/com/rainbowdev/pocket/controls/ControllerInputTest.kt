@@ -325,19 +325,15 @@ class ControllerInputTest {
 
     @Test
     fun stickDirectionDoesntChatterOnABorder() {
-        // 22.5° is the border between east and south-east; a few degrees
-        // either side keeps the direction already held.
-        val east = ControllerSectors.stickSector(1f, 0f, 0.15f, null)
+        // 30° is the edge between east and south-east (JoystickState.ofAxes);
+        // a few degrees past it keeps the direction already held.
+        fun at(degrees: Double, previous: DpadSector?) = Math.toRadians(degrees).let {
+            ControllerSectors.stickSector(kotlin.math.cos(it).toFloat(), kotlin.math.sin(it).toFloat(), 0.15f, previous)
+        }
+        val east = at(0.0, null)
         assertEquals(DpadSector.EAST, east)
-        val nearBorder = Math.toRadians(26.0)
-        assertEquals(
-            DpadSector.EAST,
-            ControllerSectors.stickSector(kotlin.math.cos(nearBorder).toFloat(), kotlin.math.sin(nearBorder).toFloat(), 0.15f, east)
-        )
-        assertEquals(
-            DpadSector.SOUTH_EAST,
-            ControllerSectors.stickSector(kotlin.math.cos(nearBorder).toFloat(), kotlin.math.sin(nearBorder).toFloat(), 0.15f, null)
-        )
+        assertEquals("held east, just past its edge", DpadSector.EAST, at(35.0, east))
+        assertEquals("not held, past the edge", DpadSector.SOUTH_EAST, at(35.0, null))
     }
 
     @Test

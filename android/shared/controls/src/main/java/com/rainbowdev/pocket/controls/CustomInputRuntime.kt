@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.KeyboardLayout
@@ -52,6 +53,7 @@ import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.input.JoystickResponse
 import com.rainbowdev.pocket.input.PhysicalKeyTokens
+import com.rainbowdev.pocket.input.StickMove
 import com.rainbowdev.pocket.input.TouchDial
 import com.rainbowdev.pocket.input.TouchMouse
 import com.rainbowdev.pocket.input.TouchpadFeel
@@ -75,7 +77,8 @@ fun CustomInputStrip(
     onKeyUp: (Long) -> Unit,
     /** A fire button pressed or let go, with its TURBO (null: off). */
     onPaddleButtonChange: (buttonMask: Int, source: String, pressed: Boolean, turbo: Turbo?) -> Unit,
-    onPaddleAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    /** The stick moved: returns what that did, for its knob. */
+    onPaddleAxesChange: (source: String, x: Float, y: Float) -> StickMove,
     onPaddleAxesRelease: (source: String) -> Unit,
     /** The machine's mouse, for touchpads and mouse buttons (only on machines with one). */
     touchMouse: TouchMouse,
@@ -583,19 +586,29 @@ internal fun DpadFace(
     }
 }
 
+/** A unit step towards [directions] (a diagonal's corner on the circle), y down; none when none is held. */
+private fun towards(directions: JoystickState): Offset {
+    fun way(plus: JoystickState, minus: JoystickState) =
+        (if (directions.isHeld(plus)) 1f else 0f) - (if (directions.isHeld(minus)) 1f else 0f)
+    val step = Offset(way(JoystickState.RIGHT, JoystickState.LEFT), way(JoystickState.DOWN, JoystickState.UP))
+    return if (step == Offset.Zero) step else step / step.getDistance()
+}
+
 @Composable
 private fun RuntimeJoystick(
     source: String,
     deadZone: Float,
     sensitivity: Float,
     responseCurve: Float,
-    onAxesChange: (source: String, x: Float, y: Float) -> Unit,
+    onAxesChange: (source: String, x: Float, y: Float) -> StickMove,
     onAxesRelease: (source: String) -> Unit,
     cancellationKey: Int,
     modifier: Modifier
 ) {
     val colors = PocketTheme.colors
     var knob by remember { mutableStateOf(Offset.Zero) }
+    // A digital joystick's knob sits in the direction it holds, not under the finger: what the machine gets.
+    var move by remember { mutableStateOf<StickMove>(StickMove.AsPut) }
     var pressed by remember { mutableStateOf(false) }
     val latestOnAxesChange by rememberUpdatedState(onAxesChange)
     val latestOnAxesRelease by rememberUpdatedState(onAxesRelease)
@@ -623,7 +636,7 @@ private fun RuntimeJoystick(
                             sensitivity = sensitivity,
                             responseCurve = responseCurve
                         )
-                        latestOnAxesChange(source, x, y)
+                        move = latestOnAxesChange(source, x, y)
                     }
                     update(down.position)
                     try {
@@ -637,6 +650,7 @@ private fun RuntimeJoystick(
                     } finally {
                         pressed = false
                         knob = Offset.Zero
+                        move = StickMove.AsPut
                         latestOnAxesRelease(source)
                     }
                 }
@@ -647,7 +661,10 @@ private fun RuntimeJoystick(
             val radius = size.minDimension * 0.46f
             val knobRadius = radius * 0.25f
             val center = this.center
-            val renderedKnob = Offset(knob.x * 0.70f, knob.y * 0.70f)
+            val renderedKnob = when (val now = move) {
+                StickMove.AsPut -> knob
+                is StickMove.Holds -> towards(now.directions) * (size.minDimension * 0.5f)
+            } * 0.70f
             val knobCenter = center + renderedKnob
             drawCircle(colors.Panel, radius, center)
             drawCircle(
