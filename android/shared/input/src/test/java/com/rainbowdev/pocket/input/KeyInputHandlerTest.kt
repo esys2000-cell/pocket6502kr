@@ -162,6 +162,42 @@ class KeyInputHandlerTest {
         assertTrue(input.activeShiftKeys.isEmpty())
     }
 
+    // --- The DIAL ---------------------------------------------------------
+
+    @Test
+    fun onAMachineWhosePaddlesAreItsStickTheDialIsPaddleZeroAndItsFireButtonZero() {
+        input.setDial(0f, firing = false)
+        input.setDial(1f, firing = true)
+        input.setDial(0.5f, firing = false)
+        assertEquals(
+            "the turn is the stick's left and right, PADDLE FIRE its button 0",
+            listOf(
+                FakeInputEngine.Call.PaddleAxes(-1f, 0f),
+                FakeInputEngine.Call.PaddleAxes(1f, 0f),
+                FakeInputEngine.Call.PaddleButtons(0b01),
+                FakeInputEngine.Call.PaddleAxes(0f, 0f),
+                FakeInputEngine.Call.PaddleButtons(0)
+            ),
+            engine.inputCalls
+        )
+        assertEquals("the dial doesn't buzz through the stick: it has its own feel", 0, buzzes)
+    }
+
+    @Test
+    fun aDialTurnedStaysWhereItIsWhenTheStickLetsGo() {
+        input.setDial(0.25f, firing = false)
+        input.setPaddleAxesSource("stick", 0.3f, 0.6f, haptic = false)
+        input.releasePaddleAxesSource("stick")
+        assertEquals(FakeInputEngine.Call.PaddleAxes(-0.5f, 0f), engine.inputCalls.last())
+    }
+
+    @Test
+    fun aMachineWithPaddlesOfItsOwnGetsTheDialThere() {
+        val withPaddles = FakeInputEngine(hasDial = true)
+        KeyInputHandler(withPaddles, { family }, ticker = ticker).setDial(0.75f, firing = true)
+        assertEquals(listOf(FakeInputEngine.Call.Dial(0.75f, true)), withPaddles.inputCalls)
+    }
+
     // --- Fire buttons and machine buttons ---------------------------------
 
     @Test

@@ -139,6 +139,9 @@ class KeyInputHandler(
      */
     private val paddleAxesOwners = LinkedHashMap<String, StickHold>()
 
+    /** The dial's PADDLE FIRE holds the analogue joystick's button 0 ([setDial]). */
+    private var dialFiring = false
+
     /** Where a holder put the stick, and the directions that holds on a digital joystick (kept for its stay, [JoystickState.ofAxes]). */
     private data class StickHold(val x: Float, val y: Float, val directions: JoystickState) {
         val centred: Boolean get() = x == 0f && y == 0f
@@ -326,6 +329,23 @@ class KeyInputHandler(
         }
     }
 
+    /**
+     * A DIAL turned to [turn] (0 to 1) with its PADDLE FIRE [firing]: to the
+     * machine's own paddles where it has them ([com.rainbowdev.pocket.core.Capabilities.dial]).
+     * On a machine whose paddles are its analogue joystick (the Apple's),
+     * the dial is paddle 0, the stick's left and right, and PADDLE FIRE its
+     * button 0: one more holder of the stick, the newest winning, where it
+     * stays turned once the finger's off, as a paddle's knob does.
+     */
+    fun setDial(turn: Float, firing: Boolean) {
+        engine.capabilities.dial?.let { return it.set(turn, firing) }
+        if (keyboard().joystick != JoystickKind.ANALOGUE) return
+        setPaddleAxesSource(DIAL_SOURCE, turn * 2f - 1f, 0f, haptic = false)
+        if (firing == dialFiring) return
+        dialFiring = firing
+        fireButton(0)?.let { setPaddleButtonMaskSource(it.held, DIAL_SOURCE, firing, haptic = false) }
+    }
+
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
@@ -413,9 +433,13 @@ class KeyInputHandler(
         fireButtons.clear()
         machineButtons.clear()
         paddleAxesOwners.clear()
+        dialFiring = false
         fireMask = 0
         digitalSent = null
         engine.releaseAllInput()
         cancellationEpoch += 1
     }
 }
+
+/** The DIAL's hold on an analogue joystick ([KeyInputHandler.setDial]). */
+private const val DIAL_SOURCE = "dial"

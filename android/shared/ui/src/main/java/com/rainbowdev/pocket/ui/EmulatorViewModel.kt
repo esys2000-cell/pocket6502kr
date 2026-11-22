@@ -260,9 +260,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     // --- The machine's dial (DIALs, PADDLE FIREs) ---
 
-    /** Turn / fire. The engine keeps the turn for the next machine; fires only while game input is on. */
+    /** Turn / fire ([KeyInputHandler.setDial]); fires only while game input is on. */
     private fun dialSet(turn: Float, firing: Boolean) {
-        engine.capabilities.dial?.set(turn, firing && machine.acceptsGameKeys())
+        keyInput.setDial(turn, firing && machine.acceptsGameKeys())
     }
 
 

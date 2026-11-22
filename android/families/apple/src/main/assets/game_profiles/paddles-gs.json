@@ -1,0 +1,78 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "APPLE_IIGS",
+  "profile": {
+    "schemaVersion": 4,
+    "id": "game-paddles-gs",
+    "name": "Paddles",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "ap-esc",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "ESC",
+        "action": "ESC"
+      },
+      {
+        "id": "ap-space",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 6.0,
+          "y": 1.0,
+          "width": 6.0,
+          "height": 3.5
+        },
+        "text": "SPACE",
+        "action": "SPC"
+      },
+      {
+        "id": "ap-dial",
+        "type": "dial",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        }
+      },
+      {
+        "id": "ap-return",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 12.0,
+          "height": 3.5
+        },
+        "text": "RETURN",
+        "action": "RET"
+      },
+      {
+        "id": "ap-fire",
+        "type": "dial_fire",
+        "side": "right",
+        "bounds": {
+          "x": 2.0,
+          "y": 21.0,
+          "width": 8.0,
+          "height": 8.0
+        }
+      }
+    ]
+  }
+}

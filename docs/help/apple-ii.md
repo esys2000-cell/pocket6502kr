@@ -320,7 +320,15 @@ Every Apple tab (APPLE II, APPLE IIe and APPLE IIgs) has these:
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Gamepad</td><td>A controller's buttons only (see <a href="input.md#controller">Controller</a>)</td></tr>
 <tr><td>Joystick</td><td>A joystick and both of its buttons, with ESC, SPACE and RETURN, the keys games most often ask for</td></tr>
+<tr><td>Paddles</td><td>A DIAL and PADDLE FIRE, with the same keys</td></tr>
 </table>
+
+On the Apple the joystick and the paddles are the same thing: the stick's
+left and right is paddle 0, its up and down paddle 1, and its buttons are the
+paddles' buttons. A **DIAL** turns paddle 0, for games such as *Little Brick
+Out*: circle your finger round it, and it stays where you leave it, as a
+paddle's knob does. **PADDLE FIRE** is button 0. Any custom profile can have
+them: they're under **PADDLES** in the [editor](profiles.md#custom-input-editor) (**MOUSE OR PADDLES** on the IIgs).
 
 [Built-in game profiles](profiles.md#builtin-profiles) for the Apple II:
 

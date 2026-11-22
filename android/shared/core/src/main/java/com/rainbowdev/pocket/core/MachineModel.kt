@@ -36,6 +36,12 @@ interface MachineModel {
     val controlPorts: ControlPortHardware?
     /** What the app's mouse drives on it; null when it has nothing a mouse could drive. */
     val mouse: MouseHardware?
+    /**
+     * What its built-in game port takes beside the stick, always in (the
+     * Apple's: its paddles, which the DIAL turns): none on a model whose
+     * devices plug into [controlPorts].
+     */
+    val gamePortInputs: Set<PortInput> get() = emptySet()
     /** START A PROGRAM can start a program on it: not the original Apple II (its ROM waits at the Monitor) or the IIgs (DOS 3.3's start is AppleWin's). */
     val startsPrograms: Boolean
     /**
@@ -145,6 +151,9 @@ data class LastModels private constructor(private val byGroup: Map<ModelGroup, M
     }
 }
 
-/** The app's inputs [this] model's devices take beside the sticks: the mouse when it has one, and its port devices' ([DeviceControls]). */
+/**
+ * The app's inputs [this] model's devices take beside the sticks: the mouse
+ * when it has one, its game port's, and its port devices' ([DeviceControls]).
+ */
 val MachineModel.deviceInputs: Set<PortInput>
-    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + controlPorts?.devices.orEmpty().map { it.input }
+    get() = setOfNotNull(PortInput.Mouse.takeIf { mouse != null }) + gamePortInputs + controlPorts?.devices.orEmpty().map { it.input }

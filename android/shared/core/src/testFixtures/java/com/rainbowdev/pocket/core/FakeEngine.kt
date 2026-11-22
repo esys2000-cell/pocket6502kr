@@ -9,11 +9,13 @@ import android.graphics.Bitmap
  * [resetStartsMedia]: false for one like KEGS ([Capabilities.resetStartsMedia]).
  * [startsPrograms]: false for one with no START A PROGRAM, like KEGS.
  * [hasAnalogueJoystick]: false for one whose stick is digital only, like the C64's.
+ * [hasDial]: true for one whose paddles are a device of their own ([Capabilities.dial]), like the C64's.
  */
 open class FakeEngine(
     resetStartsMedia: Boolean = true,
     startsPrograms: Boolean = true,
-    hasAnalogueJoystick: Boolean = true
+    hasAnalogueJoystick: Boolean = true,
+    hasDial: Boolean = false
 ) : Engine {
     val calls = mutableListOf<String>()
     val threads = mutableListOf<String>()
@@ -66,6 +68,7 @@ open class FakeEngine(
     open fun setSoundCardVolume(percent: Int): Int = percent.also { record("soundCard") }
     open fun showBorder(on: Boolean) = Unit
     open fun setFastLoading(on: Boolean) = Unit
+    open fun setDial(turn: Float, firing: Boolean) = Unit
 
     /** What [wire] answers: false for a machine that refuses what's in its ports. */
     var wireTaken = true
@@ -136,6 +139,7 @@ open class FakeEngine(
             override fun setCapsLock(on: Boolean) = this@FakeEngine.setCapsLock(on)
         },
         machineButtons = MachineButtons(::setMachineButtons),
+        dial = if (!hasDial) null else DialPort(::setDial),
         analogueJoystick = if (!hasAnalogueJoystick) null else object : AnalogueJoystick {
             override fun setAxes(x: Float, y: Float) = this@FakeEngine.setAxes(x, y)
             override fun setButtons(mask: Int) = setFireButtons(mask)

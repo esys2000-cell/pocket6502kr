@@ -54,7 +54,10 @@ class ShippedProfilesTest {
         "game-mouse-gs",
         "game-joystick",
         "game-joystick-ii",
-        "game-joystick-gs"
+        "game-joystick-gs",
+        "game-paddles",
+        "game-paddles-ii",
+        "game-paddles-gs"
     )
 
     /** The Gamepad built-ins carry exactly the app's default controller map. */
@@ -82,6 +85,22 @@ class ShippedProfilesTest {
             assertEquals(
                 name,
                 listOf(ControlSettings.Joystick(), ControlSettings.PaddleButton(1), ControlSettings.PaddleButton(0)),
+                profile.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
+            )
+        }
+    }
+
+    /** Each Apple keyboard has a Paddles built-in: the DIAL (paddle 0) and its PADDLE FIRE. */
+    @Test
+    fun eachKeyboardHasAPaddlesBuiltIn() {
+        listOf("paddles.json" to iie, "paddles-ii.json" to ii, "paddles-gs.json" to iigs).forEach { (name, family) ->
+            val file = bundledFiles().first { it.name == name }
+            val (fileFamily, profile) = BuiltInProfiles.parse(file.readText(), AppleModel.CATALOG.keyboards)
+            assertEquals(name, family, fileFamily)
+            assertEquals(name, "Paddles", profile.name)
+            assertEquals(
+                name,
+                listOf(ControlSettings.Dial, ControlSettings.DialFire),
                 profile.controls.map { it.settings }.filterNot { it is ControlSettings.Key }
             )
         }
