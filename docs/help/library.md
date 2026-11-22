@@ -520,6 +520,10 @@ viewing and is on the cards straight away, named by the library.
   letter, then a game: each row says its title, year and publisher. A game
   with several versions opens a list of them. Tap ⬇ to download it
 
+<div class="screenshot"><img alt="The Atarimania library open at /H/ beside the folder's own files on the left: .. at the top, then H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision, Hacker · 1985 · Activision UK, Hacker Boulder Dash and Hacker's Night (A) · 1990 · AMC-Verlag, each with ⬇ and ZIP" src="screenshots/atari-09-atarimania.jpg"/></div>
+
+<p class="caption">Above: Atarimania at the letter H. Each row is a game's title, year and publisher; tap ⬇ to download it.</p>
+
 A game from Atarimania comes as a zip. Its Atari files are unpacked into your
 folder; a game's notes aren't kept. Sides of one game share its card, and
 its first side is the one BOOT starts. A game that needs a particular Atari

@@ -130,6 +130,10 @@ disk boots, aren't offered: BOOT starts those. A disk without DOS (most games
 boot straight into themselves) lists nothing, and says there's nothing to
 start but the disk itself. An *.atx* isn't read.
 
+<div class="screenshot"><img alt="Start which program? over the page of the DOS 2 disk Dospack: First, FIRST.COM · Machine code, and Reader, READER.COM · Machine code, each with ▶ START; then Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it. and CANCEL" src="screenshots/atari-08-start-program.jpg"/></div>
+
+<p class="caption">Above: START A PROGRAM on a DOS 2 disk with two programs.</p>
+
 A program on a disk whose DOS can't load it is run off the disk without DOS;
 its row says **Runs without DOS**. One that loads more from the disk may stop.
 
