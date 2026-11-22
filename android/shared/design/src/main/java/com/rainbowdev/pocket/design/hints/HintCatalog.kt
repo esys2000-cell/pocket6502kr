@@ -102,6 +102,15 @@ object HintCatalog {
             due = { it.controllerMode && it.controllerConnected }
         ),
         HintSpec(
+            id = HintId.PROFILE_CHOICE,
+            target = HintTarget.LEFT_STRIP,
+            alsoTarget = HintTarget.RIGHT_STRIP,
+            title = "PICK A PROFILE",
+            text = "TOUCHSCREEN and CONTROLLER use the profile chosen in INPUT → PROFILES. " +
+                "Pick one that suits the game, such as Joystick, or create your own.",
+            due = { it.touchscreenMode || it.controllerMode }
+        ),
+        HintSpec(
             id = HintId.TOUCH_AND_CONTROLLER,
             target = HintTarget.LEFT_STRIP,
             alsoTarget = HintTarget.RIGHT_STRIP,

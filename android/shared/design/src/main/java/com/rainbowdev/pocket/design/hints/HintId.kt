@@ -75,6 +75,7 @@ value class HintId(val key: String) {
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
         val HOLD_TO_LOCK = HintId("hold_to_lock")
+        val PROFILE_CHOICE = HintId("profile_choice")
 
         // Inside popups
         val DIALOG_CHOOSE_DISK = HintId("dialog_choose_disk")

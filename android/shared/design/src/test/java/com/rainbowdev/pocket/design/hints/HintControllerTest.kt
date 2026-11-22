@@ -41,9 +41,13 @@ class HintControllerTest {
         run(inController)
         assertEquals(setOf("controller_mode"), store.seen)
         hints.dismiss(now)
+        // CONTROLLER has a second hint, which comes next and then goes the same way.
+        run(inController, ms = HintController.GAP_MS + HintController.SETTLE_MS + 200)
+        assertEquals(HintId.PROFILE_CHOICE, hints.current?.id)
+        hints.dismiss(now)
         run(HintSignals())
         run(inController, ms = 5_000)
-        assertNull(hints.current)
+        assertNull("both were seen", hints.current)
     }
 
     @Test
@@ -74,13 +78,12 @@ class HintControllerTest {
 
     @Test
     fun theNextHintWaitsForTheGap() {
-        val both = strips + HintTarget.KEYBOARD_BUTTON
-        run(inController, both)
+        run(inController)
         hints.dismiss(now)
-        run(inController, both, ms = HintController.GAP_MS - 100)
+        run(inController, ms = HintController.GAP_MS - 100)
         assertNull(hints.current)
-        run(inController, both, ms = 100 + HintController.SETTLE_MS + 100)
-        assertEquals(HintId.KEYBOARD_BUTTON, hints.current?.id)
+        run(inController, ms = 100 + HintController.SETTLE_MS + 100)
+        assertEquals(HintId.PROFILE_CHOICE, hints.current?.id)
     }
 
     @Test

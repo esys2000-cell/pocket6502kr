@@ -113,6 +113,8 @@ class HintKeysTest {
             "letter_layouts",
             // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard
             "hold_to_lock",
+            // 2026-11: TOUCHSCREEN and CONTROLLER play INPUT → PROFILES' profile
+            "profile_choice",
             // 2026-11 (feat/c64-game-profiles): a strip control whose stick, mouse or paddles aren't plugged in
             "c64_joystick_unplugged", "c64_mouse_unplugged", "c64_paddles_unplugged",
             // 2026-11 (feat/atari-family): the Atari's texts for the shared hints, and its unplugged joystick
