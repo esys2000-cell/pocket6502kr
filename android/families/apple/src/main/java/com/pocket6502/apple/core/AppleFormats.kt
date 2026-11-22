@@ -38,6 +38,4 @@ object AppleFormats {
     fun isImage(fileName: String): Boolean = fileExtension(fileName) in IMAGES
 
     fun isTwoImg(fileName: String): Boolean = fileExtension(fileName) in TWO_IMG
-
-    fun isShrinkIt(fileName: String): Boolean = fileExtension(fileName) in SHRINKIT
 }

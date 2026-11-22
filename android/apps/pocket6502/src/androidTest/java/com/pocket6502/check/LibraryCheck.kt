@@ -16,16 +16,17 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.EditsCodec
+import com.rainbowdev.pocket.library.MachineReaders
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DiskFolder
 import com.rainbowdev.pocket.media.child
 import com.rainbowdev.pocket.media.folderAt
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
 import java.io.File
 import java.util.Locale
 import java.util.regex.Pattern
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
 
 /**
  * The disk library as the user drives it, on the phone (tools/check.bat
@@ -400,11 +401,14 @@ class LibraryCheck {
     /** A card's ROM chosen on its page, in the library's edits of one folder. */
     private data class RomChoice(val editsFile: String, val gameId: String, val label: String)
 
+    /** The Apple's disk readers as the library has every machine's: what its edits are read with. */
+    private val appleReaders = MachineReaders(listOf(MachineReaders.Family(AppleModel.CATALOG.groups, AppleLibrary.readers)))
+
     /** Every card's ROM chosen, as the library keeps them. */
     private fun romChoices(): Set<RomChoice> =
         File(checkContext.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
-                EditsCodec(AppleLibrary.machineReaders).decode(file.readText()).roms
+                EditsCodec(appleReaders).decode(file.readText()).roms
                     .map { (id, label) -> RomChoice(file.name, id, label) }
             }
 

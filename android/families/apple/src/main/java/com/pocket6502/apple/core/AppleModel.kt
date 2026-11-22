@@ -81,9 +81,6 @@ enum class AppleModel(
 
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 
-        fun fromNativeIdOrDefault(id: Int): AppleModel =
-            fromNativeId(id) ?: DEFAULT
-
         val DEFAULT = IIE_ENHANCED
 
         private val BOOT_ORDER = listOf(AppleSlots.HD, AppleSlots.D1)

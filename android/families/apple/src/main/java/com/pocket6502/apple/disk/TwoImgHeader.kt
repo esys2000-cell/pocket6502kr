@@ -13,7 +13,6 @@ class TwoImgHeader private constructor(val format: Int, val offset: Int, val len
 
     companion object {
         const val SIZE = 64
-        const val DOS_ORDER = 0
         const val PRODOS_ORDER = 1
         const val NIBBLES = 2
 

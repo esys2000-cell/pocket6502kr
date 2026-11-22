@@ -16,8 +16,7 @@ internal object HostCodes {
     const val NOT_A_CORE = 2
     const val UNREADABLE = 3
     const val REFUSED = 4
-    const val ALREADY_LOADED = 5
-    const val NO_SUCH_DISK = 6
+    // 5 and 6 never reach here: a process loads one game, and no call picks a disk by its number.
     const val NO_FRAME_MEMORY = 100
     /** pocket_libretro.h's POCKET_TAPE_EMPTY: no tape in the deck. */
     private const val TAPE_EMPTY = 5

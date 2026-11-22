@@ -7,7 +7,6 @@ import com.rainbowdev.pocket.library.DiskFile
 import com.rainbowdev.pocket.library.FileType
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.ProgramReader
-import com.rainbowdev.pocket.library.MachineReaders
 import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.library.StartFile
@@ -92,9 +91,6 @@ object AppleLibrary {
 
     /** The family's disk readers: DOS 3.3 and ProDOS share their disk images, so one reads both. */
     val readers = ProgramReaders(listOf(programs))
-
-    /** The Apple's readers as the library has every machine's, for code that reads its edits alone (the on-device checks). */
-    val machineReaders = MachineReaders(listOf(MachineReaders.Family(AppleModel.CATALOG.groups, readers)))
 
     /** DOS 3.3's one-letter type as the library keeps it. */
     private fun dos33Type(letter: Char) = FileType(letter.toString())
