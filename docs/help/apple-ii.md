@@ -314,6 +314,14 @@ Apple's screen, a hint says so. A note says how to get it back, and a
 
 ## Built-in profiles {#builtin-profiles}
 
+Every Apple tab (APPLE II, APPLE IIe and APPLE IIgs) has these:
+
+<table class="gesture-table">
+<tr><th>Profile</th><th>What it has</th></tr>
+<tr><td>Gamepad</td><td>A controller's buttons only (see <a href="input.md#controller">Controller</a>)</td></tr>
+<tr><td>Joystick</td><td>A joystick and both of its buttons, with ESC, SPACE and RETURN, the keys games most often ask for</td></tr>
+</table>
+
 [Built-in game profiles](profiles.md#builtin-profiles) for the Apple II:
 
 - Beyond Castle Wolfenstein
@@ -333,8 +341,8 @@ Apple's screen, a hint says so. A note says how to get it back, and a
 
 Most are on both the APPLE II and the APPLE IIe tabs. Nox Archaist, Prince of
 Persia and The Bard's Tale need an Apple IIe, so they're only on the APPLE IIe
-tab. The APPLE IIgs tab has its own **Gamepad**, and **Mouse** (see [A mouse
-for the Apple IIgs](#iigs-mouse)).
+tab. The APPLE IIgs tab also has **Mouse** (see [A mouse for the Apple
+IIgs](#iigs-mouse)).
 
 ## Example: Nox Archaist {#example-nox}
 
