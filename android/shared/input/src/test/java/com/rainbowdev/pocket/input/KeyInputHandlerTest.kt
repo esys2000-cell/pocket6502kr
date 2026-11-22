@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.KeyDef
 import com.rainbowdev.pocket.core.LetterCase
 import com.rainbowdev.pocket.core.OrbKeyCodes
@@ -494,7 +496,22 @@ class KeyInputHandlerTest {
 
     private var port: Int? = 0
     private val digitalEngine = FakeInputEngine(hasAnalogueJoystick = false)
-    private val digital = KeyInputHandler(digitalEngine, { family }, touchHaptic = { buzzes++ }, stickPort = { port }, ticker = ticker)
+    /** The Orb's keyboard on a machine whose joystick is eight switches. */
+    private val digitalKeyboard = object : KeyboardLayout by OrbKeyboard.FULL {
+        override val joystick = JoystickKind.DIGITAL
+    }
+    private val digital = KeyInputHandler(digitalEngine, { digitalKeyboard }, touchHaptic = { buzzes++ }, stickPort = { port }, ticker = ticker)
+
+    @Test
+    fun theMachinesJoystickKindDecidesHowTheStickWorksAsItsDrawn() {
+        val declaredDigital = KeyInputHandler(engine, { digitalKeyboard }, ticker = ticker)
+        assertEquals(
+            "drawn eight-way, so it works eight-way: never put on the analogue joystick",
+            StickMove.Holds(JoystickState.RIGHT),
+            declaredDigital.setPaddleAxesSource("touch:stick", 1f, 0f)
+        )
+        assertEquals("an engine offering both gets the digital one", listOf(Call.Joystick(0, JoystickState.RIGHT)), engine.inputCalls)
+    }
 
     /** [degrees] round from right, y down the screen: -35 is 35° up from right. */
     private fun KeyInputHandler.pushAt(degrees: Double, source: String = "touch:stick") =

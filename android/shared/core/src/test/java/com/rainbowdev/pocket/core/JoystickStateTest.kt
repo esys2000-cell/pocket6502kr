@@ -69,6 +69,16 @@ class JoystickStateTest {
     }
 
     @Test
+    fun theSlicesGoRoundTheWholeStickOnceStraightOnesWide() {
+        val slices = JoystickState.EIGHT_WAYS.map { requireNotNull(JoystickState.sliceOf(it)) }
+        assertEquals("they cover the circle, no gap or overlap", 360.0, slices.sumOf { it.width }, 1e-9)
+        assertEquals(StickSlice(middle = 0.0, width = JoystickState.STRAIGHT), JoystickState.sliceOf(JoystickState.RIGHT))
+        assertEquals("up and right is between right and up, y down", 315.0, JoystickState.sliceOf(JoystickState.UP + JoystickState.RIGHT)!!.middle, 0.0)
+        slices.zipWithNext().forEach { (a, b) -> assertEquals("each starts where the last ends", a.start + a.width, b.start, 1e-9) }
+        assertEquals("fire is no direction", null, JoystickState.sliceOf(JoystickState.FIRE))
+    }
+
+    @Test
     fun aCentredStickHoldsNothing() {
         assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f, JoystickState.RIGHT))
     }

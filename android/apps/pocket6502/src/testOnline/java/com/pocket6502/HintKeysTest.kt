@@ -123,7 +123,9 @@ class HintKeysTest {
             // 2026-11 (feat/atari-family): the strips' DIAL when no joystick port has the Atari's paddles
             "atari_paddles_unplugged",
             // 2026-11 (feat/atari-family): the game page's MODEL/ROM line, for every machine
-            "page_starts_on"
+            "page_starts_on",
+            // 2026-11 (feat/atarimania-library): a strip joystick's ⚙
+            "editor_joystick_gear"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

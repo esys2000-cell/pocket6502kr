@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionBehavior
 import com.rainbowdev.pocket.core.KeyActionMetadata
@@ -70,9 +71,10 @@ private class HeldButtons(private val send: (Int) -> Unit) {
 
 /**
  * The touch controls', controllers' and keyboards' input, to the machine.
- * The stick and fire buttons drive the engine's analogue joystick (the
- * Apple's paddles); on an engine without one, its digital joystick, the
- * stick's eight ways and any fire button its one.
+ * The stick and fire buttons drive the joystick the machine says it has
+ * ([KeyboardLayout.joystick]): an analogue one (the Apple's paddles) where
+ * they're put, or a digital one, the stick's eight ways and any fire button
+ * its one.
  */
 class KeyInputHandler(
     private val engine: Engine,
@@ -299,7 +301,8 @@ class KeyInputHandler(
     /**
      * [source] (e.g. a touch joystick's control ID) moves the joystick to
      * [x], [y] in -1..1 (its dead zone already reads as exactly 0, 0). The
-     * newest holder wins. An analogue joystick goes there, buzzing once as
+     * newest holder wins. The machine's [JoystickKind] says which it is, as
+     * the touch stick is drawn: an analogue joystick goes there, buzzing once as
      * it leaves the centre; a digital one holds the directions that is,
      * each source's own ([JoystickState.ofAxes]), buzzing as each new one
      * closes, like a real stick's switches. Returns which, for the knob.
@@ -309,29 +312,36 @@ class KeyInputHandler(
         val was = previous?.directions ?: JoystickState.NONE
         val hold = StickHold(x, y, JoystickState.ofAxes(x, y, was))
         paddleAxesOwners[source] = hold
-        val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null || engine.capabilities.digitalJoysticks == null) {
-            if (haptic && (previous == null || previous.centred) && !hold.centred) touchHaptic()
-            analogue?.setAxes(x, y)
-            return StickMove.AsPut
+        return when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> {
+                if (haptic && (previous == null || previous.centred) && !hold.centred) touchHaptic()
+                engine.capabilities.analogueJoystick?.setAxes(x, y)
+                StickMove.AsPut
+            }
+            JoystickKind.DIGITAL -> {
+                if (haptic && hold.directions != was && hold.directions != JoystickState.NONE) touchHaptic()
+                sendDigital()
+                StickMove.Holds(hold.directions)
+            }
         }
-        if (haptic && hold.directions != was && hold.directions != JoystickState.NONE) touchHaptic()
-        sendDigital()
-        return StickMove.Holds(hold.directions)
     }
 
     /** [source] lets go: the previous holder takes over, or the stick centres. */
     fun releasePaddleAxesSource(source: String) {
         if (paddleAxesOwners.remove(source) == null) return
         val now = paddleAxesOwners.values.lastOrNull()
-        val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null) analogue.setAxes(now?.x ?: 0f, now?.y ?: 0f) else sendDigital()
+        when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> engine.capabilities.analogueJoystick?.setAxes(now?.x ?: 0f, now?.y ?: 0f)
+            JoystickKind.DIGITAL -> sendDigital()
+        }
     }
 
     private fun fireChanged(mask: Int) {
         fireMask = mask
-        val analogue = engine.capabilities.analogueJoystick
-        if (analogue != null) analogue.setButtons(mask) else sendDigital()
+        when (keyboard().joystick) {
+            JoystickKind.ANALOGUE -> engine.capabilities.analogueJoystick?.setButtons(mask)
+            JoystickKind.DIGITAL -> sendDigital()
+        }
     }
 
     /** The stick and fire, as the digital joystick has them, to the port it's in (none when unplugged); a port it left is let go. */

@@ -69,6 +69,7 @@ value class HintId(val key: String) {
         val EDITOR_CONTROLLER_PRESS = HintId("editor_controller_press")
         val EDITOR_TOUCHPAD_GEAR = HintId("editor_touchpad_gear")
         val EDITOR_FIRE_GEAR = HintId("editor_fire_gear")
+        val EDITOR_JOYSTICK_GEAR = HintId("editor_joystick_gear")
 
         // Game screen, added later
         val TOUCH_AND_CONTROLLER = HintId("touch_and_controller")
@@ -232,6 +233,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val EDITOR_TOUCHPAD_GEAR = HintTarget("EDITOR_TOUCHPAD_GEAR", HintLayer.EDITOR)
         /** The ⚙ of the profile's first fire button on a strip. */
         val EDITOR_FIRE_GEAR = HintTarget("EDITOR_FIRE_GEAR", HintLayer.EDITOR)
+        /** The ⚙ of the profile's first joystick on a strip. */
+        val EDITOR_JOYSTICK_GEAR = HintTarget("EDITOR_JOYSTICK_GEAR", HintLayer.EDITOR)
 
         // Inside popups
         /** The ▶ (likeliest) disk in BOOT's "which disk?" list. */

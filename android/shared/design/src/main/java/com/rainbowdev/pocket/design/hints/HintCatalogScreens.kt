@@ -167,6 +167,13 @@ internal object HintCatalogScreens {
             gesture = HintGesture.TAP
         ),
         HintSpec(
+            id = HintId.EDITOR_JOYSTICK_GEAR,
+            target = HintTarget.EDITOR_JOYSTICK_GEAR,
+            title = "JOYSTICK SETTINGS",
+            text = "Tap ⚙ for DEAD ZONE (how far you move it before it pushes) and how it responds. Green once changed.",
+            gesture = HintGesture.TAP
+        ),
+        HintSpec(
             id = HintId.EDITOR_ARRANGE,
             target = HintTarget.EDITOR_ARRANGE,
             title = "TIDY THE CONTROLS",

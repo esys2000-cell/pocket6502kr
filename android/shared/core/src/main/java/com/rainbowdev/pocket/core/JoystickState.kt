@@ -34,6 +34,13 @@ value class JoystickState(val mask: Int) {
             return SLICES[kept ?: SLICES.indices.first { offBy(degrees, it) <= halfSlice(it) }]
         }
 
+        /** The eight directions a stick holds, clockwise from right (y down the screen), as [ofAxes] slices them. */
+        val EIGHT_WAYS: List<JoystickState> get() = SLICES
+
+        /** Where [directions]' slice is, as [ofAxes] cuts them; null when they aren't one of the [EIGHT_WAYS]. */
+        fun sliceOf(directions: JoystickState): StickSlice? =
+            SLICES.indexOf(directions).takeIf { it >= 0 }?.let { StickSlice(middle = it * 45.0, width = 2 * halfSlice(it)) }
+
         /** Degrees between [degrees] and the middle of slice [index]. */
         private fun offBy(degrees: Double, index: Int): Double =
             abs(degrees - index * 45.0).let { minOf(it, 360.0 - it) }
@@ -59,4 +66,10 @@ value class JoystickState(val mask: Int) {
             RIGHT, DOWN + RIGHT, DOWN, DOWN + LEFT, LEFT, UP + LEFT, UP, UP + RIGHT
         )
     }
+}
+
+/** One direction's slice of a stick: its [middle] and [width] in degrees, clockwise from right with y down the screen. */
+data class StickSlice(val middle: Double, val width: Double) {
+    /** Where it starts, going clockwise. */
+    val start: Double get() = middle - width / 2
 }

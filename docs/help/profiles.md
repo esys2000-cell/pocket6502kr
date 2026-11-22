@@ -230,7 +230,8 @@ key wider to fit more.</div>
 
 ### Joystick settings
 
-Tap the gear (⚙) in the middle of a joystick to open **JOYSTICK SETTINGS**:
+Tap the gear (⚙) in the middle of a joystick to open **JOYSTICK SETTINGS**. Each
+joystick keeps its own; the gear turns green once they're changed.
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
@@ -238,6 +239,9 @@ Tap the gear (⚙) in the middle of a joystick to open **JOYSTICK SETTINGS**:
 <tr><td>SENSITIVITY</td><td>How far the stick moves for a given finger movement</td></tr>
 <tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
 </table>
+
+On a digital joystick only DEAD ZONE matters: it pushes a direction, not how
+far.
 
 Tap **DONE** to go back.
 

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FireButton
+import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyActionRegistry
 import com.rainbowdev.pocket.core.KeyDef
@@ -137,6 +138,7 @@ fun CustomInputStrip(
                 )
                 is ControlSettings.Joystick -> RuntimeJoystick(
                     source = "touch:${control.id}",
+                    kind = keyboard.joystick,
                     deadZone = settings.shape.deadZone,
                     sensitivity = settings.shape.sensitivity,
                     responseCurve = settings.shape.responseCurve,
@@ -586,17 +588,11 @@ internal fun DpadFace(
     }
 }
 
-/** A unit step towards [directions] (a diagonal's corner on the circle), y down; none when none is held. */
-private fun towards(directions: JoystickState): Offset {
-    fun way(plus: JoystickState, minus: JoystickState) =
-        (if (directions.isHeld(plus)) 1f else 0f) - (if (directions.isHeld(minus)) 1f else 0f)
-    val step = Offset(way(JoystickState.RIGHT, JoystickState.LEFT), way(JoystickState.DOWN, JoystickState.UP))
-    return if (step == Offset.Zero) step else step / step.getDistance()
-}
-
 @Composable
 private fun RuntimeJoystick(
     source: String,
+    /** The machine's joystick: how the stick is drawn, as it works. */
+    kind: JoystickKind,
     deadZone: Float,
     sensitivity: Float,
     responseCurve: Float,
@@ -605,8 +601,8 @@ private fun RuntimeJoystick(
     cancellationKey: Int,
     modifier: Modifier
 ) {
-    val colors = PocketTheme.colors
-    var knob by remember { mutableStateOf(Offset.Zero) }
+    /** Where the finger is, in the stick's radius. */
+    var finger by remember { mutableStateOf(Offset.Zero) }
     // A digital joystick's knob sits in the direction it holds, not under the finger: what the machine gets.
     var move by remember { mutableStateOf<StickMove>(StickMove.AsPut) }
     var pressed by remember { mutableStateOf(false) }
@@ -628,7 +624,7 @@ private fun RuntimeJoystick(
                         } else {
                             delta
                         }
-                        knob = clamped
+                        finger = clamped / radius
                         val (x, y) = JoystickResponse.apply(
                             clamped.x / radius,
                             clamped.y / radius,
@@ -649,7 +645,7 @@ private fun RuntimeJoystick(
                         }
                     } finally {
                         pressed = false
-                        knob = Offset.Zero
+                        finger = Offset.Zero
                         move = StickMove.AsPut
                         latestOnAxesRelease(source)
                     }
@@ -657,68 +653,17 @@ private fun RuntimeJoystick(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val radius = size.minDimension * 0.46f
-            val knobRadius = radius * 0.25f
-            val center = this.center
-            val renderedKnob = when (val now = move) {
-                StickMove.AsPut -> knob
-                is StickMove.Holds -> towards(now.directions) * (size.minDimension * 0.5f)
-            } * 0.70f
-            val knobCenter = center + renderedKnob
-            drawCircle(colors.Panel, radius, center)
-            drawCircle(
-                colors.PhosphorDim.copy(alpha = 0.55f),
-                radius * deadZone.coerceIn(0.05f, 0.95f),
-                center,
-                style = Stroke(1.dp.toPx())
-            )
-            if (pressed) {
-                val angle = Math.toDegrees(
-                    atan2(renderedKnob.y.toDouble(), renderedKnob.x.toDouble())
-                ).toFloat()
-                drawArc(
-                    color = colors.Phosphor,
-                    startAngle = angle - 22f,
-                    sweepAngle = 44f,
-                    useCenter = false,
-                    topLeft = Offset(center.x - radius, center.y - radius),
-                    size = Size(radius * 2f, radius * 2f),
-                    style = Stroke(2.dp.toPx())
-                )
-                drawCircle(
-                    colors.Phosphor.copy(alpha = 0.10f),
-                    radius,
-                    center,
-                    style = Stroke(10.dp.toPx())
-                )
-            }
-            drawCircle(
-                if (pressed) colors.Phosphor else colors.PhosphorDim,
-                radius,
-                center,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
-            )
-            if (pressed) {
-                drawCircle(
-                    colors.Phosphor.copy(alpha = 0.18f),
-                    knobRadius,
-                    knobCenter,
-                    style = Stroke(10.dp.toPx())
-                )
-            }
-            drawCircle(
-                if (pressed) colors.ActiveFill else colors.Panel,
-                knobRadius,
-                knobCenter
-            )
-            drawCircle(
-                if (pressed) colors.Phosphor else colors.PhosphorDim,
-                knobRadius,
-                knobCenter,
-                style = Stroke(if (pressed) 2.dp.toPx() else 1.dp.toPx())
-            )
-        }
+        JoystickFace(
+            kind = kind,
+            deadZone = deadZone,
+            modifier = Modifier.fillMaxSize(),
+            pressed = pressed,
+            knob = when (val now = move) {
+                StickMove.AsPut -> finger
+                is StickMove.Holds -> knobFor(now.directions)
+            },
+            held = (move as? StickMove.Holds)?.directions ?: JoystickState.NONE
+        )
     }
 }
 

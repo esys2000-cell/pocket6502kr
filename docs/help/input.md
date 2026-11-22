@@ -257,7 +257,7 @@ and the screen together.
 <tr><th>Control</th><th>How it works</th></tr>
 <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
 <tr><td>D-pad</td><td>Eight directions and a centre. Slide your finger to change direction. If the centre has a key, lifting your finger off a direction taps it once, e.g. the key a game uses to stop your character walking (see <a href="profiles.md#custom-input-editor">Keys on a D-pad</a>). You can change this per D-pad (see <a href="profiles.md#dpad-settings">D-pad settings</a>)</td></tr>
-<tr><td>Joystick</td><td>Works like the machine's joystick and springs back to the centre when you let go. The ring shows the dead zone. Where the joystick is eight switches, as on most home computers, the knob jumps to the direction pressed. Up, down, left and right take wider slices than the diagonals, and a direction stays pressed until you clearly move past it</td></tr>
+<tr><td>Joystick</td><td>Works like the machine's joystick and springs back to the centre when you let go. The ring shows the dead zone. A digital joystick (the C64's, the Atari's) is drawn eight-sided, and its knob jumps to the direction it's pushing. Straight directions are easier to hold than diagonals, and a direction stays on until you clearly move off it</td></tr>
 <tr><td>Fire buttons</td><td>The joystick's fire buttons, named as on the machine. One can press two at once</td></tr>
 </table>
 
@@ -336,7 +336,7 @@ setting. Haptic settings are global.
 <tr><td>A modifier locking</td><td>When you've held CTRL, ⇧ or another modifier long enough to lock it</td></tr>
 <tr><td>D-pad</td><td>Each time your finger moves into a new direction, and when the centre key is pressed</td></tr>
 <tr><td>Fire buttons</td><td>When you press one</td></tr>
-<tr><td>Joystick</td><td>Once as the stick leaves the dead zone (the ring in the middle), the moment it starts moving your character. On an eight-switch joystick, each time a new direction is pressed</td></tr>
+<tr><td>Joystick</td><td>Once as the stick leaves the dead zone (the ring in the middle), the moment it starts moving your character. On a digital joystick, each time it pushes a new direction</td></tr>
 </table>
 
 A physical keyboard never makes the phone vibrate. If nothing vibrates, check
