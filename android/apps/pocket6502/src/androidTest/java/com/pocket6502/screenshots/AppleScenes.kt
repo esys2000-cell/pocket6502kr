@@ -255,9 +255,10 @@ internal object AppleScenes {
                 tap("EDIT")
                 waitFor("SAVE")
                 shot("06-custom-editor")
-                scrollToAndTap("RIGHT →", inList = "ADD")
-                // A row below RIGHT →, and below the palette's end with its device controls (the DIAL).
-                scrollToAndTap("MOVE", inList = "ADD")
+                // The palette, found while ADD shows: scrolling down to RIGHT → takes ADD off the screen.
+                val palette = listHolding("ADD")
+                scrollToAndTap("RIGHT →", palette)
+                scrollToAndTap("MOVE", palette)
                 shot("07-move-mode")
             } finally {
                 close()

@@ -312,8 +312,11 @@ class TourDriver(val shotsDir: File) {
     }
 
     /** Scrolls the list holding [inList] (e.g. a dialog's first row) until [text] shows, then taps it. */
-    fun scrollToAndTap(text: String, inList: String) {
-        scrollTo(text, listHolding(inList))
+    fun scrollToAndTap(text: String, inList: String) = scrollToAndTap(text, listHolding(inList))
+
+    /** Scrolls [list] until [text] shows, then taps it: for a list whose first rows may have scrolled away. */
+    fun scrollToAndTap(text: String, list: UiObject2) {
+        scrollTo(text, list)
         tap(text)
     }
 
