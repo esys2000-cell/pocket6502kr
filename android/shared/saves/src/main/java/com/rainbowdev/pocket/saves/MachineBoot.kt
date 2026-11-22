@@ -321,7 +321,8 @@ class MachineBoot(
     /**
      * BOOT a game: puts the disk in the booting slot that takes it
      * ([bootSlotFor]: a floppy's, a hard disk's), takes out disks of
-     * other games from the other drives (those not in [GameBoot.keepDrives]),
+     * other games from the machine's other drives (those not in
+     * [GameBoot.keepDrives]; another family's drives keep theirs),
      * then restarts the machine, or starts it if it isn't running. A hard
      * disk left in slot 7 would boot instead of D1, so it's taken out too.
      * The card's title and disk file names become the running game, so saves
@@ -351,7 +352,8 @@ class MachineBoot(
             if (machine.alive) stop()
         }
         if (!disks.put(disk, request.folderPath)) return
-        val others = drives.slots
+        // Only the model's own drives: another family's keep their media for its next start.
+        val others = model.slots
             .filter { it.id != drive && it.id !in request.keepDrives && drives.hasDisk(it.id) }
         for (other in others) disks.eject(other.id)
         // A reset is enough for a floppy. A hard disk needs a full restart:

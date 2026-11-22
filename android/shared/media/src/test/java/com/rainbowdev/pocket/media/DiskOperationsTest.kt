@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.media
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.WriteProtectResult
 import com.rainbowdev.pocket.core.engineStart
@@ -141,6 +143,18 @@ class DiskOperationsTest {
         assertEquals(listOf("eject 2"), engine.calls)
         assertEquals(listOf("writeBack 2", "eject 2"), drives.log)
         assertEquals("Couldn't save changes to Data.dsk: read-only folder", dialog.current)
+    }
+
+    @Test
+    fun anotherFamilysDriveIsEmptiedWithoutAskingTheRunningMachine() = runBlocking {
+        DiskRig(slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            twoFamilies.machine.start(engineStart(OrbModel.MARK_III_PLUS))
+            twoFamilies.engine.calls.clear()
+            twoFamilies.drives.insert(KitSlots.CARTRIDGE.id, "Lode Runner.kit")
+            twoFamilies.disks.eject(KitSlots.CARTRIDGE.id)
+            assertFalse(twoFamilies.drives.hasDisk(KitSlots.CARTRIDGE.id))
+            assertEquals("the Orb has no cartridge port to be told of", emptyList<String>(), twoFamilies.engine.calls)
+        }
     }
 
     @Test

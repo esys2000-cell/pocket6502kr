@@ -108,7 +108,7 @@ class DiskOperations(
             ui.report(messages + "File error: ${e.message}")
             return false
         }
-        if (machine.alive) {
+        if (machine.hasDrive(drive)) {
             // The engine says why it refused (AppleWin's image error, KEGS's "no free drive").
             val refusal = machine.onControl {
                 val result = insert(drive, workingCopy.absolutePath)
@@ -145,7 +145,7 @@ class DiskOperations(
     suspend fun setWriteProtect(drive: SlotId, on: Boolean) {
         if (!drives.slot(drive).takesWriteProtect) return
         if (!drives.setWriteProtected(drive, on)) return
-        if (machine.alive) {
+        if (machine.hasDrive(drive)) {
             when (val result = machine.onControl { capabilities.writeProtect?.set(drive, on) }) {
                 // The drive keeps the setting; an engine with WRITE PROTECT takes it at start.
                 null -> log.warn("write protect ${drives.slot(drive).label}: the running machine can't")
@@ -173,8 +173,9 @@ class DiskOperations(
         ui.report(writeBackMessages(withContext(io) { drives.writeBackAll() }))
     }
 
+    /** Takes [drive]'s disk out of the running machine, when it's one of its drives (another family's isn't). */
     private suspend fun ejectFromMachine(drive: SlotId) {
-        if (!machine.alive) return
+        if (!machine.hasDrive(drive)) return
         machine.onControl { eject(drive) }
     }
 

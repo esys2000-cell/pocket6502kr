@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.ModelUse
@@ -149,6 +150,23 @@ class MachineBootTest {
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(listOf("eject 1", "insert 1", "eject 2", "reset"), engine.calls)
         assertEquals("Karateka", running.current?.title)
+    }
+
+    /** Found on the phone: the Atari's cartridge, still in, was taken out of AppleWin, which has no such drive, and the app crashed. */
+    @Test
+    fun bootingAGameLeavesAnotherFamilysCartridgeInItsPort() = runBlocking {
+        MachineRig(slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            twoFamilies.drives.insert(KitSlots.CARTRIDGE.id, "Lode Runner.kit")
+            twoFamilies.drives.insert(D1, "Old.dsk")
+            twoFamilies.boot.bootDrives(null, romChoice = null)
+            val name = "Karateka.dsk"
+            twoFamilies.boot.bootGame(
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), group = OrbModel.MARK_GROUP)
+            )
+            assertEquals("Karateka.dsk", twoFamilies.drives.fileName(D1))
+            assertEquals("the Kit's cartridge is kept for the Kit's next start", "Lode Runner.kit", twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
+            assertTrue(twoFamilies.machine.alive)
+        }
     }
 
     @Test
