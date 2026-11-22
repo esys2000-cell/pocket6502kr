@@ -256,7 +256,8 @@ internal object AppleScenes {
                 waitFor("SAVE")
                 shot("06-custom-editor")
                 scrollToAndTap("RIGHT →", inList = "ADD")
-                tap("MOVE")
+                // A row below RIGHT →, and below the palette's end with its device controls (the DIAL).
+                scrollToAndTap("MOVE", inList = "ADD")
                 shot("07-move-mode")
             } finally {
                 close()

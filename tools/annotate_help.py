@@ -42,7 +42,7 @@ CALLOUTS = {
     # The moved disk's row, its MOVE TO TITLE.
     "24-moved-disk": [(600, 350), (935, 400)],
     # Put back, New title.
-    "25-put-back": [(690, 97), (690, 147)],
+    "25-put-back": [(748, 97), (748, 147)],
     # Name, START A PROGRAM, PROGRAMS ON DISK.
     "26-compilation-page": [(825, 124), (945, 162), (980, 214)],
     # ON THE DISK, ON THE CARD, the icons' line, a program's icon, Add a program, SAVE / CANCEL.

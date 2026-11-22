@@ -128,7 +128,7 @@ The choices are on drums, like a combination lock's wheels: drag one, or
 flick it, and it clicks into place on a stop. Tap the stop above or below to
 turn to it. What a drum stops on is kept at once; **DONE** closes it.
 
-<div class="screenshot"><img alt="BOOT STARTS IT ON over the page of the IIgs game Alien Mind: the ROM drum with AUTO in its window between the stops above and 03 below, and the line AUTO starts it on IIgs ROM 01: it only runs on that one, then DONE" src="screenshots/46-starts-on-drums.jpg"/></div>
+<div class="screenshot"><img alt="BOOT STARTS IT ON over the page of the IIgs game Alien Mind: the ROM drum with AUTO in its window between the stops above and 03 below, and the line AUTO starts it on IIgs ROM 01, the only ROM it runs on, then DONE" src="screenshots/46-starts-on-drums.jpg"/></div>
 
 <p class="caption">Above: The ROM drum for <strong>Alien Mind</strong>, on AUTO, saying which ROM that picks and why.</p>
 
@@ -269,7 +269,7 @@ instead (see <a href="#booting">Starting a game</a>).</p>
 <li>Its <strong>MOVE TO TITLE</strong> - tap it</li>
 </ul>
 
-<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: Put back, New title, then the other titles, and a CANCEL button. Callouts: 1 on Put back, Undo the move: back where the catalog puts it; 2 on New title" src="screenshots/25-put-back-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The MOVE TO TITLE dialog for boulderdash_1.dsk: Put back, New title, then the other titles, and a CANCEL button. Callouts: 1 on Put back, Undo the move and put it back where the catalog had it; 2 on New title, Make this disk a card of its own" src="screenshots/25-put-back-annotated.jpg"/></div>
 
 <p class="caption">Above: The list for a disk you've moved.</p>
 
