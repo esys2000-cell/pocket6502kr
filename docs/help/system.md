@@ -9,7 +9,7 @@ Tap <span class="kbd">SYS</span> on the toolbar:
 <tr><td>RESET</td><td>Restarts the machine and the game in its drives. If the machine isn't running yet, it starts it</td></tr>
 <tr><td>POWER OFF</td><td>Switches the machine off and goes back to the start screen. What's in the drives stays there, and what the game wrote to it is saved to your files first, so you can swap disks with nothing running. Greyed out when nothing is running. See <a href="#power-off">Switching off</a></td></tr>
 <tr><td>SPEED &gt;</td><td>How fast the machine runs, such as 0.5X, 1X (normal), 2X or 3X; your machine's page lists its speeds. Your choice is remembered, and loading a save state brings back the speed it was saved at. When it isn't normal, the toolbar shows it in amber, e.g. <strong>2X</strong></td></tr>
-<tr><td>FAST LOADING</td><td>Only on the C64, whose tapes and disks can take minutes to load. <strong>ON</strong>: while the C64 is loading from tape or disk, it runs as fast as your phone can, with the sound off, so a game is ready in seconds. Some games load again while you play, for example their next level; those loads are fast too. <strong>OFF</strong> (the default): loading runs at the speed set in <strong>SPEED</strong> (1X is a real C64's speed), so you hear the music some games play while they load. Kept until you change it</td></tr>
+<tr><td>FAST LOADING</td><td>On the C64 and the Atari, whose tapes and disks can take minutes to load. <strong>ON</strong>: while the machine is loading from tape or disk, it runs as fast as your phone can, with the sound off, so a game is ready in seconds. Some games load again while you play, for example their next level; those loads are fast too. <strong>OFF</strong> (the default): loading runs at the speed set in <strong>SPEED</strong> (1X is the real machine's speed), so you hear the music some games play while they load. Kept until you change it</td></tr>
 <tr><td>AUDIO &gt;</td><td>MUTE and the SPEAKER volume, plus the machine's sound card where it has one (see your machine's page)</td></tr>
 <tr><td>Ports &gt;</td><td>On a machine with ports for a joystick, mouse or paddles, named as on the machine: what's plugged into each. Your machine's page lists them</td></tr>
 <tr><td>MODEL &gt;</td><td>Every model of every machine, under its maker (APPLE, COMMODORE, ATARI); your machines' pages list them</td></tr>
@@ -43,8 +43,8 @@ have them. The **ROM SETUP** screen opens by itself whenever the model you've
 chosen is missing ROMs, and you can open it any time with
 <span class="kbd">SYS</span> → **ROMS**, which says **USER SUPPLIED**, or
 **BUILT IN** on an Atari with none of its own. Each machine's page lists the
-files it needs: [Apple II](apple-ii.md#roms) (and the IIgs) and
-[Commodore 64](commodore-64.md#roms).
+files it needs: [Apple II](apple-ii.md#roms) (and the IIgs),
+[Commodore 64](commodore-64.md#roms) and [Atari 8-bit](atari-8-bit.md#roms).
 
 <div class="screenshot"><img alt="ROM Setup screen with numbered callouts: 1 by the title and HELP ›, above the instructions and the ROM folder, 2 beside the APPLE II models II, II Plus, IIe Original and IIe Enhanced, all READY, 3 on the row of buttons CHANGE FOLDER, RESCAN and CLOSE, 4 on the ROM list, which starts with APPLE II, its models, its MACHINE ROMS (Apple2.rom, Apple2_Plus.rom, Apple2e.rom, Apple2e_Enhanced.rom) and its CHARACTER ROMS, every one PRESENT" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 

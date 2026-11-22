@@ -6,7 +6,7 @@ you used last.
 
 <div class="screenshot"><img alt="SYS → MODEL over the C64's blue start screen: SYSTEM at the top, then II, II Plus, IIe Original, IIe Enhanced, IIgs, C64 marked ACTIVE, and C64 NTSC" src="screenshots/c64-05-model.jpg"/></div>
 
-<p class="caption">Above: <strong>MODEL</strong> lists every machine; the C64s are at the end.</p>
+<p class="caption">Above: <strong>MODEL</strong> lists every machine under its maker; the C64s are under <strong>COMMODORE</strong>.</p>
 
 ## ROMs {#roms}
 

@@ -245,7 +245,7 @@ The button is lit while the keys are showing.
 
 <p class="caption">Above: Full mode over <strong>Taipan</strong>, with the opacity slider open at 45% so the game shows through the keys.</p>
 
-### Touchscreen
+### Touchscreen {#touchscreen}
 
 Shows the controls from your custom profile: keys, a D-pad, a joystick, fire
 buttons and the machine's other devices, placed wherever you like on the two strips. Build them in the
