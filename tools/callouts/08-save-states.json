@@ -1,0 +1,7 @@
+{
+  "callouts": [
+    {"on": "FIND", "at": [840, 39]},
+    {"on": "The AUTOSAVE SESSION", "at": [328, 108]},
+    {"on": "A save state", "at": [328, 243]}
+  ]
+}

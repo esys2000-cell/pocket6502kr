@@ -1,0 +1,53 @@
+{
+  "callouts": [
+    {
+      "on": "TOUCHSCREEN | CONTROLLER",
+      "at": [
+        783,
+        71
+      ]
+    },
+    {
+      "on": "message line",
+      "at": [
+        660,
+        106
+      ]
+    },
+    {
+      "on": "D-pad",
+      "at": [
+        182,
+        148
+      ]
+    },
+    {
+      "on": "left stick",
+      "at": [
+        182,
+        302
+      ]
+    },
+    {
+      "on": "what it does",
+      "at": [
+        420,
+        134
+      ]
+    },
+    {
+      "on": "stick settings",
+      "at": [
+        317,
+        240
+      ]
+    },
+    {
+      "on": "a button",
+      "at": [
+        865,
+        215
+      ]
+    }
+  ]
+}

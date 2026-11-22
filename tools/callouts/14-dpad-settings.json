@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "the gear",
+      "at": [
+        225,
+        309
+      ]
+    },
+    {
+      "on": "CENTRE KEY",
+      "at": [
+        369,
+        57
+      ]
+    },
+    {
+      "on": "the two switches",
+      "at": [
+        727,
+        106
+      ]
+    },
+    {
+      "on": "DONE",
+      "at": [
+        696,
+        29
+      ]
+    },
+    {
+      "on": "the dashed ring",
+      "at": [
+        225,
+        383
+      ]
+    }
+  ]
+}

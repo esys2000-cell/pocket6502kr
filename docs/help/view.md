@@ -1,146 +1,145 @@
-Tap <span class="kbd">VIEW</span> on the toolbar:
+The **VIEW** menu changes how the machine's screen looks on your phone: its
+size, its colours and its screen effect.
+
+To open it, tap <span class="kbd">VIEW</span> on the toolbar at the bottom of
+the screen.
 
 <table class="gesture-table">
 <tr><th>Item</th><th>What it does</th></tr>
-<tr><td>VIEWPORT</td><td>Shows <strong>LOCKED</strong> or <strong>EDIT</strong>. Tap to unlock the machine's screen so you can resize it. Greyed out while the Full keyboard's keys are showing, where it shows <strong>FULL</strong>: the machine's screen is as big as it can be under the keys. Hide the keys with the keyboard button to resize it</td></tr>
-<tr><td>MAX VIEWPORT</td><td>Makes the machine's screen as big as possible. Greyed out while the Full keyboard's keys are showing</td></tr>
-<tr><td>VIDEO &gt;</td><td>On a machine with a choice of colours: the kind of monitor it's plugged into, such as a colour TV or a green screen, or the colours it shows. Each machine keeps its own choice. Your machine's page lists them</td></tr>
-<tr><td>BORDER</td><td>On a machine with a border round its screen: <strong>SHOW</strong> (the default) or
-  <strong>HIDE</strong>. HIDE leaves it out, so what the program shows fills the
-  machine's screen. Tap to switch; the change shows at once</td></tr>
-<tr><td>SHADER &gt;</td><td>A screen effect drawn on top of the video mode, like a
-  curved CRT or scanlines. Shows the effect that's on, e.g. <strong>OFF</strong> or
-  <strong>CRT</strong> - see <a href="#shaders">Shaders</a></td></tr>
+<tr><td>VIEWPORT</td><td>Lets you resize the machine's screen. It shows <strong>LOCKED</strong> or <strong>EDIT</strong>. See <a href="#resizing">Resizing the machine's screen</a></td></tr>
+<tr><td>MAX VIEWPORT</td><td>Makes the machine's screen as big as it can be</td></tr>
+<tr><td>VIDEO &gt;</td><td>Only on a machine with a choice of colours. It chooses the kind of monitor the machine is plugged into, such as a colour TV or a green screen. Your machine's page lists the choices. Each machine keeps its own choice</td></tr>
+<tr><td>BORDER</td><td>Only on a machine with a border round its picture. <strong>SHOW</strong> shows the border. This is how it starts. <strong>HIDE</strong> leaves the border out, so the program's picture fills the machine's screen. Tap to switch. The change shows straight away</td></tr>
+<tr><td>SHADER &gt;</td><td>A screen effect, such as a curved old TV or scanlines. It shows the effect that is on, for example <strong>OFF</strong> or <strong>CRT</strong>. See <a href="#shaders">Shaders</a></td></tr>
 </table>
 
-### Resizing the machine's screen
+VIEWPORT and MAX VIEWPORT are greyed out while the Full keyboard's keys are
+showing. VIEWPORT then says **FULL**. The machine's screen is already as big as
+it can be above the keys. To resize it, first hide the keys with the keyboard
+button on the toolbar.
+
+### Resizing the machine's screen {#resizing}
 
 1. Tap <span class="kbd">VIEW</span> → **VIEWPORT**. An amber border appears
-    around the machine's screen and the game pauses
-2. Pinch the machine's screen to make it bigger or smaller
-3. **FIT** (top right of the machine's screen) makes it full size again
-4. Tap the open padlock next to FIT, or **VIEWPORT** again, to lock it. The
-    game carries on
+    around the machine's screen, and the game pauses.
+2. Pinch the machine's screen to make it bigger or smaller.
+3. To make it full size again, tap **FIT**, at the top right of the machine's
+    screen.
+4. When you are happy with it, tap the open padlock next to FIT. You can also
+    tap **VIEWPORT** again. The size is locked, and the game carries on.
 
 ## Shaders {#shaders}
 
-A shader is a screen effect that changes how the machine's screen looks on your
-phone - for example, bending it like the glass of an old TV, or adding the
-thin dark lines you'd see between the rows of a real monitor. Your phone's
-graphics chip draws it, so it doesn't slow the emulator down.
+A shader is a screen effect. It changes how the machine's screen looks on your
+phone. For example, it can bend the picture the way the glass of an old TV
+does. Or it can add thin dark lines between the rows, as on a real monitor.
 
-<div class="screenshot"><img alt="Ultima V's title screen with the CURVED CRT shader: the machine's screen bulges outward like the glass of an old TV, with rounded corners and black around the curved edges" src="screenshots/12-shader-curved-ultima.jpg"/></div>
+Your phone's graphics chip draws the effect, so it doesn't slow the machine
+down.
 
-<p class="caption">Above: Ultima V with <strong>CURVED CRT</strong>. The centre stays the same size;
-the edges curve away, leaving black around the rounded corners.</p>
+<div class="screenshot"><img alt="The title screen of Ultima V with the CURVED CRT shader. The picture bulges slightly outward. The frame round the picture at the bottom is bent into a curve" src="screenshots/12-shader-curved-ultima.jpg"/></div>
+
+<p class="caption">Above: Ultima V with <strong>CURVED CRT</strong>. The middle of the picture keeps its size. The edges curve away.</p>
 
 ### Shaders and video modes
 
-**VIDEO** and **SHADER** do different jobs, and you can use any shader with
-any video mode:
+**VIDEO** and **SHADER** do different jobs:
 
-- **VIDEO** chooses the colours: the kind of monitor the machine is plugged
-    into (colour TV, green screen, amber, and so on), on a machine that has
-    the choice.
-- **SHADER** changes the shape and texture of the screen, using whatever
-    colours VIDEO produced.
+- **VIDEO** chooses the colours. It is the kind of monitor the machine is
+    plugged into, such as a colour TV, a green screen or an amber screen.
+- **SHADER** changes the shape and texture of the screen. It uses whatever
+    colours VIDEO gives it.
 
-For example, **GREEN** with **FULL CRT** looks like an old curved green-screen
-monitor, and **TV** with **SCANLINES** looks like a flat colour TV.
+You can use any shader with any video mode. Two examples:
 
-<div class="tip">Only one shader is on at a time. The splash picture before a game
-starts is always shown flat.</div>
+- **GREEN** with **FULL CRT** looks like an old, curved green-screen monitor.
+- **TV** with **SCANLINES** looks like a flat colour TV.
+
+<div class="tip">Only one shader is on at a time. The splash picture you see
+before a game starts is always flat, with no shader.</div>
 
 ### The shaders
 
 <table class="gesture-table">
 <tr><th>Shader</th><th>What it looks like</th><th>Settings</th></tr>
-<tr><td>OFF</td><td>The machine's screen as it comes from the machine, slightly smoothed
-  when it's scaled to your screen. This is the default</td><td>None</td></tr>
-<tr><td>SHARP</td><td>Crisp, square pixels at any display size, with no blur.
-  Good for reading text, e.g. in text adventures or 80-column
-  programs</td><td>None</td></tr>
-<tr><td>SCANLINES</td><td>Thin dark lines between the machine's rows, on a
-  flat screen, like a real monitor up close</td><td>DARKNESS</td></tr>
-<tr><td>LCD</td><td>A faint grid around each of the machine's pixels, like the screen of a
-  handheld game console</td><td>GRID</td></tr>
-<tr><td>CURVED CRT</td><td>The machine's screen bulges outward like the glass of an old
-  TV, with rounded corners</td><td>CURVE</td></tr>
-<tr><td>FULL CRT</td><td>CURVED CRT plus scanlines, with the edges of the screen
-  slightly darker: the complete old-monitor look</td><td>CURVE, SCANLINES</td></tr>
+<tr><td>OFF</td><td>No effect. The picture is a little smoothed when it is made bigger to fit your screen. This is how it starts</td><td>None</td></tr>
+<tr><td>SHARP</td><td>Crisp, square pixels at any size, with no blur. Good for reading text, for example in text adventures or 80-column programs</td><td>None</td></tr>
+<tr><td>SCANLINES</td><td>Thin dark lines between the rows, on a flat screen</td><td>DARKNESS</td></tr>
+<tr><td>LCD</td><td>A faint grid round each pixel, as on the screen of a handheld game console</td><td>GRID</td></tr>
+<tr><td>CURVED CRT</td><td>The picture bulges outward, as on the glass of an old TV, with rounded corners</td><td>CURVE</td></tr>
+<tr><td>FULL CRT</td><td>CURVED CRT with scanlines, and with the edges of the screen a little darker. This is the full old-monitor look</td><td>CURVE, SCANLINES</td></tr>
 </table>
 
-Next to SHADER, the VIEW menu shows a short name for the shader that's on:
+Next to SHADER, the VIEW menu shows a short name for the shader that is on:
 **OFF**, **SHARP**, **SCAN**, **LCD**, **CURVED** or **CRT**.
 
 ### Choosing a shader
 
-1. Tap <span class="kbd">VIEW</span> → **SHADER**. The shader that's on is
-    marked **ACTIVE**
+1. Tap <span class="kbd">VIEW</span> → **SHADER**. The shader that is on is
+    marked **ACTIVE**.
 2. Tap a shader to turn it on. You see the change straight away, behind the
-    menu
-3. **OFF** and **SHARP** have no settings, so they just turn on. The others
-    have a **>** and open their settings page, where you can adjust them
-4. Tap **&lt; SHADER** or **&lt; VIEW** to go back, or tap outside the menu
-    to close it. The game carries on
+    menu.
+3. **OFF** and **SHARP** have no settings. Tapping them only turns them on.
+    The other shaders have a **&gt;**. Tapping one also opens its settings page.
+4. To go back, tap **&lt; SHADER** or **&lt; VIEW**. To close the menu, tap outside
+    it. The game carries on.
 
 ### Adjusting a shader
 
-Drag a slider to change the effect. The machine's screen behind the menu changes
-as you drag, so you can see what you're getting. **RESET TO DEFAULTS** puts
-that shader's sliders back where they started.
+A shader's settings page has sliders. Drag a slider to change the effect. The
+machine's screen behind the menu changes as you drag, so you can see the
+result.
+
+To put that shader's sliders back where they started, tap
+**RESET TO DEFAULTS**.
 
 <table class="gesture-table">
 <tr><th>Slider</th><th>What it changes</th><th>Starts at</th></tr>
-<tr><td>CURVE</td><td>How much the screen bulges. At 0% the screen is flat; at 100%
-  it's strongly curved. The rounded corners grow with the curve</td><td>40%</td></tr>
-<tr><td>DARKNESS / SCANLINES</td><td>How dark the lines between rows are. At 0%
-  there are no lines</td><td>50%</td></tr>
-<tr><td>GRID</td><td>How dark the grid between pixels is. At 0% there's no
-  grid</td><td>50%</td></tr>
+<tr><td>CURVE</td><td>How much the screen bulges. At 0% the screen is flat. At 100% it is strongly curved. The rounded corners get bigger as the curve grows</td><td>40%</td></tr>
+<tr><td>DARKNESS / SCANLINES</td><td>How dark the lines between the rows are. At 0% there are no lines</td><td>50%</td></tr>
+<tr><td>GRID</td><td>How dark the grid between the pixels is. At 0% there is no grid</td><td>50%</td></tr>
 </table>
 
-<div class="tip">The sliders are limited to values that still look good, so even
-100% won't turn the machine's screen into a fishbowl or make the screen go black between
-lines.</div>
+<div class="tip">The sliders stop at values that still look good. Even at 100%,
+the picture doesn't bend too far, and the lines don't turn the screen
+black.</div>
 
-<div class="screenshot"><img alt="Boulder Dash's title screen with the CURVED CRT shader at the default CURVE of 40%: the logo, its frame and the credits under it bend with the curved screen" src="screenshots/13-shader-curved-boulder-dash.jpg"/></div>
+<div class="screenshot"><img alt="The title screen of Boulder Dash with the CURVED CRT shader at its starting CURVE of 40%. The red frame round the logo bends with the curved screen, and so do the lines of text under it" src="screenshots/13-shader-curved-boulder-dash.jpg"/></div>
 
-<p class="caption">Above: Boulder Dash's title screen with <strong>CURVED CRT</strong> at the starting CURVE of 40%.
-The logo and the lines of text under it bend with the screen, but everything stays readable.</p>
+<p class="caption">Above: Boulder Dash's title screen with <strong>CURVED CRT</strong> at the starting CURVE of 40%. The logo and the text under it bend with the screen, but everything is still easy to read.</p>
 
 ### What's remembered
 
-- **The shader you chose and its slider settings** are kept when you close
-    and reopen the app.
-- Each shader keeps its own settings. FULL CRT's CURVE is separate from
-    CURVED CRT's, so you can set them differently.
-- **Save states remember which shader was on**, like the video mode. Loading
-    the save switches back to that shader. They don't store the slider
-    settings: those always stay as you last set them.
-- Save states made before shaders existed don't change your shader when you
-    load them.
+- The app keeps the shader you chose and its slider settings when you close
+    and reopen it.
+- Each shader has its own settings. For example, FULL CRT's CURVE is separate
+    from CURVED CRT's CURVE.
+- A save state remembers which shader was on. Loading the save turns that
+    shader back on. The slider settings are not in the save. They stay as you
+    last set them.
+- Loading a save state made before shaders existed doesn't change your shader.
 - Custom profiles don't change the shader.
 
 ### If a shader has no effect
 
-Shaders need the phone's graphics chip (OpenGL ES 2.0, which almost every
-Android phone has). If the app can't use it, the game is still shown normally,
-just without effects. If one shader can't run on your phone, choosing it shows
-the machine's screen as if the shader were **OFF**; the other shaders still
-work.
+Shaders need your phone's graphics chip, with OpenGL ES 2.0. Almost every
+Android phone has it.
+
+- If the app can't use the graphics chip, the game still shows, but with no
+    effects.
+- If one shader can't run on your phone, choosing it shows the screen as if
+    the shader were **OFF**. The other shaders still work.
 
 ### Which shader for which game?
 
-- **Text adventures and 80-column programs:** SHARP. Letters stay crisp at
+- **Text adventures and 80-column programs** - SHARP. Letters stay crisp at
     any size. Curved shaders bend the text near the edges, and scanlines make
     small text harder to read.
-- **Arcade and action games:** FULL CRT or SCANLINES give the look of
-    playing on a real monitor.
-- **Green or amber screen:** on a machine with those monitors, pick GREEN
-    or AMBER in VIDEO, then FULL CRT, for a classic monochrome monitor.
-- **Small screen:** when the machine's screen is small, scanlines and
-    the LCD grid get very fine. Turn DARKNESS or GRID down, or make the
-    machine's screen bigger.
-- **RPGs like *Ultima*:** CURVED CRT with a low CURVE
-    (20-30%) keeps the status lines at the edges easy to read.
+- **Arcade and action games** - FULL CRT or SCANLINES. They look like playing
+    on a real monitor.
+- **A green or amber screen** - on a machine that has those monitors, choose
+    GREEN or AMBER in VIDEO, then FULL CRT.
+- **A small machine's screen** - scanlines and the LCD grid get very fine.
+    Turn DARKNESS or GRID down, or make the machine's screen bigger.
+- **Role-playing games such as *Ultima*** - CURVED CRT with a low CURVE, 20%
+    to 30%. The status lines at the edges stay easy to read.

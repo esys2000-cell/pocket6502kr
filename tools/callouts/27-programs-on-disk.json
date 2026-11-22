@@ -8,6 +8,13 @@
       ]
     },
     {
+      "on": "ADD ALL FROM DISK",
+      "at": [
+        200,
+        441
+      ]
+    },
+    {
       "on": "ON THE CARD",
       "at": [
         640,

@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "your folder",
+      "at": [
+        128,
+        34
+      ]
+    },
+    {
+      "on": "the letter",
+      "at": [
+        578,
+        62
+      ]
+    },
+    {
+      "on": "a game's row",
+      "at": [
+        880,
+        296
+      ]
+    },
+    {
+      "on": "download",
+      "at": [
+        497,
+        144
+      ]
+    }
+  ]
+}

@@ -1,172 +1,229 @@
-A save state freezes the whole machine at any moment, so you can come back to
-exactly that point later - even in games that have no save feature of their
-own.
+A save state is a snapshot of the whole machine at one moment. Later you can go
+back to exactly that moment. This works in every game, even in games that
+can't save on their own.
 
 ## Saving
 
-Tap <span class="kbd">SAVES</span> → **★ SAVE**. A message confirms "★ State
-saved!". Each save state keeps:
+1. Tap <span class="kbd">SAVES</span> on the toolbar.
+2. Tap **★ SAVE**.
 
-- A picture of the screen
-- A copy of what's in every drive, exactly as it was
-- The machine's model, input mode and custom profile
-- The screen size, video mode, shader, speed and sound settings
+The message "★ State saved!" tells you it worked.
 
-<div class="warn">You need a game running from a drive to save. With no disk at
-all you'll see "No disk loaded". You can keep up to <strong>128</strong> save
-states; delete old ones to make room.</div>
+Each save state keeps:
 
-<div class="tip">Games on a big disk, such as a hard disk, save the whole disk
-with each save state, so these saves use more storage. Delete saves you no
-longer need.</div>
+- A picture of the screen.
+- A copy of what is in every drive, exactly as it was.
+- The machine's model, the input mode and the custom profile.
+- The screen size, the video mode, the shader, the speed and the sound
+    settings.
 
-<div class="tip">Save as often as you like. Each save is a new entry, and saves
-of the same game share their disk copies, so they don't take extra space for
-disks that haven't changed.</div>
+<div class="warn">You can only save while a game is running from a drive. With
+no disk at all, you see "No disk loaded". You can keep up to
+<strong>128</strong> save states. To make room, delete old ones.</div>
+
+Good to know:
+
+- Save as often as you like. Each save is a new entry in the list.
+- Saves of the same game share their copies of a disk. A disk that hasn't
+    changed between saves doesn't take extra space.
+- A game on a big disk, such as a hard disk, saves the whole disk with each
+    save state. These saves use more storage, so delete the ones you no longer
+    need.
 
 ## Loading
 
-Tap <span class="kbd">SAVES</span> → **▶ LOAD** to see your **SAVE STATES**.
-The one you played most recently is at the top.
+1. Tap <span class="kbd">SAVES</span> on the toolbar.
+2. Tap **▶ LOAD**. The **SAVE STATES** list opens.
 
-<div class="screenshot"><img alt="Save States list with FIND and CLOSE at the top: an AUTOSAVE SESSION of the Atari game Space Invaders, Saved 29m ago, Nothing in the drives; then two saves of Bruce X, Saved 1h ago, each with CART: BruceX.car, each with a picture of the game; RESUME, EXPORT FILES, DELETE and SELECT along the bottom" src="screenshots/08-save-states.jpg"/></div>
+The list shows the saves of every machine together. The one you played most
+recently is at the top.
 
-<p class="caption">Above: The save states list, newest first, every machine's saves together: an autosave of the Atari's <strong>Space Invaders</strong>, then two of <strong>Bruce X</strong>, each with its picture, when it was saved, the game, and what was in its drives.</p>
+<div class="screenshot"><img alt="The SAVE STATES list. Callout 1 is just left of the FIND button at the top right. Callout 2 is beside the first entry, an AUTOSAVE SESSION of the Atari game Space Invaders, saved 29 minutes ago, with nothing in the drives. Callout 3 is beside the second entry, a save of Bruce X, saved 1 hour ago, with the cartridge BruceX.car. A third entry, another save of Bruce X, is below. Each entry has a picture of the game on its left. RESUME, EXPORT FILES, DELETE and SELECT are along the bottom" src="screenshots/08-save-states-annotated.jpg"/></div>
 
-- Each save shows its picture, when it was made ("Saved 5m ago", "Saved 2d
-    ago", or a date after a week), the game that was running, and the full
-    file names of what's in each drive, after the drive's name. Long names
-    scroll
-- The game is the one you started with BOOT, even if you swapped another
-    game's disk into a drive later
-- Tap a save to select it (green). Tap again to deselect
-- The entry marked **AUTOSAVE SESSION** (amber), if there is one, comes
-    first: the game as it was when you last left the app (see [Picking up
-    where you left off](#resume)). It doesn't count towards the 128
-- **★ LOAD SAVE** on a game's [title page](library.md#title-page) opens the
-    same list showing only that game's saves
-- **FIND** at the top narrows the list to the saves whose game or disk names
-    contain what you type. The top shows how many match, e.g. **3 OF 128**;
-    **CLEAR** shows them all again
+<p class="caption">Above: The SAVE STATES list, with an autosave of <strong>Space Invaders</strong> and two saves of <strong>Bruce X</strong>.</p>
+
+<ul class="callout-list">
+<li><strong>FIND</strong> - shows only the saves whose game or disk names contain what you type</li>
+<li><strong>The AUTOSAVE SESSION</strong> - the game as it was when you last left the app. It is marked in amber and always comes first</li>
+<li><strong>A save state</strong> - when it was saved, the game, and what was in each drive</li>
+</ul>
+
+Each save in the list shows:
+
+- On the left, a picture of the screen.
+- When it was saved, for example "Saved 5m ago" or "Saved 2d ago". After a
+    week, it shows the date.
+- The game that was running. This is the game you started with BOOT, even if
+    you later put another game's disk in a drive.
+- Each drive's name, followed by the full name of the file in it. A long name
+    scrolls.
+
+To choose a save, tap it. It turns green. Tap it again to unchoose it. Then
+use the buttons along the bottom:
 
 <table class="gesture-table">
 <tr><th>Button</th><th>What it does</th></tr>
-<tr><td>RESUME</td><td>Carry on from the selected save, with its disks put back in the drives</td></tr>
-<tr><td>EXPORT FILES</td><td>Copy the save's files back into your library folder (see below)</td></tr>
-<tr><td>DELETE</td><td>Delete the selected save (asks first)</td></tr>
-<tr><td>SELECT</td><td>Tick several saves to delete them together (see below)</td></tr>
+<tr><td>RESUME</td><td>Carries on from the chosen save. Its disks are put back in the drives</td></tr>
+<tr><td>EXPORT FILES</td><td>Copies the save's files back into your library folder. See <a href="#export-files">EXPORT FILES</a></td></tr>
+<tr><td>DELETE</td><td>Deletes the chosen save. It asks first</td></tr>
+<tr><td>SELECT</td><td>Lets you tick several saves and delete them together. See <a href="#deleting-saves">Deleting several saves at once</a></td></tr>
 </table>
+
+Good to know:
+
+- The **AUTOSAVE SESSION** (2) is there only if the app kept one. It doesn't
+    count towards the 128 save states. See [Picking up where you left
+    off](#resume).
+- After you type in **FIND** (1), the top of the list shows how many saves
+    match, for example **3 OF 128**. Tap **CLEAR** to see them all again.
+- **★ LOAD SAVE** on a game's [title page](library.md#title-page) opens the
+    same list, showing only that game's saves.
 
 ## Deleting several saves at once {#deleting-saves}
 
-Tap **SELECT**. Each save gets a tick box, the top shows how many are ticked,
-and the buttons along the bottom change:
+1. In the SAVE STATES list, tap **SELECT**. Each save gets a tick box, and the
+    buttons along the bottom change.
+2. Tap the saves you want to delete, to tick them. Tap a ticked save to
+    untick it. The top of the list shows how many are ticked.
+3. Tap **DELETE (n)**, where n is the number ticked. It asks first, and tells
+    you how many saves of each game will go.
+
+The buttons while you select:
 
 <table class="gesture-table">
 <tr><th>Button</th><th>What it does</th></tr>
-<tr><td>PICK…</td><td>Ticks saves by a rule (below), in place of what was ticked</td></tr>
-<tr><td>ALL / NONE</td><td>Ticks every save shown, or none</td></tr>
-<tr><td>DELETE (n)</td><td>Deletes the ticked saves, after asking. The question lists how many of each game</td></tr>
-<tr><td>DONE</td><td>Back to the normal list, nothing deleted</td></tr>
+<tr><td>PICK…</td><td>Ticks saves by a rule. See the rules below. What was ticked before is unticked</td></tr>
+<tr><td>ALL / NONE</td><td>Ticks every save in the list, or none</td></tr>
+<tr><td>DELETE (n)</td><td>Deletes the ticked saves, after asking</td></tr>
+<tr><td>DONE</td><td>Goes back to the normal list without deleting anything</td></tr>
 </table>
 
-Tap a save to tick or untick it. The rules in **PICK…**:
+The rules in **PICK…**:
 
-- **SAVED MORE THAN 30 DAYS AGO**, **90 DAYS AGO** or **1 YEAR AGO**. Saves
-    from before Pocket6502 recorded when they were made go by when they were
-    last played, the date the list shows
-- **EACH GAME: ALL BUT THE NEWEST 1** or **THE NEWEST 3**: keeps each game's
-    newest saves and ticks the rest
+- **SAVED MORE THAN 30 DAYS AGO**, **90 DAYS AGO** or **1 YEAR AGO** - ticks
+    the saves older than that. Some old saves were made before Pocket6502
+    recorded when a save was made. For those, it goes by when they were last
+    played. That is the date the list shows.
+- **EACH GAME: ALL BUT THE NEWEST 1** or **THE NEWEST 3** - keeps each game's
+    newest save, or newest three, and ticks the rest.
 
-Rules only tick, so you can check and change the ticks before you delete. They
-never tick the **AUTOSAVE SESSION**, and neither does **ALL**; tick it
-yourself to delete it.
+A rule only ticks saves. Nothing is deleted until you tap DELETE, so you can
+check the ticks first and change them.
 
-<div class="tip">Everything in SELECT works on the saves shown. To delete one
-game's saves, <strong>FIND</strong> the game first, then <strong>ALL</strong>
-and <strong>DELETE</strong>. Saves hidden by FIND are never deleted.</div>
+Neither the rules nor **ALL** ever tick the **AUTOSAVE SESSION**. To delete
+it, tick it yourself.
+
+<div class="tip">SELECT only works on the saves you can see in the list. To
+delete all of one game's saves: use <strong>FIND</strong> to show only that
+game, then tap <strong>ALL</strong>, then <strong>DELETE</strong>. Saves that
+FIND hides are never deleted.</div>
 
 ## When your files have changed since the save
 
-A save state keeps its own copy of each disk, as it was when you saved, and
-resuming puts that copy back. So if a game saved to the disk after you made
-the save state (for example, you saved in the game later), resuming takes your
-disk back to the older copy and the later game saves are lost. Pocket6502 asks
-first:
+A save state keeps its own copy of each disk, as it was when you saved. When
+you resume the save, that copy goes back into your files.
 
-- **ROLL BACK FILE?** - the file has changed since the save. **PROCEED**
-    replaces it with the copy from the save state, and the newer changes are
-    lost
+This matters if the game wrote to the disk after you made the save state. For
+example, you saved your progress inside the game later on. Resuming the older
+save state puts the older disk back, and that later progress is lost.
+
+So Pocket6502 asks first, with one of these questions:
+
+- **ROLL BACK FILE?** - the file has changed since the save. Tap **PROCEED**
+    to replace it with the copy from the save state. The newer changes are
+    lost.
 - **FILE NOT FOUND** - the file was moved, renamed or deleted from your
-    folder. You can still play from the save state's own copy, but anything
-    the game saves goes only into that copy
+    folder. You can still play from the save state's own copy. Anything the
+    game saves then goes only into that copy.
 
 <div class="tip">Want to keep the newer disk too? Make a new save state before
-you resume the old one. The new save keeps its own copy of the newer disk, so you
-can go back to it later.</div>
+you resume the old one. The new save keeps its own copy of the newer disk, so
+you can go back to it later.</div>
 
-## EXPORT FILES
+## EXPORT FILES {#export-files}
 
-Writes the files stored in a save state back into your library folder, with
-their original names and folders. Use it to get back a disk from a save, or to
-recover a file you deleted. If a file is already there, Pocket6502 asks before
-replacing it.
+**EXPORT FILES** copies the files stored in a save state back into your
+library folder. They keep their original names and folders.
 
-The button is greyed out for older saves made before this feature existed.
+Use it to get a disk back from a save, or to recover a file you deleted. If a
+file with the same name is already there, Pocket6502 asks before it replaces
+it.
+
+The button is greyed out for old saves made before this feature existed.
 
 ## Picking up where you left off {#resume}
 
-When you leave Pocket6502 (home button, switching apps, screen off) with a
-game running, it quietly keeps the game as your **AUTOSAVE SESSION**. If the
-app was still running in the background when you come back, the game just
-carries on. If Android closed the app while you were away, or you swiped it
-away, the next time you open Pocket6502 a **▶ CONTINUE** panel waits at the
-bottom of the start screen. [SYS → POWER OFF](system.md#power-off) keeps the
-session the same way.
+When you leave Pocket6502 with a game running, the app keeps the game as your
+**AUTOSAVE SESSION**. Leaving means pressing the home button, switching to
+another app, or turning the screen off. The Back button on the main screen
+leaves the app the same way.
 
-<div class="screenshot"><img alt="The start screen with the CONTINUE panel along the bottom of the screen: a picture of the Autobahn compilation's boot menu, ▶ CONTINUE, its games (Autobahn, Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name, APPLE IIE ENHANCED · 12 NOV 4:49 PM, D1: the disk's file name, and ✕ at the top right" src="screenshots/19-continue.jpg"/></div>
+What happens when you come back:
 
-<p class="caption">Above: <strong>CONTINUE</strong> after the app was closed with a compilation disk running. A long name scrolls. The toolbar and keyboard still work around it.</p>
+- **The app was still running in the background** - the game carries on.
+- **Android closed the app, or you swiped it away** - the start screen shows
+    a **▶ CONTINUE** panel at the bottom. This is with the
+    [AUTOSAVE SESSION setting](#autosave-session) at **OFFER ON START**, as it
+    starts.
 
-- It shows the screen when you left, the game, the machine's model, the date and
-    time, and the disks in each drive. Long names scroll
-- **Tap the panel** to carry on exactly where you were: disks, machine and
-    settings
-- Nothing waits for it. The toolbar works as usual, and starting a game any
-    other way hides the panel. **✕** hides it too
-- Hidden or not, the session stays in <span class="kbd">SAVES</span> → **▶
-    LOAD**, at the top, marked **AUTOSAVE SESSION**. Resume or delete it there
-- It's one slot: each time you leave, it's replaced. It isn't one of the 128
-    save states
-- Eject every disk before leaving and there's nothing to continue
-- The Back button on the main screen leaves the emulator the same way as the
-    home button, so the current game is saved
+[SYS → POWER OFF](system.md#power-off) also keeps the game as your AUTOSAVE
+SESSION, the same way.
 
-<div class="tip">The AUTOSAVE SESSION works like a save state, so if your disk
-changed since (for example, you edited it on a computer), you'll see the same
-<strong>ROLL BACK FILE?</strong> question. And it's only one slot: for a point
-you want to keep, use <strong>★ SAVE</strong>.</div>
+<div class="screenshot"><img alt="The start screen with the CONTINUE panel along the bottom. Callout 1 is just left of the panel, beside its picture of a compilation disk's boot menu. Callout 2 is to the right of ▶ CONTINUE. Callout 3 is at the right end of the panel, beside three lines: the games on the disk (Burnout, Formula 1 Racer, Intlgranprix) scrolling as the name; APPLE IIE ORIGINAL · 22 NOV 10:26 AM; and D1: followed by the disk's file name. Callout 4 is above the panel's top right corner, over the ✕" src="screenshots/19-continue-annotated.jpg"/></div>
+
+<p class="caption">Above: The CONTINUE panel after the app was closed with a compilation disk running. The toolbar and the keyboard still work around it.</p>
+
+<ul class="callout-list">
+<li><strong>The picture</strong> - the screen as it was when you left</li>
+<li><strong>▶ CONTINUE</strong> - tap anywhere on the panel to carry on exactly where you were, with the same disks, machine and settings</li>
+<li><strong>The details</strong> - the game, then the machine's model with the date and time, then the disk in each drive. Long names scroll</li>
+<li><strong>✕</strong> - hides the panel</li>
+</ul>
+
+You don't have to use the panel. The toolbar works as usual. If you start a
+game any other way, the panel goes away.
+
+Good to know:
+
+- The AUTOSAVE SESSION stays in <span class="kbd">SAVES</span> → **▶ LOAD**,
+    even after the panel is hidden. It is at the top of the list. You can
+    resume it or delete it there.
+- There is only one AUTOSAVE SESSION. Each time you leave, it is replaced. It
+    isn't one of the 128 save states. For a moment you want to keep, use
+    **★ SAVE**.
+- If you eject every disk before you leave, there is nothing to continue.
+- The AUTOSAVE SESSION works like a save state. If your disk changed since,
+    for example because you edited it on a computer, you see the same
+    **ROLL BACK FILE?** question.
 
 ## AUTOSAVE SESSION setting {#autosave-session}
 
-Tap <span class="kbd">SAVES</span> → **AUTOSAVE SESSION** to choose what
-happens. The menu shows the current choice next to it; the page marks it
-**ACTIVE**. A change counts straight away.
+This setting chooses what happens to your game when you leave the app.
 
-<div class="screenshot"><img alt="The AUTOSAVE SESSION page of the SAVES menu: &lt; SAVES, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF" src="screenshots/30-autosave-session.jpg"/></div>
+1. Tap <span class="kbd">SAVES</span> on the toolbar. Next to
+    **AUTOSAVE SESSION**, the menu shows your current choice.
+2. Tap **AUTOSAVE SESSION**. A page with the four choices opens. Your current
+    choice is marked **ACTIVE**.
+3. Tap a choice. It counts straight away.
+
+<div class="screenshot"><img alt="The AUTOSAVE SESSION page of the SAVES menu, open over the title screen of Bard's Tale III. It lists &lt; SAVES, then OFFER ON START marked ACTIVE, AUTO RESUME, SAVE ONLY and OFF" src="screenshots/30-autosave-session.jpg"/></div>
+
+<p class="caption">Above: The AUTOSAVE SESSION page, with OFFER ON START chosen.</p>
 
 <table class="gesture-table">
 <tr><th>Choice</th><th>What it does</th></tr>
-<tr><td>OFFER ON START</td><td>The default. Saves the session when you leave, and shows <strong>▶ CONTINUE</strong> on the start screen</td></tr>
-<tr><td>AUTO RESUME</td><td>Saves the session, and goes straight back into the game when the app opens, with a short <em>Resuming …</em> message</td></tr>
-<tr><td>SAVE ONLY</td><td>Saves the session, but offers nothing on start. It's in ▶ LOAD as AUTOSAVE SESSION when you want it</td></tr>
-<tr><td>OFF</td><td>Doesn't save the session at all, and offers nothing on start</td></tr>
+<tr><td>OFFER ON START</td><td>Keeps the game when you leave, and shows <strong>▶ CONTINUE</strong> on the start screen. This is how it starts</td></tr>
+<tr><td>AUTO RESUME</td><td>Keeps the game when you leave. When the app opens, it goes straight back into the game, with a short <em>Resuming …</em> message</td></tr>
+<tr><td>SAVE ONLY</td><td>Keeps the game when you leave, but shows nothing on the start screen. You find it in ▶ LOAD, as AUTOSAVE SESSION</td></tr>
+<tr><td>OFF</td><td>Doesn't keep the game, and shows nothing on the start screen</td></tr>
 </table>
 
-- With **OFF**, a session saved earlier isn't deleted. It stays in ▶ LOAD as
-    AUTOSAVE SESSION until you resume or delete it, and it isn't offered on
-    start
-- **AUTO RESUME** still asks **ROLL BACK FILE?** first if a file changed
-    since you left
-- The setting is about the session only. Your ★ SAVE save states are never
-    affected
+Good to know:
+
+- Choosing **OFF** doesn't delete an AUTOSAVE SESSION kept earlier. It stays
+    in ▶ LOAD until you resume it or delete it. It isn't offered on the start
+    screen.
+- With **AUTO RESUME**, if a file changed since you left, the app still asks
+    **ROLL BACK FILE?** first.
+- This setting is only about the AUTOSAVE SESSION. It never changes your
+    ★ SAVE save states.

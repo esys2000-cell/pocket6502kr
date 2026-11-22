@@ -1,0 +1,39 @@
+{
+  "callouts": [
+    {
+      "on": "Left strip",
+      "at": [
+        225,
+        154
+      ]
+    },
+    {
+      "on": "Right strip",
+      "at": [
+        717,
+        154
+      ]
+    },
+    {
+      "on": "CTRL and ESC",
+      "at": [
+        132,
+        305
+      ]
+    },
+    {
+      "on": "shift and CAPS",
+      "at": [
+        956,
+        305
+      ]
+    },
+    {
+      "on": "Layer key 123",
+      "at": [
+        870,
+        382
+      ]
+    }
+  ]
+}

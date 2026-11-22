@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "the gear",
+      "at": [
+        168,
+        59
+      ]
+    },
+    {
+      "on": "SENSITIVITY",
+      "at": [
+        317,
+        75
+      ]
+    },
+    {
+      "on": "ACCELERATION",
+      "at": [
+        333,
+        167
+      ]
+    },
+    {
+      "on": "DONE",
+      "at": [
+        712,
+        29
+      ]
+    }
+  ]
+}

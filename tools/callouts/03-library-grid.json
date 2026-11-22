@@ -29,10 +29,45 @@
       ]
     },
     {
-      "on": "title cards",
+      "on": "a title card",
       "at": [
-        661,
-        262
+        614,
+        233
+      ]
+    },
+    {
+      "on": "A-Z strip",
+      "at": [
+        1001,
+        450
+      ]
+    },
+    {
+      "on": "machine tab",
+      "at": [
+        942,
+        274
+      ]
+    },
+    {
+      "on": "2 DISKS",
+      "at": [
+        397,
+        388
+      ]
+    },
+    {
+      "on": "4 PROGRAMS",
+      "at": [
+        538,
+        388
+      ]
+    },
+    {
+      "on": "tags under the name",
+      "at": [
+        458,
+        447
       ]
     }
   ]

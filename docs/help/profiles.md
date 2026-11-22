@@ -1,343 +1,468 @@
 ## Custom Profiles {#profiles}
 
-A profile is one set of custom controls, such as one per game. Open the
-profile manager with <span class="kbd">INPUT</span> → **PROFILES**.
+A profile is one set of custom controls. Many people make one profile for
+each game.
 
-Profiles are kept separately for each keyboard, with a tab for each: a
-machine whose models have different keyboards has a tab for each of them. You
-can only use profiles from the tab that matches the model you're running. On
-another tab, the line under the tabs tells you to switch model in
-<span class="kbd">SYS</span> → **MODEL** to use them.
+To open the profile manager, tap <span class="kbd">INPUT</span>, then
+**PROFILES**.
 
-<div class="screenshot"><img alt="Profile manager with numbered callouts: keyboard tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI), compatibility line, the list with MY PROFILES and BUILT-IN sections, SHARE and IMPORT, FIND" src="screenshots/11-profiles-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The profile manager on the APPLE IIe tab. Callout 1 is above the row of tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI). Callout 2 is next to the line COMPATIBLE WITH CURRENT MODEL. Callout 3 is on the list, which shows MY PROFILES with Choplifter Copy, Joystick, New Profile and wasteland, marked SELECTED. Callout 4 is above SHARE and IMPORT in the row of buttons at the bottom. Callout 5 is next to FIND, top right" src="screenshots/11-profiles-annotated.jpg"/></div>
 
-<p class="caption">Above: The profile manager on one keyboard's tab: your own profiles at the top, built-in game profiles below.</p>
+<p class="caption">Above: The profile manager on the APPLE IIe tab.</p>
 
 <ul class="callout-list">
-<li><strong>The tabs</strong> - the profiles for each keyboard</li>
-<li><strong>Compatibility line</strong> - whether these profiles work with the current model</li>
-<li><strong>The list</strong> - <strong>MY PROFILES</strong> first, then the
-  <a href="#builtin-profiles">built-in game profiles</a>. Each heading stays at the
-  top while you scroll its list. Tap a profile to select it.
-  <strong>ACTIVE</strong> is the one in use, shown first; <strong>SELECTED</strong>
-  is the one the buttons act on</li>
-<li><strong>SHARE / IMPORT</strong> - send a profile to a friend, or add one from a file</li>
-<li><strong>FIND</strong> - <a href="library.md#find">search</a> the profiles by name</li>
+<li><strong>The tabs</strong> - one tab for each keyboard</li>
+<li><strong>The line under the tabs</strong> - says if this tab's profiles work with the model you're running</li>
+<li><strong>The list</strong> - your own profiles under <strong>MY PROFILES</strong>, then the <a href="#builtin-profiles">built-in profiles</a> under <strong>BUILT-IN</strong></li>
+<li><strong>The buttons</strong> - they act on the selected profile (see the table below)</li>
+<li><strong>FIND</strong> - search the profiles by name</li>
 </ul>
+
+### The tabs
+
+Profiles are kept separately for each keyboard. Each keyboard has its own tab
+(1). A machine whose models have different keyboards has a tab for each of
+them.
+
+You can only use the profiles on the tab that matches the model you're
+running. On any other tab, the line under the tabs (2) tells you to change the
+model in <span class="kbd">SYS</span> → **MODEL** first.
+
+### The list
+
+The list (3) shows **MY PROFILES** first, then **BUILT-IN**. When you scroll,
+each heading stays at the top of the list until its profiles have gone by.
+
+- Tap a profile to select it. The selected profile has **SELECTED** at its
+    right end. The buttons act on that profile.
+- The profile in use has **ACTIVE** at its right end. It's always shown
+    first in its part of the list.
+
+### The buttons
+
+The buttons are along the bottom (4), and **FIND** is at the top right (5).
 
 <table class="gesture-table">
 <tr><th>Button</th><th>What it does</th></tr>
-<tr><td>USE</td><td>Play with the selected profile</td></tr>
-<tr><td>EDIT</td><td>Put the selected profile in use and open it in the <a href="#custom-input-editor">editor</a>. For a built-in profile, it offers to make your own copy to edit</td></tr>
-<tr><td>NEW</td><td>Create a profile and open the editor</td></tr>
-<tr><td>DUPLICATE</td><td>Copy the selected profile under a new name</td></tr>
-<tr><td>RENAME</td><td>Change the selected profile's name (not for built-in profiles)</td></tr>
-<tr><td>DELETE</td><td>Delete the selected profile, after asking (not for built-in profiles)</td></tr>
-<tr><td>SHARE</td><td>Send the profile as a <span class="kbd">.pocket6502profile</span> file, e.g. by WhatsApp or email</td></tr>
-<tr><td>IMPORT</td><td>Add a profile from a file</td></tr>
-<tr><td>FIND</td><td><a href="library.md#find">Search</a> the profiles by name, as you type</td></tr>
+<tr><td>USE</td><td>Plays with the selected profile</td></tr>
+<tr><td>EDIT</td><td>Puts the selected profile in use and opens it in the <a href="#custom-input-editor">editor</a>. For a built-in profile, it offers to make a copy for you to edit</td></tr>
+<tr><td>NEW</td><td>Makes a new profile and opens it in the editor</td></tr>
+<tr><td>DUPLICATE</td><td>Copies the selected profile under a new name</td></tr>
+<tr><td>RENAME</td><td>Changes the selected profile's name. Not for built-in profiles</td></tr>
+<tr><td>DELETE</td><td>Deletes the selected profile, after asking you. Not for built-in profiles</td></tr>
+<tr><td>SHARE</td><td>Sends the profile as a <span class="kbd">.pocket6502profile</span> file, for example by WhatsApp or email</td></tr>
+<tr><td>IMPORT</td><td>Adds a profile from a file</td></tr>
+<tr><td>FIND</td><td><a href="library.md#find">Searches</a> the profiles by name. The list changes as you type</td></tr>
 </table>
 
-<div class="tip">Someone sent you a profile? Open the
-<span class="kbd">.pocket6502profile</span> file from WhatsApp or your Files app
-and choose Pocket6502. It's imported straight away.</div>
+### Getting a profile from someone else
 
-<div class="warn">Import a profile on the tab for its keyboard. A profile made
-for one keyboard can't be imported on another's tab.</div>
+1. Open the <span class="kbd">.pocket6502profile</span> file they sent you,
+    from WhatsApp or your Files app.
+2. Choose Pocket6502.
 
-A profile can hold a key your machine hasn't got, such as one made on another
-model. It's still imported, and the rest of its keys work; that key does
-nothing. IMPORT PROFILE says how many keys are not valid, and how many key
-labels were shortened to fit (a label is up to 2 lines of 8 characters). In the
-editor each key that isn't valid is outlined in red (a D-pad, if any of its
-keys isn't); select it to see why. Drag a key off into the middle to delete
-it, or tap a D-pad's key to remove it.
+The profile is imported straight away.
+
+<div class="warn">A profile belongs to one keyboard. To import it with
+IMPORT, open the tab for that keyboard first. It can't be imported on another
+keyboard's tab.</div>
+
+A profile can have a key that your machine hasn't got. This can happen with a
+profile made on another model. The profile is still imported:
+
+- The other keys work. The missing key does nothing.
+- The **IMPORT PROFILE** message tells you how many keys are not valid.
+- It also tells you how many key names were shortened to fit. A key's name
+    can be up to 2 lines of 8 characters.
+- In the editor, each key that isn't valid has a red outline. A D-pad gets
+    a red outline if any of its keys isn't valid. Select the key to see why.
+- To remove a key that isn't valid, drag it off the strip into the middle.
+    For a key on a D-pad, tap it.
 
 ### Built-in game profiles {#builtin-profiles}
 
-Pocket6502 comes with ready-made controls for some games. They're listed under
-**BUILT-IN** in the profile manager, with a **BUILT-IN** tag on each one.
-First comes **Gamepad**, the starting profile: the controller buttons in
-[Controller](input.md#controller), and empty strips. Then the games, and
-controls for the machine's devices; your machine's page lists them. Select one
-and tap **USE**.
+Pocket6502 comes with ready-made controls for some games. They're in the list
+under **BUILT-IN**, and each one has a **BUILT-IN** tag.
 
-Built-in profiles can't be changed, renamed or deleted, so they're always as
-they came with the app, and app updates can improve them. To change one:
+- The first one is **Gamepad**. This is the profile you start with. It has
+    the controller buttons listed in [Controller](input.md#controller), and
+    nothing on the strips.
+- After Gamepad come the games, then controls for the machine's devices.
+    Your machine's help page lists them.
 
-1. Select it and tap **DUPLICATE**, or tap **EDIT** and choose **MAKE A
-    COPY**
-2. Name your copy. It goes under **MY PROFILES** and opens in the
-    [editor](#custom-input-editor)
+To use one, select it and tap **USE**.
 
-<div class="tip">Your copy is yours: app updates never change it. The built-in
-one stays in the list too, so you can go back to it any time.</div>
+You can't change, rename or delete a built-in profile. That way it always
+stays as it came with the app, and app updates can improve it.
 
-A profile of your own can't have the same name as a built-in one, so the app
-suggests names like **Lode Runner Copy**.
+To change a built-in profile, make your own copy:
+
+1. Select it and tap **DUPLICATE**. Or tap **EDIT** and choose **MAKE A
+    COPY**.
+2. Give your copy a name. It goes under **MY PROFILES** and opens in the
+    [editor](#custom-input-editor).
+
+<div class="tip">App updates never change your copy. The built-in profile
+stays in the list too, so you can go back to it any time.</div>
+
+Your own profile can't have the same name as a built-in one. So the app
+suggests a name such as **Lode Runner Copy**.
 
 ## Custom Input Editor {#custom-input-editor}
 
-Build your own controls for a game. Open the editor with
-<span class="kbd">INPUT</span> → **PROFILES**: select a profile and tap
-**EDIT**. The two strips show your layout; the column in the middle holds
-everything you can add. The switch under CANCEL and SAVE, **TOUCHSCREEN |
-CONTROLLER**, changes between the on-screen controls and a game controller's
-buttons.
+In the editor you build your own controls for a game.
 
-<div class="screenshot"><img alt="Custom input editor with numbered callouts" src="screenshots/06-custom-editor-annotated.jpg"/></div>
+To open it:
 
-<p class="caption">Above: The Custom Input Editor. The middle column has the controls and keys to drag onto the left and right strips.</p>
+1. Tap <span class="kbd">INPUT</span>, then **PROFILES**.
+2. Select a profile.
+3. Tap **EDIT**.
+
+<div class="screenshot"><img alt="The Custom Input Editor. Callout 1 is on CANCEL, next to SAVE, at the top of the middle column. Callout 2 is on the switch below them, TOUCHSCREEN and CONTROLLER. Callout 3 is on the empty message line under the switch. Callout 4 is next to ADD, with the CONTROLS, PADDLES and KEYS tiles under it. Callout 5 is on the left strip, above its D-pad, under a block of number keys. Callout 6 is at the bottom of the right strip of letter keys" src="screenshots/06-custom-editor-annotated.jpg"/></div>
+
+<p class="caption">Above: The Custom Input Editor. The middle column has the tiles you drag onto the two strips.</p>
 
 <ul class="callout-list">
-<li><strong>CANCEL / SAVE</strong> - throw away or keep your changes</li>
-<li><strong>Message line</strong> - tips about what you've selected, or what went wrong</li>
-<li><strong>ADD</strong> - controls and keys to drag onto a strip</li>
-<li><strong>Left strip</strong> - your controls on the left</li>
-<li><strong>Right strip</strong> - your controls on the right</li>
+<li><strong>CANCEL / SAVE</strong> - CANCEL throws away your changes. SAVE keeps them</li>
+<li><strong>TOUCHSCREEN | CONTROLLER</strong> - switches between the on-screen controls and a <a href="#controller-buttons">game controller's buttons</a></li>
+<li><strong>The message line</strong> - a tip in green, or a problem in red. It's empty here</li>
+<li><strong>ADD</strong> - the tiles you can drag onto a strip</li>
+<li><strong>The left strip</strong> - your controls on the left of the screen</li>
+<li><strong>The right strip</strong> - your controls on the right of the screen</li>
 </ul>
 
 ### The middle column, top to bottom
 
-1. **CANCEL** and **SAVE**
-2. The message line: a tip (green), or a problem (red)
-3. **ADD**
-    - **CONTROLS** - D-PAD, JOYSTICK and the joystick's fire buttons
-    - The machine's other devices, such as a mouse or paddles, on a machine
-        that has them: your machine's page says which
-    - **KEYS** - letters, numbers and symbols, with the **NORMAL / ⇧ SHIFT /
-        CTRL** buttons
-    - **SPECIAL KEYS** - ESC, RET, SPC, arrows, CTRL, SHIFT and so on
-4. **LAYOUT** - tools to tidy a strip (see [Layout Tools](#layout-tools)).
-    Scroll down to reach them
+1. **CANCEL** and **SAVE** (1).
+2. The switch, **TOUCHSCREEN | CONTROLLER** (2).
+3. The message line (3).
+4. **ADD** (4), with these groups of tiles:
+    - **CONTROLS** - D-PAD, JOYSTICK and the joystick's fire buttons.
+    - The machine's other devices, such as a mouse or paddles, if it has
+        them. Your machine's help page says which.
+    - **KEYS** - letters, numbers and symbols, with the buttons **NORMAL**,
+        **⇧ SHIFT** and **CTRL**.
+    - **SPECIAL KEYS** - ESC, RET, SPC, the arrows, CTRL, SHIFT and so on.
+5. **LAYOUT** - tools to tidy a strip. Scroll down to reach them. See
+    [Layout Tools](#layout-tools).
 
 ### Adding controls and keys
 
-Drag a tile sideways out of the middle column and drop it on the left or right
-strip. Changed your mind? Drag it back to the middle and let go.
+1. Drag a tile sideways out of the middle column.
+2. Drop it on the left or right strip.
 
-- A small arrow on a tile (← → ↔) shows that it's already on the left strip,
-    the right strip, or both
-- There's only one joystick, and one of each fire button. Their tiles are
-    greyed out once used
-- A key can be on a strip more than once, e.g. <span class="kbd">SPC</span>
-    as both FIRE and PAUSE. If you drop a key that's already there, the other
-    one flashes and the message line tells you how many there are now
+Changed your mind? Drag the control back to the middle and let go.
+
+- A small arrow on a tile shows that it's already on a strip. **←** means
+    the left strip, **→** the right strip, and **↔** both.
+- There's only one joystick, and one of each fire button. Once you've placed
+    one, its tile is greyed out.
+- A key can be on a strip more than once. For example,
+    <span class="kbd">SPC</span> can be both FIRE and PAUSE. If you drop a key
+    that's already there, the other copy flashes. The message line tells you
+    how many there are now.
 
 ### ⇧ SHIFT and CTRL keys
 
-The buttons above the keys switch what the key tiles add:
+The three buttons above the keys change which keys the tiles add:
 
 <table class="gesture-table">
 <tr><th>Button</th><th>Keys offered</th></tr>
 <tr><td>NORMAL</td><td>The keyboard's own keys: A-Z, 0-9 and symbols</td></tr>
-<tr><td>⇧ SHIFT</td><td>The shifted symbols the machine's keyboard has, such as <span class="kbd">! " #</span>, plus the letters</td></tr>
+<tr><td>⇧ SHIFT</td><td>The shifted symbols on the machine's keyboard, such as <span class="kbd">! " #</span>, and the letters</td></tr>
 <tr><td>CTRL</td><td><span class="kbd">^A</span> to <span class="kbd">^Z</span></td></tr>
 </table>
 
-A shifted or CTRL key does the whole combination in **one tap**, so you don't
-need to hold SHIFT or CTRL. For example, a <span class="kbd">^S</span> key
-sends Ctrl-S.
+A shifted key or a CTRL key types the whole combination in **one tap**. You
+don't need to hold SHIFT or CTRL. For example, a
+<span class="kbd">^S</span> key types Ctrl-S.
 
-Shifted keys are named after the key you'd shift, so
-<span class="kbd">!</span> shows as <span class="kbd">⇧1</span> and
-<span class="kbd">?</span> as <span class="kbd">⇧/</span>, following the
-machine's keyboard; rename them if you like.
+A shifted key is named after the key you would shift on the machine's
+keyboard. So <span class="kbd">!</span> shows as
+<span class="kbd">⇧1</span>, and <span class="kbd">?</span> shows as
+<span class="kbd">⇧/</span>. You can rename them.
 
 ### Keys on a D-pad
 
-Drag a key onto a D-pad and let go over the segment you want: one of the eight
-directions or the centre. To clear a segment, tap it.
+A D-pad has nine parts: the eight directions and the centre.
 
-<div class="tip">If the centre has a key, the game gets that key once each time
-you lift your finger off a direction. Lifting off the centre itself doesn't send
-it again.<br/>
-Why: in some games, pressing a direction key starts your character walking, and
-it keeps walking on its own until you press another key. To stand still, you
-press the key the game uses for "stop" (the game's instructions say which key
-that is). This is because some machines' keyboards only tell a game when a key
-is pressed, never when it's let go, so the game can't tell you've lifted your
-finger. Put that stop key in the centre of the D-pad, and your character stops
-as soon as you lift your finger, just as you'd expect.<br/>
-If your game doesn't need this, leave the centre empty, or turn off
-<strong>PRESS ON LIFT</strong> (below). With
-<span class="kbd">SPC</span> in the centre, for example, every time you stop
-walking the game also gets a space.</div>
+- To put a key on one part, drag the key onto the D-pad. Let go over the
+    part you want.
+- To clear a part, tap it.
+
+<div class="tip">If the centre has a key, the game gets that key once each
+time you lift your finger off a direction. Lifting your finger off the centre
+itself doesn't send it again.<br/>
+Why this helps: in some games, you press a direction key and your character
+starts walking. It keeps walking until you press another key. To stand still,
+you press the game's "stop" key. The game's instructions say which key that
+is. This happens because some machines' keyboards only tell a game when a key
+is pressed, never when it's let go. Put the stop key in the centre of the
+D-pad. Then your character stops as soon as you lift your finger.<br/>
+If your game doesn't work like this, leave the centre empty, or turn off
+<strong>PRESS ON LIFT</strong> (see below). Otherwise the game gets the centre
+key every time you stop. For example, with <span class="kbd">SPC</span> in
+the centre, the game gets a space each time you stop walking.</div>
 
 ### D-pad settings {#dpad-settings}
 
-Tap the **⚙** in the D-pad's top-right corner to choose when its centre key is
-pressed. Each D-pad has its own settings, so one strip can have a walking pad
-and the other an aiming pad.
+These settings choose when the D-pad's centre key is pressed. Each D-pad has
+its own settings. So one strip can have a D-pad for walking, and the other a
+D-pad for aiming.
 
-<div class="screenshot"><img alt="D-PAD SETTINGS panel: centre key SPC, PRESS ON LIFT off, PRESS WHEN SLIDING IN off, and the note that tapping the middle always presses the centre key. The D-pad on the left strip has a dashed ring around its centre and a green gear; both strips are dimmed while the panel is open" src="screenshots/14-dpad-settings.jpg"/></div>
+1. Tap the **⚙** at the top right of the D-pad (1). The **D-PAD SETTINGS**
+    panel opens.
+2. Turn the settings on or off with their switches (3).
+3. Tap **DONE** (4) to go back to editing.
 
-<p class="caption">Above: D-PAD SETTINGS for a D-pad with SPC as its centre key and both settings off, so SPC is pressed only when you tap the middle.</p>
+<div class="screenshot"><img alt="The D-PAD SETTINGS panel, with the D-pad on the left strip. Callout 1 is next to the D-pad's gear. Callout 2 is next to the line CENTRE KEY: SPC. Callout 3 is next to the two switches for PRESS ON LIFT and PRESS WHEN SLIDING IN, both OFF. Callout 4 is next to DONE. Callout 5 is next to the dashed ring around the D-pad's centre, which shows SPC. Both strips are dimmed" src="screenshots/14-dpad-settings-annotated.jpg"/></div>
 
-While the panel is open, both strips are dimmed and locked so nothing moves by
-accident. Tap **DONE** to go back to editing.
+<p class="caption">Above: D-PAD SETTINGS for a D-pad with SPC in its centre. Both settings are off, so SPC is pressed only when you tap the middle.</p>
+
+<ul class="callout-list">
+<li><strong>The gear</strong> - opens this panel</li>
+<li><strong>CENTRE KEY</strong> - the key in the D-pad's centre. Here it's SPC</li>
+<li><strong>The switches</strong> - PRESS ON LIFT and PRESS WHEN SLIDING IN. Both are OFF here</li>
+<li><strong>DONE</strong> - closes the panel</li>
+<li><strong>The dashed ring</strong> - shows that at least one of the settings is off</li>
+</ul>
+
+While the panel is open, both strips are dimmed and locked. This stops
+anything from moving by accident.
+
+The two settings are:
 
 <table>
 <tr><th>Setting</th><th>On (the default)</th><th>Off</th></tr>
-<tr><td>PRESS ON LIFT</td><td>Letting go presses the centre key once. Great for games with a stop key: your character stops as soon as you lift your finger off a direction</td><td>Letting go does not press the centre key. Lifting your finger just lets go of the direction</td></tr>
-<tr><td>PRESS WHEN SLIDING IN</td><td>Sliding into the middle presses the centre key. It's let go when you slide out to a direction</td><td>Sliding into the middle does not press the centre key. While your finger stays in the middle, no key is pressed; slide out to a direction to press that direction's key</td></tr>
+<tr><td>PRESS ON LIFT</td><td>When you lift your finger, the centre key is pressed once. This is good for games with a stop key. Your character stops as soon as you lift your finger off a direction</td><td>When you lift your finger, the centre key is not pressed. The direction is let go, and that's all</td></tr>
+<tr><td>PRESS WHEN SLIDING IN</td><td>When you slide your finger into the middle, the centre key is pressed. It's let go when you slide out to a direction</td><td>When you slide your finger into the middle, the centre key is not pressed. No key is pressed while your finger stays in the middle. Slide out to a direction to press that direction's key</td></tr>
 </table>
 
-Tapping the middle always presses the centre key. If both of the above
-settings are OFF, the centre key is only pressed when you tap it: handy for a
-fire key in the middle of an aiming pad, so you never fire by accident while
-aiming.
+Tapping the middle always presses the centre key. If both settings are off,
+tapping is the only way to press it. This is handy on an aiming D-pad with a
+fire key in the middle. You never fire by accident while you aim.
 
-A D-pad with either setting off has a dashed ring around its centre. If the
-middle has no key, both settings show **LOCKED**: drag a key onto the centre
-first.
+Good to know:
 
-<div class="tip">A profile with either setting off needs Pocket6502 0.4.2 or
-later. Older versions ask you to update instead of importing it, so the pad
-never fires by surprise. Profiles that keep both settings on still import in
-older versions.</div>
+- When either setting is off, the D-pad has a dashed ring around its centre
+    (5).
+- If the centre has no key, both settings show **LOCKED**. Drag a key onto
+    the centre first.
+- A profile with either setting off needs Pocket6502 0.4.2 or later. Older
+    versions ask you to update instead of importing it. That way the D-pad
+    never presses a key you don't expect. Profiles with both settings on
+    still import in older versions.
 
 ### Renaming a key
 
-Give a key a clearer name, e.g. **LOOK** instead of **L**. It still sends the
-same key.
+You can give a key a clearer name, such as **LOOK** instead of **L**. It
+still types the same key.
 
 1. Tap the key on the strip to select it. A green pencil appears in its
-    corner
-2. Tap the pencil
-3. Type up to two lines of up to 8 characters each. The preview shows the key
-    at its real size. Tap **⇧** to add the shift arrow, which phone keyboards
-    don't have
-4. Tap **OK**. **RESET** puts the original name back, and **CANCEL** keeps
-    the name as it was
+    corner.
+2. Tap the pencil.
+3. Type the new name. It can be up to two lines of up to 8 characters each.
+    The preview shows the key at its real size. Phone keyboards have no
+    shift arrow, so tap **⇧** to add one.
+4. Tap **OK**.
 
-<div class="tip">Short names look best. If a name is too long for its key, it's
-shown in smaller letters, and cut off with … if it still doesn't fit. Make the
-key wider to fit more.</div>
+In the same window, **RESET** puts the original name back. **CANCEL** keeps
+the name as it was.
+
+<div class="tip">Short names look best. If a name is too long for its key, it
+shows in smaller letters. If it still doesn't fit, it's cut off with ….
+Make the key wider to fit more.</div>
 
 ### Changing controls on a strip
 
 <table class="gesture-table">
-<tr><th>Gesture</th><th>Action</th></tr>
-<tr><td>Tap</td><td>Select the control (green outline). Tap again to deselect</td></tr>
-<tr><td>Drag</td><td>Move it around the strip</td></tr>
-<tr><td>Pinch</td><td>Make the selected control bigger or smaller. Keys, touchpads and
-  mouse buttons change shape too: pinch across for wider, up and down for taller,
-  diagonally for both. Round controls stay round</td></tr>
-<tr><td>Drag across the middle</td><td>Move it to the other strip</td></tr>
-<tr><td>Drag off into the middle</td><td>Delete it</td></tr>
+<tr><th>Gesture</th><th>What it does</th></tr>
+<tr><td>Tap</td><td>Selects the control. It gets a green outline. Tap it again to deselect it</td></tr>
+<tr><td>Drag</td><td>Moves the control around the strip</td></tr>
+<tr><td>Pinch</td><td>Makes the selected control bigger or smaller. Keys, touchpads and
+  mouse buttons can change shape too. Pinch from side to side to make them wider,
+  up and down to make them taller, or diagonally for both. Round controls stay round</td></tr>
+<tr><td>Drag across the middle</td><td>Moves the control to the other strip</td></tr>
+<tr><td>Drag off into the middle</td><td>Deletes the control</td></tr>
 </table>
 
-### Joystick settings
+### Joystick settings {#joystick-settings}
 
-Tap the gear (⚙) in the middle of a joystick to open **JOYSTICK SETTINGS**. Each
-joystick keeps its own; the gear turns green once they're changed.
+1. Tap the gear (⚙) in the middle of a joystick. **JOYSTICK SETTINGS** opens.
+2. Change the settings.
+3. Tap **DONE** to go back.
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
-<tr><td>DEAD ZONE</td><td>How far you must move before the stick reacts</td></tr>
-<tr><td>SENSITIVITY</td><td>How far the stick moves for a given finger movement</td></tr>
-<tr><td>FEEL</td><td>SNAPPY reacts strongly to small movements; PRECISE gives finer control near the centre; LINEAR is in between</td></tr>
+<tr><td>DEAD ZONE</td><td>How far you must move your finger before the stick reacts</td></tr>
+<tr><td>SENSITIVITY</td><td>How far the stick moves when you move your finger</td></tr>
+<tr><td>FEEL</td><td>How the stick responds. <strong>SNAPPY</strong> reacts strongly to small movements. <strong>PRECISE</strong> gives finer control near the centre. <strong>LINEAR</strong> is in between</td></tr>
 </table>
 
-On a digital joystick only DEAD ZONE matters: it pushes a direction, not how
-far.
-
-Tap **DONE** to go back.
+- Each joystick has its own settings.
+- The gear turns green once you've changed them.
+- On a digital joystick, only DEAD ZONE matters. A digital joystick only
+    tells the game which direction you push, not how far.
 
 ### Touchpad settings
 
-On a machine with a mouse, tap the gear (⚙) in a touchpad's corner to open
-**TOUCHPAD SETTINGS**. Each touchpad keeps its own; the gear turns green once
-they're changed. The machine's screen, as a touchpad, always moves the same
-way.
+On a machine with a mouse, each touchpad has its own settings.
+
+1. Tap the gear (⚙) in the touchpad's corner (1). **TOUCHPAD SETTINGS** opens.
+2. Drag the sliders to change the settings.
+3. Tap **DONE** (4) to go back.
+
+<div class="screenshot"><img alt="TOUCHPAD SETTINGS in the editor of the Mouse profile. Callout 1 is under the gear in the top corner of the TOUCHPAD strip on the left. Callout 2 is next to SENSITIVITY, whose slider is at ×1.0. Callout 3 is next to ACCELERATION, whose slider is at ×3.0. Callout 4 is next to DONE. The right strip has a MOUSE BUTTON" src="screenshots/44-touchpad-settings-annotated.jpg"/></div>
+
+<p class="caption">Above: TOUCHPAD SETTINGS for the Mouse profile's touchpad, still at the defaults.</p>
+
+<ul class="callout-list">
+<li><strong>The gear</strong> - opens this panel</li>
+<li><strong>SENSITIVITY</strong> - how far the pointer moves when your finger moves slowly</li>
+<li><strong>ACCELERATION</strong> - how much further the pointer goes when you swipe fast</li>
+<li><strong>DONE</strong> - closes the panel</li>
+</ul>
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
-<tr><td>SENSITIVITY</td><td>How far the pointer moves for a slow finger (×0.5 to ×3)</td></tr>
-<tr><td>ACCELERATION</td><td>How much further a fast swipe throws the pointer, up to ×5. OFF moves it 1:1 with your finger however fast you go</td></tr>
+<tr><td>SENSITIVITY</td><td>How far the pointer moves when your finger moves slowly. From ×0.5 to ×3</td></tr>
+<tr><td>ACCELERATION</td><td>How much further a fast swipe moves the pointer, up to ×5. With <strong>OFF</strong>, the pointer moves exactly as far as your finger, however fast you go</td></tr>
 </table>
 
-<div class="screenshot"><img alt="TOUCHPAD SETTINGS in the editor of the Mouse profile: SENSITIVITY at ×1.0 and ACCELERATION at ×3.0, the note under them, and DONE. The TOUCHPAD strip on the left has its gear in the corner" src="screenshots/44-touchpad-settings.jpg"/></div>
-
-<p class="caption">Above: <strong>TOUCHPAD SETTINGS</strong> for the Mouse profile's
-touchpad, still at the defaults.</p>
+- The gear turns green once you've changed the settings.
+- When you use the machine's screen as a touchpad, it always moves the same
+    way. These settings don't change it.
 
 ### Fire button settings {#fire-settings}
 
-Tap the gear (⚙) in the middle of a fire button to open **FIRE SETTINGS**. Each
-fire button keeps its own; the gear turns green once turbo is on.
+Each fire button has its own settings.
+
+1. Tap the gear (⚙) in the middle of a fire button (1). **FIRE SETTINGS**
+    opens.
+2. Turn **TURBO** on or off (2), and set its **RATE** (3).
+3. Tap **DONE** (4) to go back.
+
+<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile. Callout 1 is next to the FIRE button on the right strip, which has a gear in its middle. Callout 2 is next to the TURBO switch, set to ON. Callout 3 is next to RATE, whose slider is at 10/S. Callout 4 is next to DONE" src="screenshots/45-fire-settings-annotated.jpg"/></div>
+
+<p class="caption">Above: TURBO is on for the Joystick profile's FIRE button, at 10 presses a second.</p>
+
+<ul class="callout-list">
+<li><strong>The gear</strong> - in the middle of the fire button. It opens this panel</li>
+<li><strong>TURBO</strong> - rapid fire while you hold the button</li>
+<li><strong>RATE</strong> - how many presses a second turbo makes</li>
+<li><strong>DONE</strong> - closes the panel</li>
+</ul>
 
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it changes</th></tr>
-<tr><td>TURBO</td><td><strong>OFF</strong> (the default): the fire is held down for as long as you hold the button. <strong>ON</strong>: rapid fire while you hold the button, like a turbo joystick. Shooting games that want a press for every shot get a stream of them</td></tr>
-<tr><td>RATE</td><td>With turbo on: how many presses a second, from 5 to 15 (10 to start with). Some games miss presses that come too fast; if the shots stop coming, turn it down</td></tr>
+<tr><td>TURBO</td><td><strong>OFF</strong> (the default): fire is held down for as long as you hold the button.<br/><strong>ON</strong>: the button fires again and again while you hold it, like a turbo joystick. This helps in shooting games that need a new press for every shot</td></tr>
+<tr><td>RATE</td><td>Only with turbo on. How many presses a second, from 5 to 15. It starts at 10. Some games miss presses that come too fast. If the shots stop coming, turn the rate down</td></tr>
 </table>
 
-The rate is the same at any [SPEED](system.md). You can place two fire buttons,
-one with turbo and one without, for games where holding fire also matters.
-A profile with a turbo button needs this version of the app or a newer one.
-
-<div class="screenshot"><img alt="FIRE SETTINGS in the editor of the C64's Joystick profile: TURBO ON, with Rapid fire while the button is held under it, then RATE at 10/S on its slider, the note on games that miss fast presses, and DONE. The FIRE button on the right has a green gear in its middle; the joystick on the left has its compass arrows round a ⚙" src="screenshots/45-fire-settings.jpg"/></div>
-
-<p class="caption">Above: <strong>TURBO</strong> on for the Joystick profile's FIRE, at 10 presses a second.</p>
+- The gear turns green once turbo is on.
+- The rate stays the same at any [SPEED](system.md).
+- You can place two fire buttons, one with turbo and one without. This helps
+    in games where holding fire down also matters.
+- A profile with a turbo button needs this version of the app or a newer
+    one.
 
 ### Setting a controller's buttons {#controller-buttons}
 
-Switch the editor to **CONTROLLER**. The strips turn into the controller: L2,
-L1, the D-pad, the left stick, SELECT and L3 on the left; R2, R1, the A / B /
-X / Y buttons, the right stick, START and R3 on the right. It works without a
-controller connected, so you can set up a handheld's buttons on your phone and
-share the profile.
+You can also choose what each button on a game controller does.
 
-<div class="screenshot"><img alt="The editor switched to CONTROLLER, with NO CONTROLLER CONNECTED - YOU CAN STILL SET ITS BUTTONS. Left: L2, L1, the D-pad set to KEYBOARD, the left stick set to JOYSTICK with its gear, L3 and SELECT ESC. Right: R2, R1, Y, X, B as B1, A as B0, the right stick, START RET and R3. In the middle, L STICK: WHAT IT DOES with JOYSTICK chosen, KEYBOARD and NOTHING, then DEAD ZONE at 15%, SENSITIVITY ×1.0 and FEEL LINEAR" src="screenshots/33-controller-editor.jpg"/></div>
+Switch the editor to **CONTROLLER** (1). The strips now show the controller:
 
-<p class="caption">Above: the left stick's settings, opened with its gear. It drives the machine's joystick, so the D-pad can't.</p>
+- **The left strip** - L2, L1, the D-pad, the left stick, SELECT and L3.
+- **The right strip** - R2, R1, the A, B, X and Y buttons, the right stick,
+    START and R3.
 
-- **A button:** drag a key or a fire button onto it, or select the button
-    and tap the tile. Drag it back to the middle to clear it. Pressing a real
-    button on the controller selects it
-- **The D-pad and sticks:** tap the gear (⚙) to choose **JOYSTICK**,
-    **KEYBOARD** or **NOTHING**. The Apple II's joystick is analogue, so only
-    one of them can be its joystick; on the C64 and the Atari, any of them can.
-    With KEYBOARD, drag keys onto its arrows; tap an arrow to clear it. Fire
-    buttons go on buttons only
-- A small arrow on a tile (← → ↔) shows that it's already on the
-    controller's left side, right side, or both
-- If something can't go where you dropped it, nothing changes and the
-    message line says why in red
-- **Two controllers:** only one drives the machine's joystick. With JOYSTICK
-    chosen, pick it under **WHICH CONTROLLER**
-- **USE DEFAULT** goes back to the machine's built-in Gamepad profile's buttons
+This works without a controller connected. The message line (2) says so. You
+can set up a handheld's buttons on your phone and share the profile.
+
+<div class="screenshot"><img alt="The editor switched to CONTROLLER. Callout 1 is on the CONTROLLER switch. Callout 2 is next to the line NO CONTROLLER CONNECTED - YOU CAN STILL SET ITS BUTTONS. Callout 3 is next to the D-pad on the left strip, set to KEYBOARD. Callout 4 is next to the left stick, set to JOYSTICK, below its gear. Callout 5 is next to L STICK: WHAT IT DOES, above the choices JOYSTICK (chosen), KEYBOARD and NOTHING. Callout 6 is next to DEAD ZONE, above the sliders for DEAD ZONE at 15%, SENSITIVITY at ×1.0 and FEEL at LINEAR. Callout 7 is next to the A button on the right strip, set to B0" src="screenshots/33-controller-editor-annotated.jpg"/></div>
+
+<p class="caption">Above: The left stick's settings, opened with its gear. The left stick moves the machine's joystick, so the D-pad is set to KEYBOARD.</p>
+
+<ul class="callout-list">
+<li><strong>CONTROLLER</strong> - shows the controller's buttons on the strips</li>
+<li><strong>The message line</strong> - here it says that no controller is connected</li>
+<li><strong>The D-pad</strong> - set to KEYBOARD. The word next to its gear says what it does</li>
+<li><strong>The left stick</strong> - set to JOYSTICK. Its gear opened the settings in the middle</li>
+<li><strong>What it does</strong> - choose JOYSTICK, KEYBOARD or NOTHING</li>
+<li><strong>The stick's settings</strong> - DEAD ZONE, SENSITIVITY and FEEL, as for a <a href="#joystick-settings">joystick</a></li>
+<li><strong>A button</strong> - A is set to the joystick's fire button B0</li>
+</ul>
+
+**The buttons:**
+
+- To set a button, drag a key or a fire button onto it. Or select the
+    button and tap the tile.
+- To clear a button, drag it back to the middle.
+- Pressing a real button on the controller selects that button in the
+    editor.
+
+**The D-pad and the sticks:**
+
+1. Tap the gear (⚙) next to the D-pad or a stick.
+2. Choose **JOYSTICK**, **KEYBOARD** or **NOTHING**.
+3. With KEYBOARD, drag keys onto its arrows. To clear an arrow, tap it.
+
+- On the Apple II, only one of the D-pad and the sticks can be the joystick.
+    That's because the Apple II's joystick is analogue. On the C64 and the
+    Atari, any of them can be the joystick.
+- Fire buttons can only go on buttons, not on the D-pad or a stick.
+
+**Good to know:**
+
+- A small arrow on a tile shows that it's already on the controller. **←**
+    means the left side, **→** the right side, and **↔** both.
+- If you drop something where it can't go, nothing changes. The message
+    line says why, in red.
+- **Two controllers:** only one of them can move the machine's joystick.
+    With JOYSTICK chosen, pick that controller under **WHICH CONTROLLER**.
+- **USE DEFAULT** puts back the buttons of the machine's built-in Gamepad
+    profile.
 
 ## Layout Tools (Arrange &amp; Move) {#layout-tools}
 
-Scroll to the bottom of the middle column for **LAYOUT**. These tools work on
-one strip at a time.
+The layout tools are at the bottom of the middle column, under **LAYOUT**.
+Scroll down to reach them. They work on one strip at a time.
+
+<div class="screenshot"><img alt="The bottom of the editor's middle column during MOVE on the right strip. Callout 1 is under LAYOUT, above the buttons LEFT and RIGHT, with RIGHT lit. Callout 2 is on ARRANGE, which is grey. Callout 3 is on DONE. Callout 4 is at the bottom of the right strip, whose controls are all picked" src="screenshots/07-move-mode-annotated.jpg"/></div>
+
+<p class="caption">Above: MOVE on the right strip. Every control on the right strip is picked, and the strip shows MOVE at its top.</p>
+
+<ul class="callout-list">
+<li><strong>← LEFT / RIGHT →</strong> - chooses the strip the tools change. The lit one is chosen</li>
+<li><strong>ARRANGE</strong> - tidies the chosen strip. It's grey while MOVE is on</li>
+<li><strong>DONE</strong> - shown in place of MOVE while you move controls. Tap it when you've finished</li>
+<li><strong>The picked controls</strong> - the controls that move together</li>
+</ul>
 
 ### Choosing the strip
 
-Tap **← LEFT** or **RIGHT →**. The highlighted one is the strip the tools
+Tap **← LEFT** or **RIGHT →** (1). The lit button shows which strip the tools
 change.
 
 ### ARRANGE
 
-Tidies the chosen strip automatically: keys and fire buttons are made the same
-size and lined up in rows, and the D-pad and joystick each get a row of their
-own. If everything won't fit, you'll see "Not enough space to auto-arrange".
+**ARRANGE** (2) tidies the chosen strip for you:
+
+- Keys and fire buttons are made the same size and lined up in rows.
+- The D-pad and the joystick each get a row of their own.
+
+If everything doesn't fit, you'll see "Not enough space to auto-arrange".
 
 ### MOVE
 
-Moves several controls together.
+**MOVE** moves several controls together.
 
-<div class="screenshot"><img alt="Move mode - picked controls pulse, the others are faded" src="screenshots/07-move-mode.jpg"/></div>
-
-<p class="caption">Above: MOVE on the right strip. The picked controls pulse; the others are faded.</p>
-
-1. Tap **MOVE**. Every control on the strip is picked, and they pulse
-2. Tap controls to leave them out (they fade) or put them back. Or use
-    **SELECT ALL** and **SELECT NONE**
-3. Drag any picked control. All the picked controls move together
-4. Tap **DONE** when you've finished
+1. Tap **MOVE**. Every control on the strip is picked, and they pulse. The
+    strip shows **MOVE** at its top, and the MOVE button becomes **DONE**.
+2. Tap a control to leave it out. It fades. Tap it again to put it back. You
+    can also use **SELECT ALL** and **SELECT NONE**, under DONE. They're only
+    there while MOVE is on.
+3. Drag any picked control. All the picked controls move together.
+4. Tap **DONE** (3) when you've finished.
 
 Choosing the other strip also ends MOVE.

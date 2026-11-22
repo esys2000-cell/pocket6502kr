@@ -1,10 +1,10 @@
 {
   "callouts": [
     {
-      "on": "Keyboard tabs",
+      "on": "The tabs",
       "at": [
-        612,
-        85
+        512,
+        39
       ]
     },
     {
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "on": "SHARE / IMPORT",
+      "on": "the buttons",
       "at": [
         885,
         395

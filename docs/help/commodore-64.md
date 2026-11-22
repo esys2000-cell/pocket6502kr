@@ -1,19 +1,26 @@
-Pocket6502 emulates the **Commodore 64** (the default, PAL), the **C64 NTSC**
-(the American machine, 60 pictures a second) and the **C64C**, the later model
-with the newer 8580 sound chip. Choose the model in
-<span class="kbd">SYS</span> → **MODEL**. Every C64 game starts on the model
-you used last.
+Pocket6502 emulates three models of the Commodore 64:
 
-<div class="screenshot"><img alt="SYS → MODEL over the C64's blue start screen: SYSTEM at the top, then under APPLE: II, II Plus, IIe Original, IIe Enhanced and IIgs; under COMMODORE: C64 marked ACTIVE, C64 NTSC and C64C; then the ATARI heading" src="screenshots/c64-05-model.jpg"/></div>
+- **C64** - the Commodore 64 sold in Europe (PAL). This is the default.
+- **C64 NTSC** - the American Commodore 64. It draws 60 pictures a second.
+- **C64C** - the later model. It has the newer 8580 sound chip.
 
-<p class="caption">Above: <strong>MODEL</strong> lists every machine under its maker; the C64s are under <strong>COMMODORE</strong>.</p>
+To choose one, tap <span class="kbd">SYS</span> → **MODEL**, then tap the
+model. Every C64 game starts on the model you used last.
+
+<div class="screenshot"><img alt="SYS → MODEL open over the C64's blue start screen. The list has SYSTEM at the top, then under APPLE: II, II Plus, IIe Original, IIe Enhanced and IIgs. Callout 1 is beside the COMMODORE heading, with C64, C64 NTSC and C64C under it. Callout 2 is beside ACTIVE, on the C64's row. The ATARI heading is at the bottom" src="screenshots/c64-05-model-annotated.jpg"/></div>
+
+<p class="caption">Above: The <strong>MODEL</strong> list.</p>
+
+<ul class="callout-list">
+<li><strong>COMMODORE</strong> - the three C64 models are under this heading</li>
+<li><strong>ACTIVE</strong> - marks the model in use. Here it's the C64</li>
+</ul>
 
 ## ROMs {#roms}
 
-The files [ROM Setup](system.md#roms) looks for on the C64. Sizes are in
-bytes. Each is the same chip MAME has (the same contents), under the name
-shown here. Every model needs the first three; the drive's is needed only
-with a disk in drive 8.
+The C64 needs your own copies of its ROM chips. [ROM Setup](system.md#roms)
+looks for the files in this table. Each file is the same chip MAME has, with
+the same contents, under the name shown here. Sizes are in bytes.
 
 <table class="gesture-table rom-table">
 <tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>
@@ -23,97 +30,153 @@ with a disk in drive 8.
 <tr><td>dos1541ii-251968-03.bin</td><td>16,384</td><td>Drive 8 (a 1541-II)</td><td class="hash">326c289c38753323d7e8167897447cf61ef35189d82eb8d75210ece949adda7c</td></tr>
 </table>
 
-<div class="screenshot"><img alt="ROM SETUP with the ROM list scrolled to COMMODORE 64, its models C64, C64 NTSC and C64C all READY under the heading, then MACHINE ROMS basic-901226-01.bin and kernal-901227-03.bin, CHARACTER ROMS chargen-901225-01.bin, CONTROLLER FIRMWARE dos1541ii-251968-03.bin for DRIVE 8 (1541-II), all PRESENT" src="screenshots/c64-07-rom-setup.jpg"/></div>
+- Every model needs the first three files.
+- The drive's file is only needed when there's a disk in drive 8.
 
-<p class="caption">Above: The C64's four ROMs in ROM SETUP, under <strong>COMMODORE 64</strong>.</p>
+<div class="screenshot"><img alt="ROM SETUP with the list scrolled to COMMODORE 64. Callout 1 is beside the three models under the heading: C64 READY, C64 NTSC READY and C64C READY. Below them are the files basic-901226-01.bin and kernal-901227-03.bin under MACHINE ROMS, chargen-901225-01.bin under CHARACTER ROMS, and dos1541ii-251968-03.bin under CONTROLLER FIRMWARE, each marked PRESENT. Callout 2 is beside PRESENT on the BASIC file's row. Callout 3 is on the drive file's row, beside DRIVE 8 (1541-II)" src="screenshots/c64-07-rom-setup-annotated.jpg"/></div>
+
+<p class="caption">Above: The C64's four ROMs in <strong>ROM SETUP</strong>.</p>
+
+<ul class="callout-list">
+<li><strong>READY</strong> - each model whose ROMs are all there says READY</li>
+<li><strong>PRESENT</strong> - the app found this file in your ROM folder</li>
+<li><strong>DRIVE 8 (1541-II)</strong> - the drive's file, needed for disks</li>
+</ul>
 
 ## Files it takes {#files}
 
 <table class="gesture-table">
 <tr><th>Files</th><th>What they are</th></tr>
 <tr><td><em>.d64</em>, <em>.g64</em></td><td>Floppy disks, for drive 8</td></tr>
-<tr><td><em>.tap</em></td><td>Tapes, recorded from the real tape: they play on the tape deck, with its light</td></tr>
-<tr><td><em>.t64</em></td><td>Tape archives: the programs off a tape, which load at once with no tape playing and no light. Their cards say <strong>T64</strong></td></tr>
+<tr><td><em>.tap</em></td><td>Tapes, recorded from a real tape. They play on the tape deck, and its light comes on</td></tr>
+<tr><td><em>.t64</em></td><td>Tape archives. These are the programs from a tape, without the recording. They load at once, with no tape playing and no light. Their cards in the library say <strong>T64</strong></td></tr>
 <tr><td><em>.prg</em>, <em>.p00</em></td><td>Programs on their own, not on a disk</td></tr>
 <tr><td><em>.crt</em></td><td>Cartridges</td></tr>
 </table>
 
-Any of these can also be in a *.zip* or *.gz*.
+Any of these files can also be inside a *.zip* or *.gz* file.
 
 ## Drives {#drives}
 
+The C64 has four drives. Each one takes a different kind of file.
+
 <table class="gesture-table">
 <tr><th>Drive</th><th>Takes</th><th>On the toolbar</th></tr>
-<tr><td>8</td><td>A floppy disk. A disk you put in while a game runs goes in at once</td><td>Light, WRITE PROTECT</td></tr>
-<tr><td>TAPE</td><td>A tape</td><td>Light, the <a href="#tape-deck">tape deck's keys</a></td></tr>
-<tr><td>PRG</td><td>A program, which the C64 loads straight into its memory as it starts</td><td>No light</td></tr>
+<tr><td>8</td><td>A floppy disk. If you put a disk in while a game runs, it goes in straight away</td><td>A light, and WRITE PROTECT</td></tr>
+<tr><td>TAPE</td><td>A tape</td><td>A light, and the <a href="#tape-deck">tape deck's keys</a></td></tr>
+<tr><td>PRG</td><td>A program. The C64 loads it straight into its memory when it starts</td><td>No light</td></tr>
 <tr><td>CART</td><td>A cartridge</td><td>No light</td></tr>
 </table>
 
-What you put in PRG or CART while a game runs takes effect at the next start
-or RESET. A **.tap** put in TAPE goes straight into the tape deck, as a cassette
-does, and the game runs on; a **.t64** isn't a recording, so it waits for the
-next start or RESET too.
+What happens if you put something in while a game runs:
 
-<div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives: 8 with its light on, TAPE with its light off, and T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
+- **PRG** or **CART** - it's used at the next start or RESET.
+- **TAPE**, with a *.tap* file - it goes into the tape deck straight away,
+    like putting a cassette in. The game keeps running.
+- **TAPE**, with a *.t64* file - it's used at the next start or RESET,
+    because a *.t64* isn't a recording you can play.
 
-<p class="caption">Above: Drive <strong>8</strong>'s light on while the disk loads, and the tape deck's light off.</p>
+The drives are at the right end of the toolbar. Each drive with a light
+shows it beside its name.
+
+<div class="screenshot"><img alt="The toolbar: SYS, SAVES, LIBRARY, INPUT, VIEW and the keyboard button, then the drives at the right end. Drive 8 is highlighted with its light on. TAPE comes next, with its light off. Last is T00, the track drive 8 is on" src="screenshots/c64-03-drive-lights.jpg"/></div>
+
+<p class="caption">Above: The toolbar while a disk loads. Drive <strong>8</strong>'s light is on. The <strong>TAPE</strong> light is off. <strong>T00</strong> is the track drive 8 is reading.</p>
 
 ## The tape deck {#tape-deck}
 
-The C64's tape deck, the datasette, has keys like a cassette recorder. While a
-game runs with a tape in, tap the **TAPE** light to see them in one row at the
-top of its menu:
+The C64's tape deck is called the datasette. It has keys like a cassette
+recorder.
+
+To see the keys:
+
+1. Start a game with a tape in.
+2. Tap the **TAPE** light on the toolbar.
+
+The keys are in a row at the top of the menu that opens. This menu doesn't
+pause the game, so you can watch the counter move.
+
+<div class="screenshot"><img alt="The TAPE light's menu open over a game that loads from tape. Under the word TAPE is a row of keys: ▶ is pushed in and darker, and ■, ◀◀ and ▶▶ stand up beside it. Callout 1 is under ▶. The counter shows 007, with callout 2 under it. Below the keys, TAPE-DECK-TEST.tap is marked IN DRIVE, with callout 3 between the name and IN DRIVE. Then come two .T64 tapes and BROWSE FILES. Callout 4 is just above the TAPE light on the toolbar, which is off. Behind the menu, the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck-annotated.jpg"/></div>
+
+<p class="caption">Above: The tape deck's keys while a game loads from tape.</p>
+
+<ul class="callout-list">
+<li><strong>▶ PLAY</strong> - pushed in, so it's down</li>
+<li><strong>The counter</strong> - here at 007</li>
+<li><strong>IN DRIVE</strong> - the tape that's in the deck</li>
+<li><strong>The TAPE light</strong> - tap it to open this menu. It's on only while the tape moves</li>
+</ul>
 
 <table class="gesture-table">
 <tr><th>Key</th><th>What it does</th></tr>
-<tr><td>▶ PLAY</td><td>Plays the tape, for the C64 to load from. When a tape game starts, PLAY is already down</td></tr>
+<tr><td>▶ PLAY</td><td>Plays the tape, so the C64 can load from it. When a tape game starts, PLAY is already down</td></tr>
 <tr><td>■ STOP</td><td>Stops the tape</td></tr>
-<tr><td>◀◀ REWIND</td><td>Winds the tape back. It stops by itself at the start</td></tr>
-<tr><td>▶▶ FORWARD</td><td>Winds the tape on. It stops by itself at the end</td></tr>
-<tr><td>The counter</td><td>Where the tape is, from 000 to 999, as the real deck's counter shows it, at the end of the row. Tap it to set it back to 000</td></tr>
+<tr><td>◀◀ REWIND</td><td>Winds the tape back. It stops by itself at the start of the tape</td></tr>
+<tr><td>▶▶ FORWARD</td><td>Winds the tape on. It stops by itself at the end of the tape</td></tr>
+<tr><td>The counter</td><td>Shows where the tape is, from 000 to 999, like the counter on the real deck. Tap it to set it back to 000</td></tr>
 </table>
 
-The keys latch, as the real deck's do: the one that's down sits pushed in
-until STOP lifts it, or the tape's end does. Unlike the other menus, this one
-doesn't pause the game, so you can watch the counter move.
+The keys stay down, as they do on the real deck. A key you press stays
+pushed in until you press STOP, or until the tape reaches its end.
 
-<div class="screenshot"><img alt="The TAPE light's menu open over a game loading from tape: under the word TAPE, ▶ pushed in and darker, ■, ◀◀ and ▶▶ standing up beside it, and the counter at 007; below, TAPE-DECK-TEST.tap marked IN DRIVE, two .T64 tapes and BROWSE FILES. Behind it the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck.jpg"/></div>
-<p class="caption">Above: PLAY down while the tape loads, the counter at 007.</p>
+### Why the tape can stop with PLAY down
 
-A key down doesn't mean the tape is moving. The C64 runs the deck's motor
-itself, only while it reads the tape; the **TAPE** light on the toolbar is on
-while it does. So PLAY stays down after a load, the tape still, and the game's
-next load starts it again with no key to press.
+PLAY being down doesn't mean the tape is moving. The C64 turns the deck's
+motor on and off itself. It only runs the motor while it reads the tape.
+The **TAPE** light on the toolbar is on while the motor runs.
 
-To change tapes during play, as a game's "insert side 2" asks, pick another
-**.tap** in the TAPE light's menu: it goes into the deck with no key down and
-the counter at 000. Press ▶ PLAY when the game asks.
+So after a load, PLAY stays down but the tape stands still. When the game
+loads again, the C64 starts the motor again. You don't need to press any
+key.
 
-As on the real deck, **press ■ STOP before ◀◀ or ▶▶** when PLAY is down: the
-C64 starts the motor only when it sees the keys let go and one pressed again.
-After REWIND or STOP, the C64 asks for PLAY again (PRESS PLAY ON TAPE).
+### Changing tapes
 
-Most tape games load once. Some load each level from the tape as you reach it,
-and some need the tape rewound to start again after GAME OVER: that's what
-the keys are for. A game's instructions may say where a level starts on the
-counter, for example "level 2 starts at 042": rewind to the start, tap
-**COUNTER** to set it to 000, then wind on to 042.
+Some games ask you to put in another tape, for example "insert side 2".
+To do that:
 
-With [FAST LOADING](system.md) on, a load from the tape runs as fast as your
-phone can, as usual.
+1. Tap the **TAPE** light.
+2. Tap the other *.tap* file in the menu. It goes into the deck with no key
+    down, and the counter at 000.
+3. When the game asks, press **▶ PLAY**.
+
+### Rewinding and winding on
+
+When PLAY is down, **press ■ STOP before ◀◀ or ▶▶**. This is the same as on
+the real deck. The C64 only starts the motor when it sees all keys go up
+and then a key go down again.
+
+After REWIND or STOP, the C64 asks for PLAY again. It shows PRESS PLAY ON
+TAPE.
+
+Most tape games load once. Some load each level from the tape when you
+reach it. Some need the tape rewound to play again after GAME OVER. That's
+what the keys are for.
+
+A game's instructions may say where a level starts on the counter, for
+example "level 2 starts at 042". To get there:
+
+1. Rewind the tape to the start.
+2. Tap the counter to set it to 000.
+3. Wind on until the counter shows 042.
+
+With [FAST LOADING](system.md) on, a load from tape runs as fast as your
+phone can, as other loads do.
 
 ## What starts {#what-starts}
 
-When the C64 starts, the first of these that has something in it starts:
+When the C64 starts, it looks at its drives in this order. The first one
+with something in it is the one that starts:
 
-1. **CART**: the cartridge starts itself
-2. **PRG**: the program runs
-3. **8**: the disk's first program loads and runs
-4. **TAPE**: the tape loads and runs
+1. **CART** - the cartridge starts itself.
+2. **PRG** - the program runs.
+3. **8** - the disk's first program loads and runs.
+4. **TAPE** - the tape loads and runs.
 
-[START A PROGRAM](library.md#start-a-program) runs a program you choose from
-the disk in drive 8 instead. The C64 says why when it can't start what's in:
+To run a different program from the disk in drive 8, use
+[START A PROGRAM](library.md#start-a-program).
+
+If the C64 can't start what's in its drives, it shows a message that says
+why:
 
 <table class="gesture-table">
 <tr><th>The message</th><th>What to do</th></tr>
@@ -125,85 +188,129 @@ the disk in drive 8 instead. The C64 says why when it can't start what's in:
 
 ## Zipped disks stay write-protected {#always-protected}
 
-The C64 runs a zipped disk from an unzipped copy, so what a game writes
-wouldn't reach the zip. Drive 8's WRITE PROTECT stays on for it. To save games
-on the disk, unzip it and put the unzipped disk in the drive.
+When a disk is inside a *.zip* or *.gz* file, the C64 runs an unzipped copy
+of it. Anything a game saved would go to the copy, not into the zip file. So
+drive 8's **WRITE PROTECT** stays on for a zipped disk.
+
+To save games on the disk, unzip it first. Then put the unzipped disk in
+drive 8.
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) reads *.d64* disks (and a
-*.zip* or *.gz* holding one). Its programs, shown as **Program**, can be
-started with START A PROGRAM; the disk's other files (SEQ, USR and REL) are
-data. A *.g64* can't be read.
+[PROGRAMS ON DISK](library.md#programs-on-disk) lists what's on a *.d64*
+disk. It also works on a *.zip* or *.gz* file with a *.d64* inside.
+
+- Files shown as **Program** can be started with **START A PROGRAM**.
+- The disk's other files (SEQ, USR and REL) are data, not programs.
+- A *.g64* disk can't be read.
 
 ## The library {#library}
 
-The C64 has no built-in list of games, so each card is named from its file.
-Disk sets named as collections write them, such as *Elite (Disk 1 of 2)*, are
-grouped into one card. There's no online library for the C64.
+The C64 has no built-in list of games, so each card in the library is named
+after its file.
+
+Some games come on several disks, with file names such as
+*Elite (Disk 1 of 2)*. The disks of a set named like this share one card.
+
+There's no online library for the C64.
 
 ## The keyboard {#keyboard}
 
-The on-screen keyboard has the C64's keys in its own rows, with F1, F3, F5
-and F7 below them.
+The on-screen keyboard has the C64's keys, in the same rows as the real
+keyboard. F1, F3, F5 and F7 are in a row of their own at the bottom.
 
-<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY.: ← and the number row with £, HOM and DEL, the colours BLK to YEL and RVS ON, RVS OFF under 1 to 0; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. Each letter key shows its C= graphic on the left and its SHIFT graphic on the right: ├ and ● on Q, ┌ and ♠ on A. The opacity button shows 45%" src="screenshots/c64-02-keyboard.jpg"/></div>
+<div class="screenshot"><img alt="The full keyboard at 45% over the C64's start screen, which reads COMMODORE 64 BASIC V2, 64K RAM SYSTEM 38911 BASIC BYTES FREE, READY. The rows are: ← and the number row with £, HOM and DEL, with the colours BLK to YEL and RVS ON, RVS OFF under 1 to 0; CTL, Q to P, @, *, ↑ and RST; R/S, S/L, A to L, :, ;, = and RET; C=, SHF, Z to /, SHF and the cursor keys; F1, F3, F5, F7 and SPACE. Callout 1 is above the ← key at the top left. Callout 2 is above the 1 key, which shows BLK. Callout 3 is below F1. Callout 4 is beside the opacity button at the top right, which shows 45%" src="screenshots/c64-02-keyboard-annotated.jpg"/></div>
 
-<p class="caption">Above: The C64's keyboard over its screen. Short names fit the keys: R/S is RUN/STOP, S/L SHIFT LOCK, RST RESTORE, HOM CLR/HOME and DEL INST/DEL.</p>
+<p class="caption">Above: The C64's keyboard over its start screen.</p>
+
+<ul class="callout-list">
+<li><strong>←</strong> - the C64's own ← key. It isn't a cursor key</li>
+<li><strong>1</strong> - BLK under the number is the colour CTRL+1 types. Each key from 1 to 0 shows its colour, or RVS ON and RVS OFF on 9 and 0</li>
+<li><strong>F1</strong> - F1, F3, F5 and F7 are in the bottom row</li>
+<li><strong>The opacity button</strong> - sets how see-through the keys are</li>
+</ul>
+
+Some keys have short names so they fit:
+
+- **R/S** is RUN/STOP.
+- **S/L** is SHIFT LOCK.
+- **RST** is RESTORE.
+- **HOM** is CLR/HOME.
+- **DEL** is INST/DEL.
 
 <table class="gesture-table">
 <tr><th>Key</th><th>What to know</th></tr>
-<tr><td>RUN/STOP</td><td>Stops a BASIC program. Hold it and tap RESTORE to stop most programs and clear the screen</td></tr>
+<tr><td>RUN/STOP</td><td>Stops a BASIC program. To stop most programs and clear the screen, hold RUN/STOP and tap RESTORE</td></tr>
 <tr><td>RESTORE</td><td>See RUN/STOP</td></tr>
-<tr><td>C=</td><td>The Commodore key. With another key, the graphic on the key's left side; C= and SHIFT together switch between capitals with graphics and lowercase</td></tr>
-<tr><td>SHIFT, CTRL</td><td>With another key, e.g. SHIFT+1 for <span class="kbd">!</span>, or CTRL+2 for white</td></tr>
-<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64. A bar shows on it while it's down, and the SHIFT graphic on each key lights</td></tr>
-<tr><td>F1, F3, F5, F7</td><td>With SHIFT they're F2, F4, F6 and F8</td></tr>
-<tr><td>CRSR ↓, CRSR →</td><td>The C64's two cursor keys. With SHIFT they go up and left</td></tr>
-<tr><td>CLR/HOME</td><td>Moves the cursor to the top left; with SHIFT, clears the screen</td></tr>
-<tr><td>INST/DEL</td><td>Deletes; with SHIFT, makes room to insert</td></tr>
-<tr><td>£, ↑, ←</td><td>The C64's own keys. ← is at the top left, not a cursor key</td></tr>
+<tr><td>C=</td><td>The Commodore key. Hold it and tap a key to type the graphic on the left of that key. Press C= and SHIFT together to switch between capitals with graphics and lowercase</td></tr>
+<tr><td>SHIFT, CTRL</td><td>Used with another key. For example, SHIFT+1 types <span class="kbd">!</span>, and CTRL+2 switches to white</td></tr>
+<tr><td>SHIFT LOCK</td><td>Stays down until you tap it again, as on the C64. While it's down, it shows a bar, and the SHIFT graphic on each key lights up</td></tr>
+<tr><td>F1, F3, F5, F7</td><td>With SHIFT, they're F2, F4, F6 and F8</td></tr>
+<tr><td>CRSR ↓, CRSR →</td><td>The C64's two cursor keys. With SHIFT, they move up and left</td></tr>
+<tr><td>CLR/HOME</td><td>Moves the cursor to the top left. With SHIFT, it clears the screen</td></tr>
+<tr><td>INST/DEL</td><td>Deletes. With SHIFT, it makes room to insert</td></tr>
+<tr><td>£, ↑, ←</td><td>Keys only the C64 has. ← is at the top left. It isn't a cursor key</td></tr>
 </table>
 
-Letters type as capitals, as the C64 shows them when it starts.
+Letters type as capitals, the way the C64 shows them when it starts.
 
 ### What the keys show {#key-fronts}
 
-Each key shows what the real C64's key has printed on its front, drawn from
-your character ROM: the graphic C= types on the left, the one SHIFT types on
-the right, and on 1 to 0 the colours and RVS ON / RVS OFF that CTRL types.
-They show once the C64 is the model in SYS → MODEL and its ROMs are in
-[ROM SETUP](#roms), even before it starts; without the ROMs the keys are plain.
+Each key shows what's printed on the front of the real C64's key. The
+pictures come from your character ROM.
 
-- C=, SHIFT and CTRL can be tapped for the next key, held while you tap
-    others, or held on their own until a bar shows to lock them for a row
-    of graphics or colours: see [CTRL, ⇧ and the other keys you
-    hold](input.md#modifiers)
-- While C=, SHIFT or CTRL is down, the graphics or words printed for it
-  light up on every key
-- The keys never change, as a real keyboard's printing doesn't. After C=
-  and SHIFT switch the C64 to lowercase, SHIFT types capitals, though the
-  keys still show its graphics: the screen shows which case you're in
+- **On the left** of a key is the graphic it types with C=.
+- **On the right** is the graphic it types with SHIFT. For example, the Q key
+    shows ├ on the left and ● on the right.
+- **Under 1 to 0** are the colours CTRL types, and RVS ON and RVS OFF.
+
+The keys show these pictures once two things are true:
+
+- the C64 is the model chosen in SYS → MODEL, and
+- its ROMs are in [ROM SETUP](#roms).
+
+This works even before the C64 starts. Without the ROMs, the keys are plain.
+
+Using C=, SHIFT and CTRL:
+
+- You can tap one, then tap the key it goes with.
+- You can hold one while you tap other keys.
+- You can hold one on its own until a bar shows on it. This locks it, so
+    you can type a row of graphics or colours. See [CTRL, ⇧ and the other
+    keys you hold](input.md#modifiers).
+- While C=, SHIFT or CTRL is down, the graphics or words it types light up
+    on every key.
+
+Good to know:
+
+- The keys never change what they show, just as the printing on a real
+    keyboard doesn't. After C= and SHIFT switch the C64 to lowercase, SHIFT
+    types capitals, but the keys still show its graphics. Look at the C64's
+    screen to see which case you're in.
 
 ### In Split {#split-keys}
 
-In [Split](input.md#split):
+In [Split](input.md#split), the C64's keys are on the two strips at the
+sides of the screen:
 
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>SHF</strong> (SHIFT) and <strong>C=</strong></td></tr>
-<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK) and INST/DEL, then the cursor keys near your thumb, all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
+<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK) and INST/DEL. Then the cursor keys, near your thumb, in all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
 </table>
 
-That's the A–Z letter layout. In TUNED, all four of the ABC layer's machine
-keys are on the right strip ([Letter layouts](input.md#letter-layouts)).
+This table is for the A–Z letter layout. In the TUNED layout, all four of
+the ABC layer's C64 keys are on the right strip. See
+[Letter layouts](input.md#letter-layouts).
 
 ### Your own keyboard {#physical-keys}
 
-With a USB or Bluetooth keyboard ([Physical Keyboard &amp; Mouse](input.md#physical-keyboard)),
-each key is the C64 key in its place, not the character printed on it. So
-SHIFT+2 gives the C64's <span class="kbd">"</span>, as on a real C64, and the
-keys right of L and P are the C64's:
+You can use a USB or Bluetooth keyboard (see
+[Physical Keyboard &amp; Mouse](input.md#physical-keyboard)). Each key on it
+acts as the C64 key in the same place, not as the character printed on it.
+
+For example, SHIFT+2 types the C64's <span class="kbd">"</span>, as on a real
+C64. The keys to the right of L and P are the C64's keys too.
 
 <table class="gesture-table">
 <tr><th>Your keyboard</th><th>On the C64</th></tr>
@@ -220,70 +327,83 @@ keys right of L and P are the C64's:
 <tr><td>Page Up</td><td>RESTORE</td></tr>
 <tr><td>Tab</td><td>CTRL</td></tr>
 <tr><td>Left Ctrl</td><td>C=</td></tr>
-<tr><td>Caps Lock</td><td>SHIFT LOCK: the same key as the one on the screen, which lights</td></tr>
-<tr><td>Arrow keys</td><td>The cursor keys, all four ways</td></tr>
+<tr><td>Caps Lock</td><td>SHIFT LOCK. It's the same key as SHIFT LOCK on the screen, which lights up</td></tr>
+<tr><td>Arrow keys</td><td>The cursor keys, in all four directions</td></tr>
 <tr><td>F1 to F8</td><td>F1 to F8</td></tr>
 </table>
 
 ## Typing: Words and Paste {#typing}
 
-- [Words](input.md#words) has the C64's own [word list](input.md#word-lists),
-    **C64 BASIC**: its commands, and disk commands such as
-    <span class="kbd">LOAD"$",8</span> and <span class="kbd">LOAD"*",8,1</span>.
-    While it's on, its commands come before English words
-- Its lines, typed in Words or pasted, take at most **80** characters (two
-    screen rows), the most BASIC takes
-- [Paste](input.md#paste) runs the C64 at 300%. See [Pasting C64 listings](#paste)
-    below
-- Tapping words on the screen reads text the C64 draws with its own
-    characters; a game's own font can't be read
+- [Words](input.md#words) has a [word list](input.md#word-lists) for the
+    C64, called **C64 BASIC**. It has BASIC's commands, and disk commands
+    such as <span class="kbd">LOAD"$",8</span> and
+    <span class="kbd">LOAD"*",8,1</span>. While this list is on, its
+    commands come before English words.
+- A line you type in Words or paste can be at most **80** characters long.
+    That's two rows on the C64's screen, the most BASIC takes.
+- [Paste](input.md#paste) runs the C64 at 300% while it types. See
+    [Pasting C64 listings](#paste) below.
+- When you tap words on the screen to read them, the app can read text the
+    C64 draws with its own characters. It can't read a game's own font.
 
 ### Pasting C64 listings {#paste}
 
-Paste reads text the way C64 listings on the web write it (VICE's
-<code>petcat</code> style), and types each piece with the key that gives it
-on a real C64:
+C64 listings on the web often write special keys in braces, in the style of
+VICE's <code>petcat</code> tool. Paste reads that style. It types each piece
+with the key that gives it on a real C64:
 
 <table class="gesture-table">
 <tr><th>Written</th><th>Typed</th></tr>
-<tr><td><span class="kbd">{clr}</span>, <span class="kbd">{home}</span>, <span class="kbd">{down}</span>, <span class="kbd">{rvs on}</span>, <span class="kbd">{wht}</span>, <span class="kbd">{f1}</span></td><td>The control key it names; inside quotes the C64 shows it as its reversed graphic, as when you type it</td></tr>
-<tr><td><span class="kbd">{CBM-A}</span>, <span class="kbd">{SHIFT-A}</span></td><td>That key with C= or SHIFT: its graphic</td></tr>
-<tr><td><span class="kbd">{3 down}</span>, <span class="kbd">{space*10}</span></td><td>The code that many times</td></tr>
-<tr><td><span class="kbd">{147}</span>, <span class="kbd">{$93}</span></td><td>The code by number, decimal or hex</td></tr>
-<tr><td><span class="kbd">♥</span>, <span class="kbd">π</span>, <span class="kbd">▒</span>, <span class="kbd">━</span>, <span class="kbd">£</span></td><td>The C64 graphic Unicode has for it</td></tr>
-<tr><td><span class="kbd">\</span>, <span class="kbd">^</span>, <span class="kbd">_</span></td><td>£, ↑ and ←, as listings write them in plain text</td></tr>
+<tr><td><span class="kbd">{clr}</span>, <span class="kbd">{home}</span>, <span class="kbd">{down}</span>, <span class="kbd">{rvs on}</span>, <span class="kbd">{wht}</span>, <span class="kbd">{f1}</span></td><td>The control key it names. Inside quotes, the C64 shows it as a reversed graphic, the same as when you type it</td></tr>
+<tr><td><span class="kbd">{CBM-A}</span>, <span class="kbd">{SHIFT-A}</span></td><td>That key with C= or SHIFT, which types its graphic</td></tr>
+<tr><td><span class="kbd">{3 down}</span>, <span class="kbd">{space*10}</span></td><td>The code, that many times</td></tr>
+<tr><td><span class="kbd">{147}</span>, <span class="kbd">{$93}</span></td><td>The code with that number, in decimal or hex</td></tr>
+<tr><td><span class="kbd">♥</span>, <span class="kbd">π</span>, <span class="kbd">▒</span>, <span class="kbd">━</span>, <span class="kbd">£</span></td><td>The C64 graphic that this Unicode character stands for</td></tr>
+<tr><td><span class="kbd">\</span>, <span class="kbd">^</span>, <span class="kbd">_</span></td><td>£, ↑ and ←. Listings in plain text write them this way</td></tr>
 </table>
 
-A code the C64 has no key for, or a name it doesn't know, is left out, and
-the preview names it (<strong>NO SUCH C64 CODE</strong>). A brace with no
-closing brace is just a brace, which the C64 hasn't got either.
+Good to know:
 
-Letters type as the C64 shows them when you paste:
+- If a code has no key on the C64, or a name in braces isn't one the C64
+    knows, Paste leaves it out. The preview shows
+    <strong>NO SUCH C64 CODE</strong> for it.
+- A brace with no closing brace is read as a plain brace. The C64 has no
+    brace character, so that's left out too.
 
-- **Capitals with graphics** (as it starts): both cases type the letter. Tick
-  **CAPITALS ARE SHIFTED** for a listing that writes the SHIFT graphics as
-  capitals, as <code>petcat</code> does: then <span class="kbd">PRINT</span>
-  types graphics and <span class="kbd">print</span> the letters
-- **Lowercase** (after C= and SHIFT): a capital types with SHIFT, as you'd type it
+How letters type depends on what the C64 is showing when you paste:
+
+- **Capitals with graphics** (how it starts) - capital and small letters
+    both type the letter. Some listings, like those from <code>petcat</code>,
+    write the SHIFT graphics as capital letters. For those, tick
+    **CAPITALS ARE SHIFTED**. Then <span class="kbd">PRINT</span> types
+    graphics, and <span class="kbd">print</span> types the letters.
+- **Lowercase** (after C= and SHIFT) - a capital letter types with SHIFT,
+    the same as when you type it.
 
 ## Control ports {#ports}
 
-The C64 has two control ports. <span class="kbd">SYS</span> →
-**CONTROL PORTS** chooses what's plugged into each. Its row in the menu shows
-both ports, port 1 first: **– · JOY** is nothing in port 1 and the joystick in
-port 2.
+The C64 has two control ports, where you plug in a joystick, a mouse or
+paddles. To choose what's in each port, tap <span class="kbd">SYS</span> →
+**CONTROL PORTS**.
 
-<div class="screenshot"><img alt="The SYS menu in Split: RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROL PORTS – · JOY, MODEL C64 and ROMS USER SUPPLIED, with the ABC layer's keys on both sides" src="screenshots/c64-04-sys-menu.jpg"/></div>
+<div class="screenshot"><img alt="The SYS menu in Split, with the ABC layer's keys on both sides. The menu reads RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROL PORTS – · JOY, MODEL C64 and ROMS USER SUPPLIED. Callout 1 is on the CONTROL PORTS row, between its name and – · JOY" src="screenshots/c64-04-sys-menu-annotated.jpg"/></div>
 
-<p class="caption">Above: The C64's SYS menu. <strong>– · JOY</strong>: port 1 empty, the joystick in port 2.</p>
+<p class="caption">Above: The C64's <strong>SYS</strong> menu.</p>
 
-<div class="screenshot"><img alt="SYS → CONTROL PORTS: CONTROL PORT 1 NOTHING and CONTROL PORT 2 JOYSTICK" src="screenshots/c64-06-control-ports.jpg"/></div>
+<ul class="callout-list">
+<li><strong>CONTROL PORTS</strong> - shows port 1, then port 2. <strong>– · JOY</strong> means nothing in port 1 and the joystick in port 2</li>
+</ul>
 
-<p class="caption">Above: Tap a port to choose what's in it.</p>
+Tap **CONTROL PORTS** to open it. It has one row for each port. Tap a port
+to choose what's in it.
+
+<div class="screenshot"><img alt="SYS → CONTROL PORTS: CONTROL PORT 1 says NOTHING and CONTROL PORT 2 says JOYSTICK" src="screenshots/c64-06-control-ports.jpg"/></div>
+
+<p class="caption">Above: <strong>CONTROL PORTS</strong>, with nothing in port 1 and the joystick in port 2.</p>
 
 <table class="gesture-table">
 <tr><th>Device</th><th>What it is</th></tr>
-<tr><td>JOYSTICK</td><td>A joystick with one fire button. It starts in <strong>CONTROL PORT 2</strong>, which most games read</td></tr>
+<tr><td>JOYSTICK</td><td>A joystick with one fire button. It starts in <strong>CONTROL PORT 2</strong>, the port most games read</td></tr>
 <tr><td>1351 MOUSE</td><td>Commodore's mouse, with a left and a right button</td></tr>
 <tr><td>PADDLES</td><td>A paddle: a knob you turn, with a fire button</td></tr>
 <tr><td>NOTHING</td><td>An empty port. <strong>CONTROL PORT 1</strong> starts empty</td></tr>
@@ -291,16 +411,19 @@ port 2.
 
 If a game's joystick does nothing, try it in the other port.
 
-The ports stay as you leave them, for every game. If a profile on the strips
-has a control that nothing in a port takes (a joystick with no JOYSTICK in
-either port, a touchpad without the 1351 MOUSE, a DIAL without the PADDLES),
-an amber [hint](getting-started.md#hints) on it says so, once. It goes when
-you plug the device in.
+Good to know:
+
+- The ports stay the way you leave them, for every game.
+- A profile on the strips can have a control that nothing in the ports
+    uses. For example, a joystick with no JOYSTICK in either port, a
+    touchpad without the 1351 MOUSE, or a DIAL without the PADDLES. An amber
+    [hint](getting-started.md#hints) on the control tells you so, once. The
+    hint goes away when you plug in the device.
 
 ## Controller {#controller}
 
-With no profile in use, a [controller](input.md#controller) uses the built-in
-**Gamepad** profile:
+If you use a [controller](input.md#controller) and no profile is in use, the
+controller uses the built-in **Gamepad** profile:
 
 <table class="gesture-table">
 <tr><th>Controller</th><th>On the C64</th></tr>
@@ -312,79 +435,118 @@ With no profile in use, a [controller](input.md#controller) uses the built-in
 
 ## Mouse and paddles {#mouse-paddles}
 
-With the **1351 MOUSE** in a port, the C64's screen is its touchpad: drag
-to move the pointer, tap to click the left button. **LEFT BUTTON** and
-**RIGHT BUTTON** controls on the strips are its two buttons, held while your
-thumb is on them. With a USB or Bluetooth mouse, click the C64's screen to
-use your mouse as the 1351: your mouse's left and right buttons are the
-1351's. To get it back, press <span class="kbd">F12</span> or a mouse button
-the 1351 doesn't have.
+### The mouse
 
-With **PADDLES** in a port, a **DIAL** control turns the paddle: circle your
-finger around it, and the paddle turns as far as your finger goes. The whole
-way is 300°; it stops at both ends, as a real paddle's knob does, and you feel
-a tick as it turns and a bump at each end (with
-[haptics](input.md#haptics) on). **PADDLE FIRE** is its button.
+To use the mouse, put the **1351 MOUSE** in a port first. Then:
 
-<div class="screenshot"><img alt="Arkanoid on the C64 with the Paddles profile: the DIAL on the left, its needle pointing up and DIAL written inside the ring, PADDLE FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-08-paddles.jpg"/></div>
+- The C64's screen is the mouse's touchpad. Drag on it to move the pointer.
+    Tap it to click the left button.
+- **LEFT BUTTON** and **RIGHT BUTTON** controls on the strips are the
+    mouse's two buttons. A button stays pressed while your thumb is on it.
 
-<p class="caption">Above: <strong>Arkanoid</strong> with the PADDLES in a port. Turn the DIAL to move the bat.</p>
+You can also use your own USB or Bluetooth mouse:
 
-The controls editor's **MOUSE OR PADDLES** row has TOUCHPAD, LEFT BUTTON and
-RIGHT BUTTON for the mouse, and DIAL and PADDLE FIRE for the paddles.
+1. Click the C64's screen. Your mouse now works as the 1351. Its left and
+    right buttons are the 1351's buttons.
+2. To get your mouse back, press <span class="kbd">F12</span>, or a mouse
+    button the 1351 doesn't have.
+
+### The paddles
+
+To use the paddles, put the **PADDLES** in a port first. Then:
+
+- A **DIAL** control turns the paddle. Move your finger in a circle around
+    the dial. The paddle turns as far as your finger goes.
+- The dial turns 300° from end to end. It stops at both ends, like a real
+    paddle's knob.
+- With [haptics](input.md#haptics) on, you feel a tick as it turns, and a
+    bump at each end.
+- **PADDLE FIRE** is the paddle's button.
+
+<div class="screenshot"><img alt="Arkanoid on the C64 with the Paddles profile. Callout 1 is above the DIAL on the left, a ring with its needle pointing up and DIAL written inside it. Callout 2 is above PADDLE FIRE on the right. RUN/STOP and F1 are at the top left, SPACE and RETURN at the top right" src="screenshots/c64-08-paddles-annotated.jpg"/></div>
+
+<p class="caption">Above: <strong>Arkanoid</strong> with the PADDLES in a port.</p>
+
+<ul class="callout-list">
+<li><strong>DIAL</strong> - turn it to move the bat</li>
+<li><strong>PADDLE FIRE</strong> - the paddle's button</li>
+</ul>
+
+In the controls editor, the **MOUSE OR PADDLES** row has these controls:
+
+- **TOUCHPAD**, **LEFT BUTTON** and **RIGHT BUTTON** for the mouse.
+- **DIAL** and **PADDLE FIRE** for the paddles.
 
 ## Built-in profiles {#builtin-profiles}
 
-Joystick, Mouse and Paddles have RUN/STOP, F1, SPACE and RETURN beside their
-controls, the keys games most often ask for:
+The C64 comes with these profiles:
 
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Gamepad</td><td>A controller's buttons only (see <a href="#controller">Controller</a>)</td></tr>
 <tr><td>Joystick</td><td>A joystick and its <strong>FIRE</strong> button</td></tr>
-<tr><td>Mouse</td><td>A touchpad, and LEFT BUTTON and RIGHT BUTTON side by side. Put the 1351 MOUSE in a port first</td></tr>
+<tr><td>Mouse</td><td>A touchpad, with LEFT BUTTON and RIGHT BUTTON side by side. Put the 1351 MOUSE in a port first</td></tr>
 <tr><td>Paddles</td><td>A DIAL and PADDLE FIRE. Put the PADDLES in a port first</td></tr>
 </table>
 
-[Built-in game profiles](profiles.md#builtin-profiles) for the C64. Both play
-with the joystick in **CONTROL PORT 2**, as it starts:
+Joystick, Mouse and Paddles also have RUN/STOP, F1, SPACE and RETURN at the
+top. These are the keys games ask for most often.
+
+<div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile. Callout 1 is above the joystick on the left, a circle with eight arrows around it. Callout 2 is above FIRE on the right. Callout 3 is under RUN/STOP and F1 at the top left. Callout 4 is under SPACE and RETURN at the top right" src="screenshots/c64-01-joystick-annotated.jpg"/></div>
+
+<p class="caption">Above: The <strong>Joystick</strong> profile.</p>
+
+<ul class="callout-list">
+<li><strong>The joystick</strong> - moves in eight directions</li>
+<li><strong>FIRE</strong> - the joystick's button. The C64's joystick has one fire button, so the controls editor offers one FIRE</li>
+<li><strong>RUN/STOP and F1</strong> - two of the keys games ask for most</li>
+<li><strong>SPACE and RETURN</strong> - the other two</li>
+</ul>
+
+There are also [built-in game profiles](profiles.md#builtin-profiles) for
+two C64 games. Both use the joystick in **CONTROL PORT 2**, where it starts:
 
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
-<tr><td>Elite</td><td>The joystick flies the ship and FIRE is the laser. Left: SPACE and ? for speed, the four views (F1 also launches from the station), J jump, H hyperspace, C and P for the docking computer, D and O for the charts. Right: T, M and U for missiles, E for the ECM, ← for the escape pod, and 1 to 9 for the screens when docked</td></tr>
-<tr><td>The Last Ninja</td><td>The joystick and FIRE, SPACE to change weapon, F3 and F5 to change the object you hold, F7 to pause and F1 for the sound</td></tr>
+<tr><td>Elite</td><td>The joystick flies the ship, and FIRE is the laser. On the left strip: SPACE and ? for speed; the four views (F1 also launches you from the station); J to jump; H for hyperspace; C and P for the docking computer; D and O for the charts. On the right strip: T, M and U for missiles; E for the ECM; ← for the escape pod; and 1 to 9 for the screens when you're docked</td></tr>
+<tr><td>The Last Ninja</td><td>The joystick and FIRE. SPACE changes weapon. F3 and F5 change the object you hold. F7 pauses, and F1 turns the sound on or off</td></tr>
 </table>
-
-<div class="screenshot"><img alt="A C64 game's title picture with the Joystick profile: the joystick on the left, with eight arrows round it like a compass, FIRE on the right, and RUN/STOP, F1, SPACE and RETURN at the top" src="screenshots/c64-01-joystick.jpg"/></div>
-
-<p class="caption">Above: The <strong>Joystick</strong> profile. The C64's joystick has one fire button, so the controls editor offers one <strong>FIRE</strong>.</p>
 
 ## Speed and sound {#speed}
 
-[SPEED](system.md) offers 0.5X, 1X (normal), 2X or 3X.
+[SPEED](system.md) can be 0.5X, 1X (normal speed), 2X or 3X.
 
-[FAST LOADING](system.md), when ON, runs a tape or disk load as fast as your
-phone can, with the sound off, so a game that takes minutes at the C64's speed
-loads in seconds. It's OFF to start with. A game that reads its disk while you
-play, such as for its next level, also pauses its sound and runs flat out for
-that moment. When the C64 shows FOUND, it waits a few seconds before loading
-a tape; that wait isn't sped up.
+[FAST LOADING](system.md) is OFF to start with. When it's ON:
 
-[AUDIO](system.md) has MUTE and SPEAKER, the volume of the C64's sound chip.
-The C64 has no sound card to add.
+- A load from tape or disk runs as fast as your phone can, with the sound
+    off. A game that takes minutes to load on a real C64 loads in seconds.
+- Some games read the disk while you play, for example to load the next
+    level. While they do, the sound pauses and the C64 runs at full speed
+    for that moment.
+- When the C64 shows FOUND, it waits a few seconds before it loads from the
+    tape. This wait isn't sped up.
+
+[AUDIO](system.md) has two settings: **MUTE**, and **SPEAKER**, which is the
+volume of the C64's sound chip. The C64 has no sound card to add.
 
 ## The picture {#picture}
 
-- [VIDEO](view.md) chooses the C64's colours: **COLODORE** (the default),
-    measured from real C64s and the closest to what they showed; **PEPTO**,
-    the colours many emulators showed before; **VICE**, the emulator's own,
-    which this app showed before there was a choice; or **AMBER** or
-    **GREEN**, a monochrome monitor. The change shows at once, while the game
-    runs. Your choice is the C64's own: the Apple II keeps its own
-- [BORDER](view.md) shows or hides the C64's border, the frame round its
-    screen in a colour the program picks
+[VIDEO](view.md) chooses the C64's colours:
+
+- **COLODORE** - the default. These colours were measured from real C64s,
+    and are the closest to what they showed.
+- **PEPTO** - the colours many emulators used before.
+- **VICE** - VICE's own colours. This app used them before you could
+    choose.
+- **AMBER** or **GREEN** - a one-colour monitor.
+
+The new colours show straight away, while the game runs. The choice is only
+for the C64. The Apple II keeps its own.
+
+[BORDER](view.md) shows or hides the C64's border. The border is the frame
+around the C64's screen, in a colour the program chooses.
 
 ## RESET {#reset}
 
-<span class="kbd">SYS</span> → **RESET** starts the C64 again, with the game
-it started with.
+<span class="kbd">SYS</span> → **RESET** starts the C64 again, with the same
+game it started with.

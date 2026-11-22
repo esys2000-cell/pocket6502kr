@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "The joystick",
+      "at": [
+        114,
+        270
+      ]
+    },
+    {
+      "on": "FIRE",
+      "at": [
+        911,
+        287
+      ]
+    },
+    {
+      "on": "RUN/STOP and F1",
+      "at": [
+        114,
+        86
+      ]
+    },
+    {
+      "on": "SPACE and RETURN",
+      "at": [
+        911,
+        86
+      ]
+    }
+  ]
+}

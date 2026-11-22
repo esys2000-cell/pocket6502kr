@@ -8,6 +8,13 @@
       ]
     },
     {
+      "on": "TOUCHSCREEN | CONTROLLER",
+      "at": [
+        563,
+        71
+      ]
+    },
+    {
       "on": "message line",
       "at": [
         395,

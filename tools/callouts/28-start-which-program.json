@@ -1,0 +1,32 @@
+{
+  "callouts": [
+    {
+      "on": "a program's row",
+      "at": [
+        461,
+        105
+      ]
+    },
+    {
+      "on": "START",
+      "at": [
+        686,
+        156
+      ]
+    },
+    {
+      "on": "the amber line",
+      "at": [
+        696,
+        338
+      ]
+    },
+    {
+      "on": "PROGRAMS ON DISK",
+      "at": [
+        850,
+        391
+      ]
+    }
+  ]
+}

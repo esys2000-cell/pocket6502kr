@@ -1,32 +1,9 @@
 {
   "callouts": [
-    {
-      "on": "Instructions (and HELP ›)",
-      "at": [
-        193,
-        52
-      ]
-    },
-    {
-      "on": "a machine's models",
-      "at": [
-        940,
-        67
-      ]
-    },
-    {
-      "on": "buttons",
-      "at": [
-        176,
-        377
-      ]
-    },
-    {
-      "on": "ROM list",
-      "at": [
-        760,
-        193
-      ]
-    }
+    {"on": "The title and HELP ›", "at": [207, 52]},
+    {"on": "A machine's models", "at": [940, 67]},
+    {"on": "The buttons", "at": [176, 377]},
+    {"on": "A ROM file", "at": [760, 193]},
+    {"on": "Its status", "at": [901, 136]}
   ]
 }

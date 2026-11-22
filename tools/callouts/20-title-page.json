@@ -10,8 +10,8 @@
     {
       "on": "name and facts",
       "at": [
-        800,
-        70
+        768,
+        69
       ]
     },
     {
@@ -22,10 +22,24 @@
       ]
     },
     {
-      "on": "disk rows (★ BOOT / ☆ BOOT, D1 / D2, MOVE TO TITLE)",
+      "on": "the box: what BOOT starts it on",
       "at": [
-        650,
-        402
+        878,
+        252
+      ]
+    },
+    {
+      "on": "disk rows",
+      "at": [
+        625,
+        370
+      ]
+    },
+    {
+      "on": "lit BOOT mark",
+      "at": [
+        676,
+        318
       ]
     },
     {
