@@ -42,7 +42,7 @@ internal object HintCatalogScreens {
             target = HintTarget.LIST_SELECTION_BAR,
             title = "SELECT MORE",
             text = "Tap other folders and files to select them too, and DELETE them all at once. " +
-                "RENAME is for one folder: a file keeps its name, as that's how the library knows its game."
+                "RENAME works on one folder at a time. Files keep their names, because that's how the library knows their games."
         ),
         HintSpec(
             id = HintId.DRIVE_PADLOCK,
@@ -156,21 +156,21 @@ internal object HintCatalogScreens {
             target = HintTarget.EDITOR_TOUCHPAD_GEAR,
             title = "TOUCHPAD SETTINGS",
             text = "Tap ⚙ for SENSITIVITY (how far the pointer goes for your finger) and ACCELERATION " +
-                "(how much further a fast swipe throws it). Green once changed.",
+                "(how much further a fast swipe throws it). The ⚙ turns green once you change them.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.EDITOR_FIRE_GEAR,
             target = HintTarget.EDITOR_FIRE_GEAR,
             title = "FIRE SETTINGS",
-            text = "Tap ⚙ for TURBO: hold the button for rapid fire, at the RATE you set. Green once on.",
+            text = "Tap ⚙ for TURBO: hold the button for rapid fire, at the RATE you set. The ⚙ turns green when it's on.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.EDITOR_JOYSTICK_GEAR,
             target = HintTarget.EDITOR_JOYSTICK_GEAR,
             title = "JOYSTICK SETTINGS",
-            text = "Tap ⚙ for DEAD ZONE (how far you move it before it pushes) and how it responds. Green once changed.",
+            text = "Tap ⚙ for DEAD ZONE (how far you move it before it pushes) and how it responds. The ⚙ turns green once you change them.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
@@ -294,8 +294,8 @@ internal object HintCatalogScreens {
             id = HintId.PROGRAMS_ADD_FROM_DISK,
             target = HintTarget.PROGRAMS_DISK_ROW,
             title = "PUT THEM ON THE CARD",
-            text = "These are the programs on the disk. Tap them to move them onto the card: " +
-                "with two or more there, START A PROGRAM can run each.",
+            text = "These are the programs on the disk. Tap them to move them onto the card. " +
+                "With two or more on it, START A PROGRAM can run each one.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

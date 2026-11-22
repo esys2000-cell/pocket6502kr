@@ -45,11 +45,11 @@ class DownloadTextTest {
         val music = SavedDownload.ZipWithoutDisks(listOf("01 Alien Mind.mp3"))
         assertEquals("ZIP KEPT", DownloadText.label(DownloadState.Complete(music), now))
         assertEquals(
-            SavedLines("No useable disks inside. Contents:", listOf("01 Alien Mind.mp3")),
+            SavedLines("No usable disks inside. Contents:", listOf("01 Alien Mind.mp3")),
             DownloadText.savedLines(music, "Alien_Mind_Soundtrack.zip", ORB_MEDIA)
         )
         assertEquals(
-            SavedLines("No useable disks inside.", emptyList()),
+            SavedLines("No usable disks inside.", emptyList()),
             DownloadText.savedLines(SavedDownload.ZipWithoutDisks(emptyList()), "empty.zip", ORB_MEDIA)
         )
     }
@@ -70,12 +70,12 @@ class DownloadTextTest {
     fun aLongListIsCutWithACountButNeverToSayOneMore() {
         val five = SavedDownload.ZipWithoutDisks((1..5).map { "track$it.mp3" })
         assertEquals(
-            SavedLines("No useable disks inside. Contents:", (1..5).map { "track$it.mp3" }),
+            SavedLines("No usable disks inside. Contents:", (1..5).map { "track$it.mp3" }),
             DownloadText.savedLines(five, "music.zip", ORB_MEDIA)
         )
         val seven = SavedDownload.ZipWithoutDisks((1..7).map { "track$it.mp3" })
         assertEquals(
-            SavedLines("No useable disks inside. Contents:", (1..4).map { "track$it.mp3" }, more = 3),
+            SavedLines("No usable disks inside. Contents:", (1..4).map { "track$it.mp3" }, more = 3),
             DownloadText.savedLines(seven, "music.zip", ORB_MEDIA)
         )
     }
@@ -125,7 +125,7 @@ class DownloadTextTest {
     @Test
     fun failuresSayWhyAndWhatToDo() {
         assertEquals(
-            "No connection to the Orb Archive. Check your internet. Tap ✕ to try again",
+            "No connection to the Orb Archive. Check your internet connection. Tap ✕ to try again",
             DownloadText.failureReason(UnknownHostException("files.orb.example"), "the Orb Archive")
         )
         assertEquals(

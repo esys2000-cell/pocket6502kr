@@ -117,10 +117,10 @@ the disk in drive 8 instead. The C64 says why when it can't start what's in:
 
 <table class="gesture-table">
 <tr><th>The message</th><th>What to do</th></tr>
-<tr><td>A program doesn't start with a cartridge in.</td><td>Take the cartridge out to run it</td></tr>
-<tr><td>A program starts with a disk or a tape in for it, not both.</td><td>Take one of them out</td></tr>
-<tr><td><em>Name</em> is on a disk, and drive 8 hasn't got one in.</td><td>Put the disk in drive 8</td></tr>
-<tr><td>The C64 can't open <em>file</em>: a file name with " in it doesn't fit its command line.</td><td>Rename the file</td></tr>
+<tr><td>A program can't start while a cartridge is in.</td><td>Take the cartridge out to run it</td></tr>
+<tr><td>A program can't start with both a disk and a tape in.</td><td>Take one of them out</td></tr>
+<tr><td><em>Name</em> is on a disk, but drive 8 is empty.</td><td>Put the disk in drive 8</td></tr>
+<tr><td>The C64 can't open <em>file</em> because its file name contains ".</td><td>Rename the file</td></tr>
 </table>
 
 ## Zipped disks stay write-protected {#always-protected}
@@ -316,9 +316,9 @@ With the **1351 MOUSE** in a port, the C64's screen is its touchpad: drag
 to move the pointer, tap to click the left button. **LEFT BUTTON** and
 **RIGHT BUTTON** controls on the strips are its two buttons, held while your
 thumb is on them. With a USB or Bluetooth mouse, click the C64's screen to
-give your mouse to the 1351: your mouse's left and right buttons are the
-1351's. <span class="kbd">F12</span>, or a button the 1351 hasn't got, gets
-it back.
+use your mouse as the 1351: your mouse's left and right buttons are the
+1351's. To get it back, press <span class="kbd">F12</span> or a mouse button
+the 1351 doesn't have.
 
 With **PADDLES** in a port, a **DIAL** control turns the paddle: circle your
 finger around it, and the paddle turns as far as your finger goes. The whole

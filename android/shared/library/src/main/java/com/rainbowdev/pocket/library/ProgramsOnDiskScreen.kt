@@ -163,7 +163,7 @@ private fun CardPane(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (editor.rows.isEmpty()) {
-                Text("No programs listed: the card shows as one title.", color = colors.PhosphorMuted,
+                Text("No programs listed, so the card shows as one title.", color = colors.PhosphorMuted,
                     fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
             }
             // The file icons' hint points at the first that isn't ✓.
@@ -262,8 +262,8 @@ private fun DiskPane(
         )
         val message = when {
             files == DiskFiles.Reading -> "Reading the disk…"
-            files is DiskFiles.NotRead -> (files.reads?.let { "Only $it disks are read for their programs; this game's files aren't one." }
-                ?: "This machine's disks aren't read for their programs yet.") + "\n\nType the programs on the right."
+            files is DiskFiles.NotRead -> (files.reads?.let { "The app can only list the programs on $it disks, and this game isn't on one." }
+                ?: "The app can't list the programs on this machine's disks yet.") + "\n\nType the programs on the right."
             files is DiskFiles.Unreadable -> (if (many) "Can't read these disks" else "Can't read this disk") +
                 " (copy-protected, too large, or not ${files.formats}).\n\nType the programs on the right."
             files == DiskFiles.NothingToStart ->

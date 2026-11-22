@@ -614,7 +614,7 @@ internal fun DirectionalSettingsSection(
         val side = if (ControllerSlot.of(which).left) "LEFT" else "RIGHT"
         val help = when (setting.mode) {
             PadDirectionalMode.JOYSTICK -> "DRIVES THE ${LocalMachineTerms.current.machine.uppercase()} JOYSTICK." +
-                if (joystick == JoystickKind.ANALOGUE) " ONLY ONE OF THE D-PAD AND STICKS CAN." else ""
+                if (joystick == JoystickKind.ANALOGUE) " ONLY ONE OF THE D-PAD AND THE STICKS CAN DO THAT." else ""
             PadDirectionalMode.KEYS ->
                 "DRAG A KEY FROM BELOW ONTO ONE OF THE $label'S ARROWS ON THE $side STRIP. " +
                     "TAP AN ARROW TO TAKE ITS KEY OFF."

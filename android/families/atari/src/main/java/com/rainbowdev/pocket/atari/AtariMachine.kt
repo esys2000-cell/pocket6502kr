@@ -184,10 +184,10 @@ class AtariMachine(
         /** Why the core can't start these, or null. */
         fun problem(): String? = when {
             cartridge != null && program != null ->
-                "A program doesn't start with a cartridge in. Take the cartridge out to run it."
-            tape != null && cartridge != null -> "A tape doesn't load with a cartridge in. Take the cartridge out to load it."
-            tape != null && program != null -> "A tape doesn't load with a program in. Take the program out to load it."
-            tape != null && disk != null -> "A tape loads with D1 empty. Take the disk out to load it."
+                "A program can't start while a cartridge is in. Take the cartridge out to run it."
+            tape != null && cartridge != null -> "A tape can't load while a cartridge is in. Take the cartridge out to load it."
+            tape != null && program != null -> "A tape can't load while a program is in. Take the program out to load it."
+            tape != null && disk != null -> "A tape only loads when D1 is empty. Take the disk out to load it."
             else -> null
         }
 

@@ -180,7 +180,7 @@ class DiskOperations(
 
     companion object {
         /** A file its drive doesn't take: another machine's disk, or none. */
-        fun unsupportedMessage(fileName: String) = "Unsupported: $fileName"
+        fun unsupportedMessage(fileName: String) = "This drive can't use $fileName."
 
         // One line break: MessageDialog shows each line as its own paragraph.
 

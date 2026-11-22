@@ -86,7 +86,7 @@ these, with DOS 3.3 or ProDOS on them. A hard disk can't be read.
 
 <div class="warn"><strong>Integer BASIC</strong> programs are marked
 <em>won't start directly</em>. They need Integer BASIC loaded first, and the
-II Plus and IIe don't have it built in. BOOT works only if the disk's own menu
+II Plus and IIe don't have it built in. BOOT only works if the disk's own menu
 loads it.</div>
 
 ## Apple IIgs games {#iigs-games}
@@ -298,8 +298,8 @@ number of each, and a pinch across makes a control wider, up and down taller.
 <p class="caption">Above: The <strong>Mouse</strong> profile, starting <strong>Arkanoid</strong>.
 Your left thumb moves the pointer, your right thumb clicks.</p>
 
-With a USB or Bluetooth mouse, **click the Apple's screen** to give your mouse
-to the IIgs: your phone's own mouse pointer disappears, and the mouse moves
+With a USB or Bluetooth mouse, **click the Apple's screen** to use your mouse
+on the IIgs: your phone's own mouse pointer disappears, and the mouse moves
 the IIgs pointer and its button clicks. The first time a mouse goes over the
 Apple's screen, a hint says so. A note says how to get it back, and a
 **MOUSE** badge stays on the toolbar while the IIgs has it.

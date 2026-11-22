@@ -22,8 +22,8 @@ object AtariHints {
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
             "START, SELECT, OPTION and the Atari's other keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and Atari BASIC.",
-        HintId.ROM_HELP to "HELP opens the online help. The Atari needs no ROMs: it runs on AltirraOS and " +
-            "Altirra BASIC, built in. Atari's own OS and BASIC, under the names shown here, are used instead when they're there.",
+        HintId.ROM_HELP to "HELP opens the online help. The Atari doesn't need any ROMs: AltirraOS and Altirra BASIC " +
+            "are built in. If you add Atari's own OS and BASIC under the names shown here, it uses those instead.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Atari's BASIC takes a line of at most three screen rows, " +
             "so it cuts this one short. Split it first if you can."
     )
@@ -39,8 +39,8 @@ object AtariHints {
             HintSpec(
                 HintId("atari_joystick_unplugged"), HintTarget.STRIP_JOYSTICK,
                 title = "THE JOYSTICK ISN'T PLUGGED IN",
-                text = "No controller port has this joystick, so it does nothing. SYS → ${PORTS.title} plugs it in: " +
-                    "most games read ${PORTS.portNames.first()}.",
+                text = "This joystick isn't in a controller port, so it does nothing. Plug it in with SYS → ${PORTS.title}. " +
+                    "Most games read ${PORTS.portNames.first()}.",
                 warning = true,
                 due = { PortInput.Stick(0) in it.unplugged }
             )
@@ -50,8 +50,8 @@ object AtariHints {
             HintSpec(
                 HintId("atari_paddles_unplugged"), HintTarget.STRIP_DIAL,
                 title = "THE PADDLES AREN'T PLUGGED IN",
-                text = "This DIAL turns the paddles, but no controller port has them. " +
-                    "SYS → ${PORTS.title} plugs them in: most paddle games read ${PORTS.portNames.first()}.",
+                text = "This DIAL turns the paddles, but they aren't in a controller port. " +
+                    "Plug them in with SYS → ${PORTS.title}. Most paddle games read ${PORTS.portNames.first()}.",
                 warning = true,
                 due = { PortInput.Dial in it.unplugged }
             )
@@ -80,8 +80,8 @@ object AtariHints {
             HintSpec(
                 HintId("atari_tape_keys"), HintTarget.TAPE_DECK_KEYS,
                 title = "THE RECORDER'S KEYS",
-                text = "The Atari runs the recorder's motor, as on the real one: the tape moves only when it's on, " +
-                    "winding too. The $TAPE light shows when the tape plays."
+                text = "As on the real thing, the Atari switches the recorder's motor on and off. The tape only moves " +
+                    "while the motor is on, even when winding. The $TAPE light shows when the tape is playing."
             )
         )
     )

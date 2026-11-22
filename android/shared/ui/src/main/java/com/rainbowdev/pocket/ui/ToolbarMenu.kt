@@ -776,7 +776,7 @@ private fun HapticsMenuPage(
         onValueChangeFinished = onTest
     )
     if (!haptics.strengthAdjustable) {
-        CommandMenuNote("THIS PHONE CAN ONLY CHANGE LENGTH.")
+        CommandMenuNote("THIS PHONE CAN ONLY CHANGE THE LENGTH.")
     }
     CommandMenuSlider(
         label = "LENGTH",

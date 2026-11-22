@@ -81,7 +81,7 @@ class SaveStateDisksTest {
         snapshots += "h1"
         val warnings = mutableListOf<String>()
         assertEquals(
-            "Karateka.dsk changed since the check. Load the save state again.",
+            "Karateka.dsk has changed since it was checked. Load the save state again.",
             disks.mount(save(), orb, allowRollback = false, confirmedMissing = emptyList(), warnings = warnings)
         )
         drives.log.clear()
@@ -104,7 +104,7 @@ class SaveStateDisksTest {
     @Test
     fun unsupportedAndFailedMountsAreReported() {
         val txt = GameBookmark(media = mapOf(D1 to SavedMedium("readme.txt", "content://x/readme.txt", hash = null, path = null)))
-        assertEquals("Unsupported: readme.txt", disks.mount(txt, orb, false, emptyList(), mutableListOf()))
+        assertEquals("This drive can't use readme.txt.", disks.mount(txt, orb, false, emptyList(), mutableListOf()))
         snapshots += "h1"
         drives.failMount = true
         assertEquals("Could not load the saved disk Karateka.dsk: disk full", disks.mount(save(), orb, false, emptyList(), mutableListOf()))

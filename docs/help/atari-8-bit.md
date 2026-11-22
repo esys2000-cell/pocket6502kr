@@ -82,13 +82,13 @@ keys, in one row at the top of its menu, and its counter:
 </table>
 
 The keys latch, as the real recorder's do, and the menu doesn't pause the
-game. The Atari runs the recorder's motor itself, as on the real one: the tape
-moves only while the Atari has the motor on, winding too. The **TAPE** light
-is on while the tape plays.
+game. As on the real thing, the Atari switches the recorder's motor on and
+off. The tape only moves while the motor is on, even when winding. The
+**TAPE** light is on while the tape is playing.
 
 A tape game starts by itself: the Atari powers on with START held, as you'd
-do on the real machine, and loads the tape. A tape loads with D1 empty and no
-cartridge or program in.
+do on the real machine, and loads the tape. A tape only loads when D1 is empty
+and no cartridge or program is in.
 
 ## What starts {#what-starts}
 
@@ -107,11 +107,11 @@ the disk in D1 instead. The Atari says why when it can't start what's in:
 
 <table class="gesture-table">
 <tr><th>The message</th><th>What to do</th></tr>
-<tr><td>A program doesn't start with a cartridge in.</td><td>Take the cartridge out to run it</td></tr>
-<tr><td>A tape doesn't load with a cartridge in.</td><td>Take the cartridge out</td></tr>
-<tr><td>A tape doesn't load with a program in.</td><td>Take the program out</td></tr>
-<tr><td>A tape loads with D1 empty.</td><td>Take the disk out</td></tr>
-<tr><td>The Atari can't tell what kind of cartridge this is</td><td>Look for the game as a <em>.car</em>, which says its kind</td></tr>
+<tr><td>A program can't start while a cartridge is in.</td><td>Take the cartridge out to run it</td></tr>
+<tr><td>A tape can't load while a cartridge is in.</td><td>Take the cartridge out</td></tr>
+<tr><td>A tape can't load while a program is in.</td><td>Take the program out</td></tr>
+<tr><td>A tape only loads when D1 is empty.</td><td>Take the disk out</td></tr>
+<tr><td>The Atari can't recognise this cartridge</td><td>Look for a <em>.car</em> version of the game. A <em>.car</em> file includes the cartridge type</td></tr>
 </table>
 
 ## Zipped disks stay write-protected {#always-protected}
@@ -130,12 +130,13 @@ disk boots, aren't offered: BOOT starts those. A disk without DOS (most games
 boot straight into themselves) lists nothing, and says there's nothing to
 start but the disk itself. An *.atx* isn't read.
 
-<div class="screenshot"><img alt="Start which program? over the page of the DOS 2 disk Dospack: First, FIRST.COM · Machine code, and Reader, READER.COM · Machine code, each with ▶ START; then Skips the disk's menu. A program that needs the menu to set things up first may not run: use BOOT for it. and CANCEL" src="screenshots/atari-08-start-program.jpg"/></div>
+<div class="screenshot"><img alt="Start which program? over the page of the DOS 2 disk Dospack: First, FIRST.COM · Machine code, and Reader, READER.COM · Machine code, each with ▶ START; then This skips the disk's menu. A program that needs the menu to set things up first may not run, so use BOOT for it. and CANCEL" src="screenshots/atari-08-start-program.jpg"/></div>
 
 <p class="caption">Above: START A PROGRAM on a DOS 2 disk with two programs.</p>
 
 A program on a disk whose DOS can't load it is run off the disk without DOS;
-its row says **Runs without DOS**. One that loads more from the disk may stop.
+its row says **Runs without DOS**, so it may stop if it loads more from the
+disk.
 
 A BASIC program saved on a disk (often *.BAS*) isn't started this way: boot
 the disk with nothing else in, so BASIC is in, then type

@@ -16,8 +16,8 @@ import java.io.IOException
 class ZippedDisks(private val machine: MachineTerms) {
     /** Why a zip's disk stays write-protected, whatever WRITE PROTECT says. */
     val staysProtected: String =
-        "This disk is zipped. The ${machine.machine} runs it from a temporary unzipped copy, so its writes wouldn't " +
-            "reach the zip, thus write-protection stays ON.\nTo save games on it, unzip it and put the unzipped disk in the drive."
+        "This disk is zipped. The ${machine.machine} runs it from a temporary unzipped copy, so changes can't be " +
+            "saved back to the zip and write-protection stays ON.\nTo save games on it, unzip it and put the unzipped disk in the drive."
 
     /**
      * The file for [path] in [drive], unpacked into [folder] (the engine's

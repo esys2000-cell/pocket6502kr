@@ -167,10 +167,10 @@ class AtariMachineTest {
 
     @Test
     fun whatCantGoInTogetherIsRefusedSayingWhy() {
-        assertTrue(refusal(mapOf(CARTRIDGE.id to CART, PROGRAM.id to XEX)).startsWith("A program doesn't start with a cartridge in"))
-        assertTrue(refusal(mapOf(TAPE.id to CAS, D1.id to DISK)).startsWith("A tape loads with D1 empty"))
-        assertTrue(refusal(mapOf(TAPE.id to CAS, CARTRIDGE.id to CART)).startsWith("A tape doesn't load with a cartridge in"))
-        assertTrue(refusal(mapOf(TAPE.id to CAS, PROGRAM.id to XEX)).startsWith("A tape doesn't load with a program in"))
+        assertTrue(refusal(mapOf(CARTRIDGE.id to CART, PROGRAM.id to XEX)).startsWith("A program can't start while a cartridge is in"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, D1.id to DISK)).startsWith("A tape only loads when D1 is empty"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, CARTRIDGE.id to CART)).startsWith("A tape can't load while a cartridge is in"))
+        assertTrue(refusal(mapOf(TAPE.id to CAS, PROGRAM.id to XEX)).startsWith("A tape can't load while a program is in"))
     }
 
     @Test

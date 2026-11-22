@@ -87,7 +87,7 @@ class MachineBootTest {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.Failed("bad disk image"))
         boot.start(null, romChoice = null)
         assertFalse(machineUi.current.emuRunning)
-        assertEquals("Emulator initialization failed: bad disk image", dialog.current)
+        assertEquals("The machine couldn't start: bad disk image", dialog.current)
         assertTrue(roms.setups.isEmpty())
     }
 
@@ -96,7 +96,7 @@ class MachineBootTest {
         engine.initResult = EngineStartResult.NotStarted(StartProblem.MissingRom(listOf("ROM3", "ROM1")))
         boot.start(null, romChoice = null)
         assertFalse(machineUi.current.emuRunning)
-        assertEquals(listOf("Missing required user-supplied ROM: ROM3 or ROM1"), roms.setups)
+        assertEquals(listOf("Missing ROM: ROM3 or ROM1"), roms.setups)
         assertEquals("", dialog.current)
     }
 
@@ -213,7 +213,7 @@ class MachineBootTest {
         boot.bootGame(game("Notes.txt"))
         assertEquals("Karateka.dsk", drives.fileName(D1))
         assertEquals(emptyList<String>(), engine.calls)
-        assertEquals("Notes.txt can't be booted: none of the machine's drives takes it.", dialog.current)
+        assertEquals("Notes.txt can't be started: this machine has no drive for it.", dialog.current)
     }
 
     @Test

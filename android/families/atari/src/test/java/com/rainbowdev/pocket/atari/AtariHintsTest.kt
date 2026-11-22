@@ -42,7 +42,7 @@ class AtariHintsTest {
         assertNull("as the Atari starts, it's in port 1", next(AtariPorts.XL.default))
         val spec = catalog.single { it.id.key == "atari_joystick_unplugged" }
         assertTrue("in amber: something isn't working", spec.warning)
-        assertTrue(spec.text, "SYS → CONTROLLER PORTS plugs it in: most games read PORT 1." in spec.text)
+        assertTrue(spec.text, "Plug it in with SYS → CONTROLLER PORTS. Most games read PORT 1." in spec.text)
     }
 
     @Test
@@ -54,7 +54,7 @@ class AtariHintsTest {
         assertEquals("plugged in, the shared hint says how the dial turns", HintId.STRIP_DIAL, next(plugged))
         val spec = catalog.single { it.id.key == "atari_paddles_unplugged" }
         assertTrue("in amber: something isn't working", spec.warning)
-        assertTrue(spec.text, "SYS → CONTROLLER PORTS plugs them in: most paddle games read PORT 1." in spec.text)
+        assertTrue(spec.text, "Plug them in with SYS → CONTROLLER PORTS. Most paddle games read PORT 1." in spec.text)
     }
 
     @Test
@@ -69,6 +69,6 @@ class AtariHintsTest {
         val inTheMenu = HintRules.next(HintSignals(front = HintLayer.DIALOG), setOf(HintTarget.TAPE_DECK_KEYS), emptySet(), catalog)?.id
         assertEquals("the keys' own, once the menu shows them", HintId("atari_tape_keys"), inTheMenu)
         val text = catalog.single { it.id.key == "atari_tape_keys" }.text
-        assertTrue("it says the real recorder's rule: $text", "the tape moves only when it's on, winding too" in text)
+        assertTrue("it says the real recorder's rule: $text", "The tape only moves while the motor is on, even when winding" in text)
     }
 }

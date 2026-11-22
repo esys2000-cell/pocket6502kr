@@ -445,7 +445,7 @@ class LibraryCheck {
         const val COMPILATION = "Autobahn"
 
         val IIGS_TAG = AppleModel.IIGS_GROUP.tag
-        val AUTO_ROM_01 = "AUTO starts it on ${IigsRom.ROM_01.title}: it only runs on that one"
+        val AUTO_ROM_01 = "AUTO starts it on ${IigsRom.ROM_01.title}, the only ROM it runs on"
         const val STARTS_ON_TITLE = "BOOT STARTS IT ON"
         const val DAMAGED_NOTE = "its .2mg header is written backwards"
         val ON_THE_DISK: Pattern = Pattern.compile("ON THE DISK \\((\\d+)\\)")

@@ -74,7 +74,7 @@ class DiskOperationsTest {
         assertFalse(disks.insert(userFile("notes.txt"), null, D1, null))
         val huge = userFile("Huge.dsk").also { drives.tooLarge += it }
         assertFalse(disks.insert(huge, null, D1, null))
-        assertEquals("Unsupported: notes.txt\nHuge.dsk is too large for the D1 drive (over 40 MB).", dialog.current)
+        assertEquals("This drive can't use notes.txt.\nHuge.dsk is too large for the D1 drive (over 40 MB).", dialog.current)
         assertFalse(drives.hasDisk(D1))
     }
 
@@ -82,7 +82,7 @@ class DiskOperationsTest {
     @Test
     fun aDriveRefusesAFileItDoesntTake() = runBlocking {
         assertFalse(disks.insert(userFile("Blocks.crt"), null, D1, null))
-        assertEquals("Unsupported: Blocks.crt", dialog.current)
+        assertEquals("This drive can't use Blocks.crt.", dialog.current)
         assertFalse(drives.hasDisk(D1))
     }
 
@@ -92,7 +92,7 @@ class DiskOperationsTest {
         val game = userFile("Game.zip").also { drives.zipDisks[it] = "Game.dsk" }
         assertFalse(disks.insert(userFile("Docs.zip"), null, D1, null))
         assertFalse(disks.insert(game, null, HD, null))
-        assertEquals("Unsupported: Docs.zip\nUnsupported: Game.zip", dialog.current)
+        assertEquals("This drive can't use Docs.zip.\nThis drive can't use Game.zip.", dialog.current)
         assertTrue(disks.insert(game, null, D1, null))
         assertEquals("Game.zip", drives.fileName(D1))
         assertFalse(drives.hasDisk(HD))

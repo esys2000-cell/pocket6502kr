@@ -402,8 +402,8 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     text = if (whole) {
                         "Download it again and replace it? Any changes saved to it will be lost."
                     } else {
-                        "REPLACE puts the downloaded disks over yours: any changes saved to them are lost. " +
-                            "SKIP keeps yours and saves only the new ones."
+                        "REPLACE overwrites your copies with the downloaded disks, and any changes saved to them are lost. " +
+                            "SKIP keeps your copies and saves only the new disks."
                     },
                     color = PocketTheme.colors.PhosphorBright,
                     fontFamily = PocketTheme.fontFamily,

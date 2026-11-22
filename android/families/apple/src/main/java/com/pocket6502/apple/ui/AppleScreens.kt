@@ -36,7 +36,7 @@ class AppleScreens(
 
     private val chooseSystemDisk = DiskChoice(
         prompt = "CHOOSE THE IIgs SYSTEM DISK\n\nA GS/OS disk, such as System 6.0.1. " +
-            "IIgs games that can't start by themselves start from it."
+            "It's used to start IIgs games that can't start on their own."
     ) { uri, name, folderPath ->
         scope.launch { machine.exclusive { systemDisk.choose(uri.toString(), name, folderPath) } }
     }

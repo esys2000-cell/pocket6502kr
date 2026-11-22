@@ -53,7 +53,7 @@ object AtariDosPrograms : ProgramReader {
     override fun typeLabel(type: FileType) = if (canStart(type)) "Machine code" else type.token
 
     override fun startNote(type: FileType): String? =
-        if (type == PROGRAM_WITHOUT_DOS) "Runs without DOS: one that loads more from the disk may stop" else null
+        if (type == PROGRAM_WITHOUT_DOS) "Runs without DOS, so it may stop if it loads more from the disk" else null
 
     override fun start(file: StartFile, program: String) = AtariStart(file.file, program)
 

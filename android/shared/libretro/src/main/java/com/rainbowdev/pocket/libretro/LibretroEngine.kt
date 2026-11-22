@@ -529,9 +529,9 @@ class LibretroEngine(
         const val REFUSED = -2
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
-        const val LAST_STILL_CLOSING = "The last machine is still closing; try again."
+        const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
-        const val SLOT_ONLY_AT_START = "This drive's media changes only when the machine starts."
+        const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."
         const val CANT_OPEN = "The machine couldn't open the file."
         const val CANT_PROTECT = "The disk couldn't be write-protected."
         const val NOTHING_IN_SLOT = "There's nothing in that drive."

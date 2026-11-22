@@ -67,9 +67,14 @@ internal object RawCartridge {
     }
 
     /** Why the Atari can't start a raw image of [bytes], or null when the core can tell its type. */
-    fun problem(bytes: Long): String? =
-        if (bytes % 1024 == 0L && (bytes / 1024).toInt() in SIZES_KB) null
-        else "The Atari can't tell what kind of cartridge this is: a cartridge image of " +
-            "${bytes / 1024} KB isn't a size Atari cartridges came in. A .car file says its kind; " +
-            "look for this game as one."
+    fun problem(bytes: Long): String? {
+        if (bytes % 1024 == 0L && (bytes / 1024).toInt() in SIZES_KB) return null
+        val size = when {
+            bytes > SIZES_KB.max() * 1024L -> "over ${SIZES_KB.max()} KB"
+            bytes % 1024 == 0L -> "${bytes / 1024} KB"
+            else -> "$bytes bytes"
+        }
+        return "The Atari can't recognise this cartridge: it's $size, which isn't a standard cartridge size. " +
+            "Look for a .car version of this game instead. A .car file includes the cartridge type."
+    }
 }

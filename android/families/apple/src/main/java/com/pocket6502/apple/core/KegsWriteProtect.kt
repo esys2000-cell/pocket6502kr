@@ -17,14 +17,14 @@ object KegsWriteProtect {
     private fun staysOnReason(code: Int): String? = when (code) {
         // A .zip/.gz runs from an unpacked copy: writes would never reach the user's file.
         KegsBridge.PACKED_DISK ->
-            "This disk is zipped. The IIgs emulator runs it using a temporary unzipped copy. " +
-                "Any writes do not go back to the zip archive thus write-protection stays ON.\n" +
+            "This disk is zipped. The IIgs emulator runs it from a temporary unzipped copy, so changes " +
+                "can't be saved back to the zip and write-protection stays ON.\n" +
                 "To save games on it, unzip it and put the unzipped disk in the drive."
         KegsBridge.NIB_READ_ONLY ->
-            "The IIgs emulator can only read .nib disks, thus write-protection stays ON.\n" +
+            "The IIgs emulator can only read .nib disks, so write-protection stays ON.\n" +
                 "To save games on it, play it on a II, II Plus or IIe, or use a .dsk or .woz copy of it."
         KegsBridge.READ_ONLY_FILE ->
-            "The IIgs emulator can't write to this disk's file, thus write-protection stays ON."
+            "The IIgs emulator can't write to this disk's file, so write-protection stays ON."
         else -> null
     }
 }

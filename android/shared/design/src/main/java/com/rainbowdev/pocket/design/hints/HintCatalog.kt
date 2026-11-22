@@ -56,8 +56,8 @@ object HintCatalog {
             id = HintId.WORDS_YOUR_WORD,
             target = HintTarget.WORDS_SAVED_WORD,
             title = "YOUR OWN WORD",
-            text = "Dashed means it's one of yours: you sent it and none of the word lists that are on has it, " +
-                "so it's kept for next time. Flick it away, in the bar or on the wheel, to forget it.",
+            text = "A dashed word is one of yours: you typed it and it isn't in any word list that's on, " +
+                "so it's kept for next time. To forget it, flick it away in the bar or on the wheel.",
             gesture = HintGesture.FLICK,
             due = { it.wordsTyping }
         ),
@@ -142,8 +142,8 @@ object HintCatalog {
             target = HintTarget.LAYER_KEY,
             title = "LETTERS YOUR WAY",
             text = "Hold this key to switch the letters between ${LetterLayout.ALPHABET.label} and " +
-                "${LetterLayout.TUNED.label}. ${LetterLayout.TUNED.label} puts each letter on the side QWERTY " +
-                "has it, the commonest nearest your thumbs.",
+                "${LetterLayout.TUNED.label}. ${LetterLayout.TUNED.label} puts each letter on the same side as on " +
+                "QWERTY, with the most common ones nearest your thumbs.",
             gesture = HintGesture.HOLD,
             due = { it.splitMode || it.wordsTyping }
         ),
@@ -151,8 +151,8 @@ object HintCatalog {
             id = HintId.VIEWPORT_RESIZE,
             target = HintTarget.VIEWPORT,
             title = "PINCH TO RESIZE",
-            text = "Pinch ${wording.terms.screen} to make it smaller or bigger. FIT makes it as big as it goes; " +
-                "the padlock locks it again.",
+            text = "Pinch ${wording.terms.screen} to make it smaller or bigger. FIT makes it as big as it can go, " +
+                "and the padlock locks it again.",
             gesture = HintGesture.PINCH,
             due = { it.viewportUnlocked }
         ),
@@ -183,7 +183,7 @@ object HintCatalog {
             id = HintId.CONTINUE_PANEL,
             target = HintTarget.CONTINUE_PANEL,
             title = "PICK UP WHERE YOU LEFT OFF",
-            text = "CONTINUE carries on the game you were playing. ✕ hides it; it stays in " +
+            text = "CONTINUE picks up the game you were playing. ✕ hides it, but it stays in " +
                 "SAVES → ▶ LOAD as AUTOSAVE SESSION."
         ),
         HintSpec(

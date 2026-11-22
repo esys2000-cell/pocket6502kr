@@ -77,14 +77,14 @@ internal class StartsOn(
         get() = when (model) {
             GameChoice.Default ->
                 if (catalogModel != null) "Starts on the ${startsOn.label}, which this game needs"
-                else "Starts on the ${startsOn.label}, SYS → MODEL's choice for this machine"
+                else "Starts on the ${startsOn.label}, the model chosen in SYS → MODEL"
             is GameChoice.Own -> null
         }
 
     /** What AUTO picks and why, when it can start; a chosen ROM needs no words. */
     val romCaption: String?
         get() = when (val note = romNote) {
-            is RomNote.Needed -> if (note.missing) null else "AUTO starts it on ${note.rom.title}: it only runs on that one"
+            is RomNote.Needed -> if (note.missing) null else "AUTO starts it on ${note.rom.title}, the only ROM it runs on"
             is RomNote.First -> "AUTO starts it on ${note.rom.title}"
             is RomNote.Chosen, null -> null
         }

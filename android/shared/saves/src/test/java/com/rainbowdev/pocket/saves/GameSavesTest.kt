@@ -83,7 +83,7 @@ class GameSavesTest {
 
     @Test
     fun savingNeedsARunningGame() = runBlocking {
-        assertEquals("Emulator not running", saves.saveGame(controls).message)
+        assertEquals("The machine isn't running", saves.saveGame(controls).message)
     }
 
     @Test
@@ -356,7 +356,7 @@ class GameSavesTest {
     fun portsTheMachineRefusesAreReported() = runBlocking {
         engine.wireTaken = false
         saves.launch(kitSave().copy(controlPorts = listOf("kit-dials", "joystick-1")), allowRollback = false, confirmedMissing = emptyList())
-        assertTrue(rig.dialog.current, "What the save had in its kit ports couldn't be plugged in." in rig.dialog.current)
+        assertTrue(rig.dialog.current, "The devices this save had in its kit ports couldn't be plugged back in." in rig.dialog.current)
     }
 
     @Test

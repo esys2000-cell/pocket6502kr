@@ -20,7 +20,7 @@ class StartsOnTest {
     fun withNoCatalogModelTheDefaultIsSys() {
         val sys = starts(catalog = null)
         assertEquals("SYS", sys.modelDefault)
-        assertEquals("Starts on the ${OrbModel.DEFAULT.label}, SYS → MODEL's choice for this machine", sys.modelCaption)
+        assertEquals("Starts on the ${OrbModel.DEFAULT.label}, the model chosen in SYS → MODEL", sys.modelCaption)
     }
 
     @Test

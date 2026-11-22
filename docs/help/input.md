@@ -321,7 +321,7 @@ so you can feel each press without looking. Turn it on in
 <table class="gesture-table">
 <tr><th>Setting</th><th>What it does</th></tr>
 <tr><td>HAPTICS</td><td>Turns vibration on or off. Turning it on makes the phone vibrate once so you know it works</td></tr>
-<tr><td>STRENGTH</td><td>How strong each vibration is. Some phones can only vibrate at one strength; there it's greyed out with <strong>THIS PHONE CAN ONLY CHANGE LENGTH</strong>, and LENGTH changes how strong it feels</td></tr>
+<tr><td>STRENGTH</td><td>How strong each vibration is. Some phones can only vibrate at one strength; there it's greyed out with <strong>THIS PHONE CAN ONLY CHANGE THE LENGTH</strong>, and LENGTH changes how strong it feels</td></tr>
 <tr><td>LENGTH</td><td>How long each vibration lasts, from 5 to 50 ms. Short vibrations feel crisp; long ones blur together when you press quickly</td></tr>
 </table>
 

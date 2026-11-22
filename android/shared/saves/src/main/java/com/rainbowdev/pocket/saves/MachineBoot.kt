@@ -263,8 +263,8 @@ class MachineBoot(
                 machineUi.update { it.copy(emuRunning = false) }
                 when (val problem = result.problem) {
                     is StartProblem.MissingRom ->
-                        roms.showSetup("Missing required user-supplied ROM: ${problem.anyOf.joinToString(" or ")}")
-                    is StartProblem.Failed -> ui.report("Emulator initialization failed: ${problem.reason}")
+                        roms.showSetup("Missing ROM: ${problem.anyOf.joinToString(" or ")}")
+                    is StartProblem.Failed -> ui.report("The machine couldn't start: ${problem.reason}")
                 }
                 return emptyList()
             }
@@ -329,7 +329,7 @@ class MachineBoot(
      */
     suspend fun bootGame(request: GameBoot) {
         val slot = request.disk?.let(drives.slots::bootSlotFor)
-            ?: return ui.report("${request.name} can't be booted: none of the machine's drives takes it.")
+            ?: return ui.report("${request.name} can't be started: this machine has no drive for it.")
         val drive = slot.id
         // The machine follows the game ([LastModels.forGame]): its own model,
         // which stays the game's, else its group's. Switching engines stops

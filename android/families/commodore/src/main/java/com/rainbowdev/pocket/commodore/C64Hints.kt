@@ -27,12 +27,12 @@ object C64Hints {
             "the rarer symbols, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and C64 BASIC. " +
             "BASIC's list has the disk commands too, such as LOAD\"$\",8 and LOAD\"*\",8,1.",
-        HintId.STRIP_TOUCHPAD to "With the 1351 in, same as the C64's screen: drag to move the pointer, tap to click; " +
-            "hold $LEFT_BUTTON and drag here to drag.",
-        HintId.MOUSE_ON_PICTURE to "Click the C64's screen to give your mouse to the 1351 " +
-            "(SYS → ${C64Model.PORTS.title}). F12, or a button it hasn't got, gets it back.",
+        HintId.STRIP_TOUCHPAD to "With the 1351 plugged in, this works like the C64's screen: drag to move the pointer " +
+            "and tap to click. To drag, hold $LEFT_BUTTON and drag here.",
+        HintId.MOUSE_ON_PICTURE to "Click the C64's screen to use your mouse as the 1351 " +
+            "(SYS → ${C64Model.PORTS.title}). To get it back, press F12 or a mouse button the 1351 doesn't have.",
         HintId.ROM_HELP to "HELP opens the online help. The C64 needs its BASIC, KERNAL and character ROMs, " +
-            "and the 1541-II's for disks. Each is the chip MAME has too (the same hash), under the name shown here.",
+            "and the 1541-II's ROM for disks. Each one is the same as MAME's (same hash), under the name shown here.",
         HintId.DIALOG_PASTE_LONG_LINE to "The C64's BASIC takes at most ${C64Paste.MAX_LINE_LENGTH} characters " +
             "per line (two screen rows), so it cuts this one short. Split it first if you can."
     )
@@ -46,20 +46,20 @@ object C64Hints {
         unplugged(
             PortInput.Stick(0), "c64_joystick_unplugged", HintTarget.STRIP_JOYSTICK,
             title = "THE JOYSTICK ISN'T PLUGGED IN",
-            text = "Nothing in the C64's control ports takes this joystick, so it does nothing. $PLUG_IN " +
-                "plugs it in: most games read $STICK_STARTS_IN."
+            text = "This joystick isn't in either of the C64's control ports, so it does nothing. " +
+                "Plug it in with $PLUG_IN. Most games read $STICK_STARTS_IN."
         ),
         unplugged(
             PortInput.Mouse, "c64_mouse_unplugged", HintTarget.STRIP_TOUCHPAD,
             title = "THE ${C64PortDevice.MOUSE_1351.label} ISN'T PLUGGED IN",
-            text = "This touchpad moves the ${C64PortDevice.MOUSE_1351.label}, and it isn't in a control port, " +
-                "so it does nothing. $PLUG_IN plugs it in."
+            text = "This touchpad moves the ${C64PortDevice.MOUSE_1351.label}, but it isn't in a control port, " +
+                "so it does nothing. Plug it in with $PLUG_IN."
         ),
         unplugged(
             PortInput.Dial, "c64_paddles_unplugged", HintTarget.STRIP_DIAL,
             title = "THE ${C64PortDevice.PADDLES.label} AREN'T PLUGGED IN",
-            text = "This DIAL turns the ${C64PortDevice.PADDLES.label.lowercase()}, and they aren't in a control " +
-                "port, so it does nothing. $PLUG_IN plugs them in."
+            text = "This DIAL turns the ${C64PortDevice.PADDLES.label.lowercase()}, but they aren't in a control " +
+                "port, so it does nothing. Plug them in with $PLUG_IN."
         )
     )
 
@@ -86,8 +86,8 @@ object C64Hints {
             HintSpec(
                 HintId("c64_tape_keys"), HintTarget.TAPE_DECK_KEYS,
                 title = "THE DATASETTE'S KEYS",
-                text = "A key stays down until STOP, as on the real deck: press STOP before rewinding or winding on. " +
-                    "The $TAPE light shows when the tape moves."
+                text = "As on the real deck, a key stays down until you press STOP. Press STOP before rewinding " +
+                    "or winding on. The $TAPE light shows when the tape moves."
             )
         )
     )

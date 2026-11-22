@@ -54,8 +54,8 @@ object AppleLibrary {
         }
     }
 
-    private const val BACKWARDS_2MG = "This disk is damaged where it came from (its .2mg header is written " +
-        "backwards), so it won't start. Download it again later: a fixed copy starts."
+    private const val BACKWARDS_2MG = "This disk was damaged at the source (its .2mg header is written " +
+        "backwards), so it won't start. Try downloading it again later. A fixed copy will start."
 
     val programs: ProgramReader = object : ProgramReader {
         override val maxBytes = DiskDirectory.MAX_FILE_BYTES
@@ -80,7 +80,7 @@ object AppleLibrary {
         override fun startNote(type: FileType): String? =
             if (type.dos33?.let(AutoStart::startsDirectly) != false) null
             else "Integer BASIC programs need Integer BASIC loaded first, and this Apple doesn't have it built in. " +
-                "BOOT works only if the disk's own menu loads it."
+                "BOOT only works if the disk's own menu loads it."
 
         override fun start(file: StartFile, program: String) = AppleStart.Requested(AutoStart.Target(
             file.file,

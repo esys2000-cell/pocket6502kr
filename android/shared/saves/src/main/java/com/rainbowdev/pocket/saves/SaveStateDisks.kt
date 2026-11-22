@@ -88,7 +88,7 @@ class SaveStateDisks(private val drives: Drives, private val files: SaveFiles) {
                 val snapshotHash = disk.medium.hash!!
                 val userHash = disk.medium.uri?.let(drives::hashOf)
                 if (userHash != null && userHash != snapshotHash && !allowRollback) {
-                    return "${disk.fileName} changed since the check. Load the save state again."
+                    return "${disk.fileName} has changed since it was checked. Load the save state again."
                 }
                 val reachableUri = if (userHash != null) disk.medium.uri else null
                 try {

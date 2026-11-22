@@ -139,7 +139,7 @@ class C64Machine(
         val keyboard = try {
             C64RomKeyboard.read(roms)
         } catch (notRoms: IllegalArgumentException) {
-            return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM isn't one: ${notRoms.message}"))
+            return GamePlan.CantStart(StartProblem.Failed("The C64's KERNAL or character ROM doesn't look right: ${notRoms.message}"))
         }
         return GamePlan.Ready(LibretroGame(content.path, OPTIONS, system.path, slots.swap), keyboard)
     }
@@ -207,16 +207,16 @@ class C64Machine(
         /** Why the core can't start these, or null. */
         fun problem(): String? {
             listOfNotNull(disk, tape, cartridge).firstOrNull { '"' in it }?.let { path ->
-                return "The C64 can't open ${File(path).name}: a file name with \" in it doesn't fit its command line."
+                return "The C64 can't open ${File(path).name} because its file name contains \"."
             }
             if ((program != null || run != null) && cartridge != null) {
-                return "A program doesn't start with a cartridge in. Take the cartridge out to run it."
+                return "A program can't start while a cartridge is in. Take the cartridge out to run it."
             }
             if (diskAfterLoad != null && tape != null) {
-                return "A program starts with a disk or a tape in for it, not both. Take one of them out."
+                return "A program can't start with both a disk and a tape in. Take one of them out."
             }
             if (run != null && disk == null) {
-                return "${run.title} is on a disk, and drive 8 hasn't got one in."
+                return "${run.title} is on a disk, but drive 8 is empty."
             }
             return null
         }

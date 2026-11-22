@@ -234,7 +234,7 @@ class DiskBrowserViewModel(
                 try {
                     change(here)
                 } catch (e: java.io.IOException) {
-                    "Done, but the library couldn't keep its cards here: tap BUILD in the grid."
+                    "Done, but the library couldn't save its cards for this folder. Tap BUILD in the grid."
                 }
             }
             editing = false
