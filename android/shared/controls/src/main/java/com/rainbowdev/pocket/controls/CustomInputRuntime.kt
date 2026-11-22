@@ -61,8 +61,6 @@ import com.rainbowdev.pocket.input.TouchpadFeel
 import com.rainbowdev.pocket.input.Turbo
 import com.rainbowdev.pocket.input.followTouchpad
 import com.rainbowdev.pocket.input.rememberPictureTouchpad
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -454,8 +452,8 @@ internal fun DpadFace(
             drawCircle(colors.Panel, radius, center)
             fun fillSlice(sector: DpadSector, color: Color = colors.ActiveFill) = drawArc(
                 color = color,
-                startAngle = dpadAngle(sector) - 22.5f,
-                sweepAngle = 45f,
+                startAngle = sliceOf(sector).start.toFloat(),
+                sweepAngle = sliceOf(sector).let { it.endInclusive - it.start }.toFloat(),
                 useCenter = true,
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2f, radius * 2f)
@@ -479,10 +477,10 @@ internal fun DpadFace(
                     style = Stroke(5.dp.toPx())
                 )
             }
-            // Dividers sit between directions (22.5° either side of each),
-            // so every segment you see is exactly one slice.
-            repeat(8) { index ->
-                val angle = Math.toRadians((index * 45.0) - 90.0 + 22.5)
+            // A divider at each slice's first edge (so between every two), so
+            // every segment you see is exactly what that direction presses.
+            DIRECTION_SECTORS.forEach { sector ->
+                val angle = Math.toRadians(sliceOf(sector).start)
                 drawLine(
                     color = colors.PhosphorDim,
                     start = Offset(
@@ -556,7 +554,7 @@ internal fun DpadFace(
                 val (dx, dy) = if (sector == DpadSector.CENTRE) {
                     0f to 0f
                 } else {
-                    val angle = Math.toRadians(dpadAngle(sector).toDouble())
+                    val angle = Math.toRadians(requireNotNull(JoystickState.degreesOf(sector.directions)))
                     val distance = radius * 0.65f
                     (cos(angle) * distance).toFloat() to (sin(angle) * distance).toFloat()
                 }
@@ -901,9 +899,12 @@ private const val UP_DEGREES = -90f
 private const val DIAL_STILL_FRACTION = 0.15f
 
 /**
- * Which part of a D-pad [size] wide/high a point falls in: the same slices the
- * game uses. [previous] keeps the current direction while sliding (pass null
- * for a single tap or drop).
+ * Which part of a D-pad [width] × [height] a point falls in: the centre, or
+ * one of eight directions sliced as a digital joystick's are
+ * ([JoystickState.ofAxes]: up, down, left and right wider than the
+ * diagonals, a held one kept until clearly left). The game and the editor
+ * both use it, and [DpadFace] draws the same slices. [previous] keeps the
+ * current sector while sliding (null for a single tap or a drop).
  */
 internal fun dpadSector(
     position: Offset,
@@ -917,41 +918,16 @@ internal fun dpadSector(
     val distance = sqrt(delta.x * delta.x + delta.y * delta.y)
     val centerThreshold = radius * if (previous == DpadSector.CENTRE) 0.34f else 0.27f
     if (distance <= centerThreshold) return DpadSector.CENTRE
-
-    val angle = (
-        Math.toDegrees(atan2(delta.y.toDouble(), delta.x.toDouble())) + 360.0
-        ) % 360.0
-    if (previous != null && previous != DpadSector.CENTRE) {
-        val previousAngle = dpadAngle(previous).toDouble().let {
-            if (it < 0.0) it + 360.0 else it
-        }
-        val difference = abs(angle - previousAngle).let { minOf(it, 360.0 - it) }
-        if (difference <= 27.5) return previous
-    }
-    val sectors = arrayOf(
-        DpadSector.EAST,
-        DpadSector.SOUTH_EAST,
-        DpadSector.SOUTH,
-        DpadSector.SOUTH_WEST,
-        DpadSector.WEST,
-        DpadSector.NORTH_WEST,
-        DpadSector.NORTH,
-        DpadSector.NORTH_EAST
-    )
-    return sectors[((angle + 22.5) / 45.0).toInt() % sectors.size]
+    return DpadSector.holding(JoystickState.ofAxes(delta.x, delta.y, previous?.directions ?: JoystickState.NONE))
 }
 
-private fun dpadAngle(sector: DpadSector): Float = when (sector) {
-    DpadSector.NORTH -> -90f
-    DpadSector.NORTH_EAST -> -45f
-    DpadSector.EAST -> 0f
-    DpadSector.SOUTH_EAST -> 45f
-    DpadSector.SOUTH -> 90f
-    DpadSector.SOUTH_WEST -> 135f
-    DpadSector.WEST -> 180f
-    DpadSector.NORTH_WEST -> 225f
-    DpadSector.CENTRE -> 0f
+/** Where [sector]'s slice is, in degrees clockwise from right (y down): the joystick's ([JoystickState.sliceOf]). */
+private fun sliceOf(sector: DpadSector): ClosedFloatingPointRange<Double> = requireNotNull(JoystickState.sliceOf(sector.directions)) {
+    "the centre has no slice"
 }
+
+/** The D-pad's eight directions, without its centre. */
+private val DIRECTION_SECTORS = DpadSector.entries.filter { it != DpadSector.CENTRE }
 
 internal fun sectorGlyph(sector: DpadSector) = when (sector) {
     DpadSector.NORTH_WEST -> "↖"

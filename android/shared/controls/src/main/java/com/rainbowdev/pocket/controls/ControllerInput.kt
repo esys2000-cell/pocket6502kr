@@ -462,20 +462,6 @@ internal object ControllerSectors {
     fun stickSector(x: Float, y: Float, deadZone: Float, previous: DpadSector?): DpadSector? {
         val (cx, cy) = clampToCircle(x, y)
         if (sqrt(cx * cx + cy * cy) <= deadZone) return null
-        val held = previous?.let(WAYS::get) ?: JoystickState.NONE
-        val now = JoystickState.ofAxes(cx, cy, held)
-        return WAYS.entries.first { it.value == now }.key
+        return DpadSector.holding(JoystickState.ofAxes(cx, cy, previous?.directions ?: JoystickState.NONE))
     }
-
-    /** Each of a stick's eight sectors, and the directions it is. */
-    private val WAYS = mapOf(
-        DpadSector.NORTH to JoystickState.UP,
-        DpadSector.NORTH_EAST to JoystickState.UP + JoystickState.RIGHT,
-        DpadSector.EAST to JoystickState.RIGHT,
-        DpadSector.SOUTH_EAST to JoystickState.DOWN + JoystickState.RIGHT,
-        DpadSector.SOUTH to JoystickState.DOWN,
-        DpadSector.SOUTH_WEST to JoystickState.DOWN + JoystickState.LEFT,
-        DpadSector.WEST to JoystickState.LEFT,
-        DpadSector.NORTH_WEST to JoystickState.UP + JoystickState.LEFT
-    )
 }

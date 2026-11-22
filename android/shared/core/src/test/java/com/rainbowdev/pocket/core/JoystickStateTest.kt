@@ -78,6 +78,19 @@ class JoystickStateTest {
     }
 
     @Test
+    fun theEightSlicesGoRoundTheCircleEdgeToEdgeAsTheStickHoldsThem() {
+        val slices = JoystickState.EIGHT_WAYS.map { requireNotNull(JoystickState.sliceOf(it)) }
+        slices.zipWithNext().forEach { (one, next) -> assertEquals("each slice starts where the last ends", one.endInclusive, next.start, 1e-9) }
+        assertEquals("all the way round", slices.first().start + 360.0, slices.last().endInclusive, 1e-9)
+        JoystickState.EIGHT_WAYS.zip(slices).forEach { (way, slice) ->
+            assertEquals("just inside its slice, a stick holds it", way, at(slice.start + 0.5))
+            assertEquals(way, at(slice.endInclusive - 0.5))
+        }
+        assertEquals("right takes up, down, left and right's 60°", -30.0..30.0, JoystickState.sliceOf(JoystickState.RIGHT))
+        assertEquals("fire is no direction", null, JoystickState.sliceOf(JoystickState.FIRE))
+    }
+
+    @Test
     fun aCentredStickHoldsNothing() {
         assertEquals(JoystickState.NONE, JoystickState.ofAxes(0f, 0f, JoystickState.RIGHT))
     }

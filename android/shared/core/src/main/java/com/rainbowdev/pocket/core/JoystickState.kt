@@ -40,6 +40,14 @@ value class JoystickState(val mask: Int) {
         /** Which way [directions] point, in degrees clockwise from right (y down the screen); null when they aren't one of the [EIGHT_WAYS]. */
         fun degreesOf(directions: JoystickState): Double? = SLICES.indexOf(directions).takeIf { it >= 0 }?.let { it * 45.0 }
 
+        /**
+         * The degrees [directions] take as [ofAxes] slices them, clockwise
+         * from right (y down the screen), from one edge to the other (right's
+         * starts below 0); null when they aren't one of the [EIGHT_WAYS].
+         */
+        fun sliceOf(directions: JoystickState): ClosedFloatingPointRange<Double>? =
+            SLICES.indexOf(directions).takeIf { it >= 0 }?.let { (it * 45.0 - halfSlice(it))..(it * 45.0 + halfSlice(it)) }
+
         /** Degrees between [degrees] and the middle of slice [index]. */
         private fun offBy(degrees: Double, index: Int): Double =
             abs(degrees - index * 45.0).let { minOf(it, 360.0 - it) }
