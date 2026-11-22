@@ -17,15 +17,15 @@ import java.io.File
  * Each [Scene] starts the app afresh and saves one or more shots, named as
  * in docs/screenshots (the plain versions: callouts are added by hand).
  * A scene that fails is reported and the tour goes on. To take only some:
- * `-e shots 05,16` (name prefixes); the C64's are all `c64-`, so
- * `-e shots c64` takes them alone.
+ * `-e shots 05,16` (name prefixes); the C64's are all `c64-` and the
+ * Atari's `atari-`, so `-e shots c64` or `-e shots atari` takes them alone.
  *
  * Game titles are matched against the library's cards (contains, any case).
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTour {
 
-    private val scenes = AppleScenes.scenes + C64Scenes.scenes
+    private val scenes = AppleScenes.scenes + C64Scenes.scenes + AtariScenes.scenes
 
     @Test
     fun takeHelpScreenshots() {
