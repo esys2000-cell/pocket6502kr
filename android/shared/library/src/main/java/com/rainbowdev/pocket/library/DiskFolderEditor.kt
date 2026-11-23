@@ -14,8 +14,9 @@ data class DiskInUse(val drive: String, val fileName: String, val uri: String)
  * folders are deleted, and what the library keeps for each folder
  * ([store]: its cards' listing, edits and pictures) follows. A renamed
  * folder's, and every built folder's inside it, moves to its new key; a
- * deleted folder's goes. [cardIds] gives a folder's card ids, which its
- * pictures are filed under.
+ * deleted folder's goes, and so does what its cards kept for a deleted
+ * file. [cardIds] gives a folder's card ids, which its pictures are filed
+ * under.
  *
  * Nothing is done to the file of a disk in a drive ([DiskInUse]): the drive
  * writes the game's changes back to it.
@@ -64,6 +65,7 @@ class DiskFolderEditor(
                     store.forgetFolder(kept.folderKey, cardIds(kept.snapshot, store.edits(kept.folderKey)))
                 }
             }
+            forgetFiles(place, items.filter { !it.isDirectory && it !in failed }.map { it.name })
             if (listed != null) relist(place, listed, before)
         }
         return when (failed.size) {
@@ -71,6 +73,15 @@ class DiskFolderEditor(
             1 -> "Couldn't delete ${failed[0].name}"
             else -> "Couldn't delete ${failed.size} of them"
         }
+    }
+
+    /** What [place]'s cards kept for its deleted [files] goes ([LibraryEdits.withoutFiles]), with the pictures of cards left with none. */
+    private fun forgetFiles(place: DiskPlace, files: List<String>) {
+        if (files.isEmpty()) return
+        val key = place.libraryKey
+        val before = store.edits(key)
+        val after = before.withoutFiles(files)
+        if (after.edits != before && store.saveEdits(key, after.edits)) store.forgetCards(key, after.goneCards)
     }
 
     /** Why [items] can't be renamed or deleted: one is, or holds, a drive's disk. */

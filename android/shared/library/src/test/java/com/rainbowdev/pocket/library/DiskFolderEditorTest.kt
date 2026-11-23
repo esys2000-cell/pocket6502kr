@@ -44,6 +44,9 @@ class DiskFolderEditorTest {
     /** [path] as the list shows it. */
     private fun child(path: String) = docs.child(docs.idOf(path.substringBeforeLast('/', "")), path.substringAfterLast('/'))!!
 
+    /** The folder at [path], as the list shows it. */
+    private fun place(path: String) = path.split('/').fold(root) { at, name -> at.inside(name, docs.idOf((at.path + name).joinToString("/"))) }
+
     private fun inDrive(drive: String, path: String) = DiskInUse(drive, path.substringAfterLast('/'), docs.uri(docs.idOf(path)))
 
     /** [path]'s cards as BUILD makes them, up to date: returns its key. */
@@ -184,6 +187,30 @@ class DiskFolderEditorTest {
         assertEquals(emptyList<Pair<String, String>>(), after.files)
         assertEquals(listOf("Other"), after.folders.map { it.first })
         assertEquals(docs.lastModified(docs.idOf("")), after.folderModified)
+    }
+
+    @Test
+    fun aDeletedFilesRecordsGoAndSoDoesAHomeMadeCardLeftWithNoFile() = runBlocking {
+        val games = build("Games")
+        store.saveEdits(games, LibraryEdits(
+            cards = mapOf("karateka.dsk" to "local:/k"),
+            renames = mapOf("local:/k" to "Karate", "lode" to "Lode Runner")
+        ))
+        givePicture(games, "local:/k")
+
+        assertNull(editor.delete(listOf(child("Games/karateka.dsk")), place("Games"), emptyList()))
+
+        assertEquals("the card went with its only file; a catalog game's name stays",
+            LibraryEdits(renames = mapOf("lode" to "Lode Runner")), store.edits(games))
+        assertFalse("its picture went too", picture(games, "local:/k").exists())
+    }
+
+    @Test
+    fun aFolderWithNothingKeptForItsDeletedFileGetsNoEditsFile() = runBlocking {
+        val games = build("Games")
+        assertNull(editor.delete(listOf(child("Games/karateka.dsk")), place("Games"), emptyList()))
+        assertFalse(java.io.File(temp.root, "").listFiles()!!.any { it.name.endsWith(".edits.json") })
+        assertNotNull(store.snapshot(games))
     }
 
     @Test

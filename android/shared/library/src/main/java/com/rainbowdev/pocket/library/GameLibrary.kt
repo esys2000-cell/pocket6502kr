@@ -21,6 +21,7 @@ import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -168,15 +169,7 @@ class GameLibrary(
                 // stays with it when files are added or renamed.
                 var id = target.game.id
                 if (GameGrouper.needsPin(id)) {
-                    val current = folder?.takeIf { it.libraryKey == target.folderKey }
-                    val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
-                    val (after, newId) = pinned(before, target.game, target.folderKey)
-                    id = newId
-                    withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.folderKey, after) } }
-                    if (current != null && folder == current) {
-                        edits = after
-                        withContext(Dispatchers.IO) { store.snapshot(current.libraryKey) }?.let { applySnapshot(current, it) }
-                    }
+                    editFolder(target.folderKey) { e -> pinned(e, target.game, target.folderKey).also { id = it.second }.first }
                 }
                 val file = store.pictureFile(target.folderKey, id)
                 if (save(file)) {
@@ -364,14 +357,8 @@ class GameLibrary(
     fun recordDownload(saved: DownloadSaved) {
         if (!saved.sharesACard) return
         val card = GameGrouper.newCardId()
-        if (folder?.libraryKey == saved.folder.libraryKey) {
-            edit { it.withDownload(saved, card) }
-            return
-        }
-        val key = saved.folder.libraryKey
-        scope.launch(Dispatchers.IO) {
-            store.writes.withLock { store.saveEdits(key, store.edits(key).withDownload(saved, card)) }
-        }
+        // Undispatched: the open folder's edits change at once, before its new disks' cards are added.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { editFolder(saved.folder.libraryKey) { it.withDownload(saved, card) } }
     }
 
     fun rename(game: LibraryGame, title: String?) {
@@ -519,6 +506,24 @@ class GameLibrary(
 
     /** PUT BACK: undoes MOVE TO TITLE… for [fileName]. */
     fun putBack(fileName: String) = edit { it.withoutMove(fileName) }
+
+    /**
+     * Changes the edits of the folder [folderKey], open or not: the open
+     * one's through [edit], so its cards follow; another's read, changed and
+     * written under the store's lock, so no other change is lost between.
+     * [change] runs on the caller's thread.
+     */
+    private suspend fun editFolder(folderKey: String, change: (LibraryEdits) -> LibraryEdits) {
+        if (folder?.libraryKey == folderKey) {
+            edit(change)
+            return
+        }
+        store.writes.withLock {
+            val before = withContext(Dispatchers.IO) { store.edits(folderKey) }
+            val after = change(before)
+            withContext(Dispatchers.IO) { store.saveEdits(folderKey, after) }
+        }
+    }
 
     private fun edit(change: (LibraryEdits) -> LibraryEdits) {
         val target = folder ?: return
