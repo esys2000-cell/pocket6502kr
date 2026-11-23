@@ -96,7 +96,7 @@ To see the keys:
 The keys are in a row at the top of the menu that opens. This menu doesn't
 pause the game, so you can watch the counter move.
 
-<div class="screenshot"><img alt="The TAPE light's menu open over a game that loads from tape. Under the word TAPE is a row of keys: ▶ is pushed in and darker, and ■, ◀◀ and ▶▶ stand up beside it. Callout 1 is under ▶. The counter shows 007, with callout 2 under it. Below the keys, TAPE-DECK-TEST.tap is marked IN DRIVE, with callout 3 between the name and IN DRIVE. Then come two .T64 tapes and BROWSE FILES. Callout 4 is just above the TAPE light on the toolbar, which is off. Behind the menu, the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The TAPE light's menu open over a game that loads from tape. Under the word TAPE is a row of keys: ▶ is pushed in and darker, and ■, ◀◀ and ▶▶ stand up beside it. Callout 1 is just left of ▶. The counter shows 007, with callout 2 just right of it. Below the keys, TAPE-DECK-TEST.tap is marked IN DRIVE, with callout 3 between the name and IN DRIVE. Then come two .T64 tapes and BROWSE FILES. Callout 4 is just above the TAPE light on the toolbar, which is off. Behind the menu, the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck-annotated.jpg"/></div>
 
 <p class="caption">Above: The tape deck's keys while a game loads from tape.</p>
 
