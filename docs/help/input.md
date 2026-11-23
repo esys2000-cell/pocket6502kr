@@ -7,7 +7,7 @@ The app remembers the mode you chose and opens with it next time. The very
 first time, it opens in Full mode with the keys hidden. Tap the keyboard
 button on the toolbar to show them.
 
-<div class="screenshot"><img alt="The INPUT menu open over Wavy Navy. It lists SPLIT, FULL, CONTROLLER, TOUCHSCREEN, WORDS, PROFILES, HAPTICS and PASTE. Callout 1 is beside the word ACTIVE on the TOUCHSCREEN line; callout 2 is beside The Bard's Tale on the PROFILES line" src="screenshots/32-input-menu-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The INPUT menu open over Wavy Navy, in three groups with a line between them: SPLIT, FULL and WORDS; then CONTROLLER, TOUCHSCREEN and PROFILES; then HAPTICS and PASTE. Callout 1 is beside the word ACTIVE on the TOUCHSCREEN line; callout 2 is beside The Bard's Tale on the PROFILES line. The strips show The Bard's Tale's controls" src="screenshots/32-input-menu-annotated.jpg"/></div>
 
 <p class="caption">Above: The <strong>INPUT</strong> menu.</p>
 
