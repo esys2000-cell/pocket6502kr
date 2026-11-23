@@ -1,0 +1,25 @@
+{
+  "callouts": [
+    {
+      "on": "the ✓ on the selected folder card C64GAMES",
+      "at": [
+        632,
+        130
+      ]
+    },
+    {
+      "on": "3 SELECTED",
+      "at": [
+        452,
+        34
+      ]
+    },
+    {
+      "on": "DELETE and CANCEL",
+      "at": [
+        840,
+        34
+      ]
+    }
+  ]
+}

@@ -428,11 +428,21 @@ and their place in their own game.
 
 You can delete games and folders straight from the cards.
 
+<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card Adventure Construction Set each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards ATARI, IIgs and ROMS and the game cards A2-fs and a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
+
+<p class="caption">Above: A folder and two games selected.</p>
+
+<ul class="callout-list">
+<li><strong>✓</strong> - a selected card or folder card, with a bright border</li>
+<li><strong>3 SELECTED</strong> - how many are selected</li>
+<li><strong>DELETE</strong> and <strong>CANCEL</strong></li>
+</ul>
+
 1. Long-press a card or a folder card. It's selected, with a **✓** in its
-    corner.
+    corner (1).
 2. To select more, tap them. To unselect one, tap it again. The top bar shows
-    how many are selected.
-3. Tap **DELETE**, then **DELETE** again to confirm. Or tap **CANCEL** to
+    how many are selected (2).
+3. Tap **DELETE** (3), then **DELETE** again to confirm. Or tap **CANCEL** to
     unselect everything.
 
 What goes:
