@@ -15,4 +15,4 @@ target_compile_options(kegs_machine PRIVATE -fvisibility=hidden)
 
 add_library(kegs SHARED jni_kegs.c)
 target_compile_options(kegs PRIVATE -fvisibility=hidden -Wall)
-target_link_libraries(kegs kegs_machine jnigraphics aaudio log)
+target_link_libraries(kegs kegs_machine sound::pocketsound jnigraphics log)

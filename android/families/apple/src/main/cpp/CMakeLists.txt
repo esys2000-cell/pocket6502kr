@@ -12,5 +12,8 @@ project(pocket6502-android C CXX)
 # 16 KB page alignment (required on Android 15+) is the NDK's default from
 # r28; Gradle's convention plugins pin the NDK for every module.
 
+# Both play through the phone's sound stream, from :shared:sound (prefab).
+find_package(sound REQUIRED CONFIG)
+
 add_subdirectory(applewin)
 add_subdirectory(kegs)
