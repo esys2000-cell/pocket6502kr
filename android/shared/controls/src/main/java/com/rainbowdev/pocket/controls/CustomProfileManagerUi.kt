@@ -148,7 +148,7 @@ fun CustomProfileManager(
             )
             Spacer(Modifier.height(6.dp))
             // Another keyboard's tab: why its profiles can't be used, in amber
-            // so it's seen, and where to switch.
+            // so it's seen. The same size as COMPATIBLE WITH CURRENT MODEL.
             val usable = manager.family == emulatorFamily
             Text(
                 text = if (usable) {
@@ -158,7 +158,7 @@ fun CustomProfileManager(
                 },
                 color = if (usable) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Amber,
                 fontFamily = PocketTheme.fontFamily,
-                fontSize = if (usable) 9.sp else 11.sp
+                fontSize = 9.sp
             )
             Spacer(Modifier.height(8.dp))
             Box(
