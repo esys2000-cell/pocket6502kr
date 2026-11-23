@@ -77,19 +77,23 @@ fun DiskBrowserContent(
         val name = drive.diskName ?: return@mapNotNull null
         emulator.diskSource(drive.slot.id)?.let { DiskInUse(drive.slot.label, name, it) }
     }
+    // The plain list on screen, one folder's whole (it lags the folder asked for while that's read).
+    val listing = browser.listing
     Box {
     DiskLibrary(
         list = DiskFileList(
-            subfolders = browser.subfolders,
-            files = browser.files,
-            canGoBack = browser.canGoBack,
+            subfolders = listing?.subfolders.orEmpty(),
+            files = listing?.files.orEmpty(),
+            canGoBack = listing?.place?.hasParent == true,
             onOpenFile = { doc ->
+                // The row is the listing's: its folder gives the disk's path.
+                val path = listing?.pathOf(doc.name)
                 if (choosing != null) {
-                    choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
+                    choosing.onChosen(Uri.parse(doc.uri), doc.name, path)
                     browser.finishChoosing()
                 } else {
                     when (val tap = FileTap.of(doc.name, emuState.machine.model, emulator.slot(targetDrive), emulator.machines::makersTaking)) {
-                        is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, browser.pathOf(doc.name))
+                        is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, path)
                         is FileTap.NotForThisModel -> notForThisModel = tap.message
                     }
                 }
@@ -125,7 +129,6 @@ fun DiskBrowserContent(
         gameGrid = if (choosing != null) null else { modifier, onShowList ->
             GameLibraryPane(
                 library = browser.library,
-                canGoBack = browser.canGoBack,
                 drives = drives,
                 machineRunning = emuState.machine.emuRunning,
                 runningGame = emuState.runningGame,

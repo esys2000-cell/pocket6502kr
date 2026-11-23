@@ -46,7 +46,7 @@ private fun movedTo(disk: LibraryDisk, game: LibraryGame, library: GameLibrary):
 private fun reachable(disk: LibraryDisk, library: GameLibrary): Reachable? {
     if (disk.present) {
         val ref = library.files[disk.fileName] ?: return null
-        return Reachable(ref.uri, ref.name, library.folder?.path.orEmpty() + ref.name, null)
+        return Reachable(ref.uri, ref.name, library.shownFolder?.path.orEmpty() + ref.name, null)
     }
     val other = library.elsewhere[disk.fileName.lowercase()] ?: return null
     return Reachable(other.uri, other.path.last(), other.path, other.where)

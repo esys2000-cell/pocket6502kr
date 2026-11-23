@@ -58,18 +58,17 @@ class DiskBrowserViewModel(
     var disks by mutableStateOf(folderStore.diskFolderUri?.let(::disksAt)); private set
 
     /**
-     * The folder being shown, with its path from [disks] so a loaded disk
-     * remembers where it lives (for EXPORT FILES), and the plain list's
-     * contents of it.
+     * The folder asked for, with its path from [disks] so a loaded disk
+     * remembers where it lives (for EXPORT FILES). Its [listing] shows once
+     * it's read.
      */
     var place by mutableStateOf<DiskPlace?>(null); private set
-    var files by mutableStateOf<List<DiskDocument>>(emptyList()); private set
-    var subfolders by mutableStateOf<List<DiskDocument>>(emptyList()); private set
+
+    /** The plain list on screen: one folder's, whole; it lags [place] while that one is read. */
+    var listing by mutableStateOf<Listing?>(null); private set
 
     /** Folders above [place], for back. */
     private var stack by mutableStateOf<List<DiskPlace>>(emptyList())
-
-    val canGoBack: Boolean get() = stack.isNotEmpty()
 
     /** The browser is showing. */
     var visible by mutableStateOf(false); private set
@@ -193,10 +192,6 @@ class DiskBrowserViewModel(
         }
     }
 
-    /** Where [fileName] in the current folder sits in the disk folder ("Games/x.dsk"). */
-    fun pathOf(fileName: String): String? =
-        (place?.path.orEmpty() + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
-
     private fun openRoot() {
         stack = emptyList()
         show(disks?.let(DiskPlace::root))
@@ -227,7 +222,8 @@ class DiskBrowserViewModel(
 
     /** Runs [change] on the folder being shown, then shows it again, its cards too. */
     private fun edit(change: suspend (DiskPlace) -> String?) {
-        val here = place ?: return
+        // The folder whose rows are on screen, and selected.
+        val here = listing?.place ?: return
         if (editing) return
         editing = true
         viewModelScope.launch {
@@ -253,19 +249,21 @@ class DiskBrowserViewModel(
         if (reopenCards) library.open(folder)
         if (folder == null) {
             listJob?.cancel()
-            files = emptyList()
-            subfolders = emptyList()
+            listing = null
             return
         }
+        // The list on screen stays, whole, until this folder is read.
         listJob = viewModelScope.launch {
-            val (dirs, disks) = withContext(Dispatchers.IO) {
+            val read = withContext(Dispatchers.IO) {
                 val entries = folder.disks.list(folder.documentId).orEmpty()
-                entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() } to
-                    entries.filter { !it.isDirectory && slots.anyMayTake(it.name) }.sortedBy { it.name.lowercase() }
+                Listing(
+                    folder,
+                    subfolders = entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() },
+                    files = entries.filter { !it.isDirectory && slots.anyMayTake(it.name) }.sortedBy { it.name.lowercase() }
+                )
             }
             if (request != generation) return@launch
-            subfolders = dirs
-            files = disks
+            listing = read
         }
     }
 
@@ -288,4 +286,11 @@ class DiskBrowserViewModel(
                 }
             }
     }
+}
+
+/** One folder's plain list: its [subfolders] and the [files] any of the app's drives take, as read together. */
+data class Listing(val place: DiskPlace, val subfolders: List<DiskDocument>, val files: List<DiskDocument>) {
+    /** Where its [fileName] sits in the disk folder ("Games/x.dsk"), for EXPORT FILES. */
+    fun pathOf(fileName: String): String? =
+        (place.path + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
 }

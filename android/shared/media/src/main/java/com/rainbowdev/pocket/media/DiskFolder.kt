@@ -89,6 +89,9 @@ data class DiskPlace(val disks: DiskFolder, val documentId: String, val path: Li
     /** Its subfolder [name], whose id is [documentId]. */
     fun inside(name: String, documentId: String) = DiskPlace(disks, documentId, path + name)
 
+    /** It's inside the top folder, so ".." goes up from it. */
+    val hasParent: Boolean get() = path.isNotEmpty()
+
     companion object {
         /** The top of [disks]. */
         fun root(disks: DiskFolder) = DiskPlace(disks, disks.rootId, emptyList())

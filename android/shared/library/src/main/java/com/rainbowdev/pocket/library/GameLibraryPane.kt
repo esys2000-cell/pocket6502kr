@@ -5,12 +5,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.holding
 import com.rainbowdev.pocket.saves.RunningGame
@@ -71,7 +74,6 @@ class LibraryActions(
 @Composable
 fun GameLibraryPane(
     library: GameLibrary,
-    canGoBack: Boolean,
     /** The machine's drives, with what's in them. */
     drives: List<DriveContents>,
     machineRunning: Boolean,
@@ -81,7 +83,10 @@ fun GameLibraryPane(
     actions: LibraryActions,
     modifier: Modifier = Modifier
 ) {
-    var openGameId by rememberSaveable(library.folder) { mutableStateOf<String?>(null) }
+    // Everything here is the shown folder's (GameLibrary.shownFolder): while another loads, it stays whole.
+    val shownFolder = library.shownFolder
+    var openGameId by rememberSaveable(shownFolder) { mutableStateOf<String?>(null) }
+    val gridPositions = remember { GridPositions() }
     // Mid-game, open on the running game's page once per browser opening
     // (GameLibrary.takeRunningGamePage), not on every folder or LIST → GRID.
     LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, runningGame) {
@@ -123,8 +128,9 @@ fun GameLibraryPane(
         return
     }
 
-    var find by rememberSaveable(library.folder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
-    val gridState = rememberLazyGridState()
+    var find by rememberSaveable(shownFolder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
+    val gridState = gridPositions.stateFor(shownFolder)
+    val canGoBack = shownFolder?.hasParent == true
     val scope = rememberCoroutineScope()
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
@@ -370,4 +376,28 @@ internal fun titleCountText(count: Int): String = when {
     count == 1 -> "1 TITLE"
     count > MAX_SHOWN_TITLE_COUNT -> "$MAX_SHOWN_TITLE_COUNT+ TITLES"
     else -> "${count.coerceAtLeast(0)} TITLES"
+}
+
+/**
+ * Where the grid was scrolled to in each folder shown, while the browser is
+ * open: going back up a folder, or closing a game's page, returns to it.
+ */
+private class GridPositions {
+    /** The first card showing, and how far it's scrolled past its top. */
+    private data class Position(val index: Int, val offset: Int)
+
+    private val positions = HashMap<DiskPlace?, Position>()
+
+    /** [folder]'s grid, where it was left; its place is kept when it leaves the screen. */
+    @Composable
+    fun stateFor(folder: DiskPlace?): LazyGridState {
+        val state = remember(folder) {
+            val at = positions[folder] ?: Position(0, 0)
+            LazyGridState(at.index, at.offset)
+        }
+        DisposableEffect(folder, state) {
+            onDispose { positions[folder] = Position(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
+        }
+        return state
+    }
 }
