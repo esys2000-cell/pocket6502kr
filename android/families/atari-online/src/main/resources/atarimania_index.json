@@ -1352,19 +1352,10 @@
 ]
 },
 {
-"game": "adalmar-atari-73",
-"title": "Adalmar",
-"year": "1995",
-"publisher": "PD World Versand",
-"downloads": [
-"Adalmar.zip"
-]
-},
-{
 "game": "adalmar-atari-29281",
 "title": "Adalmar",
 "year": "1994",
-"publisher": "Power per Post",
+"publisher": "Power per Post / PD World Versand",
 "downloads": [
 "Adalmar.zip"
 ]
@@ -1742,16 +1733,7 @@
 "game": "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109",
 "title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Adventure_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
-]
-},
-{
-"game": "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-18464",
-"title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle",
-"year": "1984",
-"publisher": "Adventure International (UK)",
+"publisher": "Adventure International / Adventure International (UK)",
 "downloads": [
 "Adventure_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
 ]
@@ -2210,16 +2192,7 @@
 "game": "airstrike-atari-156",
 "title": "Airstrike",
 "year": "1982",
-"publisher": "English Software Company",
-"downloads": [
-"Airstrike.zip"
-]
-},
-{
-"game": "airstrike-atari-6952",
-"title": "Airstrike",
-"year": "1983",
-"publisher": "Dynamics Marketing GmbH",
+"publisher": "English Software Company / Dynamics Marketing GmbH",
 "downloads": [
 "Airstrike.zip"
 ]
@@ -2606,7 +2579,7 @@
 "game": "alley-cat-atari-212",
 "title": "Alley Cat",
 "year": "1983",
-"publisher": "Synapse Software",
+"publisher": "Synapse Software / Ariolasoft (Germany)",
 "downloads": [
 "Alley_Cat_Synapse_Software.zip"
 ]
@@ -2618,15 +2591,6 @@
 "publisher": "Americana",
 "downloads": [
 "Alley_Cat_Americana.zip"
-]
-},
-{
-"game": "alley-cat-atari-6944",
-"title": "Alley Cat",
-"year": "1984",
-"publisher": "Ariolasoft (Germany)",
-"downloads": [
-"Alley_Cat_Synapse_Software.zip"
 ]
 },
 {
@@ -2795,16 +2759,7 @@
 "game": "alternate-reality-the-city-atari-238",
 "title": "Alternate Reality - The City",
 "year": "1985",
-"publisher": "Datasoft",
-"downloads": [
-"Alternate_Reality_The_City.zip"
-]
-},
-{
-"game": "alternate-reality-the-city-atari-6021",
-"title": "Alternate Reality - The City",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "Datasoft / US Gold",
 "downloads": [
 "Alternate_Reality_The_City.zip"
 ]
@@ -2813,16 +2768,7 @@
 "game": "alternate-reality-the-dungeon-atari-240",
 "title": "Alternate Reality - The Dungeon",
 "year": "1987",
-"publisher": "Datasoft",
-"downloads": [
-"Alternate_Reality_The_Dungeon.zip"
-]
-},
-{
-"game": "alternate-reality-the-dungeon-atari-6022",
-"title": "Alternate Reality - The Dungeon",
-"year": "1988",
-"publisher": "US Gold",
+"publisher": "Datasoft / US Gold",
 "downloads": [
 "Alternate_Reality_The_Dungeon.zip"
 ]
@@ -3566,28 +3512,10 @@
 ]
 },
 {
-"game": "archon-ii-adept-atari-317",
-"title": "Archon II - Adept",
-"year": "1986",
-"publisher": "Ariolasoft UK",
-"downloads": [
-"Archon_II_Adept.zip"
-]
-},
-{
 "game": "archon-ii-adept-atari-5974",
 "title": "Archon II - Adept",
 "year": "1984",
-"publisher": "Electronic Arts",
-"downloads": [
-"Archon_II_Adept.zip"
-]
-},
-{
-"game": "archon-ii-adept-atari-6806",
-"title": "Archon II - Adept",
-"year": "1984",
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Electronic Arts / Ariolasoft (Germany) / Ariolasoft UK",
 "downloads": [
 "Archon_II_Adept.zip"
 ]
@@ -4199,16 +4127,7 @@
 "game": "asylum-atari-373",
 "title": "Asylum",
 "year": "1983",
-"publisher": "Screenplay",
-"downloads": [
-"Asylum.zip"
-]
-},
-{
-"game": "asylum-atari-6675",
-"title": "Asylum",
-"year": "1986",
-"publisher": "All American Adventures",
+"publisher": "Screenplay / All American Adventures",
 "downloads": [
 "Asylum.zip"
 ]
@@ -4433,16 +4352,7 @@
 "game": "atari-smash-hits-volume-1-atari-1176",
 "title": "Atari Smash Hits - Volume 1",
 "year": "1985",
-"publisher": "English Software Company",
-"downloads": [
-"Atari_Smash_Hits_Volume_1.zip"
-]
-},
-{
-"game": "atari-smash-hits-volume-1-atari-20544",
-"title": "Atari Smash Hits - Volume 1",
-"year": null,
-"publisher": "Aackosoft",
+"publisher": "English Software Company / Aackosoft",
 "downloads": [
 "Atari_Smash_Hits_Volume_1.zip"
 ]
@@ -4730,16 +4640,7 @@
 "game": "atomic-gnom-atari-412",
 "title": "Atomic Gnom",
 "year": "1989",
-"publisher": "Zong",
-"downloads": [
-"Atomic_Gnom.zip"
-]
-},
-{
-"game": "atomic-gnom-atari-18315",
-"title": "Atomic Gnom",
-"year": "1995",
-"publisher": "Powersoft",
+"publisher": "Zong / Powersoft",
 "downloads": [
 "Atomic_Gnom.zip"
 ]
@@ -4820,7 +4721,7 @@
 "game": "attack-of-the-mutant-camels-atari-422",
 "title": "Attack of the Mutant Camels",
 "year": "1984",
-"publisher": "Llamasoft",
+"publisher": "Llamasoft / Mastertronic (UK)",
 "downloads": [
 "Attack_of_the_Mutant_Camels.zip"
 ]
@@ -4832,15 +4733,6 @@
 "publisher": "HesWare",
 "downloads": [
 "Attack_of_the_Mutant_Camels_HES.zip"
-]
-},
-{
-"game": "attack-of-the-mutant-camels-atari-6006",
-"title": "Attack of the Mutant Camels",
-"year": "1987",
-"publisher": "Mastertronic (UK)",
-"downloads": [
-"Attack_of_the_Mutant_Camels.zip"
 ]
 },
 {
@@ -4970,19 +4862,10 @@
 ]
 },
 {
-"game": "autoduel-atari-439",
-"title": "AutoDuel",
-"year": "1987",
-"publisher": "Microprose Software UK",
-"downloads": [
-"AutoDuel.zip"
-]
-},
-{
 "game": "autoduel-atari-6790",
 "title": "AutoDuel",
 "year": "1985",
-"publisher": "Origin Systems",
+"publisher": "Origin Systems / Microprose Software UK",
 "downloads": [
 "AutoDuel.zip"
 ]
@@ -5081,16 +4964,7 @@
 "game": "axis-assassin-atari-449",
 "title": "Axis Assassin",
 "year": "1983",
-"publisher": "Electronic Arts",
-"downloads": [
-"Axis_Assassin.zip"
-]
-},
-{
-"game": "axis-assassin-atari-6621",
-"title": "Axis Assassin",
-"year": "1985",
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft UK",
 "downloads": [
 "Axis_Assassin.zip"
 ]
@@ -6140,19 +6014,10 @@
 ]
 },
 {
-"game": "beach-head-atari-568",
-"title": "Beach Head",
-"year": "1985",
-"publisher": "US Gold",
-"downloads": [
-"Beach_Head.zip"
-]
-},
-{
 "game": "beach-head-atari-6010",
 "title": "Beach Head",
 "year": "1984",
-"publisher": "Access Software",
+"publisher": "Access Software / US Gold",
 "downloads": [
 "Beach_Head.zip"
 ]
@@ -6161,16 +6026,7 @@
 "game": "beach-head-ii-atari-6011",
 "title": "Beach Head II",
 "year": "1986",
-"publisher": "Access Software",
-"downloads": [
-"Beach_Head_II.zip"
-]
-},
-{
-"game": "beach-head-ii-atari-18713",
-"title": "Beach Head II",
-"year": "1987",
-"publisher": "US Gold",
+"publisher": "Access Software / US Gold",
 "downloads": [
 "Beach_Head_II.zip"
 ]
@@ -6806,19 +6662,10 @@
 ]
 },
 {
-"game": "bio-defense-atari-635",
-"title": "Bio-Defense",
-"year": "1985",
-"publisher": "Tymac (UK)",
-"downloads": [
-"Bio_Defense.zip"
-]
-},
-{
 "game": "bio-defense-atari-19950",
 "title": "Bio-Defense",
 "year": "1984",
-"publisher": "Tymac, Inc.",
+"publisher": "Tymac, Inc. / Tymac (UK)",
 "downloads": [
 "Bio_Defense.zip"
 ]
@@ -6899,16 +6746,7 @@
 "game": "bismark-atari-12166",
 "title": "Bismark",
 "year": "1983",
-"publisher": "ASP Software",
-"downloads": [
-"Bismark.zip"
-]
-},
-{
-"game": "bismark-atari-32628",
-"title": "Bismark",
-"year": null,
-"publisher": "Aackosoft",
+"publisher": "ASP Software / Aackosoft",
 "downloads": [
 "Bismark.zip"
 ]
@@ -8375,34 +8213,7 @@
 "game": "bruce-lee-atari-798",
 "title": "Bruce Lee",
 "year": "1984",
-"publisher": "Datasoft",
-"downloads": [
-"Bruce_Lee.zip"
-]
-},
-{
-"game": "bruce-lee-atari-6087",
-"title": "Bruce Lee",
-"year": "1984",
-"publisher": "US Gold",
-"downloads": [
-"Bruce_Lee.zip"
-]
-},
-{
-"game": "bruce-lee-atari-6088",
-"title": "Bruce Lee",
-"year": "1984",
-"publisher": "MCC",
-"downloads": [
-"Bruce_Lee.zip"
-]
-},
-{
-"game": "bruce-lee-atari-17633",
-"title": "Bruce Lee",
-"year": "1984",
-"publisher": "Rushware",
+"publisher": "Datasoft / US Gold / MCC / Rushware",
 "downloads": [
 "Bruce_Lee.zip"
 ]
@@ -9293,16 +9104,7 @@
 "game": "carnival-massacre-atari-902",
 "title": "Carnival Massacre",
 "year": "1983",
-"publisher": "Thorn EMI (UK)",
-"downloads": [
-"Carnival_Massacre.zip"
-]
-},
-{
-"game": "carnival-massacre-atari-6699",
-"title": "Carnival Massacre",
-"year": "1983",
-"publisher": "Creative Sparks",
+"publisher": "Thorn EMI (UK) / Creative Sparks",
 "downloads": [
 "Carnival_Massacre.zip"
 ]
@@ -9392,16 +9194,7 @@
 "game": "casino-craps-with-odds-atari-911",
 "title": "Casino Craps with Odds",
 "year": "1982",
-"publisher": "Janpro Products",
-"downloads": [
-"Casino_Craps_with_Odds.zip"
-]
-},
-{
-"game": "casino-craps-with-odds-atari-36021",
-"title": "Casino Craps with Odds",
-"year": null,
-"publisher": "Dynacomp",
+"publisher": "Janpro Products / Dynacomp",
 "downloads": [
 "Casino_Craps_with_Odds.zip"
 ]
@@ -11084,16 +10877,7 @@
 "game": "cloak-of-death-atari-1091",
 "title": "Cloak of Death",
 "year": "1984",
-"publisher": "Argus Press Software Group",
-"downloads": [
-"Cloak_of_Death.zip"
-]
-},
-{
-"game": "cloak-of-death-atari-7041",
-"title": "Cloak of Death",
-"year": null,
-"publisher": "Bug-Byte",
+"publisher": "Argus Press Software Group / Bug-Byte",
 "downloads": [
 "Cloak_of_Death.zip"
 ]
@@ -11507,16 +11291,7 @@
 "game": "combat-leader-atari-1143",
 "title": "Combat Leader",
 "year": "1983",
-"publisher": "Strategic Simulations, Inc.",
-"downloads": [
-"Combat_Leader.zip"
-]
-},
-{
-"game": "combat-leader-atari-18055",
-"title": "Combat Leader",
-"year": "1984",
-"publisher": "US Gold",
+"publisher": "Strategic Simulations, Inc. / US Gold",
 "downloads": [
 "Combat_Leader.zip"
 ]
@@ -12065,16 +11840,7 @@
 "game": "conan-atari-1308",
 "title": "Conan",
 "year": "1984",
-"publisher": "Datasoft",
-"downloads": [
-"Conan.zip"
-]
-},
-{
-"game": "conan-atari-6818",
-"title": "Conan",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "Datasoft / US Gold",
 "downloads": [
 "Conan.zip"
 ]
@@ -13046,16 +12812,7 @@
 "game": "crusade-in-europe-atari-1427",
 "title": "Crusade in Europe",
 "year": "1985",
-"publisher": "MicroProse Software",
-"downloads": [
-"Crusade_in_Europe.zip"
-]
-},
-{
-"game": "crusade-in-europe-atari-6649",
-"title": "Crusade in Europe",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "MicroProse Software / US Gold",
 "downloads": [
 "Crusade_in_Europe.zip"
 ]
@@ -13433,16 +13190,7 @@
 "game": "cyborg-atari-1467",
 "title": "Cyborg",
 "year": "1982",
-"publisher": "Sentient Software",
-"downloads": [
-"Cyborg_Sentient_Software.zip"
-]
-},
-{
-"game": "cyborg-atari-6791",
-"title": "Cyborg",
-"year": "1983",
-"publisher": "Softsmith",
+"publisher": "Sentient Software / Softsmith",
 "downloads": [
 "Cyborg_Sentient_Software.zip"
 ]
@@ -13631,16 +13379,7 @@
 "game": "dallas-quest-the-atari-1486",
 "title": "Dallas Quest (The)",
 "year": "1984",
-"publisher": "Datasoft",
-"downloads": [
-"The_Dallas_Quest.zip"
-]
-},
-{
-"game": "dallas-quest-the-atari-6680",
-"title": "Dallas Quest (The)",
-"year": "1984",
-"publisher": "US Gold",
+"publisher": "Datasoft / US Gold",
 "downloads": [
 "The_Dallas_Quest.zip"
 ]
@@ -13649,25 +13388,7 @@
 "game": "dambusters-atari-1489",
 "title": "Dambusters",
 "year": "1984",
-"publisher": "Electric Software Ltd.",
-"downloads": [
-"Dambusters.zip"
-]
-},
-{
-"game": "dambusters-atari-6859",
-"title": "Dambusters",
-"year": "1986",
-"publisher": "A1",
-"downloads": [
-"Dambusters.zip"
-]
-},
-{
-"game": "dambusters-atari-17581",
-"title": "Dambusters",
-"year": "1984",
-"publisher": "NDSL",
+"publisher": "Electric Software Ltd. / NDSL / A1",
 "downloads": [
 "Dambusters.zip"
 ]
@@ -13919,7 +13640,7 @@
 "game": "darts-atari-1520",
 "title": "Darts",
 "year": "1981",
-"publisher": "Thorn EMI (UK)",
+"publisher": "Thorn EMI (UK) / Creative Computing Software",
 "downloads": [
 "Darts_Thorn_EMI.zip"
 ]
@@ -13931,15 +13652,6 @@
 "publisher": "Blue Ribbon Software",
 "downloads": [
 "Darts_Blue_Ribbon_Software.zip"
-]
-},
-{
-"game": "darts-atari-19035",
-"title": "Darts",
-"year": "1981",
-"publisher": "Creative Computing Software",
-"downloads": [
-"Darts_Thorn_EMI.zip"
 ]
 },
 {
@@ -14117,36 +13829,18 @@
 "game": "decathlon-atari-1551",
 "title": "Decathlon",
 "year": "1984",
-"publisher": "Activision",
+"publisher": "Activision / HES",
 "downloads": [
 "Decathlon_cartridge.zip"
-]
-},
-{
-"game": "decathlon-atari-6177",
-"title": "Decathlon",
-"year": null,
-"publisher": "Firebird (UK)",
-"downloads": [
-"Decathlon_tape.zip"
 ]
 },
 {
 "game": "decathlon-atari-6846",
 "title": "Decathlon",
 "year": "1984",
-"publisher": "Activision UK",
+"publisher": "Activision UK / Firebird (UK)",
 "downloads": [
 "Decathlon_tape.zip"
-]
-},
-{
-"game": "decathlon-atari-7066",
-"title": "Decathlon",
-"year": "1984",
-"publisher": "HES",
-"downloads": [
-"Decathlon_cartridge.zip"
 ]
 },
 {
@@ -14162,16 +13856,7 @@
 "game": "decision-in-the-desert-atari-1553",
 "title": "Decision in the Desert",
 "year": "1985",
-"publisher": "US Gold",
-"downloads": [
-"Decision_in_the_Desert.zip"
-]
-},
-{
-"game": "decision-in-the-desert-atari-6648",
-"title": "Decision in the Desert",
-"year": "1985",
-"publisher": "MicroProse Software",
+"publisher": "US Gold / MicroProse Software",
 "downloads": [
 "Decision_in_the_Desert.zip"
 ]
@@ -14387,15 +14072,6 @@
 "game": "demon-attack-atari-1578",
 "title": "Demon Attack",
 "year": "1982",
-"publisher": "Imagic",
-"downloads": [
-"Demon_Attack.zip"
-]
-},
-{
-"game": "demon-attack-atari-28225",
-"title": "Demon Attack",
-"year": null,
 "publisher": "Imagic",
 "downloads": [
 "Demon_Attack.zip"
@@ -16988,16 +16664,7 @@
 "game": "eidolon-the-atari-1805",
 "title": "Eidolon (The)",
 "year": "1985",
-"publisher": "Epyx",
-"downloads": [
-"Eidolon.zip"
-]
-},
-{
-"game": "eidolon-the-atari-7057",
-"title": "Eidolon (The)",
-"year": "1986",
-"publisher": "Activision UK",
+"publisher": "Epyx / Activision UK",
 "downloads": [
 "Eidolon.zip"
 ]
@@ -17834,16 +17501,7 @@
 "game": "european-countries-and-capitals-atari-1888",
 "title": "European Countries and Capitals",
 "year": "1980",
-"publisher": "Atari",
-"downloads": [
-"European_Countries_and_Capitals.zip"
-]
-},
-{
-"game": "european-countries-and-capitals-atari-14031",
-"title": "European Countries and Capitals",
-"year": "1985",
-"publisher": "Atari UK",
+"publisher": "Atari / Atari UK",
 "downloads": [
 "European_Countries_and_Capitals.zip"
 ]
@@ -18104,16 +17762,7 @@
 "game": "eye-of-the-star-warrior-the-atari-37318",
 "title": "Eye of the Star Warrior (The)",
 "year": "1984",
-"publisher": "Sunshine Books",
-"downloads": [
-"The_Eye_of_the_Star_Warrior.zip"
-]
-},
-{
-"game": "eye-of-the-star-warrior-the-atari-44684",
-"title": "Eye of the Star Warrior (The)",
-"year": "1986",
-"publisher": "Publicações Europa-América",
+"publisher": "Sunshine Books / Publicações Europa-América",
 "downloads": [
 "The_Eye_of_the_Star_Warrior.zip"
 ]
@@ -18527,16 +18176,7 @@
 "game": "field-of-fire-atari-1948",
 "title": "Field of Fire",
 "year": "1984",
-"publisher": "Strategic Simulations, Inc.",
-"downloads": [
-"Field_of_Fire.zip"
-]
-},
-{
-"game": "field-of-fire-atari-14017",
-"title": "Field of Fire",
-"year": "1986",
-"publisher": "US Gold",
+"publisher": "Strategic Simulations, Inc. / US Gold",
 "downloads": [
 "Field_of_Fire.zip"
 ]
@@ -19382,25 +19022,7 @@
 "game": "forbidden-forest-atari-2045",
 "title": "Forbidden Forest",
 "year": "1983",
-"publisher": "Cosmi",
-"downloads": [
-"Forbidden_Forest_Cosmi.zip"
-]
-},
-{
-"game": "forbidden-forest-atari-6582",
-"title": "Forbidden Forest",
-"year": null,
-"publisher": "Top Ten Hits",
-"downloads": [
-"Forbidden_Forest_US_Gold.zip"
-]
-},
-{
-"game": "forbidden-forest-atari-6938",
-"title": "Forbidden Forest",
-"year": "1984",
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Cosmi / Ariolasoft (Germany)",
 "downloads": [
 "Forbidden_Forest_Cosmi.zip"
 ]
@@ -19409,7 +19031,7 @@
 "game": "forbidden-forest-atari-19504",
 "title": "Forbidden Forest",
 "year": "1984",
-"publisher": "US Gold",
+"publisher": "US Gold / Top Ten Hits",
 "downloads": [
 "Forbidden_Forest_US_Gold.zip"
 ]
@@ -19913,16 +19535,7 @@
 "game": "frogger-atari-5990",
 "title": "Frogger",
 "year": "1983",
-"publisher": "Parker Brothers",
-"downloads": [
-"Frogger_Parker_Brothers.zip"
-]
-},
-{
-"game": "frogger-atari-6767",
-"title": "Frogger",
-"year": "1983",
-"publisher": "Parker Brothers International",
+"publisher": "Parker Brothers / Parker Brothers International",
 "downloads": [
 "Frogger_Parker_Brothers.zip"
 ]
@@ -19958,16 +19571,7 @@
 "game": "frogger-ii-threeedeep-atari-2093",
 "title": "Frogger II - Threeedeep!",
 "year": "1984",
-"publisher": "Parker Brothers Canada",
-"downloads": [
-"Frogger_II_Parker_Brothers.zip"
-]
-},
-{
-"game": "frogger-ii-threeedeep-atari-6779",
-"title": "Frogger II - Threeedeep!",
-"year": "1984",
-"publisher": "Parker Brothers",
+"publisher": "Parker Brothers Canada / Parker Brothers",
 "downloads": [
 "Frogger_II_Parker_Brothers.zip"
 ]
@@ -20390,16 +19994,7 @@
 "game": "galactic-empire-atari-2131",
 "title": "Galactic Empire",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Galactic_Empire.zip"
-]
-},
-{
-"game": "galactic-empire-atari-6866",
-"title": "Galactic Empire",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Galactic_Empire.zip"
 ]
@@ -20462,16 +20057,7 @@
 "game": "galactic-trader-atari-2136",
 "title": "Galactic Trader",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Galactic_Trader.zip"
-]
-},
-{
-"game": "galactic-trader-atari-6862",
-"title": "Galactic Trader",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Galactic_Trader.zip"
 ]
@@ -21953,19 +21539,10 @@
 ]
 },
 {
-"game": "graf-von-barenstein-atari-2280",
-"title": "Graf von Bärenstein",
-"year": "1996",
-"publisher": "PD World Versand",
-"downloads": [
-"Graf_von_Baerenstein.zip"
-]
-},
-{
 "game": "graf-von-barenstein-atari-27273",
 "title": "Graf von Bärenstein",
 "year": "1991",
-"publisher": "Power per Post",
+"publisher": "Power per Post / PD World Versand",
 "downloads": [
 "Graf_von_Baerenstein.zip"
 ]
@@ -22190,16 +21767,7 @@
 "game": "green-beret-atari-2301",
 "title": "Green Beret",
 "year": "1986",
-"publisher": "Imagine",
-"downloads": [
-"Green_Beret.zip"
-]
-},
-{
-"game": "green-beret-atari-6037",
-"title": "Green Beret",
-"year": null,
-"publisher": "Hit Squad (The)",
+"publisher": "Imagine / Hit Squad (The)",
 "downloads": [
 "Green_Beret.zip"
 ]
@@ -22280,16 +21848,7 @@
 "game": "gridrunner-atari-6094",
 "title": "Gridrunner",
 "year": "1983",
-"publisher": "Llamasoft",
-"downloads": [
-"Gridrunner_Llamasoft.zip"
-]
-},
-{
-"game": "gridrunner-atari-6095",
-"title": "Gridrunner",
-"year": "1987",
-"publisher": "Mastertronic (UK)",
+"publisher": "Llamasoft / Mastertronic (UK)",
 "downloads": [
 "Gridrunner_Llamasoft.zip"
 ]
@@ -24044,16 +23603,7 @@
 "game": "house-of-usher-atari-6839",
 "title": "House of Usher",
 "year": "1985",
-"publisher": "Anirog Software",
-"downloads": [
-"House_of_Usher_Anirog_Software.zip"
-]
-},
-{
-"game": "house-of-usher-atari-12390",
-"title": "House of Usher",
-"year": null,
-"publisher": "Midas Marketing",
+"publisher": "Anirog Software / Midas Marketing",
 "downloads": [
 "House_of_Usher_Anirog_Software.zip"
 ]
@@ -24062,16 +23612,7 @@
 "game": "hover-bovver-atari-2519",
 "title": "Hover Bovver",
 "year": "1984",
-"publisher": "Llamasoft",
-"downloads": [
-"Hover_Bovver.zip"
-]
-},
-{
-"game": "hover-bovver-atari-6165",
-"title": "Hover Bovver",
-"year": "1987",
-"publisher": "Mastertronic (UK)",
+"publisher": "Llamasoft / Mastertronic (UK)",
 "downloads": [
 "Hover_Bovver.zip"
 ]
@@ -26348,16 +25889,7 @@
 "game": "k-razy-antiks-atari-2840",
 "title": "K-Razy Antiks",
 "year": "1982",
-"publisher": "CBS Software",
-"downloads": [
-"K_Razy_Antiks.zip"
-]
-},
-{
-"game": "k-razy-antiks-atari-20527",
-"title": "K-Razy Antiks",
-"year": "1982",
-"publisher": "K-Byte",
+"publisher": "CBS Software / K-Byte",
 "downloads": [
 "K_Razy_Antiks.zip"
 ]
@@ -27320,16 +26852,7 @@
 "game": "knights-of-the-desert-atari-2819",
 "title": "Knights of the Desert",
 "year": "1983",
-"publisher": "Strategic Simulations, Inc.",
-"downloads": [
-"Knights_of_the_Desert.zip"
-]
-},
-{
-"game": "knights-of-the-desert-atari-18566",
-"title": "Knights of the Desert",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "Strategic Simulations, Inc. / US Gold",
 "downloads": [
 "Knights_of_the_Desert.zip"
 ]
@@ -27464,16 +26987,7 @@
 "game": "koronis-rift-atari-2836",
 "title": "Koronis Rift",
 "year": "1985",
-"publisher": "Epyx",
-"downloads": [
-"Koronis_Rift.zip"
-]
-},
-{
-"game": "koronis-rift-atari-6632",
-"title": "Koronis Rift",
-"year": "1985",
-"publisher": "Activision UK",
+"publisher": "Epyx / Activision UK",
 "downloads": [
 "Koronis_Rift.zip"
 ]
@@ -29327,16 +28841,7 @@
 "game": "lucifer-s-realm-atari-17894",
 "title": "Lucifer's Realm",
 "year": "1984",
-"publisher": "American Eagle Software",
-"downloads": [
-"Lucifer_s_Realm_American_Eagle_Software.zip"
-]
-},
-{
-"game": "lucifer-s-realm-atari-17895",
-"title": "Lucifer's Realm",
-"year": "1985",
-"publisher": "All American Adventures",
+"publisher": "American Eagle Software / All American Adventures",
 "downloads": [
 "Lucifer_s_Realm_American_Eagle_Software.zip"
 ]
@@ -29399,16 +28904,7 @@
 "game": "lunar-lander-atari-3060",
 "title": "Lunar Lander",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Lunar_Lander_Adv_Intl.zip"
-]
-},
-{
-"game": "lunar-lander-atari-6204",
-"title": "Lunar Lander",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Lunar_Lander_Adv_Intl.zip"
 ]
@@ -29489,25 +28985,7 @@
 "game": "m-a-s-h-atari-3164",
 "title": "M*A*S*H",
 "year": "1983",
-"publisher": "Romox",
-"downloads": [
-"M_A_S_H.zip"
-]
-},
-{
-"game": "m-a-s-h-atari-29132",
-"title": "M*A*S*H",
-"year": "1983",
-"publisher": "20th Century Fox / Fox Video Games",
-"downloads": [
-"M_A_S_H.zip"
-]
-},
-{
-"game": "m-a-s-h-atari-41557",
-"title": "M*A*S*H",
-"year": null,
-"publisher": "Video 61",
+"publisher": "Romox / 20th Century Fox / Fox Video Games / Video 61",
 "downloads": [
 "M_A_S_H.zip"
 ]
@@ -30011,16 +29489,7 @@
 "game": "maniac-atari-3134",
 "title": "Maniac!",
 "year": "1982",
-"publisher": "ANALOG Magazine",
-"downloads": [
-"Maniac!.zip"
-]
-},
-{
-"game": "maniac-atari-36642",
-"title": "Maniac!",
-"year": "1983",
-"publisher": "ANALOG Computing",
+"publisher": "ANALOG Magazine / ANALOG Computing",
 "downloads": [
 "Maniac!.zip"
 ]
@@ -33449,16 +32918,7 @@
 "game": "mountain-shoot-atari-3552",
 "title": "Mountain Shoot",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Mountain_Shoot.zip"
-]
-},
-{
-"game": "mountain-shoot-atari-6717",
-"title": "Mountain Shoot",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Mountain_Shoot.zip"
 ]
@@ -33620,16 +33080,7 @@
 "game": "mr-do-atari-6853",
 "title": "Mr. Do!",
 "year": "1985",
-"publisher": "Rushware",
-"downloads": [
-"Mr_Do!_US_Gold.zip"
-]
-},
-{
-"game": "mr-do-atari-6858",
-"title": "Mr. Do!",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "Rushware / US Gold",
 "downloads": [
 "Mr_Do!_US_Gold.zip"
 ]
@@ -33917,16 +33368,7 @@
 "game": "murder-on-the-zinderneuf-atari-3609",
 "title": "Murder on the Zinderneuf",
 "year": "1983",
-"publisher": "Electronic Arts",
-"downloads": [
-"Murder_on_the_Zinderneuf.zip"
-]
-},
-{
-"game": "murder-on-the-zinderneuf-atari-25310",
-"title": "Murder on the Zinderneuf",
-"year": null,
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft UK",
 "downloads": [
 "Murder_on_the_Zinderneuf.zip"
 ]
@@ -34511,16 +33953,7 @@
 "game": "nato-commander-atari-3663",
 "title": "NATO Commander",
 "year": "1983",
-"publisher": "MicroProse Software",
-"downloads": [
-"NATO_Commander.zip"
-]
-},
-{
-"game": "nato-commander-atari-8634",
-"title": "NATO Commander",
-"year": "1985",
-"publisher": "US Gold",
+"publisher": "MicroProse Software / US Gold",
 "downloads": [
 "NATO_Commander.zip"
 ]
@@ -35591,16 +35024,7 @@
 "game": "ogre-atari-3766",
 "title": "Ogre",
 "year": "1986",
-"publisher": "Origin Systems",
-"downloads": [
-"Ogre.zip"
-]
-},
-{
-"game": "ogre-atari-6689",
-"title": "Ogre",
-"year": "1986",
-"publisher": "Microprose Software UK",
+"publisher": "Origin Systems / Microprose Software UK",
 "downloads": [
 "Ogre.zip"
 ]
@@ -36059,16 +35483,7 @@
 "game": "orc-attack-atari-3816",
 "title": "Orc Attack",
 "year": "1983",
-"publisher": "Thorn EMI (UK)",
-"downloads": [
-"Orc_Attack.zip"
-]
-},
-{
-"game": "orc-attack-atari-8599",
-"title": "Orc Attack",
-"year": "1983",
-"publisher": "Creative Sparks",
+"publisher": "Thorn EMI (UK) / Creative Sparks",
 "downloads": [
 "Orc_Attack.zip"
 ]
@@ -36230,25 +35645,7 @@
 "game": "other-venture-2-the-curse-of-crowley-manor-atari-3833",
 "title": "Other-Venture #2 - The Curse of Crowley Manor",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"The_Curse_of_Crowley_Manor.zip"
-]
-},
-{
-"game": "other-venture-2-the-curse-of-crowley-manor-atari-6865",
-"title": "Other-Venture #2 - The Curse of Crowley Manor",
-"year": "1986",
-"publisher": "A1",
-"downloads": [
-"The_Curse_of_Crowley_Manor.zip"
-]
-},
-{
-"game": "other-venture-2-the-curse-of-crowley-manor-atari-19357",
-"title": "Other-Venture #2 - The Curse of Crowley Manor",
-"year": "1982",
-"publisher": "Adventure International (UK)",
+"publisher": "Adventure International / Adventure International (UK) / A1",
 "downloads": [
 "The_Curse_of_Crowley_Manor.zip"
 ]
@@ -36257,16 +35654,7 @@
 "game": "other-venture-3-escape-from-traam-atari-3835",
 "title": "Other-Venture #3 - Escape from Traam",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Escape_from_Traam.zip"
-]
-},
-{
-"game": "other-venture-3-escape-from-traam-atari-6861",
-"title": "Other-Venture #3 - Escape from Traam",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Escape_from_Traam.zip"
 ]
@@ -36275,16 +35663,7 @@
 "game": "other-venture-4-earthquake-san-francisco-1906-atari-3834",
 "title": "Other-Venture #4 - Earthquake - San Francisco 1906",
 "year": "1981",
-"publisher": "Adventure International",
-"downloads": [
-"Earthquake_San_Francisco_1906.zip"
-]
-},
-{
-"game": "other-venture-4-earthquake-san-francisco-1906-atari-6864",
-"title": "Other-Venture #4 - Earthquake - San Francisco 1906",
-"year": "1986",
-"publisher": "A1",
+"publisher": "Adventure International / A1",
 "downloads": [
 "Earthquake_San_Francisco_1906.zip"
 ]
@@ -36869,16 +36248,7 @@
 "game": "pastfinder-atari-3898",
 "title": "Pastfinder",
 "year": "1984",
-"publisher": "Activision",
-"downloads": [
-"Pastfinder.zip"
-]
-},
-{
-"game": "pastfinder-atari-7065",
-"title": "Pastfinder",
-"year": "1984",
-"publisher": "HES",
+"publisher": "Activision / HES",
 "downloads": [
 "Pastfinder.zip"
 ]
@@ -37544,16 +36914,7 @@
 "game": "pinball-construction-set-atari-3964",
 "title": "Pinball Construction Set",
 "year": "1983",
-"publisher": "Electronic Arts",
-"downloads": [
-"Pinball_Construction_Set.zip"
-]
-},
-{
-"game": "pinball-construction-set-atari-6527",
-"title": "Pinball Construction Set",
-"year": "1985",
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft UK",
 "downloads": [
 "Pinball_Construction_Set.zip"
 ]
@@ -37715,16 +37076,7 @@
 "game": "pirates-of-the-barbary-coast-atari-3982",
 "title": "Pirates of the Barbary Coast",
 "year": "1986",
-"publisher": "StarSoft Development Laboratories",
-"downloads": [
-"Pirates_of_the_Barbary_Coast.zip"
-]
-},
-{
-"game": "pirates-of-the-barbary-coast-atari-6760",
-"title": "Pirates of the Barbary Coast",
-"year": "1987",
-"publisher": "Cascade Games Ltd.",
+"publisher": "StarSoft Development Laboratories / Cascade Games Ltd.",
 "downloads": [
 "Pirates_of_the_Barbary_Coast.zip"
 ]
@@ -38534,16 +37886,7 @@
 "game": "pool-atari-4060",
 "title": "Pool",
 "year": "1981",
-"publisher": "Thorn EMI (UK)",
-"downloads": [
-"Pool.zip"
-]
-},
-{
-"game": "pool-atari-19032",
-"title": "Pool",
-"year": "1981",
-"publisher": "Creative Computing Software",
+"publisher": "Thorn EMI (UK) / Creative Computing Software",
 "downloads": [
 "Pool.zip"
 ]
@@ -38597,16 +37940,7 @@
 "game": "pooyan-atari-4063",
 "title": "Pooyan",
 "year": "1983",
-"publisher": "Datasoft",
-"downloads": [
-"Pooyan.zip"
-]
-},
-{
-"game": "pooyan-atari-6693",
-"title": "Pooyan",
-"year": "1984",
-"publisher": "MCC",
+"publisher": "Datasoft / MCC",
 "downloads": [
 "Pooyan.zip"
 ]
@@ -38642,16 +37976,7 @@
 "game": "popeye-atari-4067",
 "title": "Popeye",
 "year": "1983",
-"publisher": "Parker Brothers",
-"downloads": [
-"Popeye.zip"
-]
-},
-{
-"game": "popeye-atari-6768",
-"title": "Popeye",
-"year": "1983",
-"publisher": "Parker Brothers International",
+"publisher": "Parker Brothers / Parker Brothers International",
 "downloads": [
 "Popeye.zip"
 ]
@@ -39587,25 +38912,7 @@
 "game": "q-bert-atari-4204",
 "title": "Q*bert",
 "year": "1983",
-"publisher": "Parker Brothers",
-"downloads": [
-"Qbert.zip"
-]
-},
-{
-"game": "q-bert-atari-11509",
-"title": "Q*bert",
-"year": "1983",
-"publisher": "Parker Brothers Canada",
-"downloads": [
-"Qbert.zip"
-]
-},
-{
-"game": "q-bert-atari-11776",
-"title": "Q*bert",
-"year": "1983",
-"publisher": "Parker Brothers International",
+"publisher": "Parker Brothers / Parker Brothers Canada / Parker Brothers International",
 "downloads": [
 "Qbert.zip"
 ]
@@ -39836,19 +39143,10 @@
 ]
 },
 {
-"game": "quest-for-eternity-atari-6187",
-"title": "Quest for Eternity",
-"year": "1985",
-"publisher": "Bug-Byte",
-"downloads": [
-"Quest_for_Eternity.zip"
-]
-},
-{
 "game": "quest-for-eternity-atari-17543",
 "title": "Quest for Eternity",
 "year": "1984",
-"publisher": "Argus Press Software Group",
+"publisher": "Argus Press Software Group / Bug-Byte",
 "downloads": [
 "Quest_for_Eternity.zip"
 ]
@@ -39908,19 +39206,10 @@
 ]
 },
 {
-"game": "questprobe-1-the-hulk-atari-6734",
-"title": "Questprobe #1 - The Hulk",
-"year": "1986",
-"publisher": "Americana",
-"downloads": [
-"Questprobe_1_The_Hulk_UK.zip"
-]
-},
-{
 "game": "questprobe-1-the-hulk-atari-13382",
 "title": "Questprobe #1 - The Hulk",
 "year": "1984",
-"publisher": "Adventure International (UK)",
+"publisher": "Adventure International (UK) / Americana",
 "downloads": [
 "Questprobe_1_The_Hulk_UK.zip"
 ]
@@ -40136,25 +39425,7 @@
 "game": "racing-destruction-set-atari-4258",
 "title": "Racing Destruction Set",
 "year": "1985",
-"publisher": "Electronic Arts",
-"downloads": [
-"Racing_Destruction_Set.zip"
-]
-},
-{
-"game": "racing-destruction-set-atari-6720",
-"title": "Racing Destruction Set",
-"year": "1985",
-"publisher": "Ariolasoft (Germany)",
-"downloads": [
-"Racing_Destruction_Set.zip"
-]
-},
-{
-"game": "racing-destruction-set-atari-18850",
-"title": "Racing Destruction Set",
-"year": "1985",
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft (Germany) / Ariolasoft UK",
 "downloads": [
 "Racing_Destruction_Set.zip"
 ]
@@ -40316,16 +39587,7 @@
 "game": "rainbow-walker-atari-4277",
 "title": "Rainbow Walker",
 "year": "1983",
-"publisher": "Synapse Software",
-"downloads": [
-"Rainbow_Walker.zip"
-]
-},
-{
-"game": "rainbow-walker-atari-17897",
-"title": "Rainbow Walker",
-"year": "1984",
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Synapse Software / Ariolasoft (Germany)",
 "downloads": [
 "Rainbow_Walker.zip"
 ]
@@ -40613,16 +39875,7 @@
 "game": "realm-of-impossibility-atari-4312",
 "title": "Realm of Impossibility",
 "year": "1984",
-"publisher": "Electronic Arts",
-"downloads": [
-"Realm_of_Impossibility.zip"
-]
-},
-{
-"game": "realm-of-impossibility-atari-5999",
-"title": "Realm of Impossibility",
-"year": null,
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft UK",
 "downloads": [
 "Realm_of_Impossibility.zip"
 ]
@@ -41369,7 +40622,7 @@
 "game": "river-raid-atari-4388",
 "title": "River Raid",
 "year": "1983",
-"publisher": "Activision",
+"publisher": "Activision / HES",
 "downloads": [
 "River_Raid_Activision_USA.zip"
 ]
@@ -41378,25 +40631,7 @@
 "game": "river-raid-atari-6856",
 "title": "River Raid",
 "year": "1984",
-"publisher": "Activision UK",
-"downloads": [
-"River_Raid_Activision_UK.zip"
-]
-},
-{
-"game": "river-raid-atari-7064",
-"title": "River Raid",
-"year": null,
-"publisher": "HES",
-"downloads": [
-"River_Raid_Activision_USA.zip"
-]
-},
-{
-"game": "river-raid-atari-13355",
-"title": "River Raid",
-"year": "1984",
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Activision UK / Ariolasoft (Germany)",
 "downloads": [
 "River_Raid_Activision_UK.zip"
 ]
@@ -42503,16 +41738,7 @@
 "game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
 "title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle",
 "year": "1983",
-"publisher": "Adventure International",
-"downloads": [
-"SAGA_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
-]
-},
-{
-"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-6740",
-"title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle",
-"year": "1984",
-"publisher": "Adventure International (UK)",
+"publisher": "Adventure International / Adventure International (UK)",
 "downloads": [
 "SAGA_No_13_The_Sorcerer_of_Claymorgue_Castle.zip"
 ]
@@ -42737,16 +41963,7 @@
 "game": "sargon-iii-atari-4511",
 "title": "Sargon III",
 "year": "1985",
-"publisher": "Hayden Software",
-"downloads": [
-"Sargon_III.zip"
-]
-},
-{
-"game": "sargon-iii-atari-6798",
-"title": "Sargon III",
-"year": null,
-"publisher": "Logotron",
+"publisher": "Hayden Software / Logotron",
 "downloads": [
 "Sargon_III.zip"
 ]
@@ -42863,16 +42080,7 @@
 "game": "savage-pond-atari-4521",
 "title": "Savage Pond",
 "year": "1983",
-"publisher": "Starcade Software",
-"downloads": [
-"Savage_Pond.zip"
-]
-},
-{
-"game": "savage-pond-atari-6039",
-"title": "Savage Pond",
-"year": "1985",
-"publisher": "Bug-Byte",
+"publisher": "Starcade Software / Bug-Byte",
 "downloads": [
 "Savage_Pond.zip"
 ]
@@ -43565,25 +42773,7 @@
 "game": "seven-cities-of-gold-the-atari-4598",
 "title": "Seven Cities of Gold (The)",
 "year": "1984",
-"publisher": "Electronic Arts",
-"downloads": [
-"Seven_Cities_of_Gold.zip"
-]
-},
-{
-"game": "seven-cities-of-gold-the-atari-6635",
-"title": "Seven Cities of Gold (The)",
-"year": "1985",
-"publisher": "Ariolasoft UK",
-"downloads": [
-"Seven_Cities_of_Gold.zip"
-]
-},
-{
-"game": "seven-cities-of-gold-the-atari-6805",
-"title": "Seven Cities of Gold (The)",
-"year": null,
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Electronic Arts / Ariolasoft UK / Ariolasoft (Germany)",
 "downloads": [
 "Seven_Cities_of_Gold.zip"
 ]
@@ -43682,16 +42872,7 @@
 "game": "shaft-raider-atari-4612",
 "title": "Shaft Raider",
 "year": "1982",
-"publisher": "Program One, Inc.",
-"downloads": [
-"Shaft_Raider.zip"
-]
-},
-{
-"game": "shaft-raider-atari-35629",
-"title": "Shaft Raider",
-"year": null,
-"publisher": "Calisto Software",
+"publisher": "Program One, Inc. / Calisto Software",
 "downloads": [
 "Shaft_Raider.zip"
 ]
@@ -43736,16 +42917,7 @@
 "game": "shamus-case-ii-atari-4615",
 "title": "Shamus - Case II",
 "year": "1983",
-"publisher": "Synapse Software",
-"downloads": [
-"Shamus_Case_II.zip"
-]
-},
-{
-"game": "shamus-case-ii-atari-6220",
-"title": "Shamus - Case II",
-"year": "1983",
-"publisher": "Ariolasoft (Germany)",
+"publisher": "Synapse Software / Ariolasoft (Germany)",
 "downloads": [
 "Shamus_Case_II.zip"
 ]
@@ -43961,16 +43133,7 @@
 "game": "shogun-master-atari-43845",
 "title": "Shogun Master",
 "year": "1990",
-"publisher": "Ralf David Hard und Software Entwicklung",
-"downloads": [
-"Shogun_Master.zip"
-]
-},
-{
-"game": "shogun-master-atari-43846",
-"title": "Shogun Master",
-"year": "1990",
-"publisher": "Power per Post",
+"publisher": "Ralf David Hard und Software Entwicklung / Power per Post",
 "downloads": [
 "Shogun_Master.zip"
 ]
@@ -44204,16 +43367,7 @@
 "game": "silicon-atari-4671",
 "title": "Silicon",
 "year": "1983",
-"publisher": "Romik Software",
-"downloads": [
-"Silicon.zip"
-]
-},
-{
-"game": "silicon-atari-20914",
-"title": "Silicon",
-"year": null,
-"publisher": "Aackosoft",
+"publisher": "Romik Software / Aackosoft",
 "downloads": [
 "Silicon.zip"
 ]
@@ -44906,16 +44060,7 @@
 "game": "snark-hunt-atari-4762",
 "title": "Snark Hunt",
 "year": "1982",
-"publisher": "APX",
-"downloads": [
-"Snark_Hunt.zip"
-]
-},
-{
-"game": "snark-hunt-atari-6497",
-"title": "Snark Hunt",
-"year": "1985",
-"publisher": "Antic Software",
+"publisher": "APX / Antic Software",
 "downloads": [
 "Snark_Hunt.zip"
 ]
@@ -45248,16 +44393,7 @@
 "game": "solo-flight-atari-13353",
 "title": "Solo Flight",
 "year": "1983",
-"publisher": "MicroProse Software",
-"downloads": [
-"Solo_Flight.zip"
-]
-},
-{
-"game": "solo-flight-atari-13354",
-"title": "Solo Flight",
-"year": "1984",
-"publisher": "US Gold",
+"publisher": "MicroProse Software / US Gold",
 "downloads": [
 "Solo_Flight.zip"
 ]
@@ -45830,19 +44966,10 @@
 ]
 },
 {
-"game": "space-shuttle-a-journey-into-space-atari-6198",
-"title": "Space Shuttle - A Journey into Space",
-"year": null,
-"publisher": "Firebird (UK)",
-"downloads": [
-"Space_Shuttle_A_Journey_into_Space_tape.zip"
-]
-},
-{
 "game": "space-shuttle-a-journey-into-space-atari-6857",
 "title": "Space Shuttle - A Journey into Space",
 "year": "1985",
-"publisher": "Activision UK",
+"publisher": "Activision UK / Firebird (UK)",
 "downloads": [
 "Space_Shuttle_A_Journey_into_Space_tape.zip"
 ]
@@ -47045,19 +46172,10 @@
 ]
 },
 {
-"game": "spy-vs-spy-iii-atari-4958",
-"title": "Spy vs. Spy III",
-"year": "1987",
-"publisher": "Epyx",
-"downloads": [
-"Spy_vs_Spy_III.zip"
-]
-},
-{
 "game": "spy-vs-spy-iii-atari-6825",
 "title": "Spy vs. Spy III",
 "year": "1986",
-"publisher": "Databyte",
+"publisher": "Databyte / Epyx",
 "downloads": [
 "Spy_vs_Spy_III.zip"
 ]
@@ -48740,16 +47858,7 @@
 "game": "sunday-golf-atari-5149",
 "title": "Sunday Golf",
 "year": "1980",
-"publisher": "Adventure International",
-"downloads": [
-"Sunday_Golf.zip"
-]
-},
-{
-"game": "sunday-golf-atari-20425",
-"title": "Sunday Golf",
-"year": "1981",
-"publisher": "Adventure International (UK)",
+"publisher": "Adventure International / Adventure International (UK)",
 "downloads": [
 "Sunday_Golf.zip"
 ]
@@ -48821,16 +47930,7 @@
 "game": "super-cobra-atari-5157",
 "title": "Super Cobra",
 "year": "1983",
-"publisher": "Parker Brothers",
-"downloads": [
-"Super_Cobra.zip"
-]
-},
-{
-"game": "super-cobra-atari-6766",
-"title": "Super Cobra",
-"year": "1983",
-"publisher": "Parker Brothers International",
+"publisher": "Parker Brothers / Parker Brothers International",
 "downloads": [
 "Super_Cobra.zip"
 ]
@@ -49487,16 +48587,7 @@
 "game": "tagalon-atari-6714",
 "title": "Tagalon",
 "year": null,
-"publisher": "Micro Discount",
-"downloads": [
-"Tagalon.zip"
-]
-},
-{
-"game": "tagalon-atari-11626",
-"title": "Tagalon",
-"year": null,
-"publisher": "Tynesoft",
+"publisher": "Micro Discount / Tynesoft",
 "downloads": [
 "Tagalon.zip"
 ]
@@ -50063,16 +49154,7 @@
 "game": "temple-of-apshai-trilogy-the-atari-5313",
 "title": "Temple of Apshai Trilogy (The)",
 "year": "1985",
-"publisher": "Epyx",
-"downloads": [
-"The_Temple_of_Apshai_Trilogy.zip"
-]
-},
-{
-"game": "temple-of-apshai-trilogy-the-atari-6789",
-"title": "Temple of Apshai Trilogy (The)",
-"year": "1986",
-"publisher": "US Gold",
+"publisher": "Epyx / US Gold",
 "downloads": [
 "The_Temple_of_Apshai_Trilogy.zip"
 ]
@@ -50945,16 +50027,7 @@
 "game": "timeslip-atari-5397",
 "title": "Timeslip",
 "year": "1986",
-"publisher": "English Software Company",
-"downloads": [
-"Timeslip.zip"
-]
-},
-{
-"game": "timeslip-atari-6710",
-"title": "Timeslip",
-"year": "1990",
-"publisher": "Byte Back",
+"publisher": "English Software Company / Byte Back",
 "downloads": [
 "Timeslip.zip"
 ]
@@ -50972,16 +50045,7 @@
 "game": "tink-tonk-castle-clobber-atari-918",
 "title": "Tink! Tonk! - Castle Clobber",
 "year": "1985",
-"publisher": "Sprout",
-"downloads": [
-"Tink!_Tonk!_Castle_Clobber.zip"
-]
-},
-{
-"game": "tink-tonk-castle-clobber-atari-25320",
-"title": "Tink! Tonk! - Castle Clobber",
-"year": "1987",
-"publisher": "Thunder Mountain",
+"publisher": "Sprout / Thunder Mountain",
 "downloads": [
 "Tink!_Tonk!_Castle_Clobber.zip"
 ]
@@ -50990,16 +50054,7 @@
 "game": "tink-tonk-tink-s-adventure-atari-5398",
 "title": "Tink! Tonk! - Tink's Adventure",
 "year": "1984",
-"publisher": "Sprout",
-"downloads": [
-"Tink!_Tonk!_Tink_s_Adventure.zip"
-]
-},
-{
-"game": "tink-tonk-tink-s-adventure-atari-25319",
-"title": "Tink! Tonk! - Tink's Adventure",
-"year": null,
-"publisher": "Thunder Mountain",
+"publisher": "Sprout / Thunder Mountain",
 "downloads": [
 "Tink!_Tonk!_Tink_s_Adventure.zip"
 ]
@@ -51008,16 +50063,7 @@
 "game": "tink-tonk-tink-s-subtraction-fair-atari-5399",
 "title": "Tink! Tonk! - Tink's Subtraction Fair",
 "year": "1985",
-"publisher": "Sprout",
-"downloads": [
-"Tink!_Tonk!_Tink_s_Subtraction_Fair.zip"
-]
-},
-{
-"game": "tink-tonk-tink-s-subtraction-fair-atari-25321",
-"title": "Tink! Tonk! - Tink's Subtraction Fair",
-"year": "1987",
-"publisher": "Thunder Mountain",
+"publisher": "Sprout / Thunder Mountain",
 "downloads": [
 "Tink!_Tonk!_Tink_s_Subtraction_Fair.zip"
 ]
@@ -51026,16 +50072,7 @@
 "game": "tink-tonk-tinka-s-mazes-atari-5400",
 "title": "Tink! Tonk! - Tinka's Mazes",
 "year": "1984",
-"publisher": "Sprout",
-"downloads": [
-"Tink!_Tonk!_Tinka_s_Mazes.zip"
-]
-},
-{
-"game": "tink-tonk-tinka-s-mazes-atari-25322",
-"title": "Tink! Tonk! - Tinka's Mazes",
-"year": null,
-"publisher": "Thunder Mountain",
+"publisher": "Sprout / Thunder Mountain",
 "downloads": [
 "Tink!_Tonk!_Tinka_s_Mazes.zip"
 ]
@@ -51044,16 +50081,7 @@
 "game": "tink-tonk-tuk-goes-to-town-atari-5402",
 "title": "Tink! Tonk! - Tuk Goes to Town",
 "year": "1984",
-"publisher": "Sprout",
-"downloads": [
-"Tink!_Tonk!_Tuk_Goes_to_Town.zip"
-]
-},
-{
-"game": "tink-tonk-tuk-goes-to-town-atari-25324",
-"title": "Tink! Tonk! - Tuk Goes to Town",
-"year": null,
-"publisher": "Thunder Mountain",
+"publisher": "Sprout / Thunder Mountain",
 "downloads": [
 "Tink!_Tonk!_Tuk_Goes_to_Town.zip"
 ]
@@ -51485,16 +50513,7 @@
 "game": "touchdown-football-atari-5444",
 "title": "Touchdown Football",
 "year": "1986",
-"publisher": "Electronic Arts",
-"downloads": [
-"Touchdown_Football.zip"
-]
-},
-{
-"game": "touchdown-football-atari-6034",
-"title": "Touchdown Football",
-"year": "1986",
-"publisher": "Ariolasoft UK",
+"publisher": "Electronic Arts / Ariolasoft UK",
 "downloads": [
 "Touchdown_Football.zip"
 ]
@@ -52529,16 +51548,7 @@
 "game": "tube-baddies-atari-5545",
 "title": "Tube Baddies",
 "year": "1995",
-"publisher": "Micro Discount",
-"downloads": [
-"Tube_Baddies.zip"
-]
-},
-{
-"game": "tube-baddies-atari-21262",
-"title": "Tube Baddies",
-"year": "1995",
-"publisher": "Gore, Richard",
+"publisher": "Micro Discount / Gore, Richard",
 "downloads": [
 "Tube_Baddies.zip"
 ]
@@ -52979,16 +51989,7 @@
 "game": "ultima-ii-atari-5593",
 "title": "Ultima II",
 "year": "1983",
-"publisher": "Sierra On-Line",
-"downloads": [
-"Ultima_II.zip"
-]
-},
-{
-"game": "ultima-ii-atari-14372",
-"title": "Ultima II",
-"year": "1984",
-"publisher": "MCC",
+"publisher": "Sierra On-Line / MCC",
 "downloads": [
 "Ultima_II.zip"
 ]
@@ -53024,16 +52025,7 @@
 "game": "ultima-iv-atari-5599",
 "title": "Ultima IV",
 "year": "1985",
-"publisher": "Origin Systems",
-"downloads": [
-"Ultima_IV.zip"
-]
-},
-{
-"game": "ultima-iv-atari-6030",
-"title": "Ultima IV",
-"year": null,
-"publisher": "US Gold",
+"publisher": "Origin Systems / US Gold",
 "downloads": [
 "Ultima_IV.zip"
 ]
@@ -53249,16 +52241,7 @@
 "game": "up-up-and-away-atari-5625",
 "title": "Up, Up and Away",
 "year": "1983",
-"publisher": "Starcade Software",
-"downloads": [
-"Up_Up_and_Away_Starcade_Software.zip"
-]
-},
-{
-"game": "up-up-and-away-atari-6038",
-"title": "Up, Up and Away",
-"year": "1988",
-"publisher": "Bug-Byte",
+"publisher": "Starcade Software / Bug-Byte",
 "downloads": [
 "Up_Up_and_Away_Starcade_Software.zip"
 ]
@@ -54959,16 +53942,7 @@
 "game": "winter-wally-atari-5784",
 "title": "Winter Wally",
 "year": "1986",
-"publisher": "Micro Design",
-"downloads": [
-"Winter_Wally.zip"
-]
-},
-{
-"game": "winter-wally-atari-6577",
-"title": "Winter Wally",
-"year": "1987",
-"publisher": "Alternative Software",
+"publisher": "Micro Design / Alternative Software",
 "downloads": [
 "Winter_Wally.zip"
 ]
@@ -56174,7 +55148,7 @@
 "game": "zaxxon-atari-5914",
 "title": "Zaxxon",
 "year": "1983",
-"publisher": "Datasoft",
+"publisher": "Datasoft / MCC",
 "downloads": [
 "Zaxxon_Datasoft.zip"
 ]
@@ -56186,15 +55160,6 @@
 "publisher": "SEGA",
 "downloads": [
 "Zaxxon_SEGA.zip"
-]
-},
-{
-"game": "zaxxon-atari-13672",
-"title": "Zaxxon",
-"year": "1985",
-"publisher": "MCC",
-"downloads": [
-"Zaxxon_Datasoft.zip"
 ]
 },
 {

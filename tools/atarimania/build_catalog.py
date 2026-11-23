@@ -12,6 +12,8 @@ Writes, in FOLDER (tools/atarimania/build/ unless told):
   it: a reviewer's line now and then, "Requires Atari 130XE.").
 - atarimania_index.json: what the online library lists: each game's title,
   year, publisher and downloads, in title order.
+A game sold again has a page per release with the same downloads; those
+pages are one game in both (merge_reprints).
 - review.txt: counts, file names two games share (left out: a key must name
   one game), and every requirement line the pages have, for the model rules.
 """
@@ -101,15 +103,43 @@ def release_name(dump):
     return dump[:-4].replace("_", " ")
 
 
+def first_release(page):
+    """The order a game's releases came in: by year (none known: last), then by page."""
+    return page["year"] is None, page["year"] or "", int(page["page"])
+
+
+def merge_reprints(pages):
+    """
+    One game sold again has a page per release with the same title and the
+    same downloads (Ultima IV by Origin, then by US Gold): those pages as one
+    game, so it's one row in the library and its files name one game. The
+    first release's page and year, every publisher in order, every
+    requirement line. Pages stay in the order given, each game where its
+    first page was. Pages without a download are no game's release: kept apart.
+    """
+    groups = {}
+    for page in pages:
+        release_of = (page["title"], tuple(page["dumps"])) if page["dumps"] else page["page"]
+        groups.setdefault(release_of, []).append(page)
+    merged = []
+    for releases in groups.values():
+        releases = sorted(releases, key=first_release)
+        publishers = list(dict.fromkeys(p["publisher"] for p in releases if p["publisher"]))
+        merged.append({**releases[0],
+                       "publisher": " / ".join(publishers) or None,
+                       "requires": list(dict.fromkeys(line for p in releases for line in p["requires"]))})
+    return merged
+
+
 def build(out: Path):
     urls = [u for u in json.loads(am.URLS.read_text()) if am.page_path(u).exists()]
+    pages = [facts(url, am.read_page(url)) for url in urls]
     games, index, owners = {}, [], defaultdict(set)
     disks = {}
-    requirement_lines = Counter()
+    requirement_lines = Counter(line for page in pages for line in page["requires"])
+    releases = merge_reprints(pages)
     no_download = 0
-    for url in urls:
-        f = facts(url, am.read_page(url))
-        requirement_lines.update(f["requires"])
+    for f in releases:
         sets = [(dump, media_in(dump)) for dump in f["dumps"]]
         sets = [(dump, files) for dump, files in sets if files]
         if not sets or not f["title"]:
@@ -153,7 +183,8 @@ def build(out: Path):
     (out / "atarimania_index.json").write_text(json.dumps({"version": 1, "games": index}, indent=0, ensure_ascii=False))
 
     lines = [
-        f"pages read: {len(urls)}; games with a download: {len(games)}; without: {no_download}",
+        f"pages read: {len(urls)}; games with a download: {len(games)}; without: {no_download}"
+        f"; pages merged as releases of one game: {len(pages) - len(releases)}",
         f"files named: {len(disks)}; names two games share, left out: {len(shared)}",
         f"games with a model from their page: {sum('model' in g for g in games.values())}"
         f" {dict(Counter(g['model'] for g in games.values() if 'model' in g))}",
