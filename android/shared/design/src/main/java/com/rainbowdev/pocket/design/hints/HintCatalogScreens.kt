@@ -54,8 +54,8 @@ internal object HintCatalogScreens {
             title = "HOLD TO SELECT",
             text = "Press and hold a card or a folder to select it, then DELETE it at the top.",
             gesture = HintGesture.HOLD,
-            // On whichever card is in view: scrolling doesn't use it up.
-            seen = HintSeen.WHEN_ANSWERED
+            // On whichever card is in view: a scroll before it's read doesn't use it up.
+            seen = HintSeen.WHEN_READ
         ),
         HintSpec(
             id = HintId.GRID_SELECTED,

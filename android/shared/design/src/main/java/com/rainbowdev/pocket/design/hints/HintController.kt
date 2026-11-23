@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
  * so a rotation doesn't show a hint again.
  *
  * - One hint at a time. A hint shows once, ever: it's marked seen when it
- *   appears, or for some once it's answered ([HintSeen]); HELP → RESET
+ *   appears, or for some once it's read ([HintSeen]); HELP → RESET
  *   HINTS shows them all again.
  * - A hint waits until it has been due for its [HintSpec.waitMs] (normally
  *   [SETTLE_MS]), so a screen that's only passing through (a menu closing, a
@@ -106,11 +106,13 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
 
     /**
      * A finger touched the screen: the hint goes at once, out of the way
-     * (what's touched still acts). Returns it, for [answered] once the touch
-     * turns out to be a tap or a long press, not a scroll.
+     * (what's touched still acts). One on screen [READ_MS] or more was read,
+     * so it's used up, whatever the touch. Returns it, for [answered] once
+     * the touch turns out to be a tap or a long press, not a scroll.
      */
     fun touchDown(now: Long): HintSpec? {
         val shown = current ?: return null
+        if (now - shownAt >= READ_MS) use(shown)
         close(now)
         return shown
     }
@@ -151,6 +153,9 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
     companion object {
         const val SETTLE_MS = 700L
         const val SHOW_MS = 30_000L
+
+        /** Long enough to read a hint's line or two: a touch after it uses the hint up. */
+        const val READ_MS = 3_000L
         const val GAP_MS = 1_500L
     }
 }

@@ -54,7 +54,7 @@ class HintControllerTest {
     private val gridTile = setOf(HintTarget.GRID_FIRST_TILE)
 
     @Test
-    fun aScrollClosesAHintUsedUpWhenAnsweredButItComesBack() {
+    fun aScrollAsItAppearsClosesAHintUsedUpWhenReadButItComesBack() {
         run(inLibrary, gridTile)
         assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
         assertTrue("shown isn't used up yet", store.seen.isEmpty())
@@ -68,6 +68,19 @@ class HintControllerTest {
     }
 
     @Test
+    fun aScrollAfterAHintHadTimeToBeReadUsesItUp() {
+        run(inLibrary, gridTile)
+        run(inLibrary, gridTile, ms = HintController.READ_MS)
+        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+
+        hints.touchDown(now)
+        // The touch was a scroll, but the hint had been there long enough to read.
+        assertEquals("read, so used up", setOf("grid_hold_to_select"), store.seen)
+        run(inLibrary, gridTile, ms = 5_000)
+        assertNull("it doesn't come back after the scroll", hints.current)
+    }
+
+    @Test
     fun aTapOrAHoldAnswersAHintSoItsUsedUp() {
         run(inLibrary, gridTile)
         hints.answered(hints.touchDown(now)!!)
@@ -77,7 +90,7 @@ class HintControllerTest {
     }
 
     @Test
-    fun aHintUsedUpWhenAnsweredIsUsedUpWhenLeftItsFullTimeOrByAControllerPress() {
+    fun aHintUsedUpWhenReadIsUsedUpWhenLeftItsFullTimeOrByAControllerPress() {
         run(inLibrary, gridTile, ms = HintController.SETTLE_MS + HintController.SHOW_MS + 200)
         assertEquals("left its full time", setOf("grid_hold_to_select"), store.seen)
 
@@ -95,7 +108,7 @@ class HintControllerTest {
     }
 
     @Test
-    fun aHintGoneOutOfViewIsntUsedUpWhenAnswered() {
+    fun aHintGoneOutOfViewBeforeItsReadIsntUsedUp() {
         run(inLibrary, gridTile)
         run(inLibrary, emptySet(), ms = 300)
         assertNull("its tile scrolled away", hints.current)

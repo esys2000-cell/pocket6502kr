@@ -24,12 +24,13 @@ enum class HintSeen {
     WHEN_SHOWN,
 
     /**
-     * Once it's answered: closed by a tap or a long press, a controller
-     * press, or left its full time. A scroll or drag closes it without using
-     * it up, so on a screen that scrolls it shows again once things settle,
-     * on what's in view then.
+     * Once it's read: answered (closed by a tap or a long press, or a
+     * controller press), or on screen [HintController.READ_MS] before a
+     * touch closed it, or left its full time. A scroll or drag that closes it
+     * sooner doesn't use it up, so on a screen that scrolls it shows again
+     * once things settle, on what's in view then.
      */
-    WHEN_ANSWERED
+    WHEN_READ
 }
 
 /**
