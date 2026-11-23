@@ -49,7 +49,7 @@ The buttons are along the bottom (4), and **FIND** is at the top right (5).
 <tr><td>NEW</td><td>Makes a new profile and opens it in the editor</td></tr>
 <tr><td>DUPLICATE</td><td>Copies the selected profile under a new name</td></tr>
 <tr><td>RENAME</td><td>Changes the selected profile's name. Not for built-in profiles</td></tr>
-<tr><td>DELETE</td><td>Deletes the selected profile, after asking you. Not for built-in profiles</td></tr>
+<tr><td>DELETE</td><td>Deletes the selected profile, after asking you. If it's the ACTIVE one, the question says that custom controls stay off until you choose another profile. Not for built-in profiles</td></tr>
 <tr><td>SHARE</td><td>Sends the profile as a <span class="kbd">.pocket6502profile</span> file, for example by WhatsApp or email</td></tr>
 <tr><td>IMPORT</td><td>Adds a profile from a file</td></tr>
 <tr><td>FIND</td><td><a href="library.md#find">Searches</a> the profiles by name. The list changes as you type</td></tr>
