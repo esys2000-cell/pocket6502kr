@@ -51,7 +51,7 @@ class HintControllerTest {
     }
 
     private val inLibrary = HintSignals(front = HintLayer.LIBRARY)
-    private val gridTile = setOf(HintTarget.GRID_FIRST_TILE)
+    private val gridTile = setOf(HintTarget.GRID_TILE_IN_VIEW)
 
     @Test
     fun aScrollAsItAppearsClosesAHintUsedUpWhenReadButItComesBack() {

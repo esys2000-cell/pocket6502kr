@@ -36,10 +36,12 @@ internal object HintCatalogScreens {
         ),
         HintSpec(
             id = HintId.LIST_HOLD_TO_SELECT,
-            target = HintTarget.LIST_FIRST_ROW,
+            target = HintTarget.LIST_ROW_IN_VIEW,
             title = "HOLD TO SELECT",
             text = "Press and hold a folder or a file to select it, then RENAME or DELETE it at the top.",
-            gesture = HintGesture.HOLD
+            gesture = HintGesture.HOLD,
+            // On whichever row is in view: a scroll before it's read doesn't use it up.
+            seen = HintSeen.WHEN_READ
         ),
         HintSpec(
             id = HintId.LIST_SELECTED,
@@ -50,7 +52,7 @@ internal object HintCatalogScreens {
         ),
         HintSpec(
             id = HintId.GRID_HOLD_TO_SELECT,
-            target = HintTarget.GRID_FIRST_TILE,
+            target = HintTarget.GRID_TILE_IN_VIEW,
             title = "HOLD TO SELECT",
             text = "Press and hold a card or a folder to select it, then DELETE it at the top.",
             gesture = HintGesture.HOLD,

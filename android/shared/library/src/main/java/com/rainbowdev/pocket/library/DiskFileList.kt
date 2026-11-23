@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -115,8 +116,18 @@ internal fun DiskFileListPane(
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
         val selection = editing?.takeIf { it.selected.isNotEmpty() }
-        val holdHintAt = (list.subfolders.firstOrNull() ?: list.files.firstOrNull())
-            ?.documentId?.takeIf { editing != null && selection == null }
+        // HOLD TO SELECT points at the first folder or file fully in view (not ".."), wherever the list is scrolled.
+        val rowIds = remember(list.subfolders, list.files) { (list.subfolders + list.files).map { it.documentId } }
+        val firstRowItem = if (list.canGoBack) 1 else 0
+        val canHold = editing != null && selection == null
+        val holdHintAt by remember(listState, rowIds, firstRowItem, canHold) {
+            derivedStateOf {
+                if (!canHold) null
+                else listState.layoutInfo.visibleItemsInfo
+                    .firstOrNull { it.offset >= 0 && it.index >= firstRowItem }
+                    ?.let { rowIds.getOrNull(it.index - firstRowItem) }
+            }
+        }
         editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
         else Row(
@@ -164,7 +175,7 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
-                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = folder.documentId == holdHintAt)
+                                .hintTarget(HintTarget.LIST_ROW_IN_VIEW, enabled = folder.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -193,7 +204,7 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
-                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = doc.documentId == holdHintAt)
+                                .hintTarget(HintTarget.LIST_ROW_IN_VIEW, enabled = doc.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

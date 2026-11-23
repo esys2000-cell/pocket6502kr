@@ -267,7 +267,7 @@ fun GameLibraryPane(
                         FolderCard(
                             sub.name,
                             selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) },
-                            modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = folderKeys[index] == holdHintKey)
+                            modifier = Modifier.hintTarget(HintTarget.GRID_TILE_IN_VIEW, enabled = folderKeys[index] == holdHintKey)
                         ) { actions.onOpenSubfolder(sub) }
                     }
                 }
@@ -281,7 +281,7 @@ fun GameLibraryPane(
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
                         selection = tileOf(game.id in selection.games) { editing.onToggleGame(game) },
-                        modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = gameKeys[index] == holdHintKey),
+                        modifier = Modifier.hintTarget(HintTarget.GRID_TILE_IN_VIEW, enabled = gameKeys[index] == holdHintKey),
                         onClick = { onCardTap(game) { openGameId = it } }
                     )
                 }

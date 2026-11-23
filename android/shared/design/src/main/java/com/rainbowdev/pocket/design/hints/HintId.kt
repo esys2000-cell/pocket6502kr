@@ -191,12 +191,12 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val DRIVE_PADLOCK = HintTarget("DRIVE_PADLOCK", HintLayer.LIBRARY)
         /** The card view's ☰ LIST. */
         val LIBRARY_LIST = HintTarget("LIBRARY_LIST", HintLayer.LIBRARY)
-        /** The file list's first folder or disk, while rows can be selected and none is. */
-        val LIST_FIRST_ROW = HintTarget("LIST_FIRST_ROW", HintLayer.LIBRARY)
+        /** The file list's first folder or disk fully in view, while rows can be selected and none is: hold to select. */
+        val LIST_ROW_IN_VIEW = HintTarget("LIST_ROW_IN_VIEW", HintLayer.LIBRARY)
         /** The file list's top bar while rows are selected. */
         val LIST_SELECTION_BAR = HintTarget("LIST_SELECTION_BAR", HintLayer.LIBRARY)
         /** The grid's first card or folder tile fully in view, while nothing is selected: hold to select. */
-        val GRID_FIRST_TILE = HintTarget("GRID_FIRST_TILE", HintLayer.LIBRARY)
+        val GRID_TILE_IN_VIEW = HintTarget("GRID_TILE_IN_VIEW", HintLayer.LIBRARY)
         /** The grid's bar while cards are selected. */
         val GRID_SELECTION_BAR = HintTarget("GRID_SELECTION_BAR", HintLayer.LIBRARY)
 
