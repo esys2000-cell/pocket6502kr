@@ -85,8 +85,11 @@ class TourDriver(val shotsDir: File) {
         close()
         val models = app.machines.models
         settings.apply {
-            // One scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
+            // One scene's model doesn't carry into the next. BOOT starts a game on its group's
+            // last-used model, so each group's goes back to its default too, whatever the phone
+            // last played (a II Plus there gave a SPLIT keyboard instead of the IIe's TOUCHSCREEN).
             machine.setModel(models.default)
+            models.groups.forEach { machine.setLastModel(models.defaultOf(it)) }
             input.inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             input.fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             // The help's SPLIT and WORDS pictures are A–Z, whatever the phone was switched to.
