@@ -21,17 +21,27 @@ interface OnlineLibrary {
 
     /**
      * The browser, in [modifier]'s space, while [visible]; it downloads into
-     * [downloadFolder], calls [onRefreshFolder] when the folder has new
-     * files, and [onClose] when it's closed.
+     * [downloadFolder], calls [onSaved] with each download's files once
+     * they're in the folder, and [onClose] when it's closed.
      */
     @Composable
     fun BrowserPanel(
         visible: Boolean,
         downloadFolder: DiskPlace?,
-        onRefreshFolder: () -> Unit,
+        onSaved: (DownloadSaved) -> Unit,
         onClose: () -> Unit,
         modifier: Modifier
     )
+}
+
+/**
+ * One download, saved: [files] went into [folder], as named there (a zip's
+ * disks, each its own file; empty when every disk in it was the user's
+ * already). Files that came together share a card ([LibraryEdits.downloads]).
+ */
+data class DownloadSaved(val folder: DiskPlace, val files: List<String>) {
+    /** Several files: they share a card. One is a card on its own already. */
+    val sharesACard: Boolean get() = files.size > 1
 }
 
 /** The app's [OnlineLibrary]s, none when it has no network code, given to every screen by the activity. */

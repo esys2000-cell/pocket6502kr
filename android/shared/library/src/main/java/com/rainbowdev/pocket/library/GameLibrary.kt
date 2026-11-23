@@ -356,6 +356,24 @@ class GameLibrary(
         }
     }
 
+    /**
+     * A download's [saved] files share a card from now on
+     * ([LibraryEdits.downloads]): one game whose names the catalog can't
+     * place stays one card.
+     */
+    fun recordDownload(saved: DownloadSaved) {
+        if (!saved.sharesACard) return
+        val card = GameGrouper.newCardId()
+        if (folder?.libraryKey == saved.folder.libraryKey) {
+            edit { it.withDownload(saved, card) }
+            return
+        }
+        val key = saved.folder.libraryKey
+        scope.launch(Dispatchers.IO) {
+            store.writes.withLock { store.saveEdits(key, store.edits(key).withDownload(saved, card)) }
+        }
+    }
+
     fun rename(game: LibraryGame, title: String?) {
         val key = folder?.libraryKey ?: return
         edit { e0 ->

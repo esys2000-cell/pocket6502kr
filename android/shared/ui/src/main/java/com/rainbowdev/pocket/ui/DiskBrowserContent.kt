@@ -122,7 +122,7 @@ fun DiskBrowserContent(
         hasDiskFolder = browser.disks != null,
         downloadFolder = browser.place,
         onSetFolder = onSetFolder,
-        onRefreshFolder = { browser.downloadsAdded() },
+        onSaved = browser::downloadSaved,
         onDismiss = { browser.close() },
         // Choosing a disk for something else: the plain list, without the game grid.
         gameGrid = if (choosing != null) null else { modifier, onShowList ->

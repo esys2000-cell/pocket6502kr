@@ -705,7 +705,7 @@ After the download:
 
 - A game from Atarimania comes as a zip file. Pocket6502 unpacks its Atari
     files into your folder. The game's notes aren't kept.
-- The sides of one game share one card. BOOT starts the first side.
+- All the files from one download share one card. BOOT starts the first side.
 - A game that needs a particular Atari model starts on that model. Its title
     page shows **GAME** on the MODEL line of the box (see [What a game starts
     on](#game-model)).

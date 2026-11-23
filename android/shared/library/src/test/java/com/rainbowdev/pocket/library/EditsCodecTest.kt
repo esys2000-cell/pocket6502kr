@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.media.DiskPlace
+import com.rainbowdev.pocket.media.FakeDiskFolder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -22,13 +24,21 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to listOf("A", "B")), read(text).programs)
     }
 
-    /** As LibraryStore writes it (as org.json did, plus `models`): read, and written back key for key. */
+    /** As LibraryStore writes it (as org.json did, plus `models` and `downloads`): read, and written back key for key. */
     @Test
     fun aFileIsWrittenBackAsItWasWritten() {
-        val before = """{"schemaVersion":2,"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{},
+        val before = """{"schemaVersion":2,"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{},"downloads":{"a.dsk":"local:/d","b.dsk":"local:/d"},
             "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"models":{"g":84},"titles":{"g":["Oil Baron","Joust"]},
             "starts":{"g":{"Oil Baron":{"disk":"atom.dsk","file":"OIL BARON","type":"A"}}}}"""
         assertEquals(Json.parseToJsonElement(before), Json.parseToJsonElement(codec.encode(read(before))))
+    }
+
+    /** Which download each file came in: kept, and a file from before it has none. */
+    @Test
+    fun aDownloadsFilesRoundTripAndAnOlderFileHasNone() {
+        val edits = LibraryEdits().withDownload(DownloadSaved(DiskPlace.root(FakeDiskFolder()), listOf("Gold 16K.dsk", "Gold 32K.dsk")), "local:/gold")
+        assertEquals(mapOf("gold 16k.dsk" to "local:/gold", "gold 32k.dsk" to "local:/gold"), read(codec.encode(edits)).downloads)
+        assertEquals(emptyMap<String, String>(), read("""{"schemaVersion":2,"moves":{}}""").downloads)
     }
 
     /** 0.6.0 wrote no version and no titles: read as before. */

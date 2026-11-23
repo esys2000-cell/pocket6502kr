@@ -177,10 +177,11 @@ class DiskBrowserViewModel(
     }
 
     /**
-     * The online library ([OnlineLibrary]) saved a file here: the list re-reads; the cards add
-     * the new disks without an UPDATE (section 9).
+     * The online library ([OnlineLibrary]) saved a download: its files share a card from
+     * now on; the list re-reads; the cards add the new disks without an UPDATE (section 9).
      */
-    fun downloadsAdded() {
+    fun downloadSaved(saved: DownloadSaved) {
+        library.recordDownload(saved)
         show(place, reopenCards = false)
         val here = place ?: return
         viewModelScope.launch {

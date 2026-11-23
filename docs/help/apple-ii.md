@@ -257,6 +257,7 @@ While it works, the row says **UNPACKING**. When it's done:
 
 Good to know:
 
+- All the disks from one zip share one card.
 - The zip's notes and pictures aren't kept.
 - FIND finds a zip by the names of the disks that were in it.
 - A zip with no disk in it is saved as it is.

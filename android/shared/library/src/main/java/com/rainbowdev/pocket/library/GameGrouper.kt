@@ -178,6 +178,14 @@ data class LibraryEdits(
      * don't change its id, and its name, picture and moved disks stay.
      */
     val cards: Map<String, String> = emptyMap(),
+    /**
+     * File name (lower case) → the download it came in, as the id of the card
+     * that download's files share ([GameGrouper.CARD_PREFIX] and the
+     * download's own id). Written by the online library when a zip unpacks
+     * several files, so a game whose file names the catalog can't place
+     * stays one card ([GameGrouper.build]).
+     */
+    val downloads: Map<String, String> = emptyMap(),
     /** Game id → the programs on its disk (PROGRAMS ON DISK); an empty list means "one program". */
     val programs: Map<String, List<String>> = emptyMap(),
     /**
@@ -219,6 +227,10 @@ data class LibraryEdits(
                 .take(MAX_PROGRAMS)
     }
 
+    /** A download's files, just [saved] into the folder, share the card [cardId] from now on. */
+    fun withDownload(saved: DownloadSaved, cardId: String): LibraryEdits =
+        if (!saved.sharesACard) this else copy(downloads = downloads + saved.files.associate { it.lowercase() to cardId })
+
     /** PUT BACK: forgets the move, so the disk goes where the catalog or matcher puts it. */
     fun withoutMove(fileName: String): LibraryEdits {
         val key = fileName.lowercase()
@@ -257,8 +269,10 @@ data class LibraryEdits(
 /**
  * Sorts the disk files of one folder into games (DISK_BROWSER_DESIGN.md
  * section 8, "How the app uses it"). For each disk, the first rule that
- * applies: the user's MOVE TO TITLE…; its file name in the catalog; else the
- * matcher, joining a catalog game of the same folder when the titles match.
+ * applies: the user's MOVE TO TITLE…; its file name in the catalog; the
+ * download it came in, joining the card of that download's other files;
+ * else the matcher, joining a catalog game of the same folder when the
+ * titles match.
  */
 object GameGrouper {
 
@@ -306,7 +320,20 @@ object GameGrouper {
             if (moved != null) gameOf[name] = moved else free += name
         }
 
-        // 2. Names in the catalog keep their game; 3. the rest are grouped by
+        // 2. A download's files the catalog doesn't know join the card of the
+        // download's others: its one catalog game, else a card of their own.
+        // With several catalog games in it, the matcher decides.
+        free.groupBy { edits.downloads[it.lowercase()] }.forEach { (download, files) ->
+            if (download == null) return@forEach
+            val (known, unknown) = files.partition { catalog.disk(it) != null }
+            if (unknown.isEmpty()) return@forEach
+            val catalogGames = known.map { catalog.disk(it)!!.gameId }.distinct()
+            val card = if (known.isEmpty()) download else catalogGames.singleOrNull() ?: return@forEach
+            unknown.forEach { gameOf[it] = card }
+            free -= unknown.toSet()
+        }
+
+        // 3. Names in the catalog keep their game; 4. the rest are grouped by
         // the matcher. A disk on a home-made card with a saved id stays on
         // it; the group's other new disks join that card.
         val groups = folderRules.naming.groups(free)

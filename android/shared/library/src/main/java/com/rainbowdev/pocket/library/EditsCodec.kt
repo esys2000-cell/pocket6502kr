@@ -35,7 +35,8 @@ class EditsCodec(private val programs: MachineReaders) {
          * keys as 1 minus `titles`; 2 adds `starts` (START A PROGRAM). `boots`
          * (the disk BOOT starts, picked by the user) and `roms` (a game's ROM
          * label, the IIgs's "03" or "01") and `models` (a game's model, its
-         * stored id) came later without a new number: older apps ignore them. Raise it, with an upgrade step, whenever a
+         * stored id) and `downloads` (the download a file came in) came later
+         * without a new number: older apps ignore them. Raise it, with an upgrade step, whenever a
          * key's meaning changes; a new key that older apps can ignore doesn't
          * need it.
          */
@@ -50,6 +51,8 @@ private data class StoredEdits(
     val asDisk: Map<String, String> = emptyMap(),
     val renames: Map<String, String> = emptyMap(),
     val cards: Map<String, String> = emptyMap(),
+    /** File → the card of the download it came in. */
+    val downloads: Map<String, String> = emptyMap(),
     val boots: Map<String, String> = emptyMap(),
     val roms: Map<String, String> = emptyMap(),
     val models: Map<String, Int> = emptyMap(),
@@ -62,7 +65,7 @@ private data class StoredEdits(
     data class Start(val disk: String = "", val file: String = "", val type: String = "")
 
     fun toEdits(programs: MachineReaders) = LibraryEdits(
-        moves = moves, asDisk = asDisk, renames = renames, cards = cards,
+        moves = moves, asDisk = asDisk, renames = renames, cards = cards, downloads = downloads,
         programs = titles.mapValues { (_, list) -> LibraryEdits.cleanPrograms(list) },
         starts = starts.mapValues { (_, byTitle) ->
             byTitle.mapNotNull { (title, s) ->
@@ -80,7 +83,7 @@ private data class StoredEdits(
 
     companion object {
         fun of(e: LibraryEdits) = StoredEdits(
-            moves = e.moves, asDisk = e.asDisk, renames = e.renames, cards = e.cards,
+            moves = e.moves, asDisk = e.asDisk, renames = e.renames, cards = e.cards, downloads = e.downloads,
             boots = e.boots, roms = e.roms, models = e.models, titles = e.programs,
             starts = e.starts.mapValues { (_, byTitle) ->
                 byTitle.mapValues { (_, f) -> Start(f.disk, f.file, f.type.token) }
