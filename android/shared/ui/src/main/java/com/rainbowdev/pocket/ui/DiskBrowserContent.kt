@@ -11,8 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.anyMayTake
 import com.rainbowdev.pocket.core.slotFor
+import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
@@ -46,11 +46,11 @@ fun DiskBrowserContent(
     val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
-    // Every file this machine can use; a tap puts it in the highlighted drive, or the slot that takes it (slotFor).
-    val slots = emuState.machine.model.slots
-    val machineFiles = remember(browser.files, slots, choosing) {
-        if (choosing != null) browser.files else browser.files.filter { slots.anyMayTake(it.name) }
-    }
+    // The list shows every machine's files, as the folder holds them; a tap puts one this
+    // model uses in the highlighted drive, or the slot that takes it (slotFor), and says
+    // why for one it can't (OtherMachineFile).
+    val model = emuState.machine.model
+    var otherMachineFile by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
@@ -85,15 +85,18 @@ fun DiskBrowserContent(
     DiskLibrary(
         list = DiskFileList(
             subfolders = browser.subfolders,
-            files = machineFiles,
+            files = browser.files,
             canGoBack = browser.canGoBack,
             onOpenFile = { doc ->
                 if (choosing != null) {
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
                     browser.finishChoosing()
                 } else {
-                    slots.slotFor(doc.name, emulator.slot(targetDrive))?.let { slot ->
+                    val slot = model.slots.slotFor(doc.name, emulator.slot(targetDrive))
+                    if (slot != null) {
                         emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, slot.id, browser.pathOf(doc.name))
+                    } else {
+                        otherMachineFile = OtherMachineFile.message(model, emulator.machines.makersTaking(doc.name))
                     }
                 }
             },
@@ -164,6 +167,9 @@ fun DiskBrowserContent(
                 ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
             }
         }
+    }
+    otherMachineFile?.let { message ->
+        NoticeDialog(title = OtherMachineFile.TITLE, message = message, onDismiss = { otherMachineFile = null })
     }
     }
 }

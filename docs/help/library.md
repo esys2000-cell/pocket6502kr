@@ -638,8 +638,12 @@ goes to CART.
 - The disk in the highlighted drive is highlighted in the list too.
 - Each file has a coloured badge that shows its type, such as DSK or ZIP.
 - Long names scroll so you can read them.
-- The list shows every file the machine can use, and zip files. A zip file is
-    checked when you put it in a drive.
+- The list shows the games in the folder for every machine, whatever model
+    is chosen in SYS → MODEL, and zip files. A zip file is checked when you
+    put it in a drive.
+- If you tap a file the chosen model can't use, the app tells you which
+    machine it's for. Choose one of that machine's models in SYS → MODEL to
+    use it.
 
 <div class="tip">To swap a disk, tap a different one. You don't need to take the
 first one out. During a game, the drive's <strong>▾</strong> on the toolbar is

@@ -65,6 +65,10 @@ class AppMachines(val families: List<MachineFamily>) {
     /** Every drive any model has, as the drives keep them. */
     val slots: List<MediaSlot> = families.flatMap { it.machines.slots }
 
+    /** The makers whose machines take [fileName], as SYS → MODEL heads them ("ATARI"), in the families' order. */
+    fun makersTaking(fileName: String): List<String> =
+        families.filter { family -> family.machines.slots.any { it.takes(fileName) } }.map { it.maker }
+
     val settings: FamilySettings get() = first.settings
 
     /** The first guess at a frame's size ([FamilyMachines.startFrame]). */
