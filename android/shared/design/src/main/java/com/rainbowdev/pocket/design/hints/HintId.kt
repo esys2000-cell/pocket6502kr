@@ -195,7 +195,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val LIST_FIRST_ROW = HintTarget("LIST_FIRST_ROW", HintLayer.LIBRARY)
         /** The file list's top bar while rows are selected. */
         val LIST_SELECTION_BAR = HintTarget("LIST_SELECTION_BAR", HintLayer.LIBRARY)
-        /** The grid's first card or folder tile, while nothing is selected: hold to select. */
+        /** The grid's first card or folder tile fully in view, while nothing is selected: hold to select. */
         val GRID_FIRST_TILE = HintTarget("GRID_FIRST_TILE", HintLayer.LIBRARY)
         /** The grid's bar while cards are selected. */
         val GRID_SELECTION_BAR = HintTarget("GRID_SELECTION_BAR", HintLayer.LIBRARY)

@@ -11,8 +11,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -164,12 +162,20 @@ fun GameLibraryPane(
     val folderCount = if (!find.filtering) subfolders.size + (if (canGoBack) 1 else 0) else 0
     val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
     val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
+    val gameKeySet = remember(gameKeys) { gameKeys.toHashSet() }
+    val folderKeySet = remember(folderKeys) { folderKeys.toHashSet() }
     // Selecting: what DELETE would take, the question, and where the HOLD TO SELECT hint sits.
     val selection = editing.selection
     val deletion = remember(selection, library.games, subfolders) { CardDeletion.of(selection, library.games, subfolders) }
     var confirming by remember { mutableStateOf<CardDeletion?>(null) }
-    val holdHintFolder = subfolders.firstOrNull()?.takeIf { selection.isEmpty && !find.filtering }
-    val holdHintCard = shown.firstOrNull()?.takeIf { selection.isEmpty && holdHintFolder == null }
+    // HOLD TO SELECT points at the first card or folder fully in view (not ".."), wherever the grid is scrolled.
+    val holdHintKey by remember(gridState, selection.isEmpty) {
+        derivedStateOf {
+            if (!selection.isEmpty) null
+            else gridState.layoutInfo.visibleItemsInfo
+                .firstOrNull { it.offset.y >= 0 && (it.key in folderKeySet || it.key in gameKeySet) }?.key
+        }
+    }
     fun tileOf(selected: Boolean, onHold: () -> Unit) = TileSelection(selected, anySelected = !selection.isEmpty, onHold = onHold)
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
@@ -261,7 +267,7 @@ fun GameLibraryPane(
                         FolderCard(
                             sub.name,
                             selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) },
-                            modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = sub == holdHintFolder)
+                            modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = folderKeys[index] == holdHintKey)
                         ) { actions.onOpenSubfolder(sub) }
                     }
                 }
@@ -275,7 +281,7 @@ fun GameLibraryPane(
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
                         selection = tileOf(game.id in selection.games) { editing.onToggleGame(game) },
-                        modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = game == holdHintCard),
+                        modifier = Modifier.hintTarget(HintTarget.GRID_FIRST_TILE, enabled = gameKeys[index] == holdHintKey),
                         onClick = { onCardTap(game) { openGameId = it } }
                     )
                 }

@@ -18,6 +18,20 @@ enum class HintGesture {
     FLICK
 }
 
+/** When a hint is used up, never to show again (HELP → RESET HINTS brings it back). */
+enum class HintSeen {
+    /** As it appears: most hints, so none comes back over a game being played. */
+    WHEN_SHOWN,
+
+    /**
+     * Once it's answered: closed by a tap or a long press, a controller
+     * press, or left its full time. A scroll or drag closes it without using
+     * it up, so on a screen that scrolls it shows again once things settle,
+     * on what's in view then.
+     */
+    WHEN_ANSWERED
+}
+
 /**
  * One hint: what it says, what it points at, and when it's due. It shows
  * only while its targets are on screen and their layer is in front
@@ -27,7 +41,7 @@ enum class HintGesture {
  * [warning]: drawn in amber (something isn't working yet).
  * [waitMs]: how long it must stay due before it shows.
  * [seenKey]: what it's kept as once seen; its [id]'s key, unless each
- * family's own wording of it is seen apart.
+ * family's own wording of it is seen apart. [seen]: when it's used up.
  */
 class HintSpec(
     val id: HintId,
@@ -39,7 +53,8 @@ class HintSpec(
     val alsoTarget: HintTarget? = null,
     val waitMs: Long = HintController.SETTLE_MS,
     val due: (HintSignals) -> Boolean = { true },
-    val seenKey: String = id.key
+    val seenKey: String = id.key,
+    val seen: HintSeen = HintSeen.WHEN_SHOWN
 ) {
     /** Everything it points at; all must be on screen for it to show. */
     val targets: List<HintTarget> get() = listOfNotNull(target, alsoTarget)
