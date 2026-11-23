@@ -127,7 +127,7 @@ class OnlineDownloadsTest {
     }
 
     @Test
-    fun closingTheBrowserStopsRunningDownloadsAndKeepsFinishedOnes() {
+    fun closingTheBrowserStopsRunningDownloadsAndForgetsFinishedOnes() {
         val done = file("Done.dsk")
         request(done)
         val slow = file("Slow.dsk")
@@ -135,14 +135,25 @@ class OnlineDownloadsTest {
         request(slow)
         assertTrue(downloads.states[slow.url] is DownloadState.InProgress)
 
-        downloads.cancelAll()
+        downloads.close()
         held.getValue(slow.url).complete(Unit)
 
-        assertEquals(setOf(done.url), downloads.states.keys)
-        assertEquals("the stopped download saved nothing", setOf("Done.dsk"), folder.paths)
+        assertTrue("reopened, every row shows ⬇ again: ${downloads.states}", downloads.states.isEmpty())
+        assertEquals("the finished download stays saved; the stopped one saved nothing", setOf("Done.dsk"), folder.paths)
         val again = file("Again.dsk")
         request(again)
         assertTrue("downloads start again after", downloads.states[again.url] is DownloadState.Complete)
+    }
+
+    @Test
+    fun closingTheBrowserDropsAReplaceQuestionNotAnswered() {
+        folder.add("Karateka.dsk")
+        request(file("Karateka.dsk"))
+        assertTrue("REPLACE DISK FILE? is asked", downloads.pendingReplace != null)
+
+        downloads.close()
+
+        assertNull("reopened, the browser doesn't ask again about a tap from before", downloads.pendingReplace)
     }
 
     @Test

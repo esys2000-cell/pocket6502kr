@@ -242,7 +242,8 @@ happening:
 </table>
 
 If you close the Asimov Library, any unfinished downloads stop. Only the disks
-that finished are saved in your folder.
+that finished are saved in your folder. When you open it again, every row
+shows ⬇ again. Your downloads are on the cards.
 
 ### Zip files {#asimov-zips}
 

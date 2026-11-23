@@ -56,7 +56,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         modifier: Modifier
     ) {
         val context = LocalContext.current
-        // The panel's own: the list and the finished rows stay while it's hidden.
+        // Kept while the panel is closed: the lists already read. Its downloads stop, and their rows clear, when it closes.
         val scope = rememberCoroutineScope()
         val listing = remember { OnlineListing(source, scope) }
         val downloads = remember {
@@ -73,7 +73,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         if (visible) {
             DisposableEffect(Unit) {
                 onDispose {
-                    downloads.cancelAll()
+                    downloads.close()
                     listing.stop()
                 }
             }

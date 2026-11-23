@@ -681,7 +681,9 @@ To download a game from Atarimania:
 
 1. Tap **Atarimania (Atari)**.
 2. Tap the first letter of the game's name.
-3. Find the game. Each row shows its title, year and publisher.
+3. Find the game. Each row shows its title, year and publisher. A game sold
+    by more than one publisher shows them all, such as *Ultima IV · 1985 ·
+    Origin Systems / US Gold*.
 4. Tap **⬇** on the game's row.
 
 Some games have more than one version. Their row shows how many in brackets,

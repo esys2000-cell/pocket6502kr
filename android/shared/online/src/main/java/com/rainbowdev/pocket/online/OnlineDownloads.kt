@@ -26,7 +26,7 @@ import java.io.File
  * The browser's downloads, each row's [DownloadState] by its URL: a few at
  * a time, fetched ([OnlineFetch]) into [staging], then saved into the
  * user's folder ([DownloadSaver]), asking first when that would replace
- * the user's files. They run in [scope] until [cancelAll]; [clock] times
+ * the user's files. They run in [scope] until [close]; [clock] times
  * the rows (the screen's clock).
  */
 class OnlineDownloads(
@@ -99,10 +99,15 @@ class OnlineDownloads(
         p.answer.complete(choice)
     }
 
-    /** The browser closed: downloads running or waiting stop and their rows go; finished ones stay. */
-    fun cancelAll() {
+    /**
+     * The browser closed: downloads running or waiting stop, a question not
+     * answered is dropped, and every row shows ⬇ again. The disk folder's
+     * game cards show what was saved.
+     */
+    fun close() {
         work.cancelChildren()
-        states.keys.removeAll { key -> states[key]?.active == true }
+        pendingReplace = null
+        states.clear()
     }
 
     private fun start(entry: OnlineEntry.File, folder: DiskPlace, onRefreshFolder: () -> Unit, replace: Boolean) {
