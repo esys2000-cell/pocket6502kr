@@ -27,6 +27,7 @@ import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.components.CommandMenuItem
 import com.rainbowdev.pocket.design.components.CommandMenuNote
 import com.rainbowdev.pocket.design.components.CommandMenuSectionHeader
+import com.rainbowdev.pocket.design.components.CommandMenuSeparator
 import com.rainbowdev.pocket.roms.RomOrigin
 import com.rainbowdev.pocket.design.components.CommandMenuSlider
 import com.rainbowdev.pocket.design.components.ConfirmDialog
@@ -350,7 +351,7 @@ fun EmulatorToolbar(
                 ) {
                     // ABOUT has the link to the online help page.
                     CommandMenuItem("ABOUT") { showHelpMenu = false; actions.help.onAbout() }
-                    CommandMenuSectionHeader("")
+                    CommandMenuSeparator()
                     // Stays open, so the ON/OFF change is seen.
                     CommandMenuItem(
                         label = "HINTS",
@@ -452,11 +453,11 @@ fun EmulatorToolbar(
                                     ) {
                                         actions.drives.onWriteProtect(menu.drive, !writeProtected)
                                     }
-                                    CommandMenuSectionHeader("")
+                                    CommandMenuSeparator()
                                 }
                                 emuState.tapeDeck?.takeIf { it.slot == menu.drive }?.let { deck ->
                                     TapeDeckRow(deck.now, actions.drives.onTapeKey, Modifier.hintTarget(HintTarget.TAPE_DECK_KEYS))
-                                    CommandMenuSectionHeader("")
+                                    CommandMenuSeparator()
                                 }
                             }
                         },
@@ -472,7 +473,7 @@ fun EmulatorToolbar(
                         },
                         bottom = {
                             Column {
-                                CommandMenuSectionHeader("")
+                                CommandMenuSeparator()
                                 CommandMenuItem(label = "BROWSE FILES", opensPage = true) {
                                     actions.drives.onQuickSwapBrowse(menu.drive)
                                 }
@@ -703,8 +704,9 @@ private fun InputMenuContent(
         )
         return
     }
-    // How to play (CONTROLLER_INPUT_DESIGN.md, Part 3): the two keyboards,
-    // then the active profile played with a controller or on the screen.
+    // How to play (CONTROLLER_INPUT_DESIGN.md, Part 3): the two keyboards and
+    // WORDS; then, set apart, the two ways to play the profile chosen in
+    // PROFILES (with a controller or on the screen), with PROFILES itself.
     CommandMenuItem(
         label = "SPLIT",
         value = if (inputMode == InputMode.SPLIT) "ACTIVE" else ""
@@ -713,6 +715,11 @@ private fun InputMenuContent(
         label = "FULL",
         value = if (inputMode == InputMode.FULL_KEYBOARD) "ACTIVE" else ""
     ) { onFull() }
+    CommandMenuItem(
+        label = "WORDS",
+        value = if (inputMode == InputMode.WORDS) "ACTIVE" else ""
+    ) { onWords() }
+    CommandMenuSeparator()
     CommandMenuItem(
         label = "CONTROLLER",
         value = if (inputMode == InputMode.CONTROLLER) "ACTIVE" else "",
@@ -724,16 +731,12 @@ private fun InputMenuContent(
         enabled = customProfileLoaded
     ) { onTouchscreen() }
     CommandMenuItem(
-        label = "WORDS",
-        value = if (inputMode == InputMode.WORDS) "ACTIVE" else ""
-    ) { onWords() }
-    CommandMenuItem(
         label = "PROFILES",
         value = customProfile?.name ?: "NONE",
         opensPage = true,
         enabled = customProfileLoaded
     ) { onProfiles() }
-    CommandMenuSectionHeader("")
+    CommandMenuSeparator()
     CommandMenuItem(
         label = "HAPTICS",
         value = when {
