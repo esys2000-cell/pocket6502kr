@@ -168,6 +168,7 @@ ours, listed below.
 | 0.11.0 (versionCode 33) | `b4db447b635c2a4f159c6ffaceb65992e058f048` |
 | 0.11.1 (versionCode 34) | `8da7f09aafad306cb196956b0fe424b2836e95a6` |
 | 0.12.0 (versionCode 35) | `d5cd7b667de869464dbdfddea5f64c58444e4dd2` |
+| 0.12.1 (versionCode 36) | `5d6590299c4ee85abaa8f154af39152c4bc14f0c` |
 
 | Part | Version | Where |
 |---|---|---|
