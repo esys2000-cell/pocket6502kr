@@ -156,7 +156,6 @@ data class LibraryGame(
         }
 }
 
-/** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
 /**
  * A program's file for START A PROGRAM: [disk] the disk image's file name (lower
  * case, a card can have several), [file] the name exactly as in the DOS 3.3
@@ -164,6 +163,12 @@ data class LibraryGame(
  */
 data class StartFile(val disk: String, val file: String, val type: FileType)
 
+/**
+ * What one folder's cards keep across UPDATE, which re-reads only its files:
+ * what the user changed by hand (RENAME, MOVE TO TITLE…, PROGRAMS ON DISK,
+ * the disk BOOT starts, ROM, MODEL), the saved ids of home-made cards, and
+ * which download each file came in.
+ */
 data class LibraryEdits(
     /** File name (lower case) → the game id it was moved to. */
     val moves: Map<String, String> = emptyMap(),

@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.slotFor
 import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
@@ -46,11 +45,8 @@ fun DiskBrowserContent(
     val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
-    // The list shows every machine's files, as the folder holds them; a tap puts one this
-    // model uses in the highlighted drive, or the slot that takes it (slotFor), and says
-    // why for one it can't (OtherMachineFile).
-    val model = emuState.machine.model
-    var otherMachineFile by remember { mutableStateOf<String?>(null) }
+    // The list shows every machine's files; a tap on one this model can't use says why (FileTap).
+    var notForThisModel by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
@@ -92,11 +88,9 @@ fun DiskBrowserContent(
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
                     browser.finishChoosing()
                 } else {
-                    val slot = model.slots.slotFor(doc.name, emulator.slot(targetDrive))
-                    if (slot != null) {
-                        emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, slot.id, browser.pathOf(doc.name))
-                    } else {
-                        otherMachineFile = OtherMachineFile.message(model, emulator.machines.makersTaking(doc.name))
+                    when (val tap = FileTap.of(doc.name, emuState.machine.model, emulator.slot(targetDrive), emulator.machines::makersTaking)) {
+                        is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, browser.pathOf(doc.name))
+                        is FileTap.NotForThisModel -> notForThisModel = tap.message
                     }
                 }
             },
@@ -168,8 +162,8 @@ fun DiskBrowserContent(
             }
         }
     }
-    otherMachineFile?.let { message ->
-        NoticeDialog(title = OtherMachineFile.TITLE, message = message, onDismiss = { otherMachineFile = null })
+    notForThisModel?.let { message ->
+        NoticeDialog(title = FileTap.NOT_FOR_THIS_MODEL, message = message, onDismiss = { notForThisModel = null })
     }
     }
 }
