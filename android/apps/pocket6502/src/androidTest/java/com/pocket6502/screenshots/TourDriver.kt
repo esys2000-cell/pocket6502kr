@@ -581,8 +581,9 @@ class TourDriver(val shotsDir: File) {
         // Any case, like SEARCH itself. Only the cards, right of the drives: a
         // disk in a drive shows its file name there, which can match too.
         val anyCase = Pattern.compile(".*" + Pattern.quote(shown) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
-        // The cards' top bar: the title count, or the SEARCH box in its place.
-        val cardsLeft = (find(By.text(Pattern.compile(".*TITLES?")), SHORT_TIMEOUT_MS)
+        // The cards' top bar: the title count, the SEARCH box in its place, or
+        // while cards are selected, how many are.
+        val cardsLeft = (find(By.text(Pattern.compile(".*(TITLES?|SELECTED)")), SHORT_TIMEOUT_MS)
             ?: findNow(By.clazz("android.widget.EditText")))?.visibleBounds?.left
             ?: throw TourError("no title count in the library (on screen: ${textsOnScreen()})")
         val titleText = By.clazz("android.widget.TextView").text(anyCase)
