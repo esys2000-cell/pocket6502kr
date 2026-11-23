@@ -86,13 +86,14 @@ static void publish_frame(void) {
 }
 
 // ---- sound ----
-// The phone's sound stream (sound_stream.h), opened with the first machine
-// and kept, playing only while a machine runs unpaused; it goes on by
-// itself through the phone's output changing. s_sound is set once, on the
-// control thread, before the emulator thread first starts, and then only
-// read.
+// The phone's sound stream (sound_stream.h), playing only while a machine
+// runs unpaused; it goes on by itself through the phone's output changing.
+// It's asked for whenever a machine is about to play without one (so if the
+// phone has none to give at first, the next start or resume asks again),
+// then kept. Only the control thread sets s_sound; the emulator thread
+// reads it for the glitch count.
 
-static sound_stream *s_sound;
+static _Atomic(sound_stream *) s_sound;
 static atomic_int s_volume = 100;     // percent
 static atomic_bool s_muted;
 
@@ -108,23 +109,25 @@ static void play_sound(void *owner, int16_t *out, int32_t frames) {
     }
 }
 
-static void open_audio(void) {
-    if (!s_sound) s_sound = sound_stream_open("KEGS", 48000, play_sound, NULL);
-}
-
-// Plays only while a machine runs unpaused. Control thread.
+// Plays only while a machine runs unpaused, asking the phone for a stream
+// if there's none yet. Control thread.
 static void update_audio(void) {
-    if (!s_sound) return;
+    sound_stream *sound = atomic_load(&s_sound);
     if (atomic_load(&s_running) && !atomic_load(&s_paused)) {
-        sound_stream_play(s_sound);
-    } else {
-        sound_stream_pause(s_sound);
+        if (!sound) {
+            sound = sound_stream_open("KEGS", 48000, play_sound, NULL);
+            atomic_store(&s_sound, sound);
+        }
+        if (sound) sound_stream_play(sound);
+    } else if (sound) {
+        sound_stream_pause(sound);
     }
 }
 
 // Every glitch of the phone's sound since the app started, reopens included.
 static int32_t audio_xruns(void) {
-    return s_sound ? sound_stream_glitches(s_sound) : 0;
+    sound_stream *sound = atomic_load(&s_sound);
+    return sound ? sound_stream_glitches(sound) : 0;
 }
 
 // Once a second on the emulator thread: how the sound went (see
@@ -247,7 +250,6 @@ static int start_kegs(const char *dir, const char *rom) {
     s_ready = calloc((size_t)g_mainwin_kimage.a2_width * g_mainwin_kimage.a2_height, 4);
     kegs_machine_frame_size(s_border, &s_w, &s_h);
     pthread_mutex_unlock(&s_frame_lock);
-    open_audio();
     LOGI("KEGS started: frame %dx%d", s_w, s_h);
     return 0;
 }
