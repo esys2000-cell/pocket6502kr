@@ -92,14 +92,13 @@ private fun HostBox(hints: HintController, dialog: Boolean, modifier: Modifier, 
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(hints) {
-                // Sees every touch first: any closes the hint. One on the bubble is the
-                // bubble's alone, so nothing it covers is pressed; any other goes on as it was.
-                // Once the fingers lift, a touch that didn't move (a tap, a long press) answered
-                // the hint; a scroll didn't, so a hint used up only when answered comes back.
+                // Sees every touch first: any closes the hint (one that stays on a scroll
+                // waits to hear whether the touch moved). One on the bubble is the bubble's
+                // alone, so nothing it covers is pressed; any other goes on as it was.
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val onBubble = bubble.value?.contains(down.position.x, down.position.y) == true
-                    val closed = hints.touchDown(SystemClock.uptimeMillis())
+                    hints.touchDown(SystemClock.uptimeMillis())
                     if (onBubble) down.consume()
                     var moved = false
                     do {
@@ -107,7 +106,7 @@ private fun HostBox(hints: HintController, dialog: Boolean, modifier: Modifier, 
                         if (onBubble) event.changes.forEach { it.consume() }
                         if (event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) moved = true
                     } while (event.changes.any { it.pressed })
-                    if (closed != null && !moved) hints.answered(closed)
+                    hints.touchEnded(SystemClock.uptimeMillis(), moved)
                 }
             }
     ) {

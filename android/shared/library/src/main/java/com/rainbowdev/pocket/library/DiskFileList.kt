@@ -37,12 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
-import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.media.DiskDocument
@@ -116,16 +116,17 @@ internal fun DiskFileListPane(
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
         val selection = editing?.takeIf { it.selected.isNotEmpty() }
-        // HOLD TO SELECT points at the first folder or file fully in view (not ".."), wherever the list is scrolled.
-        val rowIds = remember(list.subfolders, list.files) { (list.subfolders + list.files).map { it.documentId } }
+        // HOLD TO SELECT points at a still spot: one row big, where the first folder or file
+        // (not "..") sits with the list at the top. Every row is the same height.
+        val gapPx = with(LocalDensity.current) { LIST_GAP.roundToPx() }
         val firstRowItem = if (list.canGoBack) 1 else 0
         val canHold = editing != null && selection == null
-        val holdHintAt by remember(listState, rowIds, firstRowItem, canHold) {
+        val holdSpot by remember(listState, firstRowItem, canHold, gapPx) {
             derivedStateOf {
                 if (!canHold) null
                 else listState.layoutInfo.visibleItemsInfo
-                    .firstOrNull { it.offset >= 0 && it.index >= firstRowItem }
-                    ?.let { rowIds.getOrNull(it.index - firstRowItem) }
+                    .firstOrNull { it.index >= firstRowItem }
+                    ?.let { HoldSpot.at(firstRowItem, columns = 1, item = IntSize(listState.layoutInfo.viewportSize.width, it.size), gap = gapPx) }
             }
         }
         editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
@@ -161,7 +162,7 @@ internal fun DiskFileListPane(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(end = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(LIST_GAP)
                 ) {
                     if (list.canGoBack) {
                         item { BackRow(list.onBack) }
@@ -175,7 +176,6 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
-                                .hintTarget(HintTarget.LIST_ROW_IN_VIEW, enabled = folder.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -204,7 +204,6 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
-                                .hintTarget(HintTarget.LIST_ROW_IN_VIEW, enabled = doc.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -230,6 +229,7 @@ internal fun DiskFileListPane(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight()
                 )
+                HoldHintSpot(HintTarget.LIST_HOLD_SPOT, holdSpot)
             }
         } else if (hasDiskFolder) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -358,3 +358,6 @@ private fun TypeBadge(extension: String, style: TextStyle, width: Dp) {
             .width(width)
     )
 }
+
+/** The gap between the list's rows. */
+private val LIST_GAP = 2.dp

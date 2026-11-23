@@ -51,68 +51,52 @@ class HintControllerTest {
     }
 
     private val inLibrary = HintSignals(front = HintLayer.LIBRARY)
-    private val gridTile = setOf(HintTarget.GRID_TILE_IN_VIEW)
+    private val gridSpot = setOf(HintTarget.GRID_HOLD_SPOT)
 
     @Test
-    fun aScrollAsItAppearsClosesAHintUsedUpWhenReadButItComesBack() {
-        run(inLibrary, gridTile)
-        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
-        assertTrue("shown isn't used up yet", store.seen.isEmpty())
-
-        val closed = hints.touchDown(now)
-        assertNull("a touch closes it at once", hints.current)
-        assertEquals(HintId.GRID_HOLD_TO_SELECT, closed?.id)
-        // The touch was a scroll: no answered().
-        run(inLibrary, gridTile, ms = HintController.GAP_MS + HintController.SETTLE_MS + 200)
-        assertEquals("it shows again once the grid settles", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
-    }
-
-    @Test
-    fun aScrollAfterAHintHadTimeToBeReadUsesItUp() {
-        run(inLibrary, gridTile)
-        run(inLibrary, gridTile, ms = HintController.READ_MS)
+    fun aHintThatStaysOnScrollStaysThroughAScroll() {
+        run(inLibrary, gridSpot)
         assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
 
         hints.touchDown(now)
-        // The touch was a scroll, but the hint had been there long enough to read.
-        assertEquals("read, so used up", setOf("grid_hold_to_select"), store.seen)
-        run(inLibrary, gridTile, ms = 5_000)
-        assertNull("it doesn't come back after the scroll", hints.current)
+        assertEquals("the finger going down doesn't close it", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+        hints.touchEnded(now + 400, moved = true)
+        assertEquals("a scroll leaves it up", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
     }
 
     @Test
-    fun aTapOrAHoldAnswersAHintSoItsUsedUp() {
-        run(inLibrary, gridTile)
-        hints.answered(hints.touchDown(now)!!)
-        assertEquals(setOf("grid_hold_to_select"), store.seen)
-        run(inLibrary, gridTile, ms = 5_000)
+    fun aTapOrAHoldClosesAHintThatStaysOnScroll() {
+        run(inLibrary, gridSpot)
+        hints.touchDown(now)
+        hints.touchEnded(now + 100, moved = false)
+        assertNull("a tap or a long press closes it", hints.current)
+    }
+
+    @Test
+    fun aHintThatStaysOnScrollIsUsedUpAsItAppearsAndNeverComesBack() {
+        run(inLibrary, gridSpot)
+        assertEquals("seen as it appeared", setOf("grid_hold_to_select"), store.seen)
+        hints.touchDown(now)
+        hints.touchEnded(now, moved = false)
+        run(inLibrary, gridSpot, ms = 5_000)
         assertNull(hints.current)
     }
 
     @Test
-    fun aHintUsedUpWhenReadIsUsedUpWhenLeftItsFullTimeOrByAControllerPress() {
-        run(inLibrary, gridTile, ms = HintController.SETTLE_MS + HintController.SHOW_MS + 200)
-        assertEquals("left its full time", setOf("grid_hold_to_select"), store.seen)
-
-        store.seen = emptySet()
-        run(inLibrary, gridTile, ms = HintController.GAP_MS + HintController.SETTLE_MS + 200)
-        hints.dismiss(now)
-        assertEquals("a controller press", setOf("grid_hold_to_select"), store.seen)
+    fun aHintThatAppearsDuringATouchIsntClosedWhenItLifts() {
+        hints.touchDown(now)
+        run(inLibrary, gridSpot)
+        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+        hints.touchEnded(now, moved = false)
+        assertEquals("that touch was before it showed", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
     }
 
     @Test
-    fun aHintUsedUpWhenShownStaysUsedUpWhateverTheTouch() {
+    fun anyOtherHintGoesAsTheFingerGoesDown() {
         run(inController)
         hints.touchDown(now)
-        assertEquals("seen as it appeared, scroll or not", setOf("controller_mode"), store.seen)
-    }
-
-    @Test
-    fun aHintGoneOutOfViewBeforeItsReadIsntUsedUp() {
-        run(inLibrary, gridTile)
-        run(inLibrary, emptySet(), ms = 300)
-        assertNull("its tile scrolled away", hints.current)
-        assertTrue(store.seen.isEmpty())
+        assertNull("out of the way at once, scroll or not", hints.current)
+        assertEquals("seen as it appeared", setOf("controller_mode"), store.seen)
     }
 
     @Test
