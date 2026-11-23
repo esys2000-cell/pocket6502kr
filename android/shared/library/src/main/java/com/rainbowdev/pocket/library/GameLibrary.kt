@@ -76,7 +76,7 @@ class GameLibrary(
      * for. While another loads (a moment) a tap on the cards does nothing,
      * rather than change the wrong folder.
      */
-    private val settledFolder: DiskPlace? get() = folder?.takeIf { it == shownFolder }
+    val settledFolder: DiskPlace? get() = folder?.takeIf { it == shownFolder }
 
     /**
      * Mid-game, the browser starts on the running game's page (section 4a):

@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.design.theme.PocketColors
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import kotlinx.coroutines.Dispatchers
@@ -65,25 +68,25 @@ fun GameCard(
     picture: java.io.File? = null,
     /** When this card's picture last changed (GameLibrary.pictureStamp); a new value reloads it. */
     pictureStamp: Long = 0L,
+    /** Its part in the grid's selection; null when cards can't be selected (choosing a disk). */
+    selection: TileSelection? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val selected = inDrive != null
+    val inADrive = inDrive != null
     val shape = RoundedCornerShape(8.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(PocketTheme.colors.PanelRaised)
-            .border(
-                width = 1.dp,
-                color = if (selected) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
-                shape = shape
-            )
-            .phosphorClickable(onClick = onClick)
+            .tileBorder(PocketTheme.colors, selection, shape, inDrive = inADrive)
+            .tileClicks(selection, onClick)
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)
             MachineTab(game.group.tag, Modifier.align(Alignment.TopStart))
+            if (selection?.selected == true) SelectedTick(Modifier.align(Alignment.TopEnd))
         }
         // Badges sit on a strip under the picture, not on it, so only the
         // small machine tab covers the game's title (usually at the top of the screen).
@@ -126,7 +129,7 @@ fun GameCard(
                     .then(
                         // A long subtitle scrolls once; on the card in a drive it keeps scrolling.
                         if (game.subtitle != null) Modifier.basicMarquee(
-                            iterations = if (selected) Int.MAX_VALUE else 1,
+                            iterations = if (inADrive) Int.MAX_VALUE else 1,
                             animationMode = MarqueeAnimationMode.Immediately
                         ) else Modifier
                     )
@@ -268,23 +271,62 @@ private fun Badge(text: String, color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-/** A subfolder in the grid. */
+/**
+ * A card's or folder tile's part in the grid's selection: whether it's
+ * [selected], whether [anySelected] tile is, and [onHold], what a long
+ * press does (select it, or take it out). While [anySelected], a tap does
+ * [onHold] too ([tileClicks]).
+ */
+class TileSelection(val selected: Boolean, val anySelected: Boolean, val onHold: () -> Unit)
+
+/** A selected tile's bright border; else a card in a drive's, else the plain one. */
+private fun Modifier.tileBorder(colors: PocketColors, selection: TileSelection?, shape: RoundedCornerShape, inDrive: Boolean = false): Modifier =
+    when {
+        selection?.selected == true -> border(2.dp, colors.PhosphorBright, shape)
+        inDrive -> border(1.dp, colors.Phosphor, shape)
+        else -> border(1.dp, colors.Divider, shape)
+    }
+
+/** A tap opens the tile, or, while anything is selected, selects it or takes it out; a long press does that too. */
+private fun Modifier.tileClicks(selection: TileSelection?, onOpen: () -> Unit): Modifier =
+    semantics { selected = selection?.selected == true }.phosphorClickable(
+        onLongClick = selection?.onHold,
+        onLongClickLabel = selection?.let { if (it.selected) "Deselect" else "Select" }
+    ) {
+        if (selection != null && selection.anySelected) selection.onHold() else onOpen()
+    }
+
+/** The ✓ in a selected tile's corner. */
 @Composable
-fun FolderCard(name: String, onClick: () -> Unit) {
+private fun SelectedTick(modifier: Modifier) {
+    Text(
+        "✓",
+        color = PocketTheme.colors.Background,
+        fontFamily = PocketTheme.fontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        modifier = modifier.padding(4.dp).background(PocketTheme.colors.PhosphorBright, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp)
+    )
+}
+
+/** A subfolder in the grid. [selection]: its part in the grid's selection; null for "..", which can't be selected. */
+@Composable
+fun FolderCard(name: String, selection: TileSelection? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(PocketTheme.colors.PanelRaised)
-            .border(1.dp, PocketTheme.colors.Divider, shape)
-            .combinedClickable(onClick = onClick)
+            .tileBorder(PocketTheme.colors, selection, shape)
+            .tileClicks(selection, onClick)
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().aspectRatio(1.46f).background(PocketTheme.colors.FolderCardBg),
             contentAlignment = Alignment.Center
         ) {
             Text("📁", fontSize = 30.sp)
+            if (selection?.selected == true) SelectedTick(Modifier.align(Alignment.TopEnd))
         }
         // Same empty badge strip as GameCard, so rows line up.
         Spacer(Modifier.fillMaxWidth().height(STRIP_HEIGHT).background(PocketTheme.colors.CardBadgeStrip))

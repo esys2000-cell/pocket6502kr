@@ -14,6 +14,7 @@ import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
+import com.rainbowdev.pocket.library.CardEditing
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.DiskFileList
 import com.rainbowdev.pocket.library.DiskInUse
@@ -133,6 +134,16 @@ fun DiskBrowserContent(
                 machineRunning = emuState.machine.emuRunning,
                 runningGame = emuState.runningGame,
                 availableRoms = { model -> RomCatalog.validChoices(emuState.roms.statuses, model) },
+                editing = CardEditing(
+                    selection = browser.cardSelection,
+                    busy = browser.editing,
+                    problem = browser.problem,
+                    onToggleGame = browser::toggleCard,
+                    onToggleFolder = browser::toggleFolderTile,
+                    onClear = browser::clearCardSelection,
+                    onProblemSeen = browser::problemSeen,
+                    onDelete = { deletion -> browser.deleteCards(deletion, disksInUse(drives)) }
+                ),
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },

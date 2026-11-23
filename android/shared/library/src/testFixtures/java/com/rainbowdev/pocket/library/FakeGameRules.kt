@@ -40,3 +40,11 @@ val ORB_GAMES = FakeGameRules("orb", OrbModel.MARK_GROUP, "Mark")
 
 /** The Kit's games. */
 val KIT_GAMES = FakeGameRules("kit", KitModel.GROUP, "Kit")
+
+/** The Orb's games, with a matcher that keeps every name apart, as names like "Gold _ 16K" and "Gold _ 32K" are. */
+val ORB_GAMES_APART: GameRules = object : GameRules by ORB_GAMES {
+    override val naming = object : DiskNaming by ORB_GAMES.naming {
+        override fun groups(names: List<String>) = names.indices.map { listOf(it) }
+    }
+    override fun forDisks(disks: com.rainbowdev.pocket.core.DiskNames): GameRules = this
+}

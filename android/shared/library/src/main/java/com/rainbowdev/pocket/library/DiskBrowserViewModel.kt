@@ -93,6 +93,9 @@ class DiskBrowserViewModel(
     /** The plain list's selected rows (a long press starts selecting), by document id. */
     var selected by mutableStateOf<Set<String>>(emptySet()); private set
 
+    /** The game grid's selected cards and folder tiles (a long press starts selecting). */
+    var cardSelection by mutableStateOf(CardSelection()); private set
+
     /** A RENAME or DELETE is under way. */
     var editing by mutableStateOf(false); private set
 
@@ -208,23 +211,50 @@ class DiskBrowserViewModel(
         selected = emptySet()
     }
 
+    fun toggleCard(game: LibraryGame) {
+        cardSelection = cardSelection.toggleGame(game.id)
+    }
+
+    fun toggleFolderTile(folder: GameLibrary.SubFolder) {
+        cardSelection = cardSelection.toggleFolder(folder.documentId)
+    }
+
+    fun clearCardSelection() {
+        cardSelection = CardSelection()
+    }
+
     fun problemSeen() {
         problem = null
     }
 
     /** RENAME on the folder [folder] of the list: to [name], unless it holds a disk of [inUse]. */
     fun rename(folder: DiskDocument, name: String, inUse: List<DiskInUse>) =
-        edit { here -> editor.rename(folder, name, here, inUse) }
+        edit(listing?.place, ::clearSelection) { here -> editor.rename(folder, name, here, inUse) }
 
     /** DELETE on the list's [entries], unless one is or holds a disk of [inUse]. */
     fun delete(entries: List<DiskDocument>, inUse: List<DiskInUse>) =
-        edit { here -> editor.delete(entries, here, inUse) }
+        edit(listing?.place, ::clearSelection) { here -> editor.delete(entries, here, inUse) }
 
-    /** Runs [change] on the folder being shown, then shows it again, its cards too. */
-    private fun edit(change: suspend (DiskPlace) -> String?) {
-        // The folder whose rows are on screen, and selected.
-        val here = listing?.place ?: return
-        if (editing) return
+    /**
+     * DELETE in the grid: [deletion]'s files and folders, in the folder whose
+     * cards are on screen, unless one is or holds a disk of [inUse]. As the
+     * list's DELETE, so a card's name, picture and settings go too.
+     */
+    fun deleteCards(deletion: CardDeletion, inUse: List<DiskInUse>) =
+        edit(library.settledFolder, ::clearCardSelection) { here ->
+            val entries = here.disks.list(here.documentId) ?: return@edit "Can't read this folder"
+            val folderIds = deletion.folders.mapTo(HashSet()) { it.documentId }
+            val files = deletion.files.toSet()
+            editor.delete(entries.filter { if (it.isDirectory) it.documentId in folderIds else it.name in files }, here, inUse)
+        }
+
+    /**
+     * Runs [change] on [here], the folder whose rows or cards are on screen
+     * (and selected), then shows it again, its cards too; [onDone] clears
+     * the selection when it went through.
+     */
+    private fun edit(here: DiskPlace?, onDone: () -> Unit, change: suspend (DiskPlace) -> String?) {
+        if (here == null || editing) return
         editing = true
         viewModelScope.launch {
             problem = withContext(Dispatchers.IO) {
@@ -235,15 +265,18 @@ class DiskBrowserViewModel(
                 }
             }
             editing = false
-            // Refused ("eject it first"): the rows stay selected for another go.
-            if (problem == null) selected = emptySet()
+            // Refused ("eject it first"): the selection stays for another go.
+            if (problem == null) onDone()
             if (place == here) show(here)
         }
     }
 
     /** Shows [folder] in the plain list (one query) and, if [reopenCards], the grid. */
     private fun show(folder: DiskPlace?, reopenCards: Boolean = true) {
-        if (folder != place) selected = emptySet()
+        if (folder != place) {
+            selected = emptySet()
+            cardSelection = CardSelection()
+        }
         place = folder
         val request = ++generation
         if (reopenCards) library.open(folder)

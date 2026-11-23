@@ -424,6 +424,32 @@ Don't use **MOVE TO TITLE** to make one card hold a group such as *RPG*. BOOT
 would only start one of the games. The moved disks would also lose their names
 and their place in their own game.
 
+## Deleting games and folders {#deleting-cards}
+
+You can delete games and folders straight from the cards.
+
+1. Long-press a card or a folder card. It's selected, with a **✓** in its
+    corner.
+2. To select more, tap them. To unselect one, tap it again. The top bar shows
+    how many are selected.
+3. Tap **DELETE**, then **DELETE** again to confirm. Or tap **CANCEL** to
+    unselect everything.
+
+What goes:
+
+- **A game card** - all of its disk files in this folder. The question says how
+    many files that is. The card's name, picture and other changes go with it.
+- **A folder card** - the folder, with everything in it.
+
+What stays:
+
+- A disk the card shows **in** another folder. It belongs to that folder.
+- The game's saves.
+
+<div class="tip">You can't delete a game whose disk is in a drive. Eject the disk
+first. To delete a single disk of a game, use the file list (see <a
+href="#renaming-deleting">Renaming and deleting</a>).</div>
+
 ## Disks with several programs {#programs}
 
 Some disks hold several games or programs. Examples are compilations, cracked

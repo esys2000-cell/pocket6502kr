@@ -1,9 +1,7 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbSlots
-import com.rainbowdev.pocket.media.DiskNaming
 import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.FakeDiskFolder
 import org.junit.Assert.assertEquals
@@ -11,13 +9,7 @@ import org.junit.Test
 
 /** Cards from a folder's files on the Orb: what a download's files do (LibraryEdits.downloads). */
 class GameGrouperTest {
-    /** The Orb's rules, with a matcher that keeps every name apart, as names like "Gold _ 16K" and "Gold _ 32K" are. */
-    private val rules = object : GameRules by ORB_GAMES {
-        override val naming = object : DiskNaming by ORB_GAMES.naming {
-            override fun groups(names: List<String>) = names.indices.map { listOf(it) }
-        }
-        override fun forDisks(disks: DiskNames): GameRules = this
-    }
+    private val rules = ORB_GAMES_APART
 
     private val catalog = DiskCatalog(
         games = listOf("hop", "jump").associateWith { DiskCatalog.Game(it, it.uppercase()) },
