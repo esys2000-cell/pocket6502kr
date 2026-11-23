@@ -567,15 +567,6 @@ private fun ProfileRow(
                 fontSize = 10.sp
             )
         }
-        if (selected) {
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "SELECTED",
-                color = PocketTheme.colors.Amber,
-                fontFamily = PocketTheme.fontFamily,
-                fontSize = 10.sp
-            )
-        }
     }
     Box(
         Modifier

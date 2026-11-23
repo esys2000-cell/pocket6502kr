@@ -33,8 +33,8 @@ model in <span class="kbd">SYS</span> → **MODEL** first.
 The list (3) shows **MY PROFILES** first, then **BUILT-IN**. When you scroll,
 each heading stays at the top of the list until its profiles have gone by.
 
-- Tap a profile to select it. The selected profile has **SELECTED** at its
-    right end. The buttons act on that profile.
+- Tap a profile to select it. The selected profile is lit up, and the
+    buttons act on that profile.
 - The profile in use has **ACTIVE** at its right end. It's always shown
     first in its part of the list.
 
