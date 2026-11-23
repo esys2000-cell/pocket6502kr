@@ -21,6 +21,7 @@ import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DiskUnpack
 import com.rainbowdev.pocket.media.DocumentDiskFolder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -61,9 +62,21 @@ class GameLibrary(
     data class SubFolder(val name: String, val documentId: String)
 
     var status by mutableStateOf(Status.NO_FOLDER); private set
+    /** The folder asked for ([open]); its cards show once they're ready. */
     var folder by mutableStateOf<DiskPlace?>(null); private set
-    /** The folder [games] and [status] are for; lags [folder] while a folder loads. */
+    /**
+     * The folder on screen: [games], [subfolders], [files], [status] and the
+     * banners are all its, set together ([showBuilt], [showUnbuilt]). It
+     * lags [folder] while that one loads, so the screen never mixes two.
+     */
     var shownFolder by mutableStateOf<DiskPlace?>(null); private set
+
+    /**
+     * The folder the cards act on: the one shown, once it's the one asked
+     * for. While another loads (a moment) a tap on the cards does nothing,
+     * rather than change the wrong folder.
+     */
+    val settledFolder: DiskPlace? get() = folder?.takeIf { it == shownFolder }
 
     /**
      * Mid-game, the browser starts on the running game's page (section 4a):
@@ -134,7 +147,7 @@ class GameLibrary(
 
     /** The picture file for [game] in the folder being browsed (it may not exist). */
     fun pictureFile(game: LibraryGame): java.io.File? =
-        folder?.let { store.pictureFile(it.libraryKey, game.id) }
+        shownFolder?.let { store.pictureFile(it.libraryKey, game.id) }
 
     /** The ids of a folder's cards, from its [snapshot] and [edits]: whose pictures go with the folder. */
     suspend fun cardIds(snapshot: LibraryStore.Snapshot, edits: LibraryEdits): List<String> {
@@ -168,15 +181,7 @@ class GameLibrary(
                 // stays with it when files are added or renamed.
                 var id = target.game.id
                 if (GameGrouper.needsPin(id)) {
-                    val current = folder?.takeIf { it.libraryKey == target.folderKey }
-                    val before = if (current != null) edits else withContext(Dispatchers.IO) { store.edits(target.folderKey) }
-                    val (after, newId) = pinned(before, target.game, target.folderKey)
-                    id = newId
-                    withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.folderKey, after) } }
-                    if (current != null && folder == current) {
-                        edits = after
-                        withContext(Dispatchers.IO) { store.snapshot(current.libraryKey) }?.let { applySnapshot(current, it) }
-                    }
+                    editFolder(target.folderKey) { e -> pinned(e, target.game, target.folderKey).also { id = it.second }.first }
                 }
                 val file = store.pictureFile(target.folderKey, id)
                 if (save(file)) {
@@ -196,34 +201,29 @@ class GameLibrary(
     fun open(newFolder: DiskPlace?) {
         job?.cancel()
         folder = newFolder
-        folderChanged = false
-        fileCountHint = null
         if (newFolder == null) {
-            status = Status.NO_FOLDER
-            games = emptyList(); subfolders = emptyList(); files = emptyMap(); folderRules = rules
-            shownFolder = null
+            showUnbuilt(null, Status.NO_FOLDER, LibraryEdits(), emptyList(), fileCount = null)
             return
         }
+        // The folder on screen stays, whole, until this one's cards are ready.
         job = scope.launch {
             val snapshot = withContext(Dispatchers.IO) { store.snapshot(newFolder.libraryKey) }
-            edits = withContext(Dispatchers.IO) { store.edits(newFolder.libraryKey) }
+            val folderEdits = withContext(Dispatchers.IO) { store.edits(newFolder.libraryKey) }
             if (snapshot == null) {
-                games = emptyList(); files = emptyMap(); folderRules = rules
-                status = Status.NOT_BUILT
-                shownFolder = newFolder
                 // Subfolders are still shown, so the user can go into one.
                 val entries = withContext(Dispatchers.IO) {
                     newFolder.disks.list(newFolder.documentId)
                 }.orEmpty()
                 if (folder != newFolder) return@launch
-                subfolders = entries.filter { it.isDirectory }.map { SubFolder(it.name, it.documentId) }
-                    .sortedBy { it.name.lowercase() }
-                fileCountHint = entries.count { !it.isDirectory && slots.anyMayTake(it.name) }
+                showUnbuilt(
+                    newFolder, Status.NOT_BUILT, folderEdits,
+                    entries.filter { it.isDirectory }.map { SubFolder(it.name, it.documentId) }.sortedBy { it.name.lowercase() },
+                    fileCount = entries.count { !it.isDirectory && slots.anyMayTake(it.name) }
+                )
                 return@launch
             }
-            applySnapshot(newFolder, snapshot)
-            status = Status.READY
-            shownFolder = newFolder
+            val built = withContext(Dispatchers.Default) { cards(snapshot, catalog(), folderEdits) }
+            showBuilt(newFolder, snapshot, built, folderEdits, Status.READY)
             loadElsewhere(newFolder)
             val modified = withContext(Dispatchers.IO) {
                 newFolder.disks.lastModified(newFolder.documentId)
@@ -252,12 +252,12 @@ class GameLibrary(
                 store.snapshot(target.libraryKey)?.withListedSizes(listed)?.also { store.saveSnapshot(target.libraryKey, it) }
             }
         } ?: return
-        if (folder == target) applySnapshot(target, updated)
+        remakeCards(target, updated)
     }
 
     /** BUILD, UPDATE and REFRESH: list the folder and make its cards. */
     fun build() {
-        val target = folder ?: return
+        val target = settledFolder ?: return
         job?.cancel()
         job = scope.launch {
             status = Status.BUILDING
@@ -299,13 +299,12 @@ class GameLibrary(
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
                 val partial = withContext(Dispatchers.Default) { cards(snapshot, cat, edits, names.take(done), diskGroups) }
-                applyFiles(target, snapshot, partial)
+                showBuilt(target, snapshot, partial, edits, Status.BUILDING)
                 progress = done to names.size
             }
             if (folder != target) return@launch
             withContext(Dispatchers.IO) { store.writes.withLock { store.saveSnapshot(target.libraryKey, snapshot) } }
             status = Status.READY
-            shownFolder = target
             loadElsewhere(target)
         }
     }
@@ -333,7 +332,7 @@ class GameLibrary(
      * arrive together).
      */
     fun addDownloaded(added: List<Pair<String, String>>) {
-        val target = folder ?: return
+        val target = settledFolder ?: return
         // A zip waits for UPDATE, which reads the disk inside.
         val disks = added.filter { (name, _) -> slots.anyTakes(name) }
         if (status != Status.READY || disks.isEmpty()) return
@@ -352,12 +351,24 @@ class GameLibrary(
                 withContext(Dispatchers.IO) { store.saveSnapshot(target.libraryKey, updated) }
                 updated
             }
-            if (folder == target) applySnapshot(target, updated)
+            remakeCards(target, updated)
         }
     }
 
+    /**
+     * A download's [saved] files share a card from now on
+     * ([LibraryEdits.downloads]): one game whose names the catalog can't
+     * place stays one card.
+     */
+    fun recordDownload(saved: DownloadSaved) {
+        if (!saved.sharesACard) return
+        val card = GameGrouper.newCardId()
+        // Undispatched: the open folder's edits change at once, before its new disks' cards are added.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { editFolder(saved.folder.libraryKey) { it.withDownload(saved, card) } }
+    }
+
     fun rename(game: LibraryGame, title: String?) {
-        val key = folder?.libraryKey ?: return
+        val key = settledFolder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
             val renames = e.renames.toMutableMap()
@@ -371,7 +382,7 @@ class GameLibrary(
      * it a single title); null brings back the catalog's list.
      */
     fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
-        val key = folder?.libraryKey ?: return
+        val key = settledFolder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
             val clean = programs?.let(LibraryEdits::cleanPrograms)
@@ -393,7 +404,7 @@ class GameLibrary(
      * the answer when BOOT asked). The disk BOOT starts anyway keeps no edit.
      */
     fun setBoot(game: LibraryGame, fileName: String) {
-        val key = folder?.libraryKey ?: return
+        val key = settledFolder?.libraryKey ?: return
         val pick = game.bootPick(fileName)
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
@@ -404,7 +415,7 @@ class GameLibrary(
 
     /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
     fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
-        val key = folder?.libraryKey ?: return
+        val key = settledFolder?.libraryKey ?: return
         val choices = roms.choicesFor(game.group)
         if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
         edit { e0 ->
@@ -418,7 +429,7 @@ class GameLibrary(
 
     /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
     fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
-        val key = folder?.libraryKey ?: return
+        val key = settledFolder?.libraryKey ?: return
         if (model is GameChoice.Own && model.value !in models.modelsOf(game.group)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
@@ -467,7 +478,7 @@ class GameLibrary(
      * id first, so the move doesn't change which card is which.
      */
     fun move(fileName: String, from: LibraryGame, to: LibraryGame?, asCatalogDisk: String? = null) {
-        val folderKey = folder?.libraryKey ?: return
+        val folderKey = settledFolder?.libraryKey ?: return
         edit { e0 ->
             var e = pinned(e0, from, folderKey).first
             val toId = if (to == null) GameGrouper.newCardId() else pinned(e, to, folderKey).also { e = it.first }.second
@@ -502,23 +513,47 @@ class GameLibrary(
     /** PUT BACK: undoes MOVE TO TITLE… for [fileName]. */
     fun putBack(fileName: String) = edit { it.withoutMove(fileName) }
 
+    /**
+     * Changes the edits of the folder [folderKey], open or not: the open
+     * one's through [edit], so its cards follow; another's read, changed and
+     * written under the store's lock, so no other change is lost between.
+     * [change] runs on the caller's thread.
+     */
+    private suspend fun editFolder(folderKey: String, change: (LibraryEdits) -> LibraryEdits) {
+        if (settledFolder?.libraryKey == folderKey) {
+            edit(change)
+            return
+        }
+        store.writes.withLock {
+            val before = withContext(Dispatchers.IO) { store.edits(folderKey) }
+            val after = change(before)
+            withContext(Dispatchers.IO) { store.saveEdits(folderKey, after) }
+        }
+    }
+
     private fun edit(change: (LibraryEdits) -> LibraryEdits) {
-        val target = folder ?: return
+        val target = settledFolder ?: return
         edits = change(edits)
         val saved = edits
         scope.launch {
             withContext(Dispatchers.IO) { store.writes.withLock { store.saveEdits(target.libraryKey, saved) } }
             val snapshot = withContext(Dispatchers.IO) { store.snapshot(target.libraryKey) } ?: return@launch
-            if (folder == target) applySnapshot(target, snapshot)
+            remakeCards(target, snapshot)
         }
     }
 
-    private suspend fun applySnapshot(target: DiskPlace, snapshot: LibraryStore.Snapshot) {
+    /**
+     * The cards of [target] made again from its [snapshot] after a change (an
+     * edit, a download, a check), if it's still the settled folder on screen.
+     */
+    private suspend fun remakeCards(target: DiskPlace, snapshot: LibraryStore.Snapshot) {
+        if (settledFolder != target) return
         val cat = catalog()
         val built = withContext(Dispatchers.Default) {
             cards(snapshot, cat, edits)
         }
-        applyFiles(target, snapshot, built)
+        // Its status stays (BUILD may be under way); not if another folder was asked for meanwhile.
+        if (settledFolder == target) showBuilt(target, snapshot, built, edits, status)
     }
 
     /** The cards of [names], the [snapshot]'s files or (BUILD showing them as it goes) the first of them. */
@@ -541,7 +576,7 @@ class GameLibrary(
      */
     suspend fun groupOf(game: LibraryGame): ModelGroup {
         if (game.groupSure) return game.group
-        val target = folder ?: return game.group
+        val target = settledFolder ?: return game.group
         val names = game.presentDisks.map { it.fileName }
         val snapshot = withContext(Dispatchers.IO) {
             store.writes.withLock {
@@ -560,7 +595,7 @@ class GameLibrary(
         } ?: return game.group
         val diskGroups = snapshot.diskGroups(rules)
         val found = names.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
-        if (found != null && folder == target) applySnapshot(target, snapshot)
+        if (found != null) remakeCards(target, snapshot)
         return found ?: game.group
     }
 
@@ -592,14 +627,44 @@ class GameLibrary(
         }
     }
 
-    private fun applyFiles(target: DiskPlace, snapshot: LibraryStore.Snapshot, built: List<LibraryGame>) {
+    /**
+     * Shows [target]'s cards, [built] from its [snapshot] with [folderEdits],
+     * in one step: everything on screen is [target]'s at once. Not if
+     * another folder was asked for since. The "changed" banner is the
+     * folder's own: it starts off until the cheap check says otherwise.
+     */
+    private fun showBuilt(
+        target: DiskPlace,
+        snapshot: LibraryStore.Snapshot,
+        built: List<LibraryGame>,
+        folderEdits: LibraryEdits,
+        newStatus: Status
+    ) {
         if (folder != target) return
+        if (shownFolder != target) {
+            folderChanged = false
+            fileCountHint = null
+        }
+        edits = folderEdits
         files = snapshot.files.associate { (name, id) ->
             name to FileRef(name, Uri.parse(target.disks.uri(id)))
         }
         subfolders = snapshot.folders.map { SubFolder(it.first, it.second) }.sortedBy { it.name.lowercase() }
         folderRules = snapshot.rules(rules)
         games = built
+        status = newStatus
+        shownFolder = target
+    }
+
+    /** Shows [target] with no cards ([newStatus]: not built, or no folder at all), in one step, as [showBuilt]. */
+    private fun showUnbuilt(target: DiskPlace?, newStatus: Status, folderEdits: LibraryEdits, folders: List<SubFolder>, fileCount: Int?) {
+        edits = folderEdits
+        games = emptyList(); files = emptyMap(); folderRules = rules
+        subfolders = folders
+        folderChanged = false
+        fileCountHint = fileCount
+        status = newStatus
+        shownFolder = target
     }
 
     /**

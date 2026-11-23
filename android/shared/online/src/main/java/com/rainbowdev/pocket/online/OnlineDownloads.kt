@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.rainbowdev.pocket.core.Packing
+import com.rainbowdev.pocket.library.DownloadSaved
 import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -26,7 +27,7 @@ import java.io.File
  * The browser's downloads, each row's [DownloadState] by its URL: a few at
  * a time, fetched ([OnlineFetch]) into [staging], then saved into the
  * user's folder ([DownloadSaver]), asking first when that would replace
- * the user's files. They run in [scope] until [cancelAll]; [clock] times
+ * the user's files. They run in [scope] until [close]; [clock] times
  * the rows (the screen's clock).
  */
 class OnlineDownloads(
@@ -46,7 +47,7 @@ class OnlineDownloads(
     val states: SnapshotStateMap<String, DownloadState> = mutableStateMapOf()
 
     /** A download waiting on REPLACE DISK FILE?: the file is already in the folder. */
-    data class PendingReplace(val entry: OnlineEntry.File, val folder: DiskPlace, val onRefreshFolder: () -> Unit)
+    data class PendingReplace(val entry: OnlineEntry.File, val folder: DiskPlace, val onSaved: (DownloadSaved) -> Unit)
 
     var pendingReplace by mutableStateOf<PendingReplace?>(null)
         private set
@@ -60,9 +61,9 @@ class OnlineDownloads(
     /**
      * DOWNLOAD tapped: asks first if a file of that name is already in
      * [folder], instead of Android saving a "name (1).dsk" copy.
-     * [onRefreshFolder] is called once it's saved.
+     * [onSaved] is told what went into the folder once it's saved.
      */
-    fun request(entry: OnlineEntry.File, folder: DiskPlace, onRefreshFolder: () -> Unit) {
+    fun request(entry: OnlineEntry.File, folder: DiskPlace, onSaved: (DownloadSaved) -> Unit) {
         val key = entry.url
         if (states[key]?.active == true) return
         // Shown at once: the folder check below can take a second or two.
@@ -70,15 +71,15 @@ class OnlineDownloads(
         // A zip is unpacked, so the zip's own name isn't saved: its disks are
         // checked once it's here (REPLACE DISK FILES?).
         if (Packing.isZip(entry.name)) {
-            start(entry, folder, onRefreshFolder, replace = false)
+            start(entry, folder, onSaved, replace = false)
             return
         }
         scope.launch {
             if (withContext(io) { saver.isInFolder(folder, entry.name) }) {
                 states.remove(key)
-                pendingReplace = PendingReplace(entry, folder, onRefreshFolder)
+                pendingReplace = PendingReplace(entry, folder, onSaved)
             } else {
-                start(entry, folder, onRefreshFolder, replace = false)
+                start(entry, folder, onSaved, replace = false)
             }
         }
     }
@@ -86,7 +87,7 @@ class OnlineDownloads(
     fun confirmReplace() {
         val p = pendingReplace ?: return
         pendingReplace = null
-        start(p.entry, p.folder, p.onRefreshFolder, replace = true)
+        start(p.entry, p.folder, p.onSaved, replace = true)
     }
 
     fun cancelReplace() {
@@ -99,13 +100,18 @@ class OnlineDownloads(
         p.answer.complete(choice)
     }
 
-    /** The browser closed: downloads running or waiting stop and their rows go; finished ones stay. */
-    fun cancelAll() {
+    /**
+     * The browser closed: downloads running or waiting stop, a question not
+     * answered is dropped, and every row shows ⬇ again. The disk folder's
+     * game cards show what was saved.
+     */
+    fun close() {
         work.cancelChildren()
-        states.keys.removeAll { key -> states[key]?.active == true }
+        pendingReplace = null
+        states.clear()
     }
 
-    private fun start(entry: OnlineEntry.File, folder: DiskPlace, onRefreshFolder: () -> Unit, replace: Boolean) {
+    private fun start(entry: OnlineEntry.File, folder: DiskPlace, onSaved: (DownloadSaved) -> Unit, replace: Boolean) {
         val key = entry.url
         val existing = states[key]
         if (existing != null && existing.active && existing !is DownloadState.Starting) return
@@ -123,7 +129,7 @@ class OnlineDownloads(
                     return@launch
                 }
                 states[key] = DownloadState.Complete(saved)
-                onRefreshFolder()
+                onSaved(DownloadSaved(folder, saved.savedFiles(entry.name)))
             } catch (e: CancellationException) {
                 states.remove(key)
                 throw e

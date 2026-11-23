@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.online
 
+import com.rainbowdev.pocket.library.DownloadSaved
 import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.FakeDiskFolder
 import kotlinx.coroutines.CompletableDeferred
@@ -52,7 +53,8 @@ class OnlineDownloadsTest {
         into.writeBytes(bytes)
     }
     private val staging by lazy { tmp.newFolder("cache") }
-    private var refreshed = 0
+    /** What each finished download told the library it saved. */
+    private val saves = mutableListOf<DownloadSaved>()
 
     private val downloads: OnlineDownloads by lazy {
         OnlineDownloads(
@@ -67,7 +69,7 @@ class OnlineDownloadsTest {
     private fun file(name: String, bytes: ByteArray = byteArrayOf(1)): OnlineEntry.File =
         OnlineEntry.File(name, "https://orb.example/$name").also { site[it.url] = bytes }
 
-    private fun request(entry: OnlineEntry.File) = downloads.request(entry, top) { refreshed++ }
+    private fun request(entry: OnlineEntry.File) = downloads.request(entry, top) { saves += it }
 
     private fun zipOf(vararg names: String): ByteArray = ByteArrayOutputStream().also { bytes ->
         ZipOutputStream(bytes).use { out ->
@@ -85,7 +87,7 @@ class OnlineDownloadsTest {
         request(karateka)
         assertEquals(DownloadState.Complete(SavedDownload.AsItIs), downloads.states[karateka.url])
         assertArrayEquals(byteArrayOf(1, 2), folder.bytes("Karateka.dsk"))
-        assertEquals(1, refreshed)
+        assertEquals("the library hears what was saved, and where", listOf(DownloadSaved(top, listOf("Karateka.dsk"))), saves)
         assertTrue("the staged file is gone", staging.listFiles()!!.isEmpty())
     }
 
@@ -113,6 +115,15 @@ class OnlineDownloadsTest {
             downloads.states[game.url]
         )
         assertArrayEquals(ByteArray(0), folder.bytes("Side B.dsk"))
+        assertEquals("the kept disk was the user's already, not this download's",
+            listOf(DownloadSaved(top, listOf("Side A.dsk"))), saves)
+    }
+
+    @Test
+    fun aZipsDisksAreToldToTheLibraryAsOneDownload() {
+        request(file("Game.zip", zipOf("Side A.dsk", "Side B.dsk", "notes.txt")))
+        assertEquals("its disks, as saved; the notes weren't",
+            listOf(DownloadSaved(top, listOf("Side A.dsk", "Side B.dsk"))), saves)
     }
 
     @Test
@@ -124,10 +135,11 @@ class OnlineDownloadsTest {
             DownloadState.Failed("This file is no longer on the Orb site. Tap ✕ to try again"),
             downloads.states[gone.url]
         )
+        assertTrue("nothing was saved, so the library hears nothing", saves.isEmpty())
     }
 
     @Test
-    fun closingTheBrowserStopsRunningDownloadsAndKeepsFinishedOnes() {
+    fun closingTheBrowserStopsRunningDownloadsAndForgetsFinishedOnes() {
         val done = file("Done.dsk")
         request(done)
         val slow = file("Slow.dsk")
@@ -135,14 +147,26 @@ class OnlineDownloadsTest {
         request(slow)
         assertTrue(downloads.states[slow.url] is DownloadState.InProgress)
 
-        downloads.cancelAll()
+        downloads.close()
         held.getValue(slow.url).complete(Unit)
 
-        assertEquals(setOf(done.url), downloads.states.keys)
-        assertEquals("the stopped download saved nothing", setOf("Done.dsk"), folder.paths)
+        assertTrue("reopened, every row shows ⬇ again: ${downloads.states}", downloads.states.isEmpty())
+        assertEquals("the finished download stays saved; the stopped one saved nothing", setOf("Done.dsk"), folder.paths)
+        assertEquals("the stopped one tells the library nothing", listOf(DownloadSaved(top, listOf("Done.dsk"))), saves)
         val again = file("Again.dsk")
         request(again)
         assertTrue("downloads start again after", downloads.states[again.url] is DownloadState.Complete)
+    }
+
+    @Test
+    fun closingTheBrowserDropsAReplaceQuestionNotAnswered() {
+        folder.add("Karateka.dsk")
+        request(file("Karateka.dsk"))
+        assertTrue("REPLACE DISK FILE? is asked", downloads.pendingReplace != null)
+
+        downloads.close()
+
+        assertNull("reopened, the browser doesn't ask again about a tap from before", downloads.pendingReplace)
     }
 
     @Test

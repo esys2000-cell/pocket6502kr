@@ -299,10 +299,7 @@ class TourDriver(val shotsDir: File) {
     }
 
     /** Holds [text] down past the long-press time, then lets go: a key held alone locks. */
-    fun hold(text: String) {
-        shown(text).click(ViewConfiguration.getLongPressTimeout() * HOLD_PRESSES)
-        settle(STEP_MS)
-    }
+    fun hold(text: String) = hold(shown(text))
 
     /** The lowest control showing exactly [text]: a dialog's button under a title of the same word (PASTE). */
     fun tapButton(text: String) {
@@ -538,9 +535,18 @@ class TourDriver(val shotsDir: File) {
      */
     fun openFolder(name: String) {
         openLibrary()
-        val card = find(By.clickable(true).hasDescendant(By.text("📁")).hasDescendant(By.text(name)))
+        folderCard(name).click()
+        settle(STEP_MS)
+    }
+
+    /** The grid's folder card [name] (📁 and the name), in view now. */
+    fun folderCard(name: String): UiObject2 =
+        find(By.clickable(true).hasDescendant(By.text("📁")).hasDescendant(By.text(name)))
             ?: throw TourError("no folder \"$name\" in the library (on screen: ${textsOnScreen()})")
-        card.click()
+
+    /** Holds [target] down past the long-press time, then lets go: a card or a row is selected. */
+    fun hold(target: UiObject2) {
+        target.click(ViewConfiguration.getLongPressTimeout() * HOLD_PRESSES)
         settle(STEP_MS)
     }
 
@@ -564,11 +570,20 @@ class TourDriver(val shotsDir: File) {
     fun card(title: String, shown: String = title, folder: String? = null): UiObject2 {
         folder?.let(::openFolder)
         openLibrary(search = title)
+        return cardInView(shown)
+    }
+
+    /**
+     * The card in view now whose title shows [shown] (any case), without
+     * searching: with its badges and title as descendants, as for [card].
+     */
+    fun cardInView(shown: String): UiObject2 {
         // Any case, like SEARCH itself. Only the cards, right of the drives: a
         // disk in a drive shows its file name there, which can match too.
         val anyCase = Pattern.compile(".*" + Pattern.quote(shown) + ".*", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
-        // The cards' top bar: the title count, or the SEARCH box in its place.
-        val cardsLeft = (find(By.text(Pattern.compile(".*TITLES?")), SHORT_TIMEOUT_MS)
+        // The cards' top bar: the title count, the SEARCH box in its place, or
+        // while cards are selected, how many are.
+        val cardsLeft = (find(By.text(Pattern.compile(".*(TITLES?|SELECTED)")), SHORT_TIMEOUT_MS)
             ?: findNow(By.clazz("android.widget.EditText")))?.visibleBounds?.left
             ?: throw TourError("no title count in the library (on screen: ${textsOnScreen()})")
         val titleText = By.clazz("android.widget.TextView").text(anyCase)
@@ -582,7 +597,7 @@ class TourDriver(val shotsDir: File) {
                 ?.let { return it }
             Thread.sleep(POLL_MS)
         }
-        throw TourError("no title \"$title\" in the library (on screen: ${textsOnScreen()})")
+        throw TourError("no title \"$shown\" in the library (on screen: ${textsOnScreen()})")
     }
 
     /** BOOTs [title] (in the subfolder [folder] if given) from its page and waits [waitMs] for the game to get going. */

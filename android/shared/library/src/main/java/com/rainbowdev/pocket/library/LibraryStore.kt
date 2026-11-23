@@ -212,9 +212,14 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
         snapshotFile(from).delete()
     }
 
+    /** Cards of the folder [folderKey] that are gone: their pictures go. */
+    fun forgetCards(folderKey: String, cardIds: Collection<String>) {
+        for (id in cardIds) pictureFile(folderKey, id).delete()
+    }
+
     /** A folder was deleted: its snapshot, edits and the pictures of [cardIds] go. */
     fun forgetFolder(folderKey: String, cardIds: Collection<String>) {
-        for (id in cardIds) pictureFile(folderKey, id).delete()
+        forgetCards(folderKey, cardIds)
         editsFile(folderKey).delete()
         snapshotFile(folderKey).delete()
     }

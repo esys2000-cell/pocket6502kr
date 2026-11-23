@@ -56,6 +56,15 @@ object ZipUnpack {
 
 /** What a finished download put in the folder. */
 sealed interface SavedDownload {
+    /**
+     * The files this put into the folder, as named there, from the download
+     * [downloadName]: a zip's disks the user kept were theirs already.
+     */
+    fun savedFiles(downloadName: String): List<String> = when (this) {
+        AsItIs, is ZipWithoutDisks -> listOf(downloadName)
+        is Unpacked -> disks.filterNot { it.kept }.map { it.name }
+    }
+
     /** The file, under its own name: a disk, a `.gz`, anything not a zip. */
     data object AsItIs : SavedDownload
 

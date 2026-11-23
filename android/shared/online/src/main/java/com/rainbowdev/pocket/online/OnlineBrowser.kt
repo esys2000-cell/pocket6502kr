@@ -31,6 +31,7 @@ import com.rainbowdev.pocket.design.components.FindBar
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.library.DownloadSaved
 import com.rainbowdev.pocket.library.FastScrollThumb
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskPlace
@@ -51,12 +52,12 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
     override fun BrowserPanel(
         visible: Boolean,
         downloadFolder: DiskPlace?,
-        onRefreshFolder: () -> Unit,
+        onSaved: (DownloadSaved) -> Unit,
         onClose: () -> Unit,
         modifier: Modifier
     ) {
         val context = LocalContext.current
-        // The panel's own: the list and the finished rows stay while it's hidden.
+        // Kept while the panel is closed: the lists already read. Its downloads stop, and their rows clear, when it closes.
         val scope = rememberCoroutineScope()
         val listing = remember { OnlineListing(source, scope) }
         val downloads = remember {
@@ -73,7 +74,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         if (visible) {
             DisposableEffect(Unit) {
                 onDispose {
-                    downloads.cancelAll()
+                    downloads.close()
                     listing.stop()
                 }
             }
@@ -81,7 +82,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                 listing = listing,
                 downloads = downloads,
                 downloadFolder = downloadFolder,
-                onRefreshFolder = onRefreshFolder,
+                onSaved = onSaved,
                 onClose = onClose,
                 modifier = modifier
             )
@@ -106,7 +107,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         listing: OnlineListing<P>,
         downloads: OnlineDownloads,
         downloadFolder: DiskPlace?,
-        onRefreshFolder: () -> Unit,
+        onSaved: (DownloadSaved) -> Unit,
         onClose: () -> Unit,
         modifier: Modifier = Modifier
     ) {
@@ -341,7 +342,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                             zipKeptHintHere = entry.url == zipKeptUrl,
                                             onDownload = {
                                                 downloadFolder?.let { folder ->
-                                                    downloads.request(entry, folder, onRefreshFolder)
+                                                    downloads.request(entry, folder, onSaved)
                                                 }
                                             }
                                         )

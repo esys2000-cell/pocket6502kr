@@ -65,7 +65,7 @@ object HintPlacements {
             return HintPlacement(x, clamp.y(y), emptyList())
         }
         val side = when {
-            target.top > screenHeight * 0.6f -> HintSide.ABOVE
+            isLow(target, screenHeight) -> HintSide.ABOVE
             roomRight >= bubbleWidth && roomRight >= roomLeft -> HintSide.RIGHT
             roomLeft >= bubbleWidth -> HintSide.LEFT
             roomAbove >= bubbleHeight -> HintSide.ABOVE
@@ -98,6 +98,32 @@ object HintPlacements {
             }
         }
     }
+
+    /**
+     * How wide a bubble may be ([maxWidth] at most) to sit beside [target],
+     * on a [screenWidth] screen, [gap] from it and [margin] from the edge:
+     * narrower, down to [minWidth], when the roomier side has only that
+     * much, so a wide target by an edge (the library's grid, with DRIVES on
+     * its left) gets its bubble beside it, not over it. [maxWidth] when a
+     * side has room for it, when neither has [minWidth], or for a target low
+     * on the screen, whose bubble goes above ([place]).
+     */
+    fun widthBeside(
+        target: HintRect,
+        maxWidth: Float,
+        minWidth: Float,
+        screenWidth: Float,
+        screenHeight: Float,
+        gap: Float,
+        margin: Float
+    ): Float {
+        if (isLow(target, screenHeight)) return maxWidth
+        val room = maxOf(target.left - gap - margin, screenWidth - target.right - gap - margin)
+        return if (room in minWidth..maxWidth) room else maxWidth
+    }
+
+    /** A target low on the screen (the toolbar): its bubble goes above. */
+    private fun isLow(target: HintRect, screenHeight: Float) = target.top > screenHeight * 0.6f
 
     /**
      * Places the bubble halfway between [left] and [right] (the two strips),

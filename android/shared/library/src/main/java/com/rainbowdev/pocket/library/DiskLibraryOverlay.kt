@@ -39,7 +39,7 @@ fun DiskLibrary(
     /** Where the online library saves what it downloads: the folder shown. */
     downloadFolder: DiskPlace?,
     onSetFolder: () -> Unit,
-    onRefreshFolder: () -> Unit,
+    onSaved: (DownloadSaved) -> Unit,
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list). */
     gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
@@ -147,7 +147,7 @@ fun DiskLibrary(
                     library.BrowserPanel(
                         visible = showOnline,
                         downloadFolder = downloadFolder,
-                        onRefreshFolder = onRefreshFolder,
+                        onSaved = onSaved,
                         onClose = { downloadMode = false },
                         modifier = Modifier
                             .width(halfWidth)

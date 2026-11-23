@@ -11,10 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
-import com.rainbowdev.pocket.core.anyMayTake
-import com.rainbowdev.pocket.core.slotFor
+import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
+import com.rainbowdev.pocket.library.CardEditing
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.library.DiskFileList
 import com.rainbowdev.pocket.library.DiskInUse
@@ -46,11 +46,8 @@ fun DiskBrowserContent(
     val drives = DriveContents.of(emuState.machine.model.slots, emuState.drives::diskIn)
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
-    // Every file this machine can use; a tap puts it in the highlighted drive, or the slot that takes it (slotFor).
-    val slots = emuState.machine.model.slots
-    val machineFiles = remember(browser.files, slots, choosing) {
-        if (choosing != null) browser.files else browser.files.filter { slots.anyMayTake(it.name) }
-    }
+    // The list shows every machine's files; a tap on one this model can't use says why (FileTap).
+    var notForThisModel by remember { mutableStateOf<String?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
@@ -81,19 +78,24 @@ fun DiskBrowserContent(
         val name = drive.diskName ?: return@mapNotNull null
         emulator.diskSource(drive.slot.id)?.let { DiskInUse(drive.slot.label, name, it) }
     }
+    // The plain list on screen, one folder's whole (it lags the folder asked for while that's read).
+    val listing = browser.listing
     Box {
     DiskLibrary(
         list = DiskFileList(
-            subfolders = browser.subfolders,
-            files = machineFiles,
-            canGoBack = browser.canGoBack,
+            subfolders = listing?.subfolders.orEmpty(),
+            files = listing?.files.orEmpty(),
+            canGoBack = listing?.place?.hasParent == true,
             onOpenFile = { doc ->
+                // The row is the listing's: its folder gives the disk's path.
+                val path = listing?.pathOf(doc.name)
                 if (choosing != null) {
-                    choosing.onChosen(Uri.parse(doc.uri), doc.name, browser.pathOf(doc.name))
+                    choosing.onChosen(Uri.parse(doc.uri), doc.name, path)
                     browser.finishChoosing()
                 } else {
-                    slots.slotFor(doc.name, emulator.slot(targetDrive))?.let { slot ->
-                        emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, slot.id, browser.pathOf(doc.name))
+                    when (val tap = FileTap.of(doc.name, emuState.machine.model, emulator.slot(targetDrive), emulator.machines::makersTaking)) {
+                        is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, path)
+                        is FileTap.NotForThisModel -> notForThisModel = tap.message
                     }
                 }
             },
@@ -122,17 +124,26 @@ fun DiskBrowserContent(
         hasDiskFolder = browser.disks != null,
         downloadFolder = browser.place,
         onSetFolder = onSetFolder,
-        onRefreshFolder = { browser.downloadsAdded() },
+        onSaved = browser::downloadSaved,
         onDismiss = { browser.close() },
         // Choosing a disk for something else: the plain list, without the game grid.
         gameGrid = if (choosing != null) null else { modifier, onShowList ->
             GameLibraryPane(
                 library = browser.library,
-                canGoBack = browser.canGoBack,
                 drives = drives,
                 machineRunning = emuState.machine.emuRunning,
                 runningGame = emuState.runningGame,
                 availableRoms = { model -> RomCatalog.validChoices(emuState.roms.statuses, model) },
+                editing = CardEditing(
+                    selection = browser.cardSelection,
+                    busy = browser.editing,
+                    problem = browser.problem,
+                    onToggleGame = browser::toggleCard,
+                    onToggleFolder = browser::toggleFolderTile,
+                    onClear = browser::clearCardSelection,
+                    onProblemSeen = browser::problemSeen,
+                    onDelete = { deletion -> browser.deleteCards(deletion, disksInUse(drives)) }
+                ),
                 actions = LibraryActions(
                     onOpenSubfolder = { sub -> browser.openSubfolder(sub.name, sub.documentId) },
                     onBack = { browser.goBack() },
@@ -164,6 +175,9 @@ fun DiskBrowserContent(
                 ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
             }
         }
+    }
+    notForThisModel?.let { message ->
+        NoticeDialog(title = FileTap.NOT_FOR_THIS_MODEL, message = message, onDismiss = { notForThisModel = null })
     }
     }
 }

@@ -115,8 +115,8 @@ internal fun DiskFileListPane(
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
         val selection = editing?.takeIf { it.selected.isNotEmpty() }
-        val holdHintAt = (list.subfolders.firstOrNull() ?: list.files.firstOrNull())
-            ?.documentId?.takeIf { editing != null && selection == null }
+        // HOLD TO SELECT frames the whole list while there's a folder or file to hold and nothing's selected.
+        val canHold = editing != null && selection == null && totalCount > 0
         editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
         else Row(
@@ -149,7 +149,8 @@ internal fun DiskFileListPane(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(end = 24.dp),
+                        .padding(end = 24.dp)
+                        .hintTarget(HintTarget.LIST_ROWS, enabled = canHold),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (list.canGoBack) {
@@ -164,7 +165,6 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
-                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = folder.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -193,7 +193,6 @@ internal fun DiskFileListPane(
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
-                                .hintTarget(HintTarget.LIST_FIRST_ROW, enabled = doc.documentId == holdHintAt)
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -272,28 +271,18 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
     val deletable = chosen.isNotEmpty() && chosen.all { it.canDelete }
     var renaming by remember { mutableStateOf<DiskDocument?>(null) }
     var deleting by remember { mutableStateOf<List<DiskDocument>?>(null) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(32.dp)
-            .hintTarget(HintTarget.LIST_SELECTION_BAR),
-        verticalAlignment = Alignment.CenterVertically
+    SelectionBar(
+        count = chosen.size,
+        hint = HintTarget.LIST_SELECTION_BAR,
+        busy = editing.busy,
+        canDelete = deletable,
+        onDelete = { deleting = chosen },
+        onCancel = editing.onClear
     ) {
-        Text(
-            text = "${chosen.size} SELECTED",
-            color = PocketTheme.colors.PhosphorBright,
-            fontSize = 10.sp,
-            fontFamily = PocketTheme.fontFamily,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.weight(1f))
         if (renamable != null) {
             SmallButton("RENAME", enabled = !editing.busy) { renaming = renamable }
             Spacer(modifier = Modifier.width(6.dp))
         }
-        SmallButton("DELETE", enabled = deletable && !editing.busy) { deleting = chosen }
-        Spacer(modifier = Modifier.width(6.dp))
-        SmallButton("CANCEL", onClick = editing.onClear)
     }
     renaming?.let { folder ->
         val others = entries.filter { it.documentId != folder.documentId }.map { it.name }

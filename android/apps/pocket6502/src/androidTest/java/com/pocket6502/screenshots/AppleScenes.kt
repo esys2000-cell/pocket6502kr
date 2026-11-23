@@ -165,6 +165,18 @@ internal object AppleScenes {
             shot("20-title-page")
             shot("23-move-to-title-button")
         },
+        // Held and tapped, never deleted: CANCEL ends it.
+        scene("03-library-select") {
+            launch()
+            ejectAll()
+            openLibrary()
+            hold(folderCard("C64GAMES"))
+            cardInView("A Question of").click()
+            cardInView("Adventure Construction").click()
+            waitFor("CANCEL")
+            shot("03-library-select")
+            tap("CANCEL")
+        },
         // Moves boulderdash_1.dsk to Bandits and puts it back (the backup covers it too).
         scene("22-move-to-title", "24-moved-disk", "25-put-back") {
             launch()

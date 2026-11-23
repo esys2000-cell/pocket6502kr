@@ -71,6 +71,32 @@ class HintPlacementTest {
     }
 
     @Test
+    fun aGridFillingTheRightGetsTheBubbleOnItsLeftNotOverItsCards() {
+        // The library's grid: everything right of DRIVES, under the top bar.
+        val grid = HintRect(300f, 40f, 1000f, 500f)
+        val p = place(grid)
+        assertEquals(HintSide.LEFT, p.arrows.single().side)
+        assertTrue("clear of the cards", p.x + 200f <= grid.left)
+    }
+
+    @Test
+    fun aBubbleNarrowsToFitBesideItsTarget() {
+        // DRIVES leaves 270 beside the grid: room for a 252-wide bubble, not a 260 one.
+        val grid = HintRect(270f, 40f, 1000f, 500f)
+        val w = HintPlacements.widthBeside(grid, maxWidth = 260f, minWidth = 200f, screenWidth = screenW, screenHeight = screenH, gap = 10f, margin = 8f)
+        assertEquals(252f, w)
+        assertEquals("then it fits on the left", HintSide.LEFT, place(grid, w = w).arrows.single().side)
+    }
+
+    @Test
+    fun aBubbleKeepsItsWidthWithRoomOrWithTooLittle() {
+        fun width(target: HintRect) = HintPlacements.widthBeside(target, 260f, 200f, screenW, screenH, gap = 10f, margin = 8f)
+        assertEquals("room to spare", 260f, width(HintRect(400f, 40f, 500f, 100f)))
+        assertEquals("under the narrowest: it goes over the target as before", 260f, width(HintRect(150f, 40f, 850f, 460f)))
+        assertEquals("low on the screen: it goes above", 260f, width(HintRect(220f, 420f, 1000f, 480f)))
+    }
+
+    @Test
     fun theBubbleStaysOnScreen() {
         val p = place(HintRect(970f, 460f, 1000f, 500f))
         assertTrue(p.x + 200f <= screenW - 8f)

@@ -1,8 +1,8 @@
 {
 "disks": {
 "(prev] z-force [side b].atr": {
-"boot": true,
-"game": "prev-z-force-atari-5930"
+"game": "prev-z-force-atari-5930",
+"label": "Side B"
 },
 "07 zgłoś się.atr": {
 "boot": true,
@@ -61,10 +61,10 @@
 "game": "1k-rainbox-atari-43080"
 },
 "1nvas0r [ntsc].xex": {
-"boot": true,
 "game": "1nvas0r-atari-45401"
 },
 "1nvas0r [pal].xex": {
+"boot": true,
 "game": "1nvas0r-atari-45401"
 },
 "2010 - the second odyssey _ side a.atr": {
@@ -191,10 +191,12 @@
 },
 "32_basic_programs_for_atari_side_a.atr": {
 "boot": true,
-"game": "32-basic-programs-for-the-atari-computer-atari-33773"
+"game": "32-basic-programs-for-the-atari-computer-atari-33773",
+"label": "Side A"
 },
 "32_basic_programs_for_atari_side_b.atr": {
-"game": "32-basic-programs-for-the-atari-computer-atari-33773"
+"game": "32-basic-programs-for-the-atari-computer-atari-33773",
+"label": "Side B"
 },
 "3d monster maze.xex": {
 "boot": true,
@@ -218,7 +220,6 @@
 "label": "Side B"
 },
 "4 star compilation - volume 2 _ crumble's crisis.atr": {
-"boot": true,
 "game": "4-star-compilation-volume-2-atari-7029",
 "label": "Crumble's Crisis"
 },
@@ -251,10 +252,10 @@
 "game": "747-flug-simulator-atari-6715"
 },
 "747 landing simulator.atr": {
+"boot": true,
 "game": "747-landing-simulator-atari-30"
 },
 "747 landing simulator.cas": {
-"boot": true,
 "game": "747-landing-simulator-atari-30"
 },
 "7er pinball.xex": {
@@ -358,17 +359,21 @@
 "game": "prev-lemmings-atari-12135"
 },
 "[prev] menace [side a].atr": {
-"game": "prev-menace-atari-3316"
+"boot": true,
+"game": "prev-menace-atari-3316",
+"label": "Side A"
 },
 "[prev] menace [side b].atr": {
-"game": "prev-menace-atari-3316"
+"game": "prev-menace-atari-3316",
+"label": "Side B"
 },
 "[prev] menace [side c].atr": {
-"game": "prev-menace-atari-3316"
+"game": "prev-menace-atari-3316",
+"label": "Side C"
 },
 "[prev] menace [side d].atr": {
-"boot": true,
-"game": "prev-menace-atari-3316"
+"game": "prev-menace-atari-3316",
+"label": "Side D"
 },
 "[prev] mr. proper.com": {
 "boot": true,
@@ -391,11 +396,13 @@
 "game": "prev-powerstar-atari-4111"
 },
 "[prev] project xanthien [side a].atr": {
-"game": "prev-project-xanthien-atari-4150"
+"boot": true,
+"game": "prev-project-xanthien-atari-4150",
+"label": "Side A"
 },
 "[prev] project xanthien [side b].atr": {
-"boot": true,
-"game": "prev-project-xanthien-atari-4150"
+"game": "prev-project-xanthien-atari-4150",
+"label": "Side B"
 },
 "[prev] puzmania.com": {
 "boot": true,
@@ -430,11 +437,13 @@
 "game": "prev-tetra-atari-7147"
 },
 "[prev] tommingi [side a].atr": {
-"game": "prev-tommingi-atari-6052"
+"boot": true,
+"game": "prev-tommingi-atari-6052",
+"label": "Side A"
 },
 "[prev] tommingi [side b].atr": {
-"boot": true,
-"game": "prev-tommingi-atari-6052"
+"game": "prev-tommingi-atari-6052",
+"label": "Side B"
 },
 "[prev] vicky.com": {
 "boot": true,
@@ -445,14 +454,15 @@
 "game": "prev-walka-ostateczna-atari-6452"
 },
 "[prev] z-force [side a].atr": {
-"game": "prev-z-force-atari-5930"
+"boot": true,
+"game": "prev-z-force-atari-5930",
+"label": "Side A"
 },
 "[prev] zumbaja.com": {
 "boot": true,
 "game": "prev-zumbaja-atari-4122"
 },
 "a _ mouse trap.cas": {
-"boot": true,
 "game": "volume-2-atari-1216",
 "label": "Mouse Trap"
 },
@@ -482,11 +492,13 @@
 "game": "a-zone-atari-6756"
 },
 "abc of cpr (the) [side a].atr": {
-"game": "abc-of-cpr-the-atari-12807"
+"boot": true,
+"game": "abc-of-cpr-the-atari-12807",
+"label": "Side A"
 },
 "abc of cpr (the) [side b].atr": {
-"boot": true,
-"game": "abc-of-cpr-the-atari-12807"
+"game": "abc-of-cpr-the-atari-12807",
+"label": "Side B"
 },
 "abc-123 match + fun with shapes.cas": {
 "boot": true,
@@ -629,16 +641,20 @@
 },
 "acls teaching series - disk 1 - cardiac arrest!.atr": {
 "boot": true,
-"game": "acls-teaching-series-atari-44174"
+"game": "acls-teaching-series-atari-44174",
+"label": "Disk 1"
 },
 "acls teaching series - disk 2 - acls protocols.atr": {
-"game": "acls-teaching-series-atari-44174"
+"game": "acls-teaching-series-atari-44174",
+"label": "Disk 2"
 },
 "acls teaching series - disk 3 - ekg teaching.atr": {
-"game": "acls-teaching-series-atari-44174"
+"game": "acls-teaching-series-atari-44174",
+"label": "Disk 3"
 },
 "acls teaching series - disk 4 - cardioquiz.atr": {
-"game": "acls-teaching-series-atari-44174"
+"game": "acls-teaching-series-atari-44174",
+"label": "Disk 4"
 },
 "acorn pinball.xex": {
 "boot": true,
@@ -669,10 +685,10 @@
 "game": "action-pinball-atari-18311"
 },
 "action quest.atx": {
+"boot": true,
 "game": "action-quest-atari-71"
 },
 "action quest.cas": {
-"boot": true,
 "game": "action-quest-atari-71"
 },
 "active reader - world of nature series _ side a.atr": {
@@ -691,6 +707,15 @@
 },
 "ad 2044 _ side b.atr": {
 "game": "ad-2044-atari-72",
+"label": "Side B"
+},
+"adalmar _ side a.atr": {
+"boot": true,
+"game": "adalmar-atari-29281",
+"label": "Side A"
+},
+"adalmar _ side b.atr": {
+"game": "adalmar-atari-29281",
 "label": "Side B"
 },
 "adam is me.atr": {
@@ -744,11 +769,11 @@
 "game": "advanced-pinball-simulator-atari-82"
 },
 "advencure _ 1.xex": {
+"boot": true,
 "game": "advencure-atari-88",
 "label": "1"
 },
 "advencure _ 2.xex": {
-"boot": true,
 "game": "advencure-atari-88",
 "label": "2"
 },
@@ -845,11 +870,17 @@
 "game": "adventure-island-atari-12353"
 },
 "adventure master [side a].atr": {
-"game": "adventure-master-atari-117"
+"boot": true,
+"game": "adventure-master-atari-117",
+"label": "Side A"
 },
 "adventure master [side b].atr": {
+"game": "adventure-master-atari-117",
+"label": "Side B"
+},
+"adventure no. 13 - the sorcerer of claymorgue castle.com": {
 "boot": true,
-"game": "adventure-master-atari-117"
+"game": "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109"
 },
 "adventure no. 4 - voodoo castle by adventure international (uk).cas": {
 "boot": true,
@@ -925,11 +956,13 @@
 "label": "Side B"
 },
 "adventures of buckaroo banzai (the) [side a].atr": {
-"game": "adventures-of-buckaroo-banzai-the-atari-122"
+"boot": true,
+"game": "adventures-of-buckaroo-banzai-the-atari-122",
+"label": "Side A"
 },
 "adventures of buckaroo banzai (the) [side b].atr": {
-"boot": true,
-"game": "adventures-of-buckaroo-banzai-the-atari-122"
+"game": "adventures-of-buckaroo-banzai-the-atari-122",
+"label": "Side B"
 },
 "adventures of charlie chicken (the).xex": {
 "boot": true,
@@ -1006,24 +1039,26 @@
 "label": "Side B"
 },
 "aerial [v1.0].car": {
-"boot": true,
 "game": "aerial-atari-39491"
 },
 "aerial [v2.0].car": {
+"boot": true,
 "game": "aerial-atari-39491"
 },
 "aerobics [side a].atr": {
-"game": "aerobics-atari-128"
+"boot": true,
+"game": "aerobics-atari-128",
+"label": "Side A"
 },
 "aerobics [side b].atr": {
-"boot": true,
-"game": "aerobics-atari-128"
+"game": "aerobics-atari-128",
+"label": "Side B"
 },
 "affenjagd.cas": {
-"boot": true,
 "game": "affenjagd-atari-129"
 },
 "affenjagd_converted_from_cassette.atr": {
+"boot": true,
 "game": "affenjagd-atari-129"
 },
 "africa.atr": {
@@ -1134,28 +1169,38 @@
 "boot": true,
 "game": "airstrike-ii-atari-158"
 },
+"airstrike.com": {
+"boot": true,
+"game": "airstrike-atari-156"
+},
 "airwolf.cas": {
 "boot": true,
 "game": "airwolf-atari-159"
 },
 "akanis ula [side a].atr": {
-"game": "akanis-ula-atari-11515"
+"boot": true,
+"game": "akanis-ula-atari-11515",
+"label": "Side A"
 },
 "akanis ula [side b].atr": {
-"game": "akanis-ula-atari-11515"
+"game": "akanis-ula-atari-11515",
+"label": "Side B"
 },
 "akanis ula [side c].atr": {
-"boot": true,
-"game": "akanis-ula-atari-11515"
+"game": "akanis-ula-atari-11515",
+"label": "Side C"
 },
 "akanis ula [side d].atr": {
-"game": "akanis-ula-atari-11515"
+"game": "akanis-ula-atari-11515",
+"label": "Side D"
 },
 "akanis ula [side e].atr": {
-"game": "akanis-ula-atari-11515"
+"game": "akanis-ula-atari-11515",
+"label": "Side E"
 },
 "akanis ula [side f].atr": {
-"game": "akanis-ula-atari-11515"
+"game": "akanis-ula-atari-11515",
+"label": "Side F"
 },
 "akce klement ii.com": {
 "boot": true,
@@ -1235,13 +1280,16 @@
 },
 "aliants_sidea.atr": {
 "boot": true,
-"game": "aliants-atari-174"
+"game": "aliants-atari-174",
+"label": "Side A"
 },
 "aliants_sideb.atr": {
-"game": "aliants-atari-174"
+"game": "aliants-atari-174",
+"label": "Side B"
 },
 "aliants_sidec.atr": {
-"game": "aliants-atari-174"
+"game": "aliants-atari-174",
+"label": "Side C"
 },
 "alice in wonderland _ side a.atr": {
 "boot": true,
@@ -1261,10 +1309,10 @@
 "game": "alien-ambush-atari-183"
 },
 "alien assault - 1983 - awa.cas": {
-"boot": true,
 "game": "alien-assault-atari-31443"
 },
 "alien assault - 2017 - awa.atr": {
+"boot": true,
 "game": "alien-assault-atari-31443"
 },
 "alien asylum.atr": {
@@ -1321,7 +1369,6 @@
 "game": "alienbusters-atari-204"
 },
 "aliencounter.cas": {
-"boot": true,
 "game": "aliencounter-face-flash-atari-205"
 },
 "aliens.atr": {
@@ -1339,6 +1386,10 @@
 "alley cat.cas": {
 "boot": true,
 "game": "alley-cat-atari-214"
+},
+"alley cat.xex": {
+"boot": true,
+"game": "alley-cat-atari-212"
 },
 "alone in the dark _ part 1.com": {
 "boot": true,
@@ -1406,15 +1457,59 @@
 "game": "alpine-skiing-atari-45498"
 },
 "alptraum [side a].atr": {
-"game": "alptraum-atari-236"
+"boot": true,
+"game": "alptraum-atari-236",
+"label": "Side A"
 },
 "alptraum [side b].atr": {
-"boot": true,
-"game": "alptraum-atari-236"
+"game": "alptraum-atari-236",
+"label": "Side B"
 },
 "alte haus (das).atr": {
 "boot": true,
 "game": "alte-haus-das-atari-6822"
+},
+"alternate reality - the city _ side 1-1.atx": {
+"boot": true,
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 1-1"
+},
+"alternate reality - the city _ side 1-2.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 1-2"
+},
+"alternate reality - the city _ side 2-1.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 2-1"
+},
+"alternate reality - the city _ side 2-2.atr": {
+"game": "alternate-reality-the-city-atari-238",
+"label": "Side 2-2"
+},
+"alternate reality - the dungeon _ character disk.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Character disk"
+},
+"alternate reality - the dungeon _ disk 1.atr": {
+"boot": true,
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 1"
+},
+"alternate reality - the dungeon _ disk 2 _ side a.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 2 _ side A"
+},
+"alternate reality - the dungeon _ disk 2 _ side b.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 2 _ side B"
+},
+"alternate reality - the dungeon _ disk 3 _ side a.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 3 _ side A"
+},
+"alternate reality - the dungeon _ disk 3 _ side b.atr": {
+"game": "alternate-reality-the-dungeon-atari-240",
+"label": "Disk 3 _ side B"
 },
 "alternity.atr": {
 "boot": true,
@@ -1572,16 +1667,18 @@
 },
 "animal world [side a].atr": {
 "boot": true,
-"game": "animal-world-atari-12264"
+"game": "animal-world-atari-12264",
+"label": "Side A"
 },
 "animal world [side b].atr": {
-"game": "animal-world-atari-12264"
+"game": "animal-world-atari-12264",
+"label": "Side B"
 },
 "animated puzzle [1983].car": {
-"boot": true,
 "game": "animated-puzzle-atari-282"
 },
 "animated puzzle [1984].car": {
+"boot": true,
 "game": "animated-puzzle-atari-282"
 },
 "ankh.atx": {
@@ -1727,7 +1824,6 @@
 "game": "apple-tree-the-atari-19148"
 },
 "apx20110-blockbuster-osb.atr": {
-"boot": true,
 "game": "block-buster-atari-6033"
 },
 "apx20172-music ii - rhythm and pitch (mecc).atr": {
@@ -1746,13 +1842,13 @@
 "game": "anthill-atari-289"
 },
 "apx_astrology [v1.0l].atr": {
-"boot": true,
 "game": "astrology-atari-364"
 },
 "apx_astrology [v2.0c].atr": {
 "game": "astrology-atari-364"
 },
 "apx_astrology[v2.1].atr": {
+"boot": true,
 "game": "astrology-atari-364"
 },
 "apx_block_buster.xex": {
@@ -1762,13 +1858,14 @@
 "game": "block-buster-atari-6033"
 },
 "apx_blockbuster_version_20.atr": {
+"boot": true,
 "game": "block-buster-atari-6033"
 },
 "apx_bootleg.xex": {
-"boot": true,
 "game": "bootleg-atari-735"
 },
 "apx_bootleg_1_1.atr": {
+"boot": true,
 "game": "bootleg-atari-735"
 },
 "apx_bumper_pool.atr": {
@@ -1783,10 +1880,10 @@
 "game": "bumpomov-s-dogs-atari-836"
 },
 "apx_burgers.atr": {
-"boot": true,
 "game": "burgers-atari-843"
 },
 "apx_burgers.xex": {
+"boot": true,
 "game": "burgers-atari-843"
 },
 "apx_can't quit _ fixed for ape.cas": {
@@ -1794,10 +1891,10 @@
 "label": "Fixed for APE"
 },
 "apx_can't quit.cas": {
-"boot": true,
 "game": "can-t-quit-atari-873"
 },
 "apx_cant_quit_1_0.atr": {
+"boot": true,
 "game": "can-t-quit-atari-873"
 },
 "apx_caterpiggle 1.1.atr": {
@@ -1818,10 +1915,10 @@
 "game": "centurion-atari-984"
 },
 "apx_checker king.cas": {
-"boot": true,
 "game": "checker-king-atari-12208"
 },
 "apx_checkerking.atr": {
+"boot": true,
 "game": "checker-king-atari-12208"
 },
 "apx_chinese_puzzle.atr": {
@@ -1854,10 +1951,10 @@
 "game": "diggerbonk-atari-6506"
 },
 "apx_dog_daze_1_0.atr": {
-"boot": true,
 "game": "dog-daze-atari-1656"
 },
 "apx_dog_daze_2_0.atr": {
+"boot": true,
 "game": "dog-daze-atari-1656"
 },
 "apx_eastern_front_scenarios.atr": {
@@ -1886,19 +1983,21 @@
 },
 "apx_holiday_programs_side_1.cas": {
 "boot": true,
-"game": "12540-atari-12540"
+"game": "12540-atari-12540",
+"label": "Side 1"
 },
 "apx_holiday_programs_side_2.cas": {
-"game": "12540-atari-12540"
+"game": "12540-atari-12540",
+"label": "Side 2"
 },
 "apx_impact.cas": {
-"boot": true,
 "game": "impact-atari-2558"
 },
 "apx_impact.xex": {
 "game": "impact-atari-2558"
 },
 "apx_impact_1_0.atr": {
+"boot": true,
 "game": "impact-atari-2558"
 },
 "apx_instructional_computing_demonstration.atr": {
@@ -1906,10 +2005,10 @@
 "game": "instructional-computing-demonstration-atari-12205"
 },
 "apx_ion_roadway.xex": {
-"boot": true,
 "game": "ion-roadway-atari-2617"
 },
 "apx_ion_roadway_1_1.atr": {
+"boot": true,
 "game": "ion-roadway-atari-2617"
 },
 "apx_jax_o.atr": {
@@ -1932,10 +2031,10 @@
 "game": "letterman-atari-2974"
 },
 "apx_mankala.atr": {
-"boot": true,
 "game": "mankala-atari-3136"
 },
 "apx_mankala.com": {
+"boot": true,
 "game": "mankala-atari-3136"
 },
 "apx_mapmaker.atr": {
@@ -1948,17 +2047,17 @@
 "label": "MECC"
 },
 "apx_microsailing_rev_10.atr": {
-"boot": true,
 "game": "microsailing-atari-3364"
 },
 "apx_microsailing_rev_11.atr": {
+"boot": true,
 "game": "microsailing-atari-3364"
 },
 "apx_moon_marauder.xex": {
-"boot": true,
 "game": "moon-marauder-atari-3512"
 },
 "apx_moon_marauder_1_0.atr": {
+"boot": true,
 "game": "moon-marauder-atari-3512"
 },
 "apx_morsecode_tutor.atr": {
@@ -1974,10 +2073,10 @@
 "game": "music-iii-scales-and-chords-atari-19520"
 },
 "apx_musical_pilot.atr": {
-"boot": true,
 "game": "musical-pilot-atari-3618"
 },
 "apx_musical_pilot.xex": {
+"boot": true,
 "game": "musical-pilot-atari-3618"
 },
 "apx_numberland_nightwatch.atr": {
@@ -1985,23 +2084,23 @@
 "game": "numberland-nightwatch-atari-3749"
 },
 "apx_outlaw_howitzer.atr": {
-"boot": true,
 "game": "outlaw-howitzer-atari-3841"
 },
 "apx_outlaw_howitzer.cas": {
 "game": "outlaw-howitzer-atari-3841"
 },
 "apx_outlaw_howitzer.com": {
+"boot": true,
 "game": "outlaw-howitzer-atari-3841"
 },
 "apx_phobos_ver_10.atr": {
-"boot": true,
 "game": "phobos-atari-3942"
 },
 "apx_phobos_ver_11.atr": {
 "game": "phobos-atari-3942"
 },
 "apx_phobos_ver_12.atr": {
+"boot": true,
 "game": "phobos-atari-3942"
 },
 "apx_piano_tuner.atr": {
@@ -2010,17 +2109,18 @@
 },
 "apx_player_piano.atr": {
 "boot": true,
-"game": "player-piano-atari-30049"
+"game": "player-piano-atari-30049",
+"label": "Player"
 },
 "apx_prefixes.atr": {
 "boot": true,
 "game": "prefixes-atari-25613"
 },
 "apx_pushky.atr": {
-"boot": true,
 "game": "pushky-atari-4179"
 },
 "apx_pushky.xex": {
+"boot": true,
 "game": "pushky-atari-4179"
 },
 "apx_pushover.atr": {
@@ -2032,7 +2132,6 @@
 "game": "puzzler-atari-29971"
 },
 "apx_quarxon.atr": {
-"boot": true,
 "game": "quarxon-atari-4216"
 },
 "apx_quarxon.cas": {
@@ -2043,27 +2142,27 @@
 "game": "raid-on-gravitron-atari-4266"
 },
 "apx_reversi_ii.atr": {
-"boot": true,
 "game": "reversi-ii-atari-4372"
 },
 "apx_reversi_ii.xex": {
+"boot": true,
 "game": "reversi-ii-atari-4372"
 },
 "apx_rush_hour.atr": {
-"boot": true,
 "game": "rush-hour-atari-4471"
 },
 "apx_rush_hour.com": {
+"boot": true,
 "game": "rush-hour-atari-4471"
 },
 "apx_salmon_run.atr": {
-"boot": true,
 "game": "salmon-run-atari-4487"
 },
 "apx_salmon_run.cas": {
 "game": "salmon-run-atari-4487"
 },
 "apx_salmon_run.xex": {
+"boot": true,
 "game": "salmon-run-atari-4487"
 },
 "apx_smasher_1_1.atr": {
@@ -2086,7 +2185,6 @@
 "game": "minotaur-atari-3425"
 },
 "apx_three_r_math_gradebook_kit.atr": {
-"boot": true,
 "game": "three-r-math-classroom-kit-atari-5352"
 },
 "apx_three_r_math_home_system.atr": {
@@ -2094,7 +2192,6 @@
 "game": "three-r-math-home-system-atari-5353"
 },
 "apx_three_r_math_student_dsk.atr": {
-"boot": true,
 "game": "three-r-math-system-atari-30055"
 },
 "apx_three_r_math_student_kit.atr": {
@@ -2133,10 +2230,10 @@
 "game": "wordmaker-atari-5832"
 },
 "apx_wyzle!.atr": {
-"boot": true,
 "game": "wyzle-atari-5872"
 },
 "apx_wyzle!.com": {
+"boot": true,
 "game": "wyzle-atari-5872"
 },
 "apx_yahtman.atr": {
@@ -2147,7 +2244,6 @@
 "game": "yahtman-atari-5882"
 },
 "aqordl [v1.00].atr": {
-"boot": true,
 "game": "aqordl-atari-44427"
 },
 "aqordl [v1.00].car": {
@@ -2157,6 +2253,7 @@
 "game": "aqordl-atari-44427"
 },
 "aqordl [v1.02].car": {
+"boot": true,
 "game": "aqordl-atari-44427"
 },
 "aqua marina.com": {
@@ -2259,20 +2356,21 @@
 },
 "arcademic skill builders - word master.atx": {
 "boot": true,
-"game": "arcademic-skill-builders-word-master-atari-14456"
+"game": "arcademic-skill-builders-word-master-atari-14456",
+"label": "Master"
 },
 "arcademic skill builders - word radar.atr": {
 "boot": true,
 "game": "arcademic-skill-builders-word-radar-atari-17550"
 },
 "arcadia + v1.0.xex": {
-"boot": true,
 "game": "arcadia-atari-40858"
 },
 "arcadia + v1.1.atr": {
 "game": "arcadia-atari-40858"
 },
 "arcadia + v1.2.atr": {
+"boot": true,
 "game": "arcadia-atari-40858"
 },
 "arcadia - xmas quest.atr": {
@@ -2287,6 +2385,10 @@
 "archers (the) _ side b.cas": {
 "game": "archers-the-atari-7152",
 "label": "Side B"
+},
+"archon ii - adept.atx": {
+"boot": true,
+"game": "archon-ii-adept-atari-5974"
 },
 "archon.rom": {
 "boot": true,
@@ -2326,10 +2428,10 @@
 "game": "arithmetrix-atari-12302"
 },
 "arkanoid [j].xex": {
-"boot": true,
 "game": "arkanoid-atari-45399"
 },
 "arkanoid [p].xex": {
+"boot": true,
 "game": "arkanoid-atari-45399"
 },
 "arkanoid editor.atr": {
@@ -2534,10 +2636,10 @@
 "game": "astrology-atari-42800"
 },
 "astromeda (1987, rino marketing).cas": {
-"boot": true,
 "game": "astromeda-atari-367"
 },
 "astromeda.xex": {
+"boot": true,
 "game": "astromeda-atari-367"
 },
 "astron iv.cas": {
@@ -2559,6 +2661,13 @@
 "astrowarriors.com": {
 "boot": true,
 "game": "astrowarriors-atari-372"
+},
+"asylum.atr": {
+"boot": true,
+"game": "asylum-atari-373"
+},
+"asylum.cas": {
+"game": "asylum-atari-373"
 },
 "atalan sokoban.xex": {
 "boot": true,
@@ -2645,10 +2754,12 @@
 },
 "atari planetarium (1985)(atari)(side a).atr": {
 "boot": true,
-"game": "atari-planetarium-atari-384"
+"game": "atari-planetarium-atari-384",
+"label": "Side A"
 },
 "atari planetarium (1985)(atari)(side b).atr": {
-"game": "atari-planetarium-atari-384"
+"game": "atari-planetarium-atari-384",
+"label": "Side B"
 },
 "atari playground (the).cas": {
 "boot": true,
@@ -2688,7 +2799,6 @@
 "game": "atari-safari-atari-1175"
 },
 "atari safari - 12 - dynamite.cas": {
-"boot": true,
 "game": "atari-safari-atari-1175"
 },
 "atari safari - 13 - music utility.cas": {
@@ -2715,6 +2825,18 @@
 "atari safari.cas": {
 "boot": true,
 "game": "atari-safari-atari-386"
+},
+"atari smash hits - volume 1 _ side a.cas": {
+"game": "atari-smash-hits-volume-1-atari-1176",
+"label": "Side A"
+},
+"atari smash hits - volume 1 _ side b.cas": {
+"game": "atari-smash-hits-volume-1-atari-1176",
+"label": "Side B"
+},
+"atari smash hits - volume 1.atx": {
+"boot": true,
+"game": "atari-smash-hits-volume-1-atari-1176"
 },
 "atari smash hits - volume 2 _ side a.cas": {
 "boot": true,
@@ -2756,10 +2878,12 @@
 },
 "atari_programming_w_55_programs_disk_a.atr": {
 "boot": true,
-"game": "atari-programming-with-55-programs-atari-32641"
+"game": "atari-programming-with-55-programs-atari-32641",
+"label": "Disk A"
 },
 "atari_programming_w_55_programs_disk_b.atr": {
-"game": "atari-programming-with-55-programs-atari-32641"
+"game": "atari-programming-with-55-programs-atari-32641",
+"label": "Disk B"
 },
 "atari_user_alphabet_train.atr": {
 "boot": true,
@@ -2803,29 +2927,33 @@
 "label": "Side B"
 },
 "atarimusic ii [side a].atr": {
-"game": "atarimusic-ii-atari-394"
+"boot": true,
+"game": "atarimusic-ii-atari-394",
+"label": "Side A"
 },
 "atarimusic ii [side b].atr": {
-"boot": true,
-"game": "atarimusic-ii-atari-394"
+"game": "atarimusic-ii-atari-394",
+"label": "Side B"
 },
 "atarinet.car": {
 "boot": true,
 "game": "atarinet-atari-45808"
 },
 "atario.atr": {
-"boot": true,
 "game": "atario-atari-46074"
 },
 "atario.xex": {
+"boot": true,
 "game": "atario-atari-46074"
 },
 "atarioracle_antic_disk_a.atr": {
 "boot": true,
-"game": "atarioracle-atari-395"
+"game": "atarioracle-atari-395",
+"label": "Disk A"
 },
 "atarioracle_antic_disk_b_docs.atr": {
-"game": "atarioracle-atari-395"
+"game": "atarioracle-atari-395",
+"label": "Disk B"
 },
 "atariserv ice hockey.atr": {
 "boot": true,
@@ -2889,6 +3017,10 @@
 "atomia.cas": {
 "boot": true,
 "game": "atomia-atari-411"
+},
+"atomic gnom.atr": {
+"boot": true,
+"game": "atomic-gnom-atari-412"
 },
 "atomics.atr": {
 "boot": true,
@@ -2986,6 +3118,10 @@
 "boot": true,
 "game": "attack-at-ep-cyg-4-atari-6005"
 },
+"attack of the mutant camels.cas": {
+"boot": true,
+"game": "attack-of-the-mutant-camels-atari-422"
+},
 "attack of the mutant camels.rom": {
 "boot": true,
 "game": "attack-of-the-mutant-camels-atari-424"
@@ -2995,10 +3131,10 @@
 "game": "attack-of-the-mutant-pigeons-atari-32433"
 },
 "attank!.atr": {
+"boot": true,
 "game": "attank-atari-429"
 },
 "attank!.cas": {
-"boot": true,
 "game": "attank-atari-429"
 },
 "attaque!.cas": {
@@ -3060,6 +3196,19 @@
 "game": "ausserirdischen-die-atari-436",
 "label": "Side B"
 },
+"autoduel [side a].atr": {
+"boot": true,
+"game": "autoduel-atari-6790",
+"label": "Side A"
+},
+"autoduel [side b].atr": {
+"game": "autoduel-atari-6790",
+"label": "Side B"
+},
+"autoduel [side c].atr": {
+"game": "autoduel-atari-6790",
+"label": "Side C"
+},
 "avalanche [analog computing].com": {
 "boot": true,
 "game": "avalanche-atari-442"
@@ -3119,6 +3268,10 @@
 "axilox.atr": {
 "boot": true,
 "game": "axilox-atari-448"
+},
+"axis assassin.atx": {
+"boot": true,
+"game": "axis-assassin-atari-449"
 },
 "aztec _ datamost.atr": {
 "boot": true,
@@ -3213,10 +3366,10 @@
 "game": "backgammon-atari-463"
 },
 "backgammon xl.atr": {
-"boot": true,
 "game": "backgammon-xl-atari-43001"
 },
 "backgammon xl.xex": {
+"boot": true,
 "game": "backgammon-xl-atari-43001"
 },
 "bacterion!.com": {
@@ -3288,6 +3441,7 @@
 "game": "ballblaster-atari-473"
 },
 "ballblazer _ activision (uk).atx": {
+"boot": true,
 "game": "ballblazer-atari-5975",
 "label": "Activision (UK)"
 },
@@ -3301,7 +3455,6 @@
 "game": "ballblazer-pinball-atari-36511"
 },
 "ballblazer.cas": {
-"boot": true,
 "game": "ballblazer-atari-5975"
 },
 "ballblazer.rom": {
@@ -3337,11 +3490,13 @@
 "game": "balls-n-boobies-atari-20453"
 },
 "ballyhoo [side a].atr": {
-"game": "ballyhoo-atari-487"
+"boot": true,
+"game": "ballyhoo-atari-487",
+"label": "Side A"
 },
 "ballyhoo [side b].atr": {
-"boot": true,
-"game": "ballyhoo-atari-487"
+"game": "ballyhoo-atari-487",
+"label": "Side B"
 },
 "balz.xex": {
 "boot": true,
@@ -3392,10 +3547,10 @@
 "game": "bandits-atari-492"
 },
 "bang! bank!.atr": {
-"boot": true,
 "game": "bang-bank-atari-493"
 },
 "bang! bank!.xex": {
+"boot": true,
 "game": "bang-bank-atari-493"
 },
 "bank panik.com": {
@@ -3513,13 +3668,15 @@
 "game": "basic-arithmetic-atari-25603"
 },
 "basil the great mouse detective [side a].cas": {
-"boot": true,
-"game": "basil-the-great-mouse-detective-atari-528"
+"game": "basil-the-great-mouse-detective-atari-528",
+"label": "Side A"
 },
 "basil the great mouse detective [side b].cas": {
-"game": "basil-the-great-mouse-detective-atari-528"
+"game": "basil-the-great-mouse-detective-atari-528",
+"label": "Side B"
 },
 "basil the great mouse detective.cas": {
+"boot": true,
 "game": "basil-the-great-mouse-detective-atari-528"
 },
 "basketball _ multijoy.com": {
@@ -3591,11 +3748,13 @@
 "game": "battle-of-shiloh-the-atari-546"
 },
 "battle ships [side a].atr": {
-"game": "battle-ships-atari-548"
+"boot": true,
+"game": "battle-ships-atari-548",
+"label": "Side A"
 },
 "battle ships [side b].atr": {
-"boot": true,
-"game": "battle-ships-atari-548"
+"game": "battle-ships-atari-548",
+"label": "Side B"
 },
 "battle star.atr": {
 "boot": true,
@@ -3656,10 +3815,10 @@
 "game": "battling-tanks-atari-562"
 },
 "battlot [v1.0].car": {
-"boot": true,
 "game": "battlot-atari-39476"
 },
 "battlot [v2.0].car": {
+"boot": true,
 "game": "battlot-atari-39476"
 },
 "batty builders.cas": {
@@ -3695,10 +3854,10 @@
 "game": "beamrider-atari-576"
 },
 "bean machine (the) + v0.0.atr": {
-"boot": true,
 "game": "bean-machine-the-atari-577"
 },
 "bean machine (the) + v1.2.atr": {
+"boot": true,
 "game": "bean-machine-the-atari-577"
 },
 "bearjam.rom": {
@@ -3722,10 +3881,10 @@
 "game": "bedtime-stories-little-red-riding-hood-atari-6143"
 },
 "beef drop [02-22-05].com": {
+"boot": true,
 "game": "beef-drop-atari-12157"
 },
 "beef drop [08-11-04].rom": {
-"boot": true,
 "game": "beef-drop-atari-12157"
 },
 "beer belly burt's brew biz.atr": {
@@ -3836,10 +3995,10 @@
 "game": "berserker-raids-atari-594"
 },
 "bert [ntsc].xex": {
-"boot": true,
 "game": "bert-atari-45402"
 },
 "bert [pal].xex": {
+"boot": true,
 "game": "bert-atari-45402"
 },
 "bertie.atr": {
@@ -3968,10 +4127,10 @@
 "game": "bijets-the-atari-40964"
 },
 "bikini race [v1.0].xex": {
-"boot": true,
 "game": "bikini-race-atari-46324"
 },
 "bikini race [v1.1].xex": {
+"boot": true,
 "game": "bikini-race-atari-46324"
 },
 "bilbo.com": {
@@ -3989,16 +4148,20 @@
 "boot": true,
 "game": "bingo-bay-atari-12303"
 },
+"bio-defense.xex": {
+"boot": true,
+"game": "bio-defense-atari-19950"
+},
 "bioptronid _ v1.1.atr": {
 "boot": true,
 "game": "bioptronid-atari-28610",
 "label": "V1.1"
 },
 "biorhythm [16k].cas": {
+"boot": true,
 "game": "biorhythm-atari-12428"
 },
 "biorhythm [8k].cas": {
-"boot": true,
 "game": "biorhythm-atari-12428"
 },
 "biorhythmus [rüsselsheimer atari-club].atr": {
@@ -4024,6 +4187,10 @@
 "bismarck - the north sea chase.atr": {
 "boot": true,
 "game": "bismarck-the-north-sea-chase-atari-645"
+},
+"bismark.cas": {
+"boot": true,
+"game": "bismark-atari-12166"
 },
 "black bouncy blob.xex": {
 "boot": true,
@@ -4080,28 +4247,30 @@
 "game": "blackjack-plus-atari-28491"
 },
 "blackjack tutor + v1.1.atx": {
-"boot": true,
 "game": "blackjack-tutor-atari-671"
 },
 "blackjack tutor + v2.0.atx": {
+"boot": true,
 "game": "blackjack-tutor-atari-671"
 },
 "blackjack tutor + v2.0.cas": {
 "game": "blackjack-tutor-atari-671"
 },
 "blade of blackpoole (the) [side a].atr": {
-"game": "blade-of-blackpoole-the-atari-672"
+"boot": true,
+"game": "blade-of-blackpoole-the-atari-672",
+"label": "Side A"
 },
 "blade of blackpoole (the) [side b].atr": {
-"boot": true,
-"game": "blade-of-blackpoole-the-atari-672"
+"game": "blade-of-blackpoole-the-atari-672",
+"label": "Side B"
 },
 "blah blah _ czech.xex": {
-"boot": true,
 "game": "blah-blah-atari-32439",
 "label": "Czech"
 },
 "blah blah _ english.xex": {
+"boot": true,
 "game": "blah-blah-atari-32439",
 "label": "English"
 },
@@ -4203,10 +4372,10 @@
 "game": "blokz-atari-43104"
 },
 "blood commando [v1.0].atr": {
-"boot": true,
 "game": "blood-commando-atari-46402"
 },
 "blood commando [v1.1].atr": {
+"boot": true,
 "game": "blood-commando-atari-46402"
 },
 "blood gases.atx": {
@@ -4261,7 +4430,6 @@
 "game": "blue-streakers-atari-32407"
 },
 "blue team bridge a.atr": {
-"boot": true,
 "game": "blue-team-bridge-atari-701"
 },
 "blue team bridge b.atr": {
@@ -4345,15 +4513,14 @@
 "label": "Beta version"
 },
 "bomb jack _ v1.5.xex": {
+"boot": true,
 "game": "bomb-jack-atari-21390",
 "label": "V1.5"
 },
 "bomb jack.xex": {
-"boot": true,
 "game": "bomb-jack-atari-21390"
 },
 "bomb on pixel city [ntsc].atr": {
-"boot": true,
 "game": "bomb-on-pixel-city-atari-46271"
 },
 "bomb on pixel city [ntsc].car": {
@@ -4366,6 +4533,7 @@
 "game": "bomb-on-pixel-city-atari-46271"
 },
 "bomb on pixel city [pal].car": {
+"boot": true,
 "game": "bomb-on-pixel-city-atari-46271"
 },
 "bomb on pixel city [pal].xex": {
@@ -4588,10 +4756,10 @@
 "game": "boulders-and-bombs-atari-747"
 },
 "bounce ball.cas": {
-"boot": true,
 "game": "bounce-ball-atari-37836"
 },
 "bounce ball.xex": {
+"boot": true,
 "game": "bounce-ball-atari-37836"
 },
 "bounty bob strikes back! _ aackosoft.cas": {
@@ -4613,7 +4781,6 @@
 "game": "bow-of-beura-the-atari-32106"
 },
 "bowler.cas": {
-"boot": true,
 "game": "roadracer-bowler-atari-1252"
 },
 "bowling game.atr": {
@@ -4679,10 +4846,12 @@
 },
 "breakthrough in the ardennes [side a].atr": {
 "boot": true,
-"game": "breakthrough-in-the-ardennes-atari-772"
+"game": "breakthrough-in-the-ardennes-atari-772",
+"label": "Side A"
 },
 "breakthrough in the ardennes [side b].atr": {
-"game": "breakthrough-in-the-ardennes-atari-772"
+"game": "breakthrough-in-the-ardennes-atari-772",
+"label": "Side B"
 },
 "breath of life (the).xex": {
 "boot": true,
@@ -4739,24 +4908,29 @@
 },
 "bridge master.atr": {
 "boot": true,
-"game": "bridge-master-atari-790"
+"game": "bridge-master-atari-790",
+"label": "Master"
 },
 "bridgepro.xex": {
 "boot": true,
 "game": "bridgepro-atari-791"
 },
 "brimstone [side a] [drive 1].atr": {
-"game": "brimstone-atari-793"
+"boot": true,
+"game": "brimstone-atari-793",
+"label": "Side A"
 },
 "brimstone [side a] [drive 2].atr": {
-"game": "brimstone-atari-793"
+"game": "brimstone-atari-793",
+"label": "Side A"
 },
 "brimstone [side b] [drive 1].atr": {
-"game": "brimstone-atari-793"
+"game": "brimstone-atari-793",
+"label": "Side B"
 },
 "brimstone [side b] [drive 2].atr": {
-"boot": true,
-"game": "brimstone-atari-793"
+"game": "brimstone-atari-793",
+"label": "Side B"
 },
 "bristles.atr": {
 "boot": true,
@@ -4778,19 +4952,29 @@
 "boot": true,
 "game": "bruce-lee-return-of-fury-atari-45189"
 },
+"bruce lee.atx": {
+"boot": true,
+"game": "bruce-lee-atari-798"
+},
+"bruce lee.cas": {
+"game": "bruce-lee-atari-798"
+},
 "bruce x.car": {
 "boot": true,
 "game": "bruce-x-atari-46427"
 },
 "brundles [side a].atr": {
 "boot": true,
-"game": "brundles-the-atari-803"
+"game": "brundles-the-atari-803",
+"label": "Side A"
 },
 "brundles [side b].atr": {
-"game": "brundles-the-atari-803"
+"game": "brundles-the-atari-803",
+"label": "Side B"
 },
 "brundles [side c].atr": {
-"game": "brundles-the-atari-803"
+"game": "brundles-the-atari-803",
+"label": "Side C"
 },
 "brutal karate.com": {
 "boot": true,
@@ -4810,7 +4994,6 @@
 "game": "brutal-story-atari-807"
 },
 "bubble bobble + v1.00.atr": {
-"boot": true,
 "game": "bubble-bobble-atari-43172"
 },
 "bubble bobble + v1.00.car": {
@@ -4820,6 +5003,7 @@
 "game": "bubble-bobble-atari-43172"
 },
 "bubble bobble + v1.01.car": {
+"boot": true,
 "game": "bubble-bobble-atari-43172"
 },
 "bubble dash.atr": {
@@ -4881,7 +5065,6 @@
 "game": "bugrunner-atari-821"
 },
 "bull and cow.cas": {
-"boot": true,
 "game": "owari-bull-and-cow-atari-6533"
 },
 "bulldog pinball.xex": {
@@ -4916,10 +5099,10 @@
 "game": "bunny-busters-atari-839"
 },
 "bunny hop + ntsc.xex": {
-"boot": true,
 "game": "bunny-hop-atari-40852"
 },
 "bunny hop + pal.xex": {
+"boot": true,
 "game": "bunny-hop-atari-40852"
 },
 "burger boy!.atr": {
@@ -4931,10 +5114,10 @@
 "game": "burger-chef-atari-841"
 },
 "buried bucks (1982)(analog software)(us).cas": {
-"boot": true,
 "game": "buried-bucks-atari-844"
 },
 "buried bucks.xex": {
+"boot": true,
 "game": "buried-bucks-atari-844"
 },
 "bursting cherry slots.atr": {
@@ -5087,10 +5270,10 @@
 "game": "canuck-pinball-atari-874"
 },
 "canyon climber.atx": {
+"boot": true,
 "game": "canyon-climber-atari-875"
 },
 "canyon climber.cas": {
-"boot": true,
 "game": "canyon-climber-atari-875"
 },
 "canyon climber.xex": {
@@ -5175,10 +5358,10 @@
 "game": "cardiac-arrest-atari-895"
 },
 "cardioquiz [1986].atr": {
-"boot": true,
 "game": "cardioquiz-atari-896"
 },
 "cardioquiz [1987].atr": {
+"boot": true,
 "game": "cardioquiz-atari-896"
 },
 "career counselor.atr": {
@@ -5186,7 +5369,6 @@
 "game": "career-counselor-atari-897"
 },
 "cargar.xex": {
-"boot": true,
 "game": "20-atari-1224"
 },
 "caribbean treasure.atr": {
@@ -5202,6 +5384,10 @@
 "boot": true,
 "game": "carnival-atari-17202",
 "label": "Don"
+},
+"carnival massacre.rom": {
+"boot": true,
+"game": "carnival-massacre-atari-902"
 },
 "carte de belgique.atr": {
 "boot": true,
@@ -5240,6 +5426,10 @@
 "boot": true,
 "game": "casino-blackjack-counter-atari-1202",
 "label": "Counter"
+},
+"casino craps with odds.atr": {
+"boot": true,
+"game": "casino-craps-with-odds-atari-911"
 },
 "casino parlor games.atr": {
 "boot": true,
@@ -5314,10 +5504,10 @@
 "label": "Source"
 },
 "castle crisis.com": {
-"boot": true,
 "game": "castle-crisis-atari-19788"
 },
 "castle crisis.rom": {
+"boot": true,
 "game": "castle-crisis-atari-19788"
 },
 "castle defender.xex": {
@@ -5376,10 +5566,10 @@
 "game": "castles-of-confusion-atari-932"
 },
 "castles of confusion (v2).atr": {
-"boot": true,
 "game": "castles-of-confusion-atari-932"
 },
 "castles of confusion (v2).xex": {
+"boot": true,
 "game": "castles-of-confusion-atari-932"
 },
 "cat-nap.xex": {
@@ -5451,11 +5641,11 @@
 "game": "caveman-atari-952"
 },
 "cavern commander _ 16k.cas": {
-"boot": true,
 "game": "cavern-commander-atari-956",
 "label": "16K"
 },
 "cavern commander _ 32k.cas": {
+"boot": true,
 "game": "cavern-commander-atari-956",
 "label": "32K"
 },
@@ -5491,10 +5681,10 @@
 "game": "caverns-of-mars-atari-11567"
 },
 "caverns of mars + atari.atr": {
-"boot": true,
 "game": "caverns-of-mars-atari-965"
 },
 "caverns of mars + atari.car": {
+"boot": true,
 "game": "caverns-of-mars-atari-965"
 },
 "caverns of mars + prototype.atr": {
@@ -5559,7 +5749,6 @@
 "game": "cecil-atari-13666"
 },
 "celeste [v1.10].xex": {
-"boot": true,
 "game": "celeste-atari-46273"
 },
 "celeste [v1.12].xex": {
@@ -5569,6 +5758,7 @@
 "game": "celeste-atari-46273"
 },
 "celeste [v1.30].xex": {
+"boot": true,
 "game": "celeste-atari-46273"
 },
 "cell (the).atr": {
@@ -5682,23 +5872,23 @@
 "game": "character-fun-atari-1003"
 },
 "chase me! [ntsc].xex": {
-"boot": true,
 "game": "chase-me-atari-45417"
 },
 "chase me! [pal].xex": {
+"boot": true,
 "game": "chase-me-atari-45417"
 },
 "chase.xex": {
 "game": "20-atari-1224"
 },
 "chased [v1.1].atr": {
-"boot": true,
 "game": "chased-atari-45078"
 },
 "chased [v1.2].atr": {
 "game": "chased-atari-45078"
 },
 "chased [v1.3].atr": {
+"boot": true,
 "game": "chased-atari-45078"
 },
 "chasse aux fautes (la) + course aux hapax (la) _ side a.atr": {
@@ -5731,11 +5921,13 @@
 "game": "chat-le-atari-39368"
 },
 "chatterbee [side a].atr": {
-"game": "chatterbee-atari-1007"
+"boot": true,
+"game": "chatterbee-atari-1007",
+"label": "Side A"
 },
 "chatterbee [side b].atr": {
-"boot": true,
-"game": "chatterbee-atari-1007"
+"game": "chatterbee-atari-1007",
+"label": "Side B"
 },
 "check mate.xex": {
 "boot": true,
@@ -5846,10 +6038,10 @@
 "game": "chiffres-et-des-lettres-des-atari-1032"
 },
 "children (the) [ntsc].xex": {
-"boot": true,
 "game": "children-the-atari-37987"
 },
 "children (the) [pal].xex": {
+"boot": true,
 "game": "children-the-atari-37987"
 },
 "children's carrousel.atr": {
@@ -5896,18 +6088,18 @@
 "game": "chop-suey-atari-1042"
 },
 "chop_suey_antic_software.xex": {
+"boot": true,
 "game": "chop-suey-atari-6812"
 },
 "chop_suey_antic_software_disk_b.atr": {
-"boot": true,
-"game": "chop-suey-atari-6812"
+"game": "chop-suey-atari-6812",
+"label": "Disk B"
 },
 "chopin 2010.xex": {
 "boot": true,
 "game": "chopin-2010-atari-25701"
 },
 "choplifter!.atx": {
-"boot": true,
 "game": "choplifter-atari-1043"
 },
 "chopp_the_robot.atr": {
@@ -5933,10 +6125,10 @@
 "game": "chopper-raid-atari-25195"
 },
 "chopper rescue.atx": {
+"boot": true,
 "game": "chopper-rescue-atari-1049"
 },
 "chopper rescue.cas": {
-"boot": true,
 "game": "chopper-rescue-atari-1049"
 },
 "chopperoids.com": {
@@ -6043,18 +6235,20 @@
 },
 "civilization - part 1.atr": {
 "boot": true,
-"game": "civilization-part-1-atari-1074"
+"game": "civilization-part-1-atari-1074",
+"label": "Part 1"
 },
 "civilization - part 2.atr": {
 "boot": true,
-"game": "civilization-part-2-atari-1075"
+"game": "civilization-part-2-atari-1075",
+"label": "Part 2"
 },
 "civilization - part 3.atr": {
 "boot": true,
-"game": "civilization-part-3-atari-1076"
+"game": "civilization-part-3-atari-1076",
+"label": "Part 3"
 },
 "claim jumper + source code + v.atr": {
-"boot": true,
 "game": "claim-jumper-atari-1077"
 },
 "claim jumper + source code + w.atr": {
@@ -6064,6 +6258,7 @@
 "game": "claim-jumper-atari-1077"
 },
 "claim jumper.car": {
+"boot": true,
 "game": "claim-jumper-atari-1077"
 },
 "clash - ethereal _ side a.atx": {
@@ -6095,7 +6290,6 @@
 "game": "claude-invaders-atari-45441"
 },
 "claude invaders [v1.10].xex": {
-"boot": true,
 "game": "claude-invaders-atari-45441"
 },
 "claude invaders [v1.12].xex": {
@@ -6132,6 +6326,7 @@
 "game": "claude-invaders-atari-45441"
 },
 "claude invaders [v9.93].xex": {
+"boot": true,
 "game": "claude-invaders-atari-45441"
 },
 "clear for action.atr": {
@@ -6153,6 +6348,10 @@
 "cloak and dagger.atr": {
 "boot": true,
 "game": "cloak-and-dagger-atari-1090"
+},
+"cloak of death.cas": {
+"boot": true,
+"game": "cloak-of-death-atari-1091"
 },
 "clonus _ side a.atr": {
 "boot": true,
@@ -6261,7 +6460,6 @@
 "game": "cohen-s-towers-atari-1111"
 },
 "cohen's towers.cas": {
-"boot": true,
 "game": "twin-pack-cohen-s-towers-cosmic-tunnels-atari-6057"
 },
 "cohnan's quest - the caves of ctulhi.atr": {
@@ -6269,10 +6467,10 @@
 "game": "cohnan-s-quest-the-caves-of-ctulhi-atari-1114"
 },
 "cold fusion [v1.00].xex": {
-"boot": true,
 "game": "cold-fusion-atari-45523"
 },
 "cold fusion [v1.01].xex": {
+"boot": true,
 "game": "cold-fusion-atari-45523"
 },
 "collapse.cas": {
@@ -6287,7 +6485,6 @@
 "game": "college-board-sat-preparation-series-atari-1118"
 },
 "college board sat preparation series - math (11-15).atr": {
-"boot": true,
 "game": "college-board-sat-preparation-series-atari-1118"
 },
 "college board sat preparation series - math (6-10).atr": {
@@ -6374,6 +6571,10 @@
 "boot": true,
 "game": "combat-chess-atari-1142"
 },
+"combat leader.atr": {
+"boot": true,
+"game": "combat-leader-atari-1143"
+},
 "comet game (the).cas": {
 "boot": true,
 "game": "comet-game-the-atari-1150"
@@ -6399,10 +6600,10 @@
 "game": "commando-atari-1153"
 },
 "commbat.atr": {
-"boot": true,
 "game": "commbat-atari-1154"
 },
 "commbat.xex": {
+"boot": true,
 "game": "commbat-atari-1154"
 },
 "comment compter.atr": {
@@ -6455,7 +6656,6 @@
 "game": "compu-math-decimals-atari-1269"
 },
 "compu-math decimals - learning unit 3.cas": {
-"boot": true,
 "game": "compu-math-decimals-atari-1269"
 },
 "compu-math decimals - learning unit 4.cas": {
@@ -6499,7 +6699,6 @@
 "label": "Side B"
 },
 "compute 4 + reversi = compute 4.cas": {
-"boot": true,
 "game": "compute-4-reversi-atari-1204"
 },
 "compute 4 + reversi = reversi.cas": {
@@ -6514,7 +6713,6 @@
 "game": "computer-ambush-atari-1275"
 },
 "computer baseball _ v1.0 _ side a.atx": {
-"boot": true,
 "game": "computer-baseball-atari-1278",
 "label": "V1.0 _ side A"
 },
@@ -6531,6 +6729,7 @@
 "label": "V1.1 _ side B"
 },
 "computer baseball _ v1.2 _ side a.atx": {
+"boot": true,
 "game": "computer-baseball-atari-1278",
 "label": "V1.2 _ side A"
 },
@@ -6653,18 +6852,20 @@
 "game": "computer-solution-the-atari-1301"
 },
 "computer stocks and bonds.atr": {
+"boot": true,
 "game": "computer-stocks-and-bonds-atari-1302"
 },
 "computer stocks and bonds.cas": {
-"boot": true,
 "game": "computer-stocks-and-bonds-atari-1302"
 },
 "computer title bout [side a].atr": {
-"game": "computer-title-bout-atari-1303"
+"boot": true,
+"game": "computer-title-bout-atari-1303",
+"label": "Side A"
 },
 "computer title bout [side b].atr": {
-"boot": true,
-"game": "computer-title-bout-atari-1303"
+"game": "computer-title-bout-atari-1303",
+"label": "Side B"
 },
 "computer war _ sparklers.cas": {
 "boot": true,
@@ -6713,6 +6914,15 @@
 "computhello.cas": {
 "boot": true,
 "game": "computhello-atari-36093"
+},
+"conan _ side a.atx": {
+"boot": true,
+"game": "conan-atari-1308",
+"label": "Side A"
+},
+"conan _ side b.atx": {
+"game": "conan-atari-1308",
+"label": "Side B"
 },
 "concentration + manhattan software.cas": {
 "boot": true,
@@ -6812,10 +7022,10 @@
 "game": "20-atari-1224"
 },
 "convicts (the).atx": {
+"boot": true,
 "game": "convicts-the-atari-1337"
 },
 "convicts (the).cas": {
-"boot": true,
 "game": "convicts-the-atari-1337"
 },
 "con╧putation [softsmith].atr": {
@@ -6922,10 +7132,10 @@
 "game": "twin-pack-cohen-s-towers-cosmic-tunnels-atari-6057"
 },
 "cosmic tunnels.com": {
-"boot": true,
 "game": "cosmic-tunnels-atari-1356"
 },
 "cosmic tunnels.rom": {
+"boot": true,
 "game": "cosmic-tunnels-atari-1356"
 },
 "cosmos.cas": {
@@ -6941,14 +7151,13 @@
 "game": "count-dracula-atari-6072"
 },
 "countdown.atr": {
-"boot": true,
 "game": "rainbow-walker-countdown-atari-1205"
 },
 "counter (1982)(apx)(us)[basic].cas": {
-"boot": true,
 "game": "counter-atari-7059"
 },
 "counter.atr": {
+"boot": true,
 "game": "counter-atari-7059"
 },
 "countermeasure.com": {
@@ -7103,7 +7312,8 @@
 },
 "cribbage_antic_software_side_b.atr": {
 "boot": true,
-"game": "cribbage-atari-6496"
+"game": "cribbage-atari-6496",
+"label": "Side B"
 },
 "crillion.xex": {
 "boot": true,
@@ -7154,13 +7364,13 @@
 "game": "cross-canada-cycle-atari-20109"
 },
 "cross chase + 2017.xex": {
-"boot": true,
 "game": "cross-chase-atari-41674"
 },
 "cross chase + 2018 + v1.0.xex": {
 "game": "cross-chase-atari-41674"
 },
 "cross chase + 2018 + v2.0.xex": {
+"boot": true,
 "game": "cross-chase-atari-41674"
 },
 "cross horde.xex": {
@@ -7222,6 +7432,10 @@
 "boot": true,
 "game": "crumble-s-crisis-atari-1424"
 },
+"crusade in europe.atr": {
+"boot": true,
+"game": "crusade-in-europe-atari-1427"
+},
 "crush, crumble and chomp! _ side a.cas": {
 "game": "crush-crumble-and-chomp-atari-1428",
 "label": "Side A"
@@ -7231,10 +7445,10 @@
 "label": "Side B"
 },
 "crush, crumble and chomp!.atx": {
+"boot": true,
 "game": "crush-crumble-and-chomp-atari-1428"
 },
 "crush, crumble and chomp!.cas": {
-"boot": true,
 "game": "crush-crumble-and-chomp-atari-1428"
 },
 "crypt (the) _ crystal vision _ side a.atr": {
@@ -7256,11 +7470,13 @@
 "label": "Crystalware _ side B"
 },
 "crypt of the undead [side a].atr": {
-"game": "crypt-of-the-undead-atari-1430"
+"boot": true,
+"game": "crypt-of-the-undead-atari-1430",
+"label": "Side A"
 },
 "crypt of the undead [side b].atr": {
-"boot": true,
-"game": "crypt-of-the-undead-atari-1430"
+"game": "crypt-of-the-undead-atari-1430",
+"label": "Side B"
 },
 "crypto cube _ side a.atr": {
 "boot": true,
@@ -7300,11 +7516,11 @@
 "game": "crypts-of-terror-atari-1437"
 },
 "crystal castles _ beta 1.rom": {
-"boot": true,
 "game": "crystal-castles-atari-14261",
 "label": "Beta 1"
 },
 "crystal castles _ beta 2.rom": {
+"boot": true,
 "game": "crystal-castles-atari-14261",
 "label": "Beta 2"
 },
@@ -7398,11 +7614,13 @@
 "game": "cuthbert-goes-walkabout-atari-1458"
 },
 "cutthroats [side a].atr": {
-"game": "cutthroats-atari-1459"
+"boot": true,
+"game": "cutthroats-atari-1459",
+"label": "Side A"
 },
 "cutthroats [side b].atr": {
-"boot": true,
-"game": "cutthroats-atari-1459"
+"game": "cutthroats-atari-1459",
+"label": "Side B"
 },
 "cuttlemania!.com": {
 "boot": true,
@@ -7423,6 +7641,15 @@
 "cybor-stien.atr": {
 "boot": true,
 "game": "cybor-stien-atari-6943"
+},
+"cyborg [side a].atr": {
+"boot": true,
+"game": "cyborg-atari-1467",
+"label": "Side A"
+},
+"cyborg [side b].atr": {
+"game": "cyborg-atari-1467",
+"label": "Side B"
 },
 "cyborg warrior.com": {
 "boot": true,
@@ -7502,6 +7729,19 @@
 "boot": true,
 "game": "dalej-niz-slonce-atari-14265"
 },
+"dallas quest (the) _ side a.atx": {
+"boot": true,
+"game": "dallas-quest-the-atari-1486",
+"label": "Side A"
+},
+"dallas quest (the) _ side b.atr": {
+"game": "dallas-quest-the-atari-1486",
+"label": "Side B"
+},
+"dambusters.cas": {
+"boot": true,
+"game": "dambusters-atari-1489"
+},
 "dampfmaschine.cas": {
 "boot": true,
 "game": "dampfmaschine-atari-1491"
@@ -7532,10 +7772,10 @@
 "label": "Side B"
 },
 "dandy + apx + v0.0.atr": {
-"boot": true,
 "game": "dandy-atari-1494"
 },
 "dandy + apx + v1.1.atr": {
+"boot": true,
 "game": "dandy-atari-1494"
 },
 "danger crosswalk _ game.atx": {
@@ -7596,23 +7836,29 @@
 "game": "dark-chambers-atari-1507"
 },
 "dark crystal [side a].atr": {
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"boot": true,
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side A"
 },
 "dark crystal [side b].atr": {
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side B"
 },
 "dark crystal [side c].atr": {
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side C"
 },
 "dark crystal [side d].atr": {
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side D"
 },
 "dark crystal [side e].atr": {
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side E"
 },
 "dark crystal [side f].atr": {
-"boot": true,
-"game": "hi-res-adventure-6-the-dark-crystal-atari-2468"
+"game": "hi-res-adventure-6-the-dark-crystal-atari-2468",
+"label": "Side F"
 },
 "dark dreams.cas": {
 "boot": true,
@@ -7655,6 +7901,11 @@
 "game": "darts-atari-1521",
 "label": "Blue Ribbon Software"
 },
+"darts _ thorn emi.com": {
+"boot": true,
+"game": "darts-atari-1520",
+"label": "Thorn EMI"
+},
 "dash.atr": {
 "boot": true,
 "game": "dash-atari-1523"
@@ -7695,7 +7946,6 @@
 "game": "daylight-robbery-atari-1535"
 },
 "deadline [release 18] _ side a.atr": {
-"boot": true,
 "game": "deadline-atari-1537",
 "label": "Side A"
 },
@@ -7720,6 +7970,7 @@
 "label": "Side B"
 },
 "deadline [release 27] _ side a.atr": {
+"boot": true,
 "game": "deadline-atari-1537",
 "label": "Side A"
 },
@@ -7777,9 +8028,21 @@
 "game": "debility-atari-14257",
 "label": "Part 3"
 },
+"decathlon.cas": {
+"boot": true,
+"game": "decathlon-atari-6846"
+},
+"decathlon.rom": {
+"boot": true,
+"game": "decathlon-atari-1551"
+},
 "decipede.atr": {
 "boot": true,
 "game": "decipede-atari-45473"
+},
+"decision in the desert.atr": {
+"boot": true,
+"game": "decision-in-the-desert-atari-1553"
 },
 "deep funk.xex": {
 "boot": true,
@@ -7796,13 +8059,15 @@
 "label": "Grass and Arcade BBS"
 },
 "defender + basic + disk 1.atx": {
-"boot": true,
-"game": "defender-atari-42415"
+"game": "defender-atari-42415",
+"label": "Disk 1"
 },
 "defender + basic + disk 2.atx": {
-"game": "defender-atari-42415"
+"game": "defender-atari-42415",
+"label": "Disk 2"
 },
 "defender + builds.atx": {
+"boot": true,
 "game": "defender-atari-42415"
 },
 "defender.rom": {
@@ -7846,10 +8111,10 @@
 "game": "deflektor-ii-atari-21990"
 },
 "deflektor.rom": {
+"boot": true,
 "game": "deflektor-atari-1569"
 },
 "deflektor.xex": {
-"boot": true,
 "game": "deflektor-atari-1569"
 },
 "deimos.xex": {
@@ -7873,10 +8138,10 @@
 "game": "delta-space-arena-atari-45474"
 },
 "deluxe invaders.atx": {
-"boot": true,
 "game": "deluxe-invaders-atari-1573"
 },
 "deluxe invaders.car": {
+"boot": true,
 "game": "deluxe-invaders-atari-1573"
 },
 "deluxe space games.atx": {
@@ -7885,7 +8150,12 @@
 },
 "demo disk - bible program.atr": {
 "boot": true,
-"game": "demo-disk-bible-program-atari-39285"
+"game": "demo-disk-bible-program-atari-39285",
+"label": "Program"
+},
+"demon attack.rom": {
+"boot": true,
+"game": "demon-attack-atari-1578"
 },
 "demon ball.xex": {
 "boot": true,
@@ -8154,10 +8424,12 @@
 },
 "diggerbonk_antic_disk_a.atr": {
 "boot": true,
-"game": "diggerbonk-atari-6507"
+"game": "diggerbonk-atari-6507",
+"label": "Disk A"
 },
 "diggerbonk_antic_disk_b.atr": {
-"game": "diggerbonk-atari-6507"
+"game": "diggerbonk-atari-6507",
+"label": "Disk B"
 },
 "digi duck.com": {
 "boot": true,
@@ -8220,7 +8492,8 @@
 "game": "disc-o-pop-atari-37069"
 },
 "disk 4.atr": {
-"game": "eternal-dagger-the-atari-1882"
+"game": "eternal-dagger-the-atari-1882",
+"label": "Disk 4"
 },
 "ditch.xex": {
 "boot": true,
@@ -8300,7 +8573,6 @@
 "game": "dodger-atari-45454"
 },
 "dog daze deluxe + source code + j.atr": {
-"boot": true,
 "game": "dog-daze-deluxe-atari-40910"
 },
 "dog daze deluxe + source code + l.atr": {
@@ -8317,6 +8589,7 @@
 "game": "dog-daze-deluxe-atari-1657"
 },
 "dog daze deluxe.atr": {
+"boot": true,
 "game": "dog-daze-deluxe-atari-40910"
 },
 "dog daze.com": {
@@ -8337,6 +8610,7 @@
 "game": "dogfight-atari-1660"
 },
 "domain of the undead.atr": {
+"boot": true,
 "game": "domain-of-the-undead-atari-1665"
 },
 "domination.atr": {
@@ -8535,11 +8809,13 @@
 "game": "dracula-lives-atari-30202"
 },
 "drag [side a].atr": {
-"game": "drag-atari-1709"
+"boot": true,
+"game": "drag-atari-1709",
+"label": "Side A"
 },
 "drag [side b].atr": {
-"boot": true,
-"game": "drag-atari-1709"
+"game": "drag-atari-1709",
+"label": "Side B"
 },
 "dragnet.cas": {
 "boot": true,
@@ -8558,18 +8834,20 @@
 "game": "dragon-quest-3-14-atari-1716"
 },
 "dragon quest or a twist in the tail [v2.0] [side a].atr": {
-"game": "dragon-quest-or-a-twist-in-the-tail-atari-6498"
+"boot": true,
+"game": "dragon-quest-or-a-twist-in-the-tail-atari-6498",
+"label": "Side A"
 },
 "dragon quest or a twist in the tail [v2.0] [side b].atr": {
-"boot": true,
-"game": "dragon-quest-or-a-twist-in-the-tail-atari-6498"
+"game": "dragon-quest-or-a-twist-in-the-tail-atari-6498",
+"label": "Side B"
 },
 "dragon story _ intro.com": {
+"boot": true,
 "game": "dragon-story-atari-14254",
 "label": "Intro"
 },
 "dragon story _ part 1.com": {
-"boot": true,
 "game": "dragon-story-atari-14254",
 "label": "Part 1"
 },
@@ -8920,17 +9198,21 @@
 "game": "dzungla-atari-1776"
 },
 "déjà vu [side a].atr": {
-"game": "deja-vu-atari-6911"
+"boot": true,
+"game": "deja-vu-atari-6911",
+"label": "Side A"
 },
 "déjà vu [side b].atr": {
-"game": "deja-vu-atari-6911"
+"game": "deja-vu-atari-6911",
+"label": "Side B"
 },
 "déjà vu [side c].atr": {
-"game": "deja-vu-atari-6911"
+"game": "deja-vu-atari-6911",
+"label": "Side C"
 },
 "déjà vu [side d].atr": {
-"boot": true,
-"game": "deja-vu-atari-6911"
+"game": "deja-vu-atari-6911",
+"label": "Side D"
 },
 "e factor (the).cas": {
 "boot": true,
@@ -8957,11 +9239,11 @@
 "game": "eagles-atari-1779"
 },
 "eamon _ dungeon designer.atr": {
-"boot": true,
 "game": "eamon-atari-1780",
 "label": "Dungeon Designer"
 },
 "eamon _ master disk.atr": {
+"boot": true,
 "game": "eamon-atari-1780",
 "label": "Master Disk"
 },
@@ -9005,19 +9287,23 @@
 },
 "earth science - part 1.atr": {
 "boot": true,
-"game": "earth-science-part-1-atari-1784"
+"game": "earth-science-part-1-atari-1784",
+"label": "Part 1"
 },
 "earth science - part 2.atr": {
 "boot": true,
-"game": "earth-science-part-2-atari-1785"
+"game": "earth-science-part-2-atari-1785",
+"label": "Part 2"
 },
 "earth science - part 3.atr": {
 "boot": true,
-"game": "earth-science-part-3-atari-1786"
+"game": "earth-science-part-3-atari-1786",
+"label": "Part 3"
 },
 "earth science - part 4.atr": {
 "boot": true,
-"game": "earth-science-part-4-atari-1787"
+"game": "earth-science-part-4-atari-1787",
+"label": "Part 4"
 },
 "earth science _ mecc.atr": {
 "boot": true,
@@ -9025,11 +9311,13 @@
 "label": "MECC"
 },
 "earth views [side a].atr": {
-"game": "earth-views-atari-1788"
+"boot": true,
+"game": "earth-views-atari-1788",
+"label": "Side A"
 },
 "earth views [side b].atr": {
-"boot": true,
-"game": "earth-views-atari-1788"
+"game": "earth-views-atari-1788",
+"label": "Side B"
 },
 "earth_science_atari.atx": {
 "boot": true,
@@ -9052,7 +9340,6 @@
 "game": "eastern-front-1941-source-code-atari-1792"
 },
 "easy money.com": {
-"boot": true,
 "game": "easy-money-honky-atari-1793"
 },
 "easyreader - learn about sounds _ side a.atx": {
@@ -9107,10 +9394,10 @@
 "game": "eatt-european-adventure-through-time-atari-37956"
 },
 "eckn+ [2008].atr": {
-"boot": true,
 "game": "eckn-atari-43164"
 },
 "eckn+ [2015].atr": {
+"boot": true,
 "game": "eckn-atari-43164"
 },
 "eckn.atr": {
@@ -9123,7 +9410,8 @@
 },
 "educational system master cartridge [re-release].rom": {
 "boot": true,
-"game": "educational-system-master-cartridge-atari-1796"
+"game": "educational-system-master-cartridge-atari-1796",
+"label": "Master"
 },
 "edufun! demonstration disk.atx": {
 "boot": true,
@@ -9146,11 +9434,11 @@
 "game": "eggnapper-atari-1800"
 },
 "egypt adventure _ 1.xex": {
+"boot": true,
 "game": "egypt-adventure-atari-20837",
 "label": "1"
 },
 "egypt adventure _ 2.xex": {
-"boot": true,
 "game": "egypt-adventure-atari-20837",
 "label": "2"
 },
@@ -9165,6 +9453,10 @@
 "ei - the game.atr": {
 "boot": true,
 "game": "ei-the-game-atari-1804"
+},
+"eidolon (the).atr": {
+"boot": true,
+"game": "eidolon-the-atari-1805"
 },
 "eidolon construction set.atr": {
 "boot": true,
@@ -9255,10 +9547,10 @@
 "game": "eliminator-the-atari-1826"
 },
 "elite - firebird edition [v1.00].atr": {
-"boot": true,
 "game": "elite-firebird-edition-atari-46403"
 },
 "elite - firebird edition [v1.01].atr": {
+"boot": true,
 "game": "elite-firebird-edition-atari-46403"
 },
 "elite beta.xex": {
@@ -9321,10 +9613,12 @@
 },
 "enchanter [side a].atr": {
 "boot": true,
-"game": "enchanter-atari-1837"
+"game": "enchanter-atari-1837",
+"label": "Side A"
 },
 "enchanter [side b].atr": {
-"game": "enchanter-atari-1837"
+"game": "enchanter-atari-1837",
+"label": "Side B"
 },
 "encounter at questar iv _ softsmith.atx": {
 "boot": true,
@@ -9345,11 +9639,11 @@
 "label": "Atlantis Software"
 },
 "encounter! _ novagen software _ 16k.cas": {
-"boot": true,
 "game": "encounter-atari-1839",
 "label": "Novagen Software _ 16K"
 },
 "encounter! _ novagen software _ 32k.cas": {
+"boot": true,
 "game": "encounter-atari-1839",
 "label": "Novagen Software _ 32K"
 },
@@ -9358,10 +9652,10 @@
 "game": "endless-bugs-from-mount-oread-atari-44667"
 },
 "endurance rally [v1.0].xex": {
-"boot": true,
 "game": "endurance-rally-atari-46478"
 },
 "endurance rally [v1.1].xex": {
+"boot": true,
 "game": "endurance-rally-atari-46478"
 },
 "enduro.car": {
@@ -9407,17 +9701,21 @@
 },
 "english revision aid (the) [side a].atr": {
 "boot": true,
-"game": "english-revision-aid-the-atari-12980"
+"game": "english-revision-aid-the-atari-12980",
+"label": "Side A"
 },
 "english revision aid (the) [side b].atr": {
-"game": "english-revision-aid-the-atari-12980"
+"game": "english-revision-aid-the-atari-12980",
+"label": "Side B"
 },
 "enigmatix! [side a].atr": {
-"game": "enigmatix-atari-1851"
+"boot": true,
+"game": "enigmatix-atari-1851",
+"label": "Side A"
 },
 "enigmatix! [side b].atr": {
-"boot": true,
-"game": "enigmatix-atari-1851"
+"game": "enigmatix-atari-1851",
+"label": "Side B"
 },
 "enigme du triangle (l') _ side a.atx": {
 "boot": true,
@@ -9560,34 +9858,42 @@
 "game": "espial-atari-1878"
 },
 "essex [side a] [drive 1].atr": {
-"game": "essex-atari-1879"
+"boot": true,
+"game": "essex-atari-1879",
+"label": "Side A"
 },
 "essex [side a] [drive 2].atr": {
-"boot": true,
-"game": "essex-atari-1879"
+"game": "essex-atari-1879",
+"label": "Side A"
 },
 "essex [side b] [drive 1].atr": {
-"game": "essex-atari-1879"
+"game": "essex-atari-1879",
+"label": "Side B"
 },
 "essex [side b] [drive 2].atr": {
-"game": "essex-atari-1879"
+"game": "essex-atari-1879",
+"label": "Side B"
 },
 "et phone home!.rom": {
 "boot": true,
 "game": "et-phone-home-atari-1881"
 },
 "eternal dagger (the) [dungeon disk] [side a].atr": {
-"game": "eternal-dagger-the-atari-1882"
+"game": "eternal-dagger-the-atari-1882",
+"label": "Side A"
 },
 "eternal dagger (the) [dungeon disk] [side b].atr": {
-"game": "eternal-dagger-the-atari-1882"
+"game": "eternal-dagger-the-atari-1882",
+"label": "Side B"
 },
 "eternal dagger (the) [side a].atr": {
-"game": "eternal-dagger-the-atari-1882"
+"boot": true,
+"game": "eternal-dagger-the-atari-1882",
+"label": "Side A"
 },
 "eternal dagger (the) [side b].atr": {
-"boot": true,
-"game": "eternal-dagger-the-atari-1882"
+"game": "eternal-dagger-the-atari-1882",
+"label": "Side B"
 },
 "eternal meteors.xex": {
 "boot": true,
@@ -9611,29 +9917,35 @@
 "label": "Side B"
 },
 "european scene jigsaw puzzles volume 2 [side a].cas": {
-"game": "european-scene-jigsaw-puzzles-volume-2-atari-6530"
+"boot": true,
+"game": "european-scene-jigsaw-puzzles-volume-2-atari-6530",
+"label": "Side A"
 },
 "european scene jigsaw puzzles volume 2 [side b].cas": {
-"boot": true,
-"game": "european-scene-jigsaw-puzzles-volume-2-atari-6530"
+"game": "european-scene-jigsaw-puzzles-volume-2-atari-6530",
+"label": "Side B"
 },
 "european super soccer.atr": {
 "boot": true,
 "game": "european-super-soccer-atari-1890"
 },
 "evader [side a].atr": {
-"game": "evader-atari-1891"
+"boot": true,
+"game": "evader-atari-1891",
+"label": "Side A"
 },
 "evader [side b].atr": {
-"boot": true,
-"game": "evader-atari-1891"
+"game": "evader-atari-1891",
+"label": "Side B"
 },
 "evening of horror [side a].atr": {
 "boot": true,
-"game": "evening-of-horror-atari-13390"
+"game": "evening-of-horror-atari-13390",
+"label": "Side A"
 },
 "evening of horror [side b].atr": {
-"game": "evening-of-horror-atari-13390"
+"game": "evening-of-horror-atari-13390",
+"label": "Side B"
 },
 "everest explorer.atr": {
 "boot": true,
@@ -9652,7 +9964,6 @@
 "game": "evolution-atari-1896"
 },
 "excalibur + v0.0.atr": {
-"boot": true,
 "game": "excalibur-atari-1898"
 },
 "excalibur + v0.9.atr": {
@@ -9662,6 +9973,7 @@
 "game": "excalibur-atari-1898"
 },
 "excalibur + v1.2.atr": {
+"boot": true,
 "game": "excalibur-atari-1898"
 },
 "excelsor.cas": {
@@ -9736,8 +10048,11 @@
 "boot": true,
 "game": "exwall-atari-18927"
 },
-"f-16 falcon strike _ v1.0.0.atr": {
+"eye of the star warrior (the).xex": {
 "boot": true,
+"game": "eye-of-the-star-warrior-the-atari-37318"
+},
+"f-16 falcon strike _ v1.0.0.atr": {
 "game": "f-16-falcon-strike-atari-43079",
 "label": "V1.0.0"
 },
@@ -9758,6 +10073,7 @@
 "label": "V1.2.0"
 },
 "f-16 falcon strike _ v1.3.0.atr": {
+"boot": true,
 "game": "f-16-falcon-strike-atari-43079",
 "label": "V1.3.0"
 },
@@ -9923,10 +10239,10 @@
 "game": "fast-action-atari-12601"
 },
 "fast food + ntsc.car": {
-"boot": true,
 "game": "fast-food-atari-40678"
 },
 "fast food + pal.car": {
+"boot": true,
 "game": "fast-food-atari-40678"
 },
 "fastgammon.xex": {
@@ -9983,11 +10299,19 @@
 "boot": true,
 "game": "fidget-atari-6570"
 },
+"field of fire [side a].atr": {
+"boot": true,
+"game": "field-of-fire-atari-1948",
+"label": "Side A"
+},
+"field of fire [side b].atr": {
+"game": "field-of-fire-atari-1948",
+"label": "Side B"
+},
 "fiffikus datendiskette - allgemeinwissen 1.atr": {
 "game": "fiffikus-datendisketten-allgemeinwissen-atari-11925"
 },
 "fiffikus datendiskette - allgemeinwissen 2.atr": {
-"boot": true,
 "game": "fiffikus-datendisketten-allgemeinwissen-atari-11925"
 },
 "fiffikus datendiskette - allgemeinwissen 3.atr": {
@@ -9997,7 +10321,6 @@
 "game": "fiffikus-datendisketten-allgemeinwissen-atari-11925"
 },
 "fiffikus datendiskette - englisch 1.atr": {
-"boot": true,
 "game": "fiffikus-datendisketten-englisch-atari-1950"
 },
 "fiffikus datendiskette - englisch 2.atr": {
@@ -10007,7 +10330,6 @@
 "game": "fiffikus-datendisketten-erdkunde-atari-11924"
 },
 "fiffikus datendiskette - erdkunde 2.atr": {
-"boot": true,
 "game": "fiffikus-datendisketten-erdkunde-atari-11924"
 },
 "fiffikus datendiskette - erdkunde 3.atr": {
@@ -10026,11 +10348,13 @@
 "game": "fifty-mission-crush-atari-1951"
 },
 "fight night [side a].atr": {
-"game": "fight-night-atari-5980"
+"boot": true,
+"game": "fight-night-atari-5980",
+"label": "Side A"
 },
 "fight night [side b].atr": {
-"boot": true,
-"game": "fight-night-atari-5980"
+"game": "fight-night-atari-5980",
+"label": "Side B"
 },
 "fight.atr": {
 "boot": true,
@@ -10054,30 +10378,34 @@
 },
 "figure fun [side a].cas": {
 "boot": true,
-"game": "figure-fun-atari-1961"
+"game": "figure-fun-atari-1961",
+"label": "Side A"
 },
 "figure fun [side b].cas": {
-"game": "figure-fun-atari-1961"
+"game": "figure-fun-atari-1961",
+"label": "Side B"
 },
 "fiji [side a].atr": {
-"game": "fiji-atari-1962"
+"boot": true,
+"game": "fiji-atari-1962",
+"label": "Side A"
 },
 "fiji [side b].atr": {
-"boot": true,
-"game": "fiji-atari-1962"
+"game": "fiji-atari-1962",
+"label": "Side B"
 },
 "fill'er up! ii.xex": {
 "boot": true,
 "game": "fill-er-up-ii-atari-1964"
 },
 "final assault + v1.0 + standard.xex": {
-"boot": true,
 "game": "final-assault-atari-39514"
 },
 "final assault + v1.1 + snack.xex": {
 "game": "final-assault-atari-39514"
 },
 "final assault + v1.1 + standard.xex": {
+"boot": true,
 "game": "final-assault-atari-39514"
 },
 "final conflict.atx": {
@@ -10248,11 +10576,13 @@
 "game": "flaschbier-atari-43029"
 },
 "flash [part 1].com": {
-"game": "flash-atari-12664"
+"boot": true,
+"game": "flash-atari-12664",
+"label": "Part 1"
 },
 "flash [part 2].com": {
-"boot": true,
-"game": "flash-atari-12664"
+"game": "flash-atari-12664",
+"label": "Part 2"
 },
 "flash _ geuther, tobias.xex": {
 "boot": true,
@@ -10316,7 +10646,6 @@
 "game": "flitterbug-atari-2029"
 },
 "flob + v1.00.atr": {
-"boot": true,
 "game": "flob-atari-41099"
 },
 "flob + v1.00.car": {
@@ -10338,6 +10667,7 @@
 "game": "flob-atari-41099"
 },
 "flob + v1.03.car": {
+"boot": true,
 "game": "flob-atari-41099"
 },
 "floor walker.xex": {
@@ -10353,20 +10683,20 @@
 "game": "flop-super-ball-atari-36355"
 },
 "flowers mania _ original release.com": {
-"boot": true,
 "game": "flowers-mania-atari-18140",
 "label": "Original release"
 },
 "flowers mania _ revised edition.com": {
+"boot": true,
 "game": "flowers-mania-atari-18140",
 "label": "Revised edition"
 },
 "floyd of the jungle _ 1982.atx": {
+"boot": true,
 "game": "floyd-of-the-jungle-atari-2026",
 "label": "1982"
 },
 "floyd of the jungle _ 1982.cas": {
-"boot": true,
 "game": "floyd-of-the-jungle-atari-2026",
 "label": "1982"
 },
@@ -10403,10 +10733,10 @@
 "game": "flying-bombs-atari-45506"
 },
 "flying_tigers_discovery_games.cas": {
-"boot": true,
 "game": "flying-tigers-atari-2033"
 },
 "flying_tigers_discovery_games.xex": {
+"boot": true,
 "game": "flying-tigers-atari-2033"
 },
 "fog.atr": {
@@ -10534,11 +10864,13 @@
 "game": "fotbalovy-trener-3-atari-18888"
 },
 "fountain of the gods (the) [v3.51] [side a].atr": {
-"game": "fountain-of-the-gods-the-atari-2063"
+"boot": true,
+"game": "fountain-of-the-gods-the-atari-2063",
+"label": "Side A"
 },
 "fountain of the gods (the) [v3.51] [side b].atr": {
-"boot": true,
-"game": "fountain-of-the-gods-the-atari-2063"
+"game": "fountain-of-the-gods-the-atari-2063",
+"label": "Side B"
 },
 "four by four square.xex": {
 "boot": true,
@@ -10574,7 +10906,6 @@
 "label": "Balloonacy"
 },
 "four great games volume 1 _ jet set willy.cas": {
-"boot": true,
 "game": "volume-1-atari-1215",
 "label": "Jet Set Willy"
 },
@@ -10588,10 +10919,12 @@
 },
 "four-in-one sampler [side a].atr": {
 "boot": true,
-"game": "four-in-one-sampler-atari-1217"
+"game": "four-in-one-sampler-atari-1217",
+"label": "Side A"
 },
 "four-in-one sampler [side b].atr": {
-"game": "four-in-one-sampler-atari-1217"
+"game": "four-in-one-sampler-atari-1217",
+"label": "Side B"
 },
 "fraction equivalents 1.cas": {
 "boot": true,
@@ -10638,7 +10971,6 @@
 "game": "frazzle-atari-20060"
 },
 "freaky factory.cas": {
-"boot": true,
 "game": "freaky-factory-atari-2076"
 },
 "fred (1991)(zeppelin games)(gb)[works only with atari800 a8cas patch].cas": {
@@ -10710,10 +11042,10 @@
 "game": "freecellxe-atari-6470"
 },
 "freeway + ntsc.car": {
-"boot": true,
 "game": "freeway-atari-39525"
 },
 "freeway + pal.car": {
+"boot": true,
 "game": "freeway-atari-39525"
 },
 "french vocabulary builder.atx": {
@@ -10770,9 +11102,17 @@
 "boot": true,
 "game": "frogger-ii-threeedeep-atari-18551"
 },
+"frogger ii - threeedeep!.rom": {
+"boot": true,
+"game": "frogger-ii-threeedeep-atari-2093"
+},
 "frogger on steroids.xex": {
 "boot": true,
 "game": "frogger-on-steroids-atari-41638"
+},
+"frogger.rom": {
+"boot": true,
+"game": "frogger-atari-5990"
 },
 "froggie.com": {
 "boot": true,
@@ -10870,10 +11210,10 @@
 "game": "fun-one-atari-36539"
 },
 "fun with spelling.cas": {
-"boot": true,
 "game": "fun-with-spelling-atari-2421"
 },
 "fun with spelling.com": {
+"boot": true,
 "game": "fun-with-spelling-atari-2421"
 },
 "funbunch elementary.atx": {
@@ -10881,7 +11221,6 @@
 "game": "funbunch-elementary-atari-2108"
 },
 "fundamental word focus - fixation.atr": {
-"boot": true,
 "game": "fundamental-word-focus-atari-6365"
 },
 "fundamental word focus - square off.atr": {
@@ -10911,10 +11250,12 @@
 },
 "fury - the wrath of taljun cathu [side a].atr": {
 "boot": true,
-"game": "fury-the-wrath-of-taljun-cathu-atari-2117"
+"game": "fury-the-wrath-of-taljun-cathu-atari-2117",
+"label": "Side A"
 },
 "fury - the wrath of taljun cathu [side b].atr": {
-"game": "fury-the-wrath-of-taljun-cathu-atari-2117"
+"game": "fury-the-wrath-of-taljun-cathu-atari-2117",
+"label": "Side B"
 },
 "fuse.xex": {
 "boot": true,
@@ -10926,10 +11267,12 @@
 },
 "fussball-manager [side a].atr": {
 "boot": true,
-"game": "fussball-manager-atari-12256"
+"game": "fussball-manager-atari-12256",
+"label": "Side A"
 },
 "fussball-manager [side b].atr": {
-"game": "fussball-manager-atari-12256"
+"game": "fussball-manager-atari-12256",
+"label": "Side B"
 },
 "futur.atr": {
 "boot": true,
@@ -10967,10 +11310,10 @@
 "label": "Source"
 },
 "gacek + 2021.xex": {
-"boot": true,
 "game": "gacek-atari-39490"
 },
 "gacek + 2022.xex": {
+"boot": true,
 "game": "gacek-atari-39490"
 },
 "gacek + vbxe.xex": {
@@ -10982,10 +11325,12 @@
 },
 "galactic adventures [side a].atr": {
 "boot": true,
-"game": "galactic-adventures-atari-2124"
+"game": "galactic-adventures-atari-2124",
+"label": "Side A"
 },
 "galactic adventures [side b].atr": {
-"game": "galactic-adventures-atari-2124"
+"game": "galactic-adventures-atari-2124",
+"label": "Side B"
 },
 "galactic avenger.com": {
 "boot": true,
@@ -10997,14 +11342,20 @@
 },
 "galactic conflict [side a].atr": {
 "boot": true,
-"game": "galactic-conflict-atari-2128"
+"game": "galactic-conflict-atari-2128",
+"label": "Side A"
 },
 "galactic conflict [side b].atr": {
-"game": "galactic-conflict-atari-2128"
+"game": "galactic-conflict-atari-2128",
+"label": "Side B"
 },
 "galactic cresta.atr": {
 "boot": true,
 "game": "galactic-cresta-atari-2129"
+},
+"galactic empire.cas": {
+"boot": true,
+"game": "galactic-empire-atari-2131"
 },
 "galactic explorer.xex": {
 "boot": true,
@@ -11049,6 +11400,10 @@
 "game": "galactic-realms-atari-35249",
 "label": "Source"
 },
+"galactic trader.cas": {
+"boot": true,
+"game": "galactic-trader-atari-2136"
+},
 "galactic!.xex": {
 "boot": true,
 "game": "galactic-atari-6974"
@@ -11082,10 +11437,10 @@
 "game": "galakticka-rise-atari-17672"
 },
 "galaxia [v1.0].xex": {
-"boot": true,
 "game": "galaxia-atari-12158"
 },
 "galaxia [v1.1].xex": {
+"boot": true,
 "game": "galaxia-atari-12158"
 },
 "galaxian.rom": {
@@ -11320,7 +11675,6 @@
 "label": "Test"
 },
 "geografia polski _ test.xex": {
-"boot": true,
 "game": "geografia-polski-atari-20620",
 "label": "Test"
 },
@@ -11334,11 +11688,13 @@
 "label": "Side B"
 },
 "geografia-test [side a].atr": {
-"game": "geografia-test-atari-11719"
+"boot": true,
+"game": "geografia-test-atari-11719",
+"label": "Side A"
 },
 "geografia-test [side b].atr": {
-"boot": true,
-"game": "geografia-test-atari-11719"
+"game": "geografia-test-atari-11719",
+"label": "Side B"
 },
 "geography quiz.atr": {
 "boot": true,
@@ -11382,11 +11738,13 @@
 "label": "Old"
 },
 "gettysburg - the turning point [side a].atr": {
-"game": "gettysburg-the-turning-point-atari-2195"
+"boot": true,
+"game": "gettysburg-the-turning-point-atari-2195",
+"label": "Side A"
 },
 "gettysburg - the turning point [side b].atr": {
-"boot": true,
-"game": "gettysburg-the-turning-point-atari-2195"
+"game": "gettysburg-the-turning-point-atari-2195",
+"label": "Side B"
 },
 "gfs sorceress.atr": {
 "boot": true,
@@ -11417,10 +11775,10 @@
 "game": "ghost-hunter-ii-atari-6629"
 },
 "ghost hunter.atr": {
+"boot": true,
 "game": "ghost-hunter-atari-2199"
 },
 "ghost hunter.cas": {
-"boot": true,
 "game": "ghost-hunter-atari-2199"
 },
 "ghost writer.atr": {
@@ -11450,11 +11808,11 @@
 "game": "ghostly-goblins-atari-6799"
 },
 "giant slalom _ artworx.atx": {
+"boot": true,
 "game": "giant-slalom-atari-2209",
 "label": "Artworx"
 },
 "giant slalom _ artworx.cas": {
-"boot": true,
 "game": "giant-slalom-atari-2209",
 "label": "Artworx"
 },
@@ -11526,11 +11884,13 @@
 "game": "global-war-atari-2224"
 },
 "globe master [side a].atr": {
-"game": "globe-master-atari-2225"
+"boot": true,
+"game": "globe-master-atari-2225",
+"label": "Side A"
 },
 "globe master [side b].atr": {
-"boot": true,
-"game": "globe-master-atari-2225"
+"game": "globe-master-atari-2225",
+"label": "Side B"
 },
 "glug!.cas": {
 "boot": true,
@@ -11562,7 +11922,6 @@
 "game": "go-cart-atari-17203"
 },
 "go fish.cas": {
-"boot": true,
 "game": "go-fish-atari-2234"
 },
 "go.com": {
@@ -11570,6 +11929,7 @@
 "game": "go-atari-2232"
 },
 "go_fish_dynacomp.atr": {
+"boot": true,
 "game": "go-fish-atari-2234"
 },
 "goblins galore.atr": {
@@ -11578,16 +11938,20 @@
 },
 "gohtic i - der aeonen wechsel [side a].atr": {
 "boot": true,
-"game": "gohtic-i-der-aeonen-wechsel-atari-11934"
+"game": "gohtic-i-der-aeonen-wechsel-atari-11934",
+"label": "Side A"
 },
 "gohtic i - der aeonen wechsel [side b].atr": {
-"game": "gohtic-i-der-aeonen-wechsel-atari-11934"
+"game": "gohtic-i-der-aeonen-wechsel-atari-11934",
+"label": "Side B"
 },
 "gohtic i - der aeonen wechsel [side c].atr": {
-"game": "gohtic-i-der-aeonen-wechsel-atari-11934"
+"game": "gohtic-i-der-aeonen-wechsel-atari-11934",
+"label": "Side C"
 },
 "gohtic i - der aeonen wechsel [side d].atr": {
-"game": "gohtic-i-der-aeonen-wechsel-atari-11934"
+"game": "gohtic-i-der-aeonen-wechsel-atari-11934",
+"label": "Side D"
 },
 "gold diggers.xex": {
 "boot": true,
@@ -11699,7 +12063,6 @@
 "label": "Side B"
 },
 "golf classic.cas": {
-"boot": true,
 "game": "golf-classic-compubar-atari-1230"
 },
 "golf handicap calculator.atr": {
@@ -11708,7 +12071,8 @@
 },
 "golf master.atr": {
 "boot": true,
-"game": "golf-master-atari-2262"
+"game": "golf-master-atari-2262",
+"label": "Master"
 },
 "golf pro.atr": {
 "boot": true,
@@ -11787,6 +12151,15 @@
 "boot": true,
 "game": "grabit-atari-12153"
 },
+"graf von bärenstein [side a].atr": {
+"boot": true,
+"game": "graf-von-barenstein-atari-27273",
+"label": "Side A"
+},
+"graf von bärenstein [side b].atr": {
+"game": "graf-von-barenstein-atari-27273",
+"label": "Side B"
+},
 "grand prix - decimals.atr": {
 "boot": true,
 "game": "grand-prix-decimals-atari-39542"
@@ -11810,10 +12183,12 @@
 },
 "grandma's house [side a].atr": {
 "boot": true,
-"game": "grandma-s-house-atari-2286"
+"game": "grandma-s-house-atari-2286",
+"label": "Side A"
 },
 "grandma's house [side b].atr": {
-"game": "grandma-s-house-atari-2286"
+"game": "grandma-s-house-atari-2286",
+"label": "Side B"
 },
 "graphics workshop (the).atr": {
 "boot": true,
@@ -11890,6 +12265,13 @@
 "boot": true,
 "game": "greedy-caterpillars-atari-2299"
 },
+"green beret.cas": {
+"game": "green-beret-atari-2301"
+},
+"green beret.com": {
+"boot": true,
+"game": "green-beret-atari-2301"
+},
 "green fingers.com": {
 "boot": true,
 "game": "green-fingers-atari-2302"
@@ -11913,7 +12295,6 @@
 "game": "greener-than-you-think-atari-2305"
 },
 "greenout.xex": {
-"boot": true,
 "game": "hulk-out-atari-2524"
 },
 "gremlins.com": {
@@ -11932,6 +12313,10 @@
 "boot": true,
 "game": "gridrunner-atari-2312",
 "label": "HesWare"
+},
+"gridrunner.cas": {
+"boot": true,
+"game": "gridrunner-atari-6094"
 },
 "gridwars.atr": {
 "boot": true,
@@ -11973,7 +12358,8 @@
 },
 "guardian master.com": {
 "boot": true,
-"game": "guardian-master-atari-19642"
+"game": "guardian-master-atari-19642",
+"label": "Master"
 },
 "guardian of the sacred sword.atr": {
 "boot": true,
@@ -12005,11 +12391,13 @@
 "game": "guessword-atari-19678"
 },
 "guild of thieves [side a].atr": {
-"game": "guild-of-thieves-the-atari-2334"
+"boot": true,
+"game": "guild-of-thieves-the-atari-2334",
+"label": "Side A"
 },
 "guild of thieves [side b].atr": {
-"boot": true,
-"game": "guild-of-thieves-the-atari-2334"
+"game": "guild-of-thieves-the-atari-2334",
+"label": "Side B"
 },
 "guitar tutor.atr": {
 "boot": true,
@@ -12027,10 +12415,10 @@
 "game": "gulf-strike-atari-2335"
 },
 "gumball.atr": {
+"boot": true,
 "game": "gumball-atari-2338"
 },
 "gumball.atx": {
-"boot": true,
 "game": "gumball-atari-2338"
 },
 "gumballs.atr": {
@@ -12090,10 +12478,10 @@
 "game": "gunpowder-charlie-atari-20502"
 },
 "guns of fort defiance.atr": {
+"boot": true,
 "game": "guns-of-fort-defiance-atari-2353"
 },
 "guns of fort defiance.cas": {
-"boot": true,
 "game": "guns-of-fort-defiance-atari-2353"
 },
 "gunslinger _ side a.atx": {
@@ -12130,11 +12518,13 @@
 "game": "guzzler-atari-2357"
 },
 "gwendolyn [side a].atr": {
-"game": "gwendolyn-atari-2358"
+"boot": true,
+"game": "gwendolyn-atari-2358",
+"label": "Side A"
 },
 "gwendolyn [side b].atr": {
-"boot": true,
-"game": "gwendolyn-atari-2358"
+"game": "gwendolyn-atari-2358",
+"label": "Side B"
 },
 "gwobby strikes back!.atr": {
 "boot": true,
@@ -12200,11 +12590,13 @@
 "game": "halftime-battlin-bands-atari-2368"
 },
 "halley patrol [side a].atr": {
-"game": "halley-patrol-halley-watch-atari-6491"
+"boot": true,
+"game": "halley-patrol-halley-watch-atari-6491",
+"label": "Side A"
 },
 "halley patrol [side b].atr": {
-"boot": true,
-"game": "halley-patrol-halley-watch-atari-6491"
+"game": "halley-patrol-halley-watch-atari-6491",
+"label": "Side B"
 },
 "halley project (the).atx": {
 "boot": true,
@@ -12288,7 +12680,6 @@
 "game": "harald-fischer-spielediskette-atari-21385"
 },
 "hard hat mack (1985)(ariolasoft)(gb).cas": {
-"boot": true,
 "game": "hard-hat-mack-atari-11796"
 },
 "hard hat mack.atx": {
@@ -12304,6 +12695,7 @@
 "game": "hard-snake-atari-44753"
 },
 "hard_hat_mack_ariolasoft.atx": {
+"boot": true,
 "game": "hard-hat-mack-atari-11796"
 },
 "hardball!.rom": {
@@ -12344,10 +12736,12 @@
 },
 "haunted palace (the) [side a].atr": {
 "boot": true,
-"game": "haunted-palace-the-atari-2406"
+"game": "haunted-palace-the-atari-2406",
+"label": "Side A"
 },
 "haunted palace (the) [side b].atr": {
-"game": "haunted-palace-the-atari-2406"
+"game": "haunted-palace-the-atari-2406",
+"label": "Side B"
 },
 "hawk fire _ game.atr": {
 "boot": true,
@@ -12365,16 +12759,20 @@
 },
 "hawkquest [side a].atr": {
 "boot": true,
-"game": "hawkquest-atari-2410"
+"game": "hawkquest-atari-2410",
+"label": "Side A"
 },
 "hawkquest [side b].atr": {
-"game": "hawkquest-atari-2410"
+"game": "hawkquest-atari-2410",
+"label": "Side B"
 },
 "hawkquest [side c].atr": {
-"game": "hawkquest-atari-2410"
+"game": "hawkquest-atari-2410",
+"label": "Side C"
 },
 "hawkquest [side d].atr": {
-"game": "hawkquest-atari-2410"
+"game": "hawkquest-atari-2410",
+"label": "Side D"
 },
 "hawks, eggs and things.atr": {
 "boot": true,
@@ -12492,17 +12890,21 @@
 },
 "herbert [side a].atr": {
 "boot": true,
-"game": "herbert-atari-2435"
+"game": "herbert-atari-2435",
+"label": "Side A"
 },
 "herbert [side b].atr": {
-"game": "herbert-atari-2435"
+"game": "herbert-atari-2435",
+"label": "Side B"
 },
 "herbert ii [side a].atr": {
-"game": "herbert-ii-atari-2436"
+"boot": true,
+"game": "herbert-ii-atari-2436",
+"label": "Side A"
 },
 "herbert ii [side b].atr": {
-"boot": true,
-"game": "herbert-ii-atari-2436"
+"game": "herbert-ii-atari-2436",
+"label": "Side B"
 },
 "hermit (the).atr": {
 "boot": true,
@@ -12562,31 +12964,36 @@
 "label": "Sierra On-Line _ side B"
 },
 "hi-res adventure #2 - wizard and the princess [side a].atr": {
-"game": "hi-res-adventure-2-wizard-and-the-princess-atari-2466"
+"boot": true,
+"game": "hi-res-adventure-2-wizard-and-the-princess-atari-2466",
+"label": "Side A"
 },
 "hi-res adventure #2 - wizard and the princess [side b].atr": {
-"boot": true,
-"game": "hi-res-adventure-2-wizard-and-the-princess-atari-2466"
+"game": "hi-res-adventure-2-wizard-and-the-princess-atari-2466",
+"label": "Side B"
 },
 "hi-res adventure #4 - ulysses and the golden fleece [rel. 1] [side a].atr": {
-"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467"
+"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467",
+"label": "Side A"
 },
 "hi-res adventure #4 - ulysses and the golden fleece [rel. 2] [side a].atr": {
-"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467"
+"boot": true,
+"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467",
+"label": "Side A"
 },
 "hi-res adventure #4 - ulysses and the golden fleece [side b].atr": {
-"boot": true,
-"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467"
+"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467",
+"label": "Side B"
 },
 "hi-res adventure #4 - ulysses and the golden fleece [side c].atr": {
-"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467"
+"game": "hi-res-adventure-4-ulysses-and-the-golden-fleece-atari-2467",
+"label": "Side C"
 },
 "hickory dickory - atari (france).cas": {
 "boot": true,
 "game": "hickory-dickory-atari-6205"
 },
 "hickory dickory dock.com": {
-"boot": true,
 "game": "hickory-dickory-dock-baa-baa-black-sheep-atari-6531"
 },
 "hickory dickory.atr": {
@@ -12646,10 +13053,12 @@
 },
 "himmelfahrtskommando [side a].atr": {
 "boot": true,
-"game": "himmelfahrtskommando-atari-12179"
+"game": "himmelfahrtskommando-atari-12179",
+"label": "Side A"
 },
 "himmelfahrtskommando [side b].atr": {
-"game": "himmelfahrtskommando-atari-12179"
+"game": "himmelfahrtskommando-atari-12179",
+"label": "Side B"
 },
 "his dark majesty _ v1.00.atr": {
 "game": "his-dark-majesty-atari-25074",
@@ -12691,10 +13100,10 @@
 "game": "hit-the-mole-atari-43100"
 },
 "hitchhiker [1].atr": {
-"boot": true,
 "game": "hitchhiker-atari-45780"
 },
 "hitchhiker [1].xex": {
+"boot": true,
 "game": "hitchhiker-atari-45780"
 },
 "hitchhiker [2].atr": {
@@ -12704,17 +13113,21 @@
 "game": "hitchhiker-atari-45780"
 },
 "hitchhiker's guide to the galaxy (the) [release 47] [side a].atr": {
-"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472"
+"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472",
+"label": "Side A"
 },
 "hitchhiker's guide to the galaxy (the) [release 47] [side b].atr": {
-"boot": true,
-"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472"
+"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472",
+"label": "Side B"
 },
 "hitchhiker's guide to the galaxy (the) [release 56] [side a].atr": {
-"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472"
+"boot": true,
+"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472",
+"label": "Side A"
 },
 "hitchhiker's guide to the galaxy (the) [release 56] [side b].atr": {
-"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472"
+"game": "hitchhiker-s-guide-to-the-galaxy-the-atari-2472",
+"label": "Side B"
 },
 "hivmania.com": {
 "boot": true,
@@ -12750,11 +13163,13 @@
 "game": "hoehlen-von-pluto-atari-12178"
 },
 "hollywood hijinx [side a].atr": {
-"game": "hollywood-hijinx-atari-2480"
+"boot": true,
+"game": "hollywood-hijinx-atari-2480",
+"label": "Side A"
 },
 "hollywood hijinx [side b].atr": {
-"boot": true,
-"game": "hollywood-hijinx-atari-2480"
+"game": "hollywood-hijinx-atari-2480",
+"label": "Side B"
 },
 "hollywood_medieval_atari.atr": {
 "boot": true,
@@ -12882,6 +13297,7 @@
 "game": "hotfoot-atari-2510"
 },
 "house of devil _ 1.xex": {
+"boot": true,
 "game": "house-of-devil-atari-20382",
 "label": "1"
 },
@@ -12890,7 +13306,6 @@
 "label": "2"
 },
 "house of devil _ 3.xex": {
-"boot": true,
 "game": "house-of-devil-atari-20382",
 "label": "3"
 },
@@ -12903,9 +13318,17 @@
 "game": "house-of-usher-atari-2516",
 "label": "Crystalware"
 },
+"house of usher.cas": {
+"boot": true,
+"game": "house-of-usher-atari-6839"
+},
 "house of usher.xex": {
 "boot": true,
 "game": "house-of-usher-atari-6838"
+},
+"hover bovver.cas": {
+"boot": true,
+"game": "hover-bovver-atari-2519"
 },
 "how many.atr": {
 "boot": true,
@@ -12940,6 +13363,7 @@
 "game": "hsn-x-pinball-v2-0-atari-20455"
 },
 "hulkout.atr": {
+"boot": true,
 "game": "hulk-out-atari-2524"
 },
 "human body series - digestion.atr": {
@@ -13010,10 +13434,10 @@
 "game": "hyperborea-atari-2541"
 },
 "hypnotic land.atr": {
-"boot": true,
 "game": "hypnotic-land-atari-2543"
 },
 "hypnotic land.rom": {
+"boot": true,
 "game": "hypnotic-land-atari-2543"
 },
 "hysteria.com": {
@@ -13068,10 +13492,12 @@
 },
 "im namen des königs [side a].atr": {
 "boot": true,
-"game": "im-namen-des-konigs-atari-6808"
+"game": "im-namen-des-konigs-atari-6808",
+"label": "Side A"
 },
 "im namen des königs [side b].atr": {
-"game": "im-namen-des-konigs-atari-6808"
+"game": "im-namen-des-konigs-atari-6808",
+"label": "Side B"
 },
 "im sternzeichen der karriere.atr": {
 "boot": true,
@@ -13123,10 +13549,10 @@
 "game": "imperator-atari-36125"
 },
 "impetus [v1.0].car": {
-"boot": true,
 "game": "impetus-atari-39507"
 },
 "impetus [v2.0].car": {
+"boot": true,
 "game": "impetus-atari-39507"
 },
 "impossible mission.cas": {
@@ -13139,10 +13565,12 @@
 },
 "in search of the most amazing thing [side a].atx": {
 "boot": true,
-"game": "in-search-of-the-most-amazing-thing-atari-2564"
+"game": "in-search-of-the-most-amazing-thing-atari-2564",
+"label": "Side A"
 },
 "in search of the most amazing thing [side b].atx": {
-"game": "in-search-of-the-most-amazing-thing-atari-2564"
+"game": "in-search-of-the-most-amazing-thing-atari-2564",
+"label": "Side B"
 },
 "incoming!.com": {
 "boot": true,
@@ -13199,10 +13627,12 @@
 },
 "infidel [side a].atr": {
 "boot": true,
-"game": "infidel-atari-2577"
+"game": "infidel-atari-2577",
+"label": "Side A"
 },
 "infidel [side b].atr": {
-"game": "infidel-atari-2577"
+"game": "infidel-atari-2577",
+"label": "Side B"
 },
 "infiltrator - the adventure.atr": {
 "boot": true,
@@ -13335,7 +13765,8 @@
 },
 "international_vocabulary_manager_russian_program_dynacomp.atr": {
 "boot": true,
-"game": "international-vocabulary-manager-russian-program-disk-atari-33516"
+"game": "international-vocabulary-manager-russian-program-disk-atari-33516",
+"label": "Program"
 },
 "interstar.xex": {
 "boot": true,
@@ -13439,7 +13870,8 @@
 },
 "iq master.cas": {
 "boot": true,
-"game": "iq-master-atari-2620"
+"game": "iq-master-atari-2620",
+"label": "Master"
 },
 "iq.atr": {
 "boot": true,
@@ -13527,7 +13959,6 @@
 "label": "Source"
 },
 "jack and jill.cas": {
-"boot": true,
 "game": "humpty-dumpty-jack-and-jill-atari-6532"
 },
 "jack the digger _ homecomputer.atr": {
@@ -13536,11 +13967,11 @@
 "label": "Homecomputer"
 },
 "jack the nipper _ v1.0.xex": {
-"boot": true,
 "game": "jack-the-nipper-atari-32059",
 "label": "V1.0"
 },
 "jack the nipper _ v1.1.xex": {
+"boot": true,
 "game": "jack-the-nipper-atari-32059",
 "label": "V1.1"
 },
@@ -13590,7 +14021,8 @@
 },
 "jane's program.com": {
 "boot": true,
-"game": "jane-s-program-atari-2644"
+"game": "jane-s-program-atari-2644",
+"label": "Program"
 },
 "janosik.com": {
 "boot": true,
@@ -13671,11 +14103,11 @@
 "label": "Datamost"
 },
 "jet set willy 2007 _ 12.02.2007.xex": {
-"boot": true,
 "game": "jet-set-willy-2007-atari-20414",
 "label": "12.02.2007"
 },
 "jet set willy 2007 _ 12.04.2007.xex": {
+"boot": true,
 "game": "jet-set-willy-2007-atari-20414",
 "label": "12.04.2007"
 },
@@ -13739,11 +14171,11 @@
 "game": "jewish-iq-baseball-atari-12052"
 },
 "jezyk angielski _ 1-3 _ eurobit.atr": {
+"boot": true,
 "game": "jezyk-angielski-atari-27939",
 "label": "1-3 _ Eurobit"
 },
 "jezyk angielski _ 4-5 _ eurobit.atr": {
-"boot": true,
 "game": "jezyk-angielski-atari-27939",
 "label": "4-5 _ Eurobit"
 },
@@ -13756,10 +14188,10 @@
 "game": "jigsaw-atari-2672"
 },
 "jim slide [v1.09].xex": {
-"boot": true,
 "game": "jim-slide-atari-44494"
 },
 "jim slide [v1.12].xex": {
+"boot": true,
 "game": "jim-slide-atari-44494"
 },
 "jim slide xl.car": {
@@ -13771,11 +14203,13 @@
 "game": "jinks-atari-2673"
 },
 "jinxter [side a].atr": {
-"game": "jinxter-atari-2675"
+"boot": true,
+"game": "jinxter-atari-2675",
+"label": "Side A"
 },
 "jinxter [side b].atr": {
-"boot": true,
-"game": "jinxter-atari-2675"
+"game": "jinxter-atari-2675",
+"label": "Side B"
 },
 "jirka hradec in special mission.com": {
 "boot": true,
@@ -13837,10 +14271,10 @@
 "game": "jouer-du-piano-atari-2687"
 },
 "journey to the planets.atx": {
+"boot": true,
 "game": "journey-to-the-planets-atari-2688"
 },
 "journey to the planets.cas": {
-"boot": true,
 "game": "journey-to-the-planets-atari-2688"
 },
 "journey to the planets.rom": {
@@ -13964,10 +14398,10 @@
 "game": "jumpman-atari-2713"
 },
 "jumpman [ntsc].xex": {
-"boot": true,
 "game": "jumpman-atari-45405"
 },
 "jumpman [pal].xex": {
+"boot": true,
 "game": "jumpman-atari-45405"
 },
 "jumpman junior.atx": {
@@ -13995,6 +14429,7 @@
 "game": "juno-first-atari-2720"
 },
 "jupiter mission 1999 _ 1.atr": {
+"boot": true,
 "game": "jupiter-mission-1999-atari-2721",
 "label": "1"
 },
@@ -14003,7 +14438,6 @@
 "label": "2"
 },
 "jupiter mission 1999 _ 3.atr": {
-"boot": true,
 "game": "jupiter-mission-1999-atari-2721",
 "label": "3"
 },
@@ -14034,6 +14468,10 @@
 "k-ball².com": {
 "boot": true,
 "game": "k-ball-atari-13467"
+},
+"k-razy antiks.rom": {
+"boot": true,
+"game": "k-razy-antiks-atari-2840"
 },
 "k-razy kritters _ cbs software.rom": {
 "boot": true,
@@ -14112,11 +14550,13 @@
 "game": "kampf-dem-ungeziefer-atari-15743"
 },
 "kampfgruppe [side a].atr": {
-"game": "kampfgruppe-atari-2736"
+"boot": true,
+"game": "kampfgruppe-atari-2736",
+"label": "Side A"
 },
 "kampfgruppe [side b].atr": {
-"boot": true,
-"game": "kampfgruppe-atari-2736"
+"game": "kampfgruppe-atari-2736",
+"label": "Side B"
 },
 "kampfgruppe scenario disk i.atr": {
 "boot": true,
@@ -14148,7 +14588,8 @@
 },
 "karate master.atr": {
 "boot": true,
-"game": "karate-master-atari-2748"
+"game": "karate-master-atari-2748",
+"label": "Master"
 },
 "karateka.atx": {
 "boot": true,
@@ -14313,10 +14754,10 @@
 "game": "killer-chess-atari-12371"
 },
 "kindercomp.atx": {
-"boot": true,
 "game": "kindercomp-atari-2791"
 },
 "kindercomp.car": {
+"boot": true,
 "game": "kindercomp-atari-2791"
 },
 "king arthur's heir.atr": {
@@ -14344,10 +14785,10 @@
 "game": "king-of-the-castle-atari-11602"
 },
 "king of the ring.atr": {
+"boot": true,
 "game": "king-of-the-ring-atari-2794"
 },
 "king of the ring.cas": {
-"boot": true,
 "game": "king-of-the-ring-atari-2794"
 },
 "king size _ side a.cas": {
@@ -14368,7 +14809,6 @@
 "label": "Side D"
 },
 "king tut's tomb + v1.0 _ side a.atr": {
-"boot": true,
 "game": "king-tut-s-tomb-atari-2795",
 "label": "Side A"
 },
@@ -14377,6 +14817,7 @@
 "label": "Side B"
 },
 "king tut's tomb + v1.1 _ side a.atx": {
+"boot": true,
 "game": "king-tut-s-tomb-atari-2795",
 "label": "Side A"
 },
@@ -14514,6 +14955,10 @@
 "boot": true,
 "game": "knights-and-wizards-atari-2817"
 },
+"knights of the desert.atr": {
+"boot": true,
+"game": "knights-of-the-desert-atari-2819"
+},
 "knights of the round table.atr": {
 "boot": true,
 "game": "knights-of-the-round-table-atari-6721"
@@ -14536,10 +14981,10 @@
 "game": "knossos-atari-2826"
 },
 "kobo800 [2025].xex": {
-"boot": true,
 "game": "kobo800-atari-44820"
 },
 "kobo800 [2026].xex": {
+"boot": true,
 "game": "kobo800-atari-44820"
 },
 "koffi - yellow kopter.com": {
@@ -14578,6 +15023,10 @@
 "korellian conflict.atr": {
 "boot": true,
 "game": "korellian-conflict-atari-2835"
+},
+"koronis rift.atr": {
+"boot": true,
+"game": "koronis-rift-atari-2836"
 },
 "kosci.com": {
 "boot": true,
@@ -14641,10 +15090,12 @@
 },
 "kult [side a].atr": {
 "boot": true,
-"game": "kult-atari-2860"
+"game": "kult-atari-2860",
+"label": "Side A"
 },
 "kult [side b].atr": {
-"game": "kult-atari-2860"
+"game": "kult-atari-2860",
+"label": "Side B"
 },
 "kult.cas": {
 "game": "kult-atari-2860"
@@ -14666,10 +15117,10 @@
 "game": "konigsdiamanten-atari-2833"
 },
 "k∞.cas": {
-"boot": true,
 "game": "ky-atari-41722"
 },
 "k∞.xex": {
+"boot": true,
 "game": "ky-atari-41722"
 },
 "labirinto.cas": {
@@ -14798,11 +15249,13 @@
 "game": "lantern-atari-35773"
 },
 "lapis philosophorum - der stein der weisen [side a].atr": {
-"game": "lapis-philosophorum-der-stein-der-weisen-atari-5055"
+"boot": true,
+"game": "lapis-philosophorum-der-stein-der-weisen-atari-5055",
+"label": "Side A"
 },
 "lapis philosophorum - der stein der weisen [side b].atr": {
-"boot": true,
-"game": "lapis-philosophorum-der-stein-der-weisen-atari-5055"
+"game": "lapis-philosophorum-der-stein-der-weisen-atari-5055",
+"label": "Side B"
 },
 "las vegas casino _ callisto computers.atr": {
 "boot": true,
@@ -14967,7 +15420,6 @@
 "game": "last-warrior-atari-6125"
 },
 "laura _ cz.xex": {
-"boot": true,
 "game": "laura-atari-36908",
 "label": "CZ"
 },
@@ -14992,6 +15444,7 @@
 "label": "RU"
 },
 "laura _ uk.xex": {
+"boot": true,
 "game": "laura-atari-36908",
 "label": "UK"
 },
@@ -15028,11 +15481,13 @@
 "game": "lazzy-larry-atari-2939"
 },
 "leader board [side a].atr": {
-"game": "leader-board-atari-2940"
+"boot": true,
+"game": "leader-board-atari-2940",
+"label": "Side A"
 },
 "leader board [side b].atr": {
-"boot": true,
-"game": "leader-board-atari-2940"
+"game": "leader-board-atari-2940",
+"label": "Side B"
 },
 "leader_board_tournament_disk.atr": {
 "boot": true,
@@ -15096,11 +15551,13 @@
 "game": "legionnaire-atari-2959"
 },
 "leise tod (der) [side a].atr": {
-"game": "leise-tod-der-atari-2961"
+"boot": true,
+"game": "leise-tod-der-atari-2961",
+"label": "Side A"
 },
 "leise tod (der) [side b].atr": {
-"boot": true,
-"game": "leise-tod-der-atari-2961"
+"game": "leise-tod-der-atari-2961",
+"label": "Side B"
 },
 "lem - the moon lander game.atr": {
 "boot": true,
@@ -15216,10 +15673,10 @@
 "game": "lifespan-atari-6907"
 },
 "lift [v1.0].car": {
-"boot": true,
 "game": "lift-atari-39470"
 },
 "lift [v2.0].car": {
+"boot": true,
 "game": "lift-atari-39470"
 },
 "light up!.xex": {
@@ -15336,11 +15793,13 @@
 "game": "lizard-atari-3014"
 },
 "loaded brain [side a].atr": {
-"game": "loaded-brain-atari-3015"
+"boot": true,
+"game": "loaded-brain-atari-3015",
+"label": "Side A"
 },
 "loaded brain [side b].atr": {
-"boot": true,
-"game": "loaded-brain-atari-3015"
+"game": "loaded-brain-atari-3015",
+"label": "Side B"
 },
 "locked room (the).atr": {
 "boot": true,
@@ -15403,7 +15862,8 @@
 },
 "logic master.com": {
 "boot": true,
-"game": "logic-master-atari-13358"
+"game": "logic-master-atari-13358",
+"label": "Master"
 },
 "logic.atr": {
 "boot": true,
@@ -15447,11 +15907,13 @@
 "game": "loops-of-zen-atari-21499"
 },
 "lords of conquest [side a].atr": {
-"game": "lords-of-conquest-atari-3038"
+"boot": true,
+"game": "lords-of-conquest-atari-3038",
+"label": "Side A"
 },
 "lords of conquest [side b].atr": {
-"boot": true,
-"game": "lords-of-conquest-atari-3038"
+"game": "lords-of-conquest-atari-3038",
+"label": "Side B"
 },
 "lords of karma.xex": {
 "boot": true,
@@ -15466,10 +15928,10 @@
 "game": "lords-of-time-atari-3041"
 },
 "lorien's tomb.atx": {
-"boot": true,
 "game": "lorien-s-tomb-atari-3042"
 },
 "lorien's tomb.xex": {
+"boot": true,
 "game": "lorien-s-tomb-atari-3042"
 },
 "los angeles swat+ panther.atr": {
@@ -15523,6 +15985,19 @@
 "boot": true,
 "game": "loydova-cesta-atari-19789"
 },
+"lucifer's realm _ side a.atr": {
+"boot": true,
+"game": "lucifer-s-realm-atari-17894",
+"label": "Side A"
+},
+"lucifer's realm _ side b.atr": {
+"game": "lucifer-s-realm-atari-17894",
+"label": "Side B"
+},
+"lucifer's realm _ side c.atr": {
+"game": "lucifer-s-realm-atari-17894",
+"label": "Side C"
+},
 "lucifer's realm.com": {
 "boot": true,
 "game": "lucifer-s-realm-atari-6193"
@@ -15556,6 +16031,10 @@
 "boot": true,
 "game": "lunar-lander-construction-set-atari-12354"
 },
+"lunar lander.cas": {
+"boot": true,
+"game": "lunar-lander-atari-3060"
+},
 "lunar landing.atr": {
 "boot": true,
 "game": "lunar-landing-atari-3070"
@@ -15574,10 +16053,12 @@
 },
 "lurking horror (the) [side a].atr": {
 "boot": true,
-"game": "lurking-horror-the-atari-3077"
+"game": "lurking-horror-the-atari-3077",
+"label": "Side A"
 },
 "lurking horror (the) [side b].atr": {
-"game": "lurking-horror-the-atari-3077"
+"game": "lurking-horror-the-atari-3077",
+"label": "Side B"
 },
 "lux.xex": {
 "boot": true,
@@ -15629,10 +16110,10 @@
 "game": "mad-marble-maze-the-atari-3086"
 },
 "mad marble.atr": {
+"boot": true,
 "game": "mad-marble-atari-3085"
 },
 "mad marble.cas": {
-"boot": true,
 "game": "mad-marble-atari-3085"
 },
 "mad marbles.atr": {
@@ -15693,10 +16174,10 @@
 "game": "magic-iii-atari-20466"
 },
 "magic melody box (the).atr": {
+"boot": true,
 "game": "magic-melody-box-the-atari-3110"
 },
 "magic melody box (the).cas": {
-"boot": true,
 "game": "magic-melody-box-the-atari-3110"
 },
 "magic micro mission.xex": {
@@ -15770,11 +16251,13 @@
 "game": "mahna-malysz-atari-11604"
 },
 "mail order monsters [side a].atr": {
-"game": "mail-order-monsters-atari-3119"
+"boot": true,
+"game": "mail-order-monsters-atari-3119",
+"label": "Side A"
 },
 "mail order monsters [side b].atr": {
-"boot": true,
-"game": "mail-order-monsters-atari-3119"
+"game": "mail-order-monsters-atari-3119",
+"label": "Side B"
 },
 "major blink.xex": {
 "boot": true,
@@ -15827,6 +16310,10 @@
 "maniac tales ii (the).atr": {
 "boot": true,
 "game": "maniac-tales-ii-the-atari-44277"
+},
+"maniac!.xex": {
+"boot": true,
+"game": "maniac-atari-3134"
 },
 "manic miner.xex": {
 "boot": true,
@@ -15882,11 +16369,13 @@
 "label": "Tape 3"
 },
 "mapware [side a].atr": {
-"game": "mapware-atari-3142"
+"boot": true,
+"game": "mapware-atari-3142",
+"label": "Side A"
 },
 "mapware [side b].atr": {
-"boot": true,
-"game": "mapware-atari-3142"
+"game": "mapware-atari-3142",
+"label": "Side B"
 },
 "mar tesoro.atr": {
 "boot": true,
@@ -15900,7 +16389,6 @@
 "label": "Marathon"
 },
 "marathon + maths for fun _ maths for fun.cas": {
-"boot": true,
 "game": "marathon-maths-for-fun-atari-3144",
 "label": "Maths for Fun"
 },
@@ -15974,11 +16462,13 @@
 "game": "mars-mission-ii-atari-6813"
 },
 "mars_sidea.atr": {
-"game": "mars-atari-3158"
+"boot": true,
+"game": "mars-atari-3158",
+"label": "Side A"
 },
 "mars_sideb.atr": {
-"boot": true,
-"game": "mars-atari-3158"
+"game": "mars-atari-3158",
+"label": "Side B"
 },
 "marshmallow maze.xex": {
 "boot": true,
@@ -16066,23 +16556,28 @@
 },
 "master chess.cas": {
 "boot": true,
-"game": "master-chess-atari-3170"
+"game": "master-chess-atari-3170",
+"label": "Master"
 },
 "master head.cas": {
 "boot": true,
-"game": "master-head-atari-3171"
+"game": "master-head-atari-3171",
+"label": "Master"
 },
 "master of the lamps.atr": {
 "boot": true,
-"game": "master-of-the-lamps-atari-3175"
+"game": "master-of-the-lamps-atari-3175",
+"label": "Master"
 },
 "master of the mindfire.atr": {
 "boot": true,
-"game": "master-of-the-mindfire-atari-7163"
+"game": "master-of-the-mindfire-atari-7163",
+"label": "Master"
 },
 "master_type_lightning.rom": {
 "boot": true,
-"game": "mastertype-atari-3184"
+"game": "mastertype-atari-3184",
+"label": "Master"
 },
 "masterblazer.xex": {
 "boot": true,
@@ -16203,10 +16698,12 @@
 },
 "math blaster! + disk 1 + program.atr": {
 "boot": true,
-"game": "math-blaster-atari-3222"
+"game": "math-blaster-atari-3222",
+"label": "Disk 1"
 },
 "math blaster! + disk 2 + data.atr": {
-"game": "math-blaster-atari-3222"
+"game": "math-blaster-atari-3222",
+"label": "Disk 2"
 },
 "math busters.atr": {
 "boot": true,
@@ -16460,10 +16957,12 @@
 },
 "maze - le labyrinthe de la mort [side a].atr": {
 "boot": true,
-"game": "maze-le-labyrinthe-de-la-mort-atari-13359"
+"game": "maze-le-labyrinthe-de-la-mort-atari-13359",
+"label": "Side A"
 },
 "maze - le labyrinthe de la mort [side b].atr": {
-"game": "maze-le-labyrinthe-de-la-mort-atari-13359"
+"game": "maze-le-labyrinthe-de-la-mort-atari-13359",
+"label": "Side B"
 },
 "maze race.atr": {
 "boot": true,
@@ -16486,11 +16985,11 @@
 "game": "mazesy-atari-45302"
 },
 "mazezam _ version a.atr": {
+"boot": true,
 "game": "mazezam-atari-28629",
 "label": "Version A"
 },
 "mazezam _ version b.atr": {
-"boot": true,
 "game": "mazezam-atari-28629",
 "label": "Version B"
 },
@@ -16557,13 +17056,13 @@
 "game": "megagun-atari-3297"
 },
 "megalegs.atx": {
-"boot": true,
 "game": "megalegs-atari-3298"
 },
 "megalegs.cas": {
 "game": "megalegs-atari-3298"
 },
 "megalegs.xex": {
+"boot": true,
 "game": "megalegs-atari-3298"
 },
 "megamania.rom": {
@@ -16616,7 +17115,8 @@
 },
 "mensa master.atr": {
 "boot": true,
-"game": "mensa-master-atari-19682"
+"game": "mensa-master-atari-19682",
+"label": "Master"
 },
 "mensch ärgere dich nicht.atr": {
 "boot": true,
@@ -16675,10 +17175,10 @@
 "game": "meteor-storm-atari-3335"
 },
 "meteor.cas": {
-"boot": true,
 "game": "meteor-atari-3330"
 },
 "meteor.xex": {
+"boot": true,
 "game": "meteor-atari-3330"
 },
 "meteorites.com": {
@@ -16731,55 +17231,68 @@
 },
 "micro league baseball - player stats + team disk - 1982 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1982-teams-atari-6773"
+"game": "micro-league-baseball-player-stats-team-disk-1982-teams-atari-6773",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1983 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1983-teams-atari-6774"
+"game": "micro-league-baseball-player-stats-team-disk-1983-teams-atari-6774",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1984 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1984-teams-atari-3358"
+"game": "micro-league-baseball-player-stats-team-disk-1984-teams-atari-3358",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1985 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1985-teams-atari-3359"
+"game": "micro-league-baseball-player-stats-team-disk-1985-teams-atari-3359",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1986 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1986-teams-atari-3360"
+"game": "micro-league-baseball-player-stats-team-disk-1986-teams-atari-3360",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1987 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1987-teams-atari-37588"
+"game": "micro-league-baseball-player-stats-team-disk-1987-teams-atari-37588",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - 1989 teams.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-1989-teams-atari-37590"
+"game": "micro-league-baseball-player-stats-team-disk-1989-teams-atari-37590",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - all-star rosters.atr": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-all-star-rosters-atari-6771"
+"game": "micro-league-baseball-player-stats-team-disk-all-star-rosters-atari-6771",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - franchise history - minnesota twins.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-franchise-history-minnesota-twins-atari-37587"
+"game": "micro-league-baseball-player-stats-team-disk-franchise-history-minnesota-twins-atari-37587",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - franchise history - new york mets.atr": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-franchise-history-new-york-mets-atari-40992"
+"game": "micro-league-baseball-player-stats-team-disk-franchise-history-new-york-mets-atari-40992",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - franchise history - new york yankees.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-franchise-history-new-york-yankees-atari-6772"
+"game": "micro-league-baseball-player-stats-team-disk-franchise-history-new-york-yankees-atari-6772",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - world series teams - 1950's.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-world-series-teams-1950-s-atari-6769"
+"game": "micro-league-baseball-player-stats-team-disk-world-series-teams-1950-s-atari-6769",
+"label": "Player"
 },
 "micro league baseball - player stats + team disk - world series teams - 1960's.atx": {
 "boot": true,
-"game": "micro-league-baseball-player-stats-team-disk-world-series-teams-1960-s-atari-3357"
+"game": "micro-league-baseball-player-stats-team-disk-world-series-teams-1960-s-atari-3357",
+"label": "Player"
 },
 "micro league baseball.atx": {
 "boot": true,
@@ -16864,11 +17377,13 @@
 "game": "midas-maze-atari-3376"
 },
 "middle earth - the ring [side a].atr": {
-"game": "middle-earth-the-ring-atari-7185"
+"boot": true,
+"game": "middle-earth-the-ring-atari-7185",
+"label": "Side A"
 },
 "middle earth - the ring [side b].atr": {
-"boot": true,
-"game": "middle-earth-the-ring-atari-7185"
+"game": "middle-earth-the-ring-atari-7185",
+"label": "Side B"
 },
 "midi maze _ 1989.car": {
 "boot": true,
@@ -16954,7 +17469,6 @@
 "game": "mike-s-slot-machine-ii-atari-3391"
 },
 "mikie + v1.07.xex": {
-"boot": true,
 "game": "mikie-atari-42907"
 },
 "mikie + v1.08.xex": {
@@ -16964,6 +17478,7 @@
 "game": "mikie-atari-42907"
 },
 "mikie + v1.12.xex": {
+"boot": true,
 "game": "mikie-atari-42907"
 },
 "milk nuts _ game.atr": {
@@ -17023,7 +17538,6 @@
 "game": "mind-bogglers-i-atari-1244"
 },
 "mind bogglers i.cas": {
-"boot": true,
 "game": "mind-bogglers-i-atari-1244"
 },
 "mind buster.com": {
@@ -17031,11 +17545,11 @@
 "game": "mind-buster-atari-3400"
 },
 "mind master _ 16k.cas": {
+"boot": true,
 "game": "mind-master-atari-12221",
 "label": "16K"
 },
 "mind master _ 8k.cas": {
-"boot": true,
 "game": "mind-master-atari-12221",
 "label": "8K"
 },
@@ -17057,17 +17571,21 @@
 "label": "Side B"
 },
 "mindwheel [side a] [drive 1].atr": {
-"game": "mindwheel-atari-3404"
+"boot": true,
+"game": "mindwheel-atari-3404",
+"label": "Side A"
 },
 "mindwheel [side a] [drive 2].atr": {
-"game": "mindwheel-atari-3404"
+"game": "mindwheel-atari-3404",
+"label": "Side A"
 },
 "mindwheel [side b] [drive 1].atr": {
-"game": "mindwheel-atari-3404"
+"game": "mindwheel-atari-3404",
+"label": "Side B"
 },
 "mindwheel [side b] [drive 2].atr": {
-"boot": true,
-"game": "mindwheel-atari-3404"
+"game": "mindwheel-atari-3404",
+"label": "Side B"
 },
 "mine sweeper i.atr": {
 "boot": true,
@@ -17289,7 +17807,6 @@
 "game": "monarch-atari-3464"
 },
 "monday morning manager [1985] _ side a.atr": {
-"boot": true,
 "game": "monday-morning-manager-atari-3465",
 "label": "Side A"
 },
@@ -17298,6 +17815,7 @@
 "label": "Side B"
 },
 "monday morning manager [1986] _ side a.atr": {
+"boot": true,
 "game": "monday-morning-manager-atari-3465",
 "label": "Side A"
 },
@@ -17451,11 +17969,11 @@
 "label": "Revision 2.0"
 },
 "moon patrol redux _ revision 3.0.xex": {
-"boot": true,
 "game": "moon-patrol-redux-atari-35349",
 "label": "Revision 3.0"
 },
 "moon patrol redux _ revision 4.0.xex": {
+"boot": true,
 "game": "moon-patrol-redux-atari-35349",
 "label": "Revision 4.0"
 },
@@ -17487,10 +18005,10 @@
 "game": "moon-probe-atari-3516"
 },
 "moon quest + de.atr": {
-"boot": true,
 "game": "moon-quest-atari-40898"
 },
 "moon quest + en.atr": {
+"boot": true,
 "game": "moon-quest-atari-40898"
 },
 "moon quest + pl.atr": {
@@ -17521,10 +18039,12 @@
 },
 "moonmist [side a].atr": {
 "boot": true,
-"game": "moonmist-atari-3521"
+"game": "moonmist-atari-3521",
+"label": "Side A"
 },
 "moonmist [side b].atr": {
-"game": "moonmist-atari-3521"
+"game": "moonmist-atari-3521",
+"label": "Side B"
 },
 "moonstone.xex": {
 "boot": true,
@@ -17565,7 +18085,8 @@
 },
 "morsecode master.atr": {
 "boot": true,
-"game": "morsecode-master-atari-3538"
+"game": "morsecode-master-atari-3538",
+"label": "Master"
 },
 "motorcross 800.com": {
 "boot": true,
@@ -17582,6 +18103,10 @@
 "mountain king.xex": {
 "boot": true,
 "game": "mountain-king-atari-45718"
+},
+"mountain shoot.atr": {
+"boot": true,
+"game": "mountain-shoot-atari-3552"
 },
 "mouse party.com": {
 "boot": true,
@@ -17611,10 +18136,10 @@
 "game": "movie-musical-madness-atari-3560"
 },
 "moving maze.atr": {
+"boot": true,
 "game": "moving-maze-atari-3562"
 },
 "moving maze.cas": {
-"boot": true,
 "game": "moving-maze-atari-3562"
 },
 "mow down.atr": {
@@ -17662,6 +18187,10 @@
 "mr. do!.atx": {
 "boot": true,
 "game": "mr-do-atari-3568"
+},
+"mr. do!.cas": {
+"boot": true,
+"game": "mr-do-atari-6853"
 },
 "mr. horror.atr": {
 "boot": true,
@@ -17789,6 +18318,10 @@
 "boot": true,
 "game": "murder-hornets-in-space-atari-46519"
 },
+"murder on the zinderneuf.atx": {
+"boot": true,
+"game": "murder-on-the-zinderneuf-atari-3609"
+},
 "murder-murder-murder.cas": {
 "boot": true,
 "game": "murder-murder-murder-atari-35574"
@@ -17880,10 +18413,12 @@
 },
 "mychess ii [side a].atr": {
 "boot": true,
-"game": "mychess-ii-atari-3628"
+"game": "mychess-ii-atari-3628",
+"label": "Side A"
 },
 "mychess ii [side b].atr": {
-"game": "mychess-ii-atari-3628"
+"game": "mychess-ii-atari-3628",
+"label": "Side B"
 },
 "myriapede.xex": {
 "boot": true,
@@ -17979,6 +18514,10 @@
 "boot": true,
 "game": "m-a-s-h-atari-41558"
 },
+"m╧a╧s╧h.car": {
+"boot": true,
+"game": "m-a-s-h-atari-3164"
+},
 "na rozkaz krale.cas": {
 "boot": true,
 "game": "na-rozkaz-krale-atari-14989"
@@ -18029,7 +18568,6 @@
 "game": "name-this-game-atari-45306"
 },
 "nanoassembler.atr": {
-"boot": true,
 "game": "nanoprocessor-atari-36914"
 },
 "nanoeditor.atr": {
@@ -18039,6 +18577,7 @@
 "game": "nanoprocessor-atari-36914"
 },
 "nanoprocessor.atr": {
+"boot": true,
 "game": "nanoprocessor-atari-36914"
 },
 "napoleon at waterloo.atr": {
@@ -18062,11 +18601,18 @@
 "game": "nastrahy-velkomesta-atari-21418"
 },
 "national flags [game].atr": {
+"boot": true,
 "game": "national-flags-atari-3662"
 },
 "national flags [source code].atr": {
-"boot": true,
 "game": "national-flags-atari-3662"
+},
+"nato commander.atr": {
+"boot": true,
+"game": "nato-commander-atari-3663"
+},
+"nato commander.cas": {
+"game": "nato-commander-atari-3663"
 },
 "naughty gnom iii.atr": {
 "boot": true,
@@ -18129,10 +18675,10 @@
 "game": "nemezyro-atari-36170"
 },
 "nemo's vault.cas": {
-"boot": true,
 "game": "nemo-s-vault-atari-3676"
 },
 "nemo's vault.xex": {
+"boot": true,
 "game": "nemo-s-vault-atari-3676"
 },
 "neon drop.xex": {
@@ -18269,21 +18815,25 @@
 },
 "nexuss mcmlxxxviii - part 1.com": {
 "boot": true,
-"game": "nexuss-mcmlxxxviii-part-i-atari-3692"
+"game": "nexuss-mcmlxxxviii-part-i-atari-3692",
+"label": "Part 1"
 },
 "nfl_handicapper_dynacomp.atr": {
 "boot": true,
 "game": "nfl-handicapper-atari-32816"
 },
 "nhl coach 96 [part 1].com": {
-"game": "nhl-coach-96-atari-12551"
+"boot": true,
+"game": "nhl-coach-96-atari-12551",
+"label": "Part 1"
 },
 "nhl coach 96 [part 2].com": {
-"boot": true,
-"game": "nhl-coach-96-atari-12551"
+"game": "nhl-coach-96-atari-12551",
+"label": "Part 2"
 },
 "nhl coach 96 [part 3].com": {
-"game": "nhl-coach-96-atari-12551"
+"game": "nhl-coach-96-atari-12551",
+"label": "Part 3"
 },
 "nhl coach 98.atr": {
 "boot": true,
@@ -18298,17 +18848,21 @@
 "game": "nibbly-atari-18463"
 },
 "nibelungen [side a].atr": {
-"game": "nibelungen-atari-3695"
+"boot": true,
+"game": "nibelungen-atari-3695",
+"label": "Side A"
 },
 "nibelungen [side b].atr": {
-"game": "nibelungen-atari-3695"
+"game": "nibelungen-atari-3695",
+"label": "Side B"
 },
 "nibelungen [side c].atr": {
-"boot": true,
-"game": "nibelungen-atari-3695"
+"game": "nibelungen-atari-3695",
+"label": "Side C"
 },
 "nibelungen [side d].atr": {
-"game": "nibelungen-atari-3695"
+"game": "nibelungen-atari-3695",
+"label": "Side D"
 },
 "nigh_flyer.xex": {
 "game": "20-atari-1224"
@@ -18405,7 +18959,8 @@
 },
 "ninja master (the).cas": {
 "boot": true,
-"game": "ninja-master-the-atari-3719"
+"game": "ninja-master-the-atari-3719",
+"label": "Master"
 },
 "ninja-help-icopter.xex": {
 "boot": true,
@@ -18456,7 +19011,8 @@
 },
 "note master.atr": {
 "boot": true,
-"game": "note-master-atari-3730"
+"game": "note-master-atari-3730",
+"label": "Master"
 },
 "noxious.xex": {
 "boot": true,
@@ -18506,10 +19062,10 @@
 "game": "number-sequence-atari-6875"
 },
 "number series.atr": {
+"boot": true,
 "game": "number-series-atari-12620"
 },
 "number series.cas": {
-"boot": true,
 "game": "number-series-atari-12620"
 },
 "number stumper.atr": {
@@ -18563,6 +19119,7 @@
 "game": "nutty-professor-the-atari-25075"
 },
 "o'riley's mine.atx": {
+"boot": true,
 "game": "o-riley-s-mine-atari-3821"
 },
 "obcy.atr": {
@@ -18570,11 +19127,11 @@
 "game": "obcy-atari-32142"
 },
 "objective kursk _ v1.0 _ side a _ scenario.atx": {
-"boot": true,
 "game": "objective-kursk-atari-3755",
 "label": "V1.0 _ side A _ Scenario"
 },
 "objective kursk _ v1.0 _ side b _ game.atx": {
+"boot": true,
 "game": "objective-kursk-atari-3755",
 "label": "V1.0 _ side B _ Game"
 },
@@ -18649,6 +19206,10 @@
 "oelbaron.atr": {
 "boot": true,
 "game": "oelbaron-atari-6178"
+},
+"ogre.atr": {
+"boot": true,
+"game": "ogre-atari-3766"
 },
 "oh! frankie!.com": {
 "boot": true,
@@ -18757,7 +19318,6 @@
 "game": "omidor-atari-3789"
 },
 "on cue _ pool.cas": {
-"boot": true,
 "game": "on-cue-atari-3790",
 "label": "Pool"
 },
@@ -18826,11 +19386,13 @@
 "game": "operation-desert-storm-atari-6179"
 },
 "operation market garden [side a].atr": {
-"game": "operation-market-garden-atari-3804"
+"boot": true,
+"game": "operation-market-garden-atari-3804",
+"label": "Side A"
 },
 "operation market garden [side b].atr": {
-"boot": true,
-"game": "operation-market-garden-atari-3804"
+"game": "operation-market-garden-atari-3804",
+"label": "Side B"
 },
 "operation whirlwind.com": {
 "boot": true,
@@ -18869,6 +19431,7 @@
 "game": "orb-atari-3810"
 },
 "orbis pictus - anglictina _ 01.com": {
+"boot": true,
 "game": "orbis-pictus-anglictina-atari-20000",
 "label": "01"
 },
@@ -18885,7 +19448,6 @@
 "label": "04"
 },
 "orbis pictus - anglictina _ 05.com": {
-"boot": true,
 "game": "orbis-pictus-anglictina-atari-20000",
 "label": "05"
 },
@@ -18974,6 +19536,7 @@
 "label": "26"
 },
 "orbis pictus - nemcina _ 1.com": {
+"boot": true,
 "game": "orbis-pictus-nemcina-atari-20064",
 "label": "1"
 },
@@ -18990,7 +19553,6 @@
 "label": "4"
 },
 "orbis pictus - nemcina _ 5.com": {
-"boot": true,
 "game": "orbis-pictus-nemcina-atari-20064",
 "label": "5"
 },
@@ -19008,7 +19570,8 @@
 },
 "orbit - a trip to the moon a program.atr": {
 "boot": true,
-"game": "orbit-a-trip-to-the-moon-atari-3815"
+"game": "orbit-a-trip-to-the-moon-atari-3815",
+"label": "Program"
 },
 "orbit - a trip to the moon b docs.atr": {
 "game": "orbit-a-trip-to-the-moon-atari-3815"
@@ -19090,6 +19653,18 @@
 "othello.atr": {
 "boot": true,
 "game": "othello-atari-41588"
+},
+"other-venture #2 - the curse of crowley manor.cas": {
+"boot": true,
+"game": "other-venture-2-the-curse-of-crowley-manor-atari-3833"
+},
+"other-venture #3 - escape from traam.cas": {
+"boot": true,
+"game": "other-venture-3-escape-from-traam-atari-3835"
+},
+"other-venture #4 - earthquake - san francisco 1906.cas": {
+"boot": true,
+"game": "other-venture-4-earthquake-san-francisco-1906-atari-3834"
 },
 "our weird and wacky world - critical reading program - reading with critical understanding _ side a.atr": {
 "boot": true,
@@ -19239,6 +19814,7 @@
 "game": "pani-basia-z-klatki-b-atari-37844"
 },
 "panic express.atr": {
+"boot": true,
 "game": "panic-express-atari-3873"
 },
 "panic.atr": {
@@ -19254,11 +19830,13 @@
 "game": "panik-atari-3875"
 },
 "panther [part 1].com": {
-"game": "panther-atari-12549"
+"boot": true,
+"game": "panther-atari-12549",
+"label": "Part 1"
 },
 "panther [part 2].com": {
-"boot": true,
-"game": "panther-atari-12549"
+"game": "panther-atari-12549",
+"label": "Part 2"
 },
 "panther.cas": {
 "boot": true,
@@ -19328,10 +19906,12 @@
 },
 "paradox [side a].atr": {
 "boot": true,
-"game": "paradox-atari-13665"
+"game": "paradox-atari-13665",
+"label": "Side A"
 },
 "paradox [side b].atr": {
-"game": "paradox-atari-13665"
+"game": "paradox-atari-13665",
+"label": "Side B"
 },
 "paragon 1.0.com": {
 "boot": true,
@@ -19354,14 +19934,17 @@
 "game": "parking-lot-atari-12449"
 },
 "parodya [part 1].com": {
-"game": "parodya-atari-13664"
+"boot": true,
+"game": "parodya-atari-13664",
+"label": "Part 1"
 },
 "parodya [part 2].com": {
-"boot": true,
-"game": "parodya-atari-13664"
+"game": "parodya-atari-13664",
+"label": "Part 2"
 },
 "parodya [part 3].com": {
-"game": "parodya-atari-13664"
+"game": "parodya-atari-13664",
+"label": "Part 3"
 },
 "parsec xl.com": {
 "boot": true,
@@ -19374,6 +19957,10 @@
 "paser.xex": {
 "boot": true,
 "game": "paser-atari-40995"
+},
+"pastfinder.rom": {
+"boot": true,
+"game": "pastfinder-atari-3898"
 },
 "patent pole position - version 06.com": {
 "boot": true,
@@ -19425,11 +20012,13 @@
 "game": "paver-atari-3907"
 },
 "pawn (the) [side a].atr": {
-"game": "pawn-the-atari-3908"
+"boot": true,
+"game": "pawn-the-atari-3908",
+"label": "Side A"
 },
 "pawn (the) [side b].atr": {
-"boot": true,
-"game": "pawn-the-atari-3908"
+"game": "pawn-the-atari-3908",
+"label": "Side B"
 },
 "pay-off (the).atr": {
 "boot": true,
@@ -19559,7 +20148,8 @@
 },
 "personal fitness program.atr": {
 "boot": true,
-"game": "personal-fitness-program-atari-6341"
+"game": "personal-fitness-program-atari-6341",
+"label": "Program"
 },
 "perxor.xex": {
 "boot": true,
@@ -19570,30 +20160,38 @@
 "game": "pet-frogger-atari-35195"
 },
 "phantasie [side a].atr": {
-"game": "phantasie-atari-3930"
+"boot": true,
+"game": "phantasie-atari-3930",
+"label": "Side A"
 },
 "phantasie [side b].atr": {
-"game": "phantasie-atari-3930"
+"game": "phantasie-atari-3930",
+"label": "Side B"
 },
 "phantasie [side c].atr": {
-"game": "phantasie-atari-3930"
+"game": "phantasie-atari-3930",
+"label": "Side C"
 },
 "phantasie [side d].atr": {
-"boot": true,
-"game": "phantasie-atari-3930"
+"game": "phantasie-atari-3930",
+"label": "Side D"
 },
 "phantasie ii [side a].atr": {
-"game": "phantasie-ii-atari-3931"
+"boot": true,
+"game": "phantasie-ii-atari-3931",
+"label": "Side A"
 },
 "phantasie ii [side b].atr": {
-"game": "phantasie-ii-atari-3931"
+"game": "phantasie-ii-atari-3931",
+"label": "Side B"
 },
 "phantasie ii [side c].atr": {
-"boot": true,
-"game": "phantasie-ii-atari-3931"
+"game": "phantasie-ii-atari-3931",
+"label": "Side C"
 },
 "phantasie ii [side d].atr": {
-"game": "phantasie-ii-atari-3931"
+"game": "phantasie-ii-atari-3931",
+"label": "Side D"
 },
 "phantom slayer [1].xex": {
 "boot": true,
@@ -19643,10 +20241,12 @@
 },
 "physics - elementary mechanics [side a].atr": {
 "boot": true,
-"game": "physics-elementary-mechanics-atari-6282"
+"game": "physics-elementary-mechanics-atari-6282",
+"label": "Side A"
 },
 "physics - elementary mechanics [side b].atr": {
-"game": "physics-elementary-mechanics-atari-6282"
+"game": "physics-elementary-mechanics-atari-6282",
+"label": "Side B"
 },
 "phönix game (the).xex": {
 "boot": true,
@@ -19718,11 +20318,13 @@
 "game": "pilot-atari-3960"
 },
 "pilots [side a].atr": {
-"game": "pilots-atari-12808"
+"boot": true,
+"game": "pilots-atari-12808",
+"label": "Side A"
 },
 "pilots [side b].atr": {
-"boot": true,
-"game": "pilots-atari-12808"
+"game": "pilots-atari-12808",
+"label": "Side B"
 },
 "pin 1.xex": {
 "boot": true,
@@ -19739,6 +20341,10 @@
 "pin ii.xex": {
 "boot": true,
 "game": "pin-ii-atari-32201"
+},
+"pinball construction set.atr": {
+"boot": true,
+"game": "pinball-construction-set-atari-3964"
 },
 "pinball monster.xex": {
 "boot": true,
@@ -19831,6 +20437,15 @@
 "boot": true,
 "game": "pirates-cove-atari-3981"
 },
+"pirates of the barbary coast _ side a.atx": {
+"boot": true,
+"game": "pirates-of-the-barbary-coast-atari-3982",
+"label": "Side A"
+},
+"pirates of the barbary coast _ side b.atx": {
+"game": "pirates-of-the-barbary-coast-atari-3982",
+"label": "Side B"
+},
 "piratsky ostrov.com": {
 "boot": true,
 "game": "piratsky-ostrov-atari-13637"
@@ -19876,10 +20491,10 @@
 "game": "planet-attack-atari-6513"
 },
 "planet miners.atr": {
+"boot": true,
 "game": "planet-miners-atari-3991"
 },
 "planet miners.cas": {
-"boot": true,
 "game": "planet-miners-atari-3991"
 },
 "planet patrol.cas": {
@@ -19899,7 +20514,6 @@
 "game": "planetary-defense-atari-3993"
 },
 "planetfall [release 20] _ side a.atr": {
-"boot": true,
 "game": "planetfall-atari-3994",
 "label": "Side A"
 },
@@ -19908,6 +20522,7 @@
 "label": "Side B"
 },
 "planetfall [release 29] _ side a.atr": {
+"boot": true,
 "game": "planetfall-atari-3994",
 "label": "Side A"
 },
@@ -19946,10 +20561,10 @@
 "game": "plasma-atari-22637"
 },
 "plastron.atr": {
+"boot": true,
 "game": "plastron-atari-4002"
 },
 "plastron.cas": {
-"boot": true,
 "game": "plastron-atari-4002"
 },
 "platform perfection _ side a _ zorro.cas": {
@@ -20024,10 +20639,12 @@
 },
 "plundered hearts [side a].atr": {
 "boot": true,
-"game": "plundered-hearts-atari-4015"
+"game": "plundered-hearts-atari-4015",
+"label": "Side A"
 },
 "plundered hearts [side b].atr": {
-"game": "plundered-hearts-atari-4015"
+"game": "plundered-hearts-atari-4015",
+"label": "Side B"
 },
 "pmg-ukazka.xex": {
 "boot": true,
@@ -20253,6 +20870,10 @@
 "boot": true,
 "game": "pool-400-atari-4062"
 },
+"pool.cas": {
+"boot": true,
+"game": "pool-atari-4060"
+},
 "poolball.xex": {
 "boot": true,
 "game": "poolball-atari-36217"
@@ -20260,6 +20881,10 @@
 "poor ball!.xex": {
 "boot": true,
 "game": "poor-ball-atari-35104"
+},
+"pooyan.atx": {
+"boot": true,
+"game": "pooyan-atari-4063"
 },
 "pop-n-rocker _ side a.atr": {
 "boot": true,
@@ -20306,6 +20931,10 @@
 "boot": true,
 "game": "popeye-pinball-atari-6660"
 },
+"popeye.rom": {
+"boot": true,
+"game": "popeye-atari-4067"
+},
 "porky's.rom": {
 "boot": true,
 "game": "porky-s-atari-4068"
@@ -20315,10 +20944,10 @@
 "game": "pornopoly-atari-4069"
 },
 "porter [v1.0].xex": {
-"boot": true,
 "game": "porter-atari-45895"
 },
 "porter [v1.1].xex": {
+"boot": true,
 "game": "porter-atari-45895"
 },
 "posthelper.com": {
@@ -20362,10 +20991,10 @@
 "game": "poznaj-swoj-kraj-atari-4080"
 },
 "počátek agenta w4c.cas": {
-"boot": true,
 "game": "pocatek-agenta-w4c-atari-41721"
 },
 "počátek agenta w4c.xex": {
+"boot": true,
 "game": "pocatek-agenta-w4c-atari-41721"
 },
 "pq - the party quiz game - bible edition 1 _ side a.atr": {
@@ -20397,10 +21026,12 @@
 },
 "pq_general_edition_2_side_a.atr": {
 "boot": true,
-"game": "pq-the-party-quiz-game-general-edition-2-atari-3895"
+"game": "pq-the-party-quiz-game-general-edition-2-atari-3895",
+"label": "Side A"
 },
 "pq_general_edition_2_side_b.atr": {
-"game": "pq-the-party-quiz-game-general-edition-2-atari-3895"
+"game": "pq-the-party-quiz-game-general-edition-2-atari-3895",
+"label": "Side B"
 },
 "pqr i.xex": {
 "boot": true,
@@ -20462,11 +21093,11 @@
 "game": "preschool-iq-builder-2-atari-4092"
 },
 "pribeh ze tmy _ 1.xex": {
+"boot": true,
 "game": "pribeh-ze-tmy-atari-20896",
 "label": "1"
 },
 "pribeh ze tmy _ 2.xex": {
-"boot": true,
 "game": "pribeh-ze-tmy-atari-20896",
 "label": "2"
 },
@@ -20563,7 +21194,6 @@
 "label": "Pebble Beach"
 },
 "pro golf _ sunningdale.cas": {
-"boot": true,
 "game": "pro-golf-atari-4140",
 "label": "Sunningdale"
 },
@@ -20613,10 +21243,10 @@
 "label": "Side B"
 },
 "prohiban + v1.0.atr": {
-"boot": true,
 "game": "prohiban-atari-40935"
 },
 "prohiban + v1.1.atr": {
+"boot": true,
 "game": "prohiban-atari-40935"
 },
 "project fire blast - the battle of zegadon _ side a.atr": {
@@ -20701,10 +21331,10 @@
 "game": "psycho-shoot-atari-30501"
 },
 "psyclotron + 03-09-1985.atr": {
-"boot": true,
 "game": "psyclotron-atari-28327"
 },
 "psyclotron + 03-24-1985.atr": {
+"boot": true,
 "game": "psyclotron-atari-28327"
 },
 "puc-muc.atr": {
@@ -20753,14 +21383,16 @@
 "game": "pungo-atari-4172"
 },
 "pungoland_save.atr": {
-"boot": true,
 "game": "pungoland-atari-6955"
 },
 "pungoland_sidea.atr": {
-"game": "pungoland-atari-6955"
+"boot": true,
+"game": "pungoland-atari-6955",
+"label": "Side A"
 },
 "pungoland_sideb.atr": {
-"game": "pungoland-atari-6955"
+"game": "pungoland-atari-6955",
+"label": "Side B"
 },
 "punk-ville.xex": {
 "boot": true,
@@ -20817,11 +21449,12 @@
 "game": "puzzler-atari-29135"
 },
 "puzzler_docs.atr": {
-"boot": true,
 "game": "puzzler-atari-4192"
 },
 "puzzller_side_a.atr": {
-"game": "puzzler-atari-4192"
+"boot": true,
+"game": "puzzler-atari-4192",
+"label": "Side A"
 },
 "pyramid run.com": {
 "boot": true,
@@ -20832,17 +21465,21 @@
 "game": "pyramid-atari-4196"
 },
 "pyramidos [side a].atr": {
-"game": "pyramidos-atari-4202"
+"boot": true,
+"game": "pyramidos-atari-4202",
+"label": "Side A"
 },
 "pyramidos [side b].atr": {
-"boot": true,
-"game": "pyramidos-atari-4202"
+"game": "pyramidos-atari-4202",
+"label": "Side B"
 },
 "pyramidos [side c].atr": {
-"game": "pyramidos-atari-4202"
+"game": "pyramidos-atari-4202",
+"label": "Side C"
 },
 "pyramidos [side d].atr": {
-"game": "pyramidos-atari-4202"
+"game": "pyramidos-atari-4202",
+"label": "Side D"
 },
 "pyromania _ datri software.com": {
 "boot": true,
@@ -20898,10 +21535,10 @@
 "game": "quadron-atari-4214"
 },
 "quake [v1.00.0].atr": {
-"boot": true,
 "game": "quake-atari-46334"
 },
 "quake [v1.01.0].atr": {
+"boot": true,
 "game": "quake-atari-46334"
 },
 "quantitative comparisons.atr": {
@@ -20917,6 +21554,7 @@
 "game": "quarrion-atari-44517"
 },
 "quarxon.com": {
+"boot": true,
 "game": "quarxon-atari-4216"
 },
 "quasimodo.cas": {
@@ -20949,15 +21587,21 @@
 "label": "Part 3"
 },
 "quest (the) [side a].atr": {
-"game": "quest-the-atari-4224"
+"boot": true,
+"game": "quest-the-atari-4224",
+"label": "Side A"
 },
 "quest (the) [side b].atr": {
-"boot": true,
-"game": "quest-the-atari-4224"
+"game": "quest-the-atari-4224",
+"label": "Side B"
 },
 "quest 1.atr": {
 "boot": true,
 "game": "quest-1-atari-4225"
+},
+"quest for eternity.cas": {
+"boot": true,
+"game": "quest-for-eternity-atari-17543"
 },
 "quest for quintana roo.atr": {
 "boot": true,
@@ -20969,10 +21613,12 @@
 },
 "quest of the space beagle (the) [side a].atr": {
 "boot": true,
-"game": "quest-of-the-space-beagle-the-atari-4232"
+"game": "quest-of-the-space-beagle-the-atari-4232",
+"label": "Side A"
 },
 "quest of the space beagle (the) [side b].atr": {
-"game": "quest-of-the-space-beagle-the-atari-4232"
+"game": "quest-of-the-space-beagle-the-atari-4232",
+"label": "Side B"
 },
 "quest xl,xe _ side a.atr": {
 "boot": true,
@@ -20986,6 +21632,10 @@
 "questions et réponses.atr": {
 "boot": true,
 "game": "questions-et-reponses-atari-12555"
+},
+"questprobe #1 - the hulk = adventure international (uk).cas": {
+"boot": true,
+"game": "questprobe-1-the-hulk-atari-13382"
 },
 "questprobe #2 - spider-man = adventure international (uk).cas": {
 "boot": true,
@@ -21008,17 +21658,21 @@
 "game": "questprobe-2-spider-man-atari-32776"
 },
 "questron [disk 1].atr": {
-"game": "questron-atari-4239"
+"game": "questron-atari-4239",
+"label": "Disk 1"
 },
 "questron [disk 2].atr": {
-"boot": true,
-"game": "questron-atari-4239"
+"game": "questron-atari-4239",
+"label": "Disk 2"
 },
 "questron [disk 3].atr": {
-"game": "questron-atari-4239"
+"game": "questron-atari-4239",
+"label": "Disk 3"
 },
 "questron [main program].atr": {
-"game": "questron-atari-4239"
+"boot": true,
+"game": "questron-atari-4239",
+"label": "Main program"
 },
 "quickness.xex": {
 "boot": true,
@@ -21036,14 +21690,17 @@
 "game": "quintominoes-atari-4244"
 },
 "quiwi [side a].atr": {
-"game": "quiwi-atari-4245"
+"boot": true,
+"game": "quiwi-atari-4245",
+"label": "Side A"
 },
 "quiwi [side b].atr": {
-"boot": true,
-"game": "quiwi-atari-4245"
+"game": "quiwi-atari-4245",
+"label": "Side B"
 },
 "quiwi [side c].atr": {
-"game": "quiwi-atari-4245"
+"game": "quiwi-atari-4245",
+"label": "Side C"
 },
 "quixx.xex": {
 "boot": true,
@@ -21051,7 +21708,8 @@
 },
 "quiz master.atr": {
 "boot": true,
-"game": "quiz-master-atari-4247"
+"game": "quiz-master-atari-4247",
+"label": "Master"
 },
 "quête du graal (la) _ side a.cas": {
 "boot": true,
@@ -21061,6 +21719,10 @@
 "quête du graal (la) _ side b.cas": {
 "game": "quete-du-graal-la-atari-4240",
 "label": "Side B"
+},
+"qñbert.rom": {
+"boot": true,
+"game": "q-bert-atari-4204"
 },
 "q╧bert [j. perrott].com": {
 "boot": true,
@@ -21117,6 +21779,15 @@
 "boot": true,
 "game": "rachunek-prawdopodobienstwa-atari-19653"
 },
+"racing destruction set _ side a.atx": {
+"boot": true,
+"game": "racing-destruction-set-atari-4258",
+"label": "Side A"
+},
+"racing destruction set _ side b.atx": {
+"game": "racing-destruction-set-atari-4258",
+"label": "Side B"
+},
 "rack'em up!.rom": {
 "boot": true,
 "game": "rack-em-up-atari-4259"
@@ -21166,16 +21837,22 @@
 "game": "rail-king-atari-4275"
 },
 "rails west! [side a].atr": {
-"game": "rails-west-atari-4276"
+"boot": true,
+"game": "rails-west-atari-4276",
+"label": "Side A"
 },
 "rails west! [side b].atr": {
-"boot": true,
-"game": "rails-west-atari-4276"
+"game": "rails-west-atari-4276",
+"label": "Side B"
 },
 "raim _ beta version.atr": {
 "boot": true,
 "game": "raim-atari-19748",
 "label": "Beta version"
+},
+"rainbow walker.cas": {
+"boot": true,
+"game": "rainbow-walker-atari-4277"
 },
 "rainbow walker.com": {
 "game": "rainbow-walker-countdown-atari-1205"
@@ -21222,10 +21899,10 @@
 "game": "rampage-atari-4286"
 },
 "ransack [2014-08-31-21].xex": {
-"boot": true,
 "game": "ransack-atari-44419"
 },
 "ransack [2014-11-01-17].xex": {
+"boot": true,
 "game": "ransack-atari-44419"
 },
 "rapid reader.atx": {
@@ -21261,11 +21938,11 @@
 "game": "raumschiff-atari-37558"
 },
 "raymaze 2000 _ ntsc.xex": {
-"boot": true,
 "game": "raymaze-2000-atari-35772",
 "label": "NTSC"
 },
 "raymaze 2000 _ pal.xex": {
+"boot": true,
 "game": "raymaze-2000-atari-35772",
 "label": "PAL"
 },
@@ -21328,6 +22005,13 @@
 "real ghostbuster (the) _ side b.atr": {
 "game": "real-ghostbuster-the-atari-39351",
 "label": "Side B"
+},
+"realm of impossibility.atr": {
+"boot": true,
+"game": "realm-of-impossibility-atari-4312"
+},
+"realm of impossibility.atx": {
+"game": "realm-of-impossibility-atari-4312"
 },
 "realsports baseball.com": {
 "boot": true,
@@ -21534,10 +22218,10 @@
 "game": "retromaze-atari-43098"
 },
 "retronet [v1.1].car": {
-"boot": true,
 "game": "retronet-atari-45821"
 },
 "retronet [v1.3].car": {
+"boot": true,
 "game": "retronet-atari-45821"
 },
 "return of heracles (the).atr": {
@@ -21567,10 +22251,10 @@
 },
 "reverse master.atr": {
 "boot": true,
-"game": "reverse-master-atari-45418"
+"game": "reverse-master-atari-45418",
+"label": "Master"
 },
 "reverse.cas": {
-"boot": true,
 "game": "reverse-missile-action-atari-15664"
 },
 "reversi.atr": {
@@ -21659,6 +22343,14 @@
 "boot": true,
 "game": "river-raid-cold-winter-atari-37253"
 },
+"river raid.cas": {
+"boot": true,
+"game": "river-raid-atari-6856"
+},
+"river raid.rom": {
+"boot": true,
+"game": "river-raid-atari-4388"
+},
 "river rally.cas": {
 "boot": true,
 "game": "river-rally-atari-4389"
@@ -21739,18 +22431,20 @@
 "game": "robbo-98a-atari-19603"
 },
 "robbo [side a].cas": {
-"game": "robbo-atari-4396"
+"boot": true,
+"game": "robbo-atari-4396",
+"label": "Side A"
 },
 "robbo [side b].cas": {
-"boot": true,
-"game": "robbo-atari-4396"
+"game": "robbo-atari-4396",
+"label": "Side B"
 },
 "robbo after 20 years _ v1.0.atr": {
-"boot": true,
 "game": "robbo-after-20-years-atari-37306",
 "label": "V1.0"
 },
 "robbo after 20 years _ v1.1.atr": {
+"boot": true,
 "game": "robbo-after-20-years-atari-37306",
 "label": "V1.1"
 },
@@ -21988,14 +22682,13 @@
 "game": "rose-the-atari-36320"
 },
 "rosen's brigade.atx": {
+"boot": true,
 "game": "rosen-s-brigade-atari-4445"
 },
 "rosen's brigade.cas": {
-"boot": true,
 "game": "rosen-s-brigade-atari-4445"
 },
 "rot4m2v11.xex": {
-"boot": true,
 "game": "rain-of-terror-atari-30896"
 },
 "rotate.cas": {
@@ -22013,6 +22706,7 @@
 "game": "rain-of-terror-atari-30896"
 },
 "rotv11.xex": {
+"boot": true,
 "game": "rain-of-terror-atari-30896"
 },
 "rotwein.atr": {
@@ -22153,7 +22847,6 @@
 "game": "20-atari-1224"
 },
 "safetyline [v1.0] _ side a.atr": {
-"boot": true,
 "game": "safetyline-atari-4481",
 "label": "Side A"
 },
@@ -22162,6 +22855,7 @@
 "label": "Side B"
 },
 "safetyline [v1.1] _ side a.atr": {
+"boot": true,
 "game": "safetyline-atari-4481",
 "label": "Side A"
 },
@@ -22170,53 +22864,67 @@
 "label": "Side B"
 },
 "saga #1 - adventureland [side a].atr": {
-"game": "saga-no-1-adventureland-atari-91"
+"boot": true,
+"game": "saga-no-1-adventureland-atari-91",
+"label": "Side A"
 },
 "saga #1 - adventureland [side b].atr": {
-"boot": true,
-"game": "saga-no-1-adventureland-atari-91"
+"game": "saga-no-1-adventureland-atari-91",
+"label": "Side B"
 },
 "saga #2 - der pirat [side a].atr": {
-"game": "saga-no-2-der-pirat-atari-7164"
+"boot": true,
+"game": "saga-no-2-der-pirat-atari-7164",
+"label": "Side A"
 },
 "saga #2 - der pirat [side b].atr": {
-"boot": true,
-"game": "saga-no-2-der-pirat-atari-7164"
+"game": "saga-no-2-der-pirat-atari-7164",
+"label": "Side B"
 },
 "saga #2 - pirate adventure [side a].atr": {
-"game": "saga-no-2-pirate-adventure-atari-93"
+"boot": true,
+"game": "saga-no-2-pirate-adventure-atari-93",
+"label": "Side A"
 },
 "saga #2 - pirate adventure [side b].atr": {
-"boot": true,
-"game": "saga-no-2-pirate-adventure-atari-93"
+"game": "saga-no-2-pirate-adventure-atari-93",
+"label": "Side B"
 },
 "saga #3 - mission impossible [side a].atr": {
-"game": "saga-no-3-mission-impossible-atari-95"
+"boot": true,
+"game": "saga-no-3-mission-impossible-atari-95",
+"label": "Side A"
 },
 "saga #3 - mission impossible [side b].atr": {
-"boot": true,
-"game": "saga-no-3-mission-impossible-atari-95"
+"game": "saga-no-3-mission-impossible-atari-95",
+"label": "Side B"
 },
 "saga #4 - voodoo castle [side a].atr": {
-"game": "saga-no-4-voodoo-castle-atari-98"
+"boot": true,
+"game": "saga-no-4-voodoo-castle-atari-98",
+"label": "Side A"
 },
 "saga #4 - voodoo castle [side b].atr": {
-"boot": true,
-"game": "saga-no-4-voodoo-castle-atari-98"
+"game": "saga-no-4-voodoo-castle-atari-98",
+"label": "Side B"
 },
 "saga #5 - the count [side a].atr": {
-"game": "saga-no-5-the-count-atari-100"
+"boot": true,
+"game": "saga-no-5-the-count-atari-100",
+"label": "Side A"
 },
 "saga #5 - the count [side b].atr": {
-"boot": true,
-"game": "saga-no-5-the-count-atari-100"
+"game": "saga-no-5-the-count-atari-100",
+"label": "Side B"
 },
 "saga #6 - strange odyssey [side a].atr": {
 "boot": true,
-"game": "saga-no-6-strange-odyssey-atari-102"
+"game": "saga-no-6-strange-odyssey-atari-102",
+"label": "Side A"
 },
 "saga #6 - strange odyssey [side b].atr": {
-"game": "saga-no-6-strange-odyssey-atari-102"
+"game": "saga-no-6-strange-odyssey-atari-102",
+"label": "Side B"
 },
 "saga i - adventureland.xex": {
 "boot": true,
@@ -22226,16 +22934,27 @@
 "boot": true,
 "game": "saga-ii-la-tulipe-noire-atari-21420"
 },
+"saga no. 13 - the sorcerer of claymorgue castle _ side a.atr": {
+"boot": true,
+"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
+"label": "Side A"
+},
+"saga no. 13 - the sorcerer of claymorgue castle _ side b.atr": {
+"game": "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110",
+"label": "Side B"
+},
 "saga of erik the viking (the).xex": {
 "boot": true,
 "game": "saga-of-erik-the-viking-the-atari-32035"
 },
 "saigon - the final days [side a].atr": {
-"game": "saigon-the-final-days-atari-6960"
+"boot": true,
+"game": "saigon-the-final-days-atari-6960",
+"label": "Side A"
 },
 "saigon - the final days [side b].atr": {
-"boot": true,
-"game": "saigon-the-final-days-atari-6960"
+"game": "saigon-the-final-days-atari-6960",
+"label": "Side B"
 },
 "saigon - the final days.com": {
 "boot": true,
@@ -22330,24 +23049,39 @@
 },
 "saracen [side a].atr": {
 "boot": true,
-"game": "saracen-atari-4506"
+"game": "saracen-atari-4506",
+"label": "Side A"
 },
 "saracen [side b].atr": {
-"game": "saracen-atari-4506"
+"game": "saracen-atari-4506",
+"label": "Side B"
 },
 "saratoga.atr": {
-"boot": true,
 "game": "saratoga-atari-4508"
 },
 "saratoga.xex": {
+"boot": true,
 "game": "saratoga-atari-4508"
 },
 "sargon ii.atx": {
+"boot": true,
 "game": "sargon-ii-atari-4510"
 },
 "sargon ii.cas": {
-"boot": true,
 "game": "sargon-ii-atari-4510"
+},
+"sargon iii _ disk 1.atx": {
+"boot": true,
+"game": "sargon-iii-atari-4511",
+"label": "Disk 1"
+},
+"sargon iii _ disk 2.atx": {
+"game": "sargon-iii-atari-4511",
+"label": "Disk 2"
+},
+"sargon iii _ disk 3.atx": {
+"game": "sargon-iii-atari-4511",
+"label": "Disk 3"
 },
 "sat word attack skills.atr": {
 "boot": true,
@@ -22408,6 +23142,10 @@
 "boot": true,
 "game": "saucerian-atari-12301"
 },
+"savage pond.cas": {
+"boot": true,
+"game": "savage-pond-atari-4521"
+},
 "scapeghost.atr": {
 "boot": true,
 "game": "scapeghost-atari-4523"
@@ -22441,13 +23179,13 @@
 "game": "schreckenstein-atari-4535"
 },
 "schränker 1 (der) [v1.0].atr": {
-"boot": true,
 "game": "schranker-1-der-atari-40866"
 },
 "schränker 1 (der) [v1.2].atr": {
 "game": "schranker-1-der-atari-40866"
 },
 "schränker 1 (der) [v1.2].car": {
+"boot": true,
 "game": "schranker-1-der-atari-40866"
 },
 "schränker 2 (der).atr": {
@@ -22455,10 +23193,10 @@
 "game": "schranker-2-der-atari-40867"
 },
 "schränker 3 (der).atr": {
-"boot": true,
 "game": "schranker-3-der-atari-44736"
 },
 "schränker 3 (der).car": {
+"boot": true,
 "game": "schranker-3-der-atari-44736"
 },
 "schränker 4 (der).atr": {
@@ -22470,10 +23208,10 @@
 "game": "schadeldreher-atari-4526"
 },
 "scooter.atr": {
+"boot": true,
 "game": "scooter-atari-4538"
 },
 "scooter.cas": {
-"boot": true,
 "game": "scooter-atari-4538"
 },
 "score improvement system for the sat - algebra.atx": {
@@ -22545,11 +23283,11 @@
 "game": "scrabble-atari-7177"
 },
 "scram _ 16k.cas": {
-"boot": true,
 "game": "scram-atari-4543",
 "label": "16K"
 },
 "scram _ 24k.cas": {
+"boot": true,
 "game": "scram-atari-4543",
 "label": "24K"
 },
@@ -22640,10 +23378,10 @@
 "game": "sea-war-atari-32848"
 },
 "seafox.atr": {
-"boot": true,
 "game": "seafox-atari-4561"
 },
 "seafox.rom": {
+"boot": true,
 "game": "seafox-atari-4561"
 },
 "seaquest.xex": {
@@ -22659,11 +23397,13 @@
 "game": "search-for-the-jewel-of-strength-atari-4569"
 },
 "seastalker [side a].atr": {
-"game": "seastalker-atari-4570"
+"boot": true,
+"game": "seastalker-atari-4570",
+"label": "Side A"
 },
 "seastalker [side b].atr": {
-"boot": true,
-"game": "seastalker-atari-4570"
+"game": "seastalker-atari-4570",
+"label": "Side B"
 },
 "secret agent - mission one.com": {
 "boot": true,
@@ -22679,10 +23419,10 @@
 "label": "Side B"
 },
 "secret formula - advanced [save disk].atr": {
-"boot": true,
 "game": "secret-formula-advanced-atari-12476"
 },
 "secret formula - advanced.atr": {
+"boot": true,
 "game": "secret-formula-advanced-atari-12476"
 },
 "secret formula - intermediate.atr": {
@@ -22754,16 +23494,20 @@
 },
 "sereamis [side a].atr": {
 "boot": true,
-"game": "sereamis-atari-4589"
+"game": "sereamis-atari-4589",
+"label": "Side A"
 },
 "sereamis [side b].atr": {
-"game": "sereamis-atari-4589"
+"game": "sereamis-atari-4589",
+"label": "Side B"
 },
 "sereamis [side c].atr": {
-"game": "sereamis-atari-4589"
+"game": "sereamis-atari-4589",
+"label": "Side C"
 },
 "sereamis [side d].atr": {
-"game": "sereamis-atari-4589"
+"game": "sereamis-atari-4589",
+"label": "Side D"
 },
 "serpent's star (the) _ side a.atx": {
 "boot": true,
@@ -22787,10 +23531,10 @@
 "game": "serpent-atari-4590"
 },
 "serpentine.atr": {
-"boot": true,
 "game": "serpentine-atari-6595"
 },
 "serpentine.rom": {
+"boot": true,
 "game": "serpentine-atari-6595"
 },
 "sesame street letter-go-round.rom": {
@@ -22808,6 +23552,15 @@
 "settore sigma.cas": {
 "boot": true,
 "game": "settore-sigma-atari-20626"
+},
+"seven cities of gold (the) [side a].atr": {
+"boot": true,
+"game": "seven-cities-of-gold-the-atari-4598",
+"label": "Side A"
+},
+"seven cities of gold (the) [side b].atr": {
+"game": "seven-cities-of-gold-the-atari-4598",
+"label": "Side B"
 },
 "seven keys (the).atr": {
 "boot": true,
@@ -22867,6 +23620,10 @@
 "boot": true,
 "game": "shadows-of-dimensions-atari-44436"
 },
+"shaft raider.cas": {
+"boot": true,
+"game": "shaft-raider-atari-4612"
+},
 "shafted!.atr": {
 "boot": true,
 "game": "shafted-atari-28679"
@@ -22874,6 +23631,13 @@
 "shamrock.atr": {
 "boot": true,
 "game": "shamrock-atari-37293"
+},
+"shamus - case ii.atr": {
+"boot": true,
+"game": "shamus-case-ii-atari-4615"
+},
+"shamus - case ii.cas": {
+"game": "shamus-case-ii-atari-4615"
 },
 "shamus _ americana.cas": {
 "boot": true,
@@ -22993,6 +23757,11 @@
 "boot": true,
 "game": "shoggoth-atari-4637"
 },
+"shogun master.atr": {
+"boot": true,
+"game": "shogun-master-atari-43845",
+"label": "Master"
+},
 "shoot'em up math.atr": {
 "boot": true,
 "game": "shoot-em-up-math-atari-12381"
@@ -23007,7 +23776,6 @@
 "game": "shoot-atari-4640"
 },
 "shooting arcade.atx": {
-"boot": true,
 "game": "shooting-arcade-atari-4644"
 },
 "shooting gallery.cas": {
@@ -23019,6 +23787,7 @@
 "game": "shooting-stars-atari-4646"
 },
 "shooting_arcade.xex": {
+"boot": true,
 "game": "shooting-arcade-atari-4644"
 },
 "shootout at the ok galaxy.atr": {
@@ -23095,10 +23864,10 @@
 "game": "silent-service-atari-6644"
 },
 "silent service.atr": {
+"boot": true,
 "game": "silent-service-atari-4667"
 },
 "silent service.atx": {
-"boot": true,
 "game": "silent-service-atari-4667"
 },
 "sileny zlodej.com": {
@@ -23112,6 +23881,10 @@
 "silicon warrior.rom": {
 "boot": true,
 "game": "silicon-warrior-atari-4673"
+},
+"silicon.cas": {
+"boot": true,
+"game": "silicon-atari-4671"
 },
 "silk dust _ part 1.xex": {
 "boot": true,
@@ -23204,14 +23977,17 @@
 "game": "skiing-atari-12491"
 },
 "skinhead story [part 1].com": {
-"game": "skinhead-story-atari-4698"
+"boot": true,
+"game": "skinhead-story-atari-4698",
+"label": "Part 1"
 },
 "skinhead story [part 2].com": {
-"boot": true,
-"game": "skinhead-story-atari-4698"
+"game": "skinhead-story-atari-4698",
+"label": "Part 2"
 },
 "skinhead story [part 3].com": {
-"game": "skinhead-story-atari-4698"
+"game": "skinhead-story-atari-4698",
+"label": "Part 3"
 },
 "skirmish.com": {
 "boot": true,
@@ -23411,11 +24187,11 @@
 "game": "snake-byte-atari-4752"
 },
 "snake it! _ test 1.xex": {
-"boot": true,
 "game": "snake-it-atari-37029",
 "label": "Test 1"
 },
 "snake it! _ test 2.xex": {
+"boot": true,
 "game": "snake-it-atari-37029",
 "label": "Test 2"
 },
@@ -23447,6 +24223,10 @@
 "boot": true,
 "game": "snapper-the-atari-4760"
 },
+"snark hunt.atr": {
+"boot": true,
+"game": "snark-hunt-atari-4762"
+},
 "sneak attack.com": {
 "boot": true,
 "game": "sneak-attack-atari-18755"
@@ -23460,7 +24240,6 @@
 "game": "snokie-atari-4765"
 },
 "snooker.com": {
-"boot": true,
 "game": "snooker-billiards-atari-6528"
 },
 "snooper troops - case #1 - the granite point ghost.atr": {
@@ -23615,6 +24394,10 @@
 "game": "solo-atari-15647",
 "label": "Playable demo"
 },
+"solo flight.cas": {
+"boot": true,
+"game": "solo-flight-atari-13353"
+},
 "solomon's key [130xe].xex": {
 "boot": true,
 "game": "solomon-s-key-atari-46336"
@@ -23638,17 +24421,17 @@
 "game": "sons-of-liberty-atari-4795"
 },
 "sons of liberty [game disk] [front].atr": {
+"boot": true,
 "game": "sons-of-liberty-atari-4795"
 },
 "sons of liberty.atr": {
-"boot": true,
 "game": "sons-of-liberty-atari-4795"
 },
 "sooty and sweep ii [v1.0].cas": {
-"boot": true,
 "game": "sooty-and-sweep-ii-atari-44980"
 },
 "sooty and sweep ii [v2.0].cas": {
+"boot": true,
 "game": "sooty-and-sweep-ii-atari-44980"
 },
 "sop.cas": {
@@ -23657,10 +24440,12 @@
 },
 "sorcerer [side a].atr": {
 "boot": true,
-"game": "sorcerer-atari-4796"
+"game": "sorcerer-atari-4796",
+"label": "Side A"
 },
 "sorcerer [side b].atr": {
-"game": "sorcerer-atari-4796"
+"game": "sorcerer-atari-4796",
+"label": "Side B"
 },
 "sorcerer's apprentice.atr": {
 "boot": true,
@@ -23668,10 +24453,12 @@
 },
 "sos mangan [side a].atr": {
 "boot": true,
-"game": "sos-mangan-atari-4798"
+"game": "sos-mangan-atari-4798",
+"label": "Side A"
 },
 "sos mangan [side b].atr": {
-"game": "sos-mangan-atari-4798"
+"game": "sos-mangan-atari-4798",
+"label": "Side B"
 },
 "sos saturn.atr": {
 "boot": true,
@@ -23796,7 +24583,6 @@
 "game": "space-harrier-atari-4116"
 },
 "space harrier_2011_version.rom": {
-"boot": true,
 "game": "space-harrier-atari-28586"
 },
 "space hawks of avabanana 4.xex": {
@@ -23872,6 +24658,10 @@
 "boot": true,
 "game": "space-shot-atari-20600"
 },
+"space shuttle - a journey into space.cas": {
+"boot": true,
+"game": "space-shuttle-a-journey-into-space-atari-6857"
+},
 "space shuttle - launch + ascent to orbit.xex": {
 "boot": true,
 "game": "space-shuttle-launch-ascent-to-orbit-atari-4658"
@@ -23913,7 +24703,6 @@
 "game": "space-station-zulu-atari-4853"
 },
 "space taxi + v2.2.atr": {
-"boot": true,
 "game": "space-taxi-atari-41543"
 },
 "space taxi + v2.3.atr": {
@@ -23923,6 +24712,7 @@
 "game": "space-taxi-atari-41543"
 },
 "space taxi + v2.5.atr": {
+"boot": true,
 "game": "space-taxi-atari-41543"
 },
 "space tilt.cas": {
@@ -23952,7 +24742,6 @@
 "label": "Side B"
 },
 "space war.atr": {
-"boot": true,
 "game": "space-war-atari-4860"
 },
 "space wars.cas": {
@@ -23968,6 +24757,7 @@
 "game": "space-zap-atari-4864"
 },
 "space-harrier(64k)-non-black_2018_version.car": {
+"boot": true,
 "game": "space-harrier-atari-28586"
 },
 "space-harrier-black(64k)_2018_version.car": {
@@ -24115,10 +24905,12 @@
 },
 "speedread_plus_side_a.atr": {
 "boot": true,
-"game": "speedread-atari-12482"
+"game": "speedread-atari-12482",
+"label": "Side A"
 },
 "speedread_plus_side_b.atr": {
-"game": "speedread-atari-12482"
+"game": "speedread-atari-12482",
+"label": "Side B"
 },
 "speedski.xex": {
 "boot": true,
@@ -24134,10 +24926,12 @@
 },
 "spell it! + disk 1 + program.atx": {
 "boot": true,
-"game": "spell-it-atari-4899"
+"game": "spell-it-atari-4899",
+"label": "Disk 1"
 },
 "spell it! + disk 2 + data.atx": {
-"game": "spell-it-atari-4899"
+"game": "spell-it-atari-4899",
+"label": "Disk 2"
 },
 "spell me.atr": {
 "boot": true,
@@ -24191,10 +24985,12 @@
 },
 "spellbreaker [side a].atr": {
 "boot": true,
-"game": "spellbreaker-atari-4907"
+"game": "spellbreaker-atari-4907",
+"label": "Side A"
 },
 "spellbreaker [side b].atr": {
-"game": "spellbreaker-atari-4907"
+"game": "spellbreaker-atari-4907",
+"label": "Side B"
 },
 "spelldiver.atr": {
 "boot": true,
@@ -24202,10 +24998,12 @@
 },
 "spellicopter [side a].atr": {
 "boot": true,
-"game": "spellicopter-atari-4910"
+"game": "spellicopter-atari-4910",
+"label": "Side A"
 },
 "spellicopter [side b].atr": {
-"game": "spellicopter-atari-4910"
+"game": "spellicopter-atari-4910",
+"label": "Side B"
 },
 "spelling - grade 6 _ side a.atx": {
 "boot": true,
@@ -24257,7 +25055,6 @@
 "game": "spelling-flashcards-atari-12432"
 },
 "spelling genie + v1.0.atr": {
-"boot": true,
 "game": "spelling-genie-atari-4917"
 },
 "spelling genie + v1.0.cas": {
@@ -24267,6 +25064,7 @@
 "game": "spelling-genie-atari-4917"
 },
 "spelling genie + v2.1.atx": {
+"boot": true,
 "game": "spelling-genie-atari-4917"
 },
 "spelling in context - level 1.atr": {
@@ -24325,10 +25123,12 @@
 },
 "spelltronics disk1.atr": {
 "boot": true,
-"game": "spelltronics-atari-14504"
+"game": "spelltronics-atari-14504",
+"label": "Disk 1"
 },
 "spelltronics disk2.atr": {
-"game": "spelltronics-atari-14504"
+"game": "spelltronics-atari-14504",
+"label": "Disk 2"
 },
 "spelunker _ broderbund software.atr": {
 "boot": true,
@@ -24371,10 +25171,10 @@
 "game": "spider-invasion-atari-4930"
 },
 "spider quake.atx": {
+"boot": true,
 "game": "spider-quake-atari-4931"
 },
 "spider quake.cas": {
-"boot": true,
 "game": "spider-quake-atari-4931"
 },
 "spider valley.atr": {
@@ -24500,15 +25300,19 @@
 "boot": true,
 "game": "spy-vs-spy-ii-atari-4957"
 },
+"spy vs. spy iii.atr": {
+"boot": true,
+"game": "spy-vs-spy-iii-atari-6825"
+},
 "spycat.xex": {
 "boot": true,
 "game": "spycat-atari-32092"
 },
 "square pairs.atx": {
+"boot": true,
 "game": "square-pairs-atari-4964"
 },
 "square pairs.cas": {
-"boot": true,
 "game": "square-pairs-atari-4964"
 },
 "square.atr": {
@@ -24584,13 +25388,13 @@
 "game": "star-island-atari-4984"
 },
 "star league baseball.atr": {
-"boot": true,
 "game": "star-league-baseball-atari-4985"
 },
 "star league baseball.cas": {
 "game": "star-league-baseball-atari-4985"
 },
 "star league baseball.xex": {
+"boot": true,
 "game": "star-league-baseball-atari-4985"
 },
 "star lords _ side a.atr": {
@@ -24641,6 +25445,7 @@
 "game": "star-trek-3-2-atari-5015"
 },
 "star trek 3.5 _ cracked.atr": {
+"boot": true,
 "game": "star-trek-3-5-atari-5002",
 "label": "Cracked"
 },
@@ -24649,7 +25454,6 @@
 "label": "Original"
 },
 "star trek 3.5.cas": {
-"boot": true,
 "game": "star-trek-3-5-atari-5002"
 },
 "star trek adventure game (the).atr": {
@@ -24696,10 +25500,12 @@
 },
 "star_fleet_i_interstel_corporation_side_a.atr": {
 "boot": true,
-"game": "star-fleet-i-atari-4980"
+"game": "star-fleet-i-atari-4980",
+"label": "Side A"
 },
 "star_fleet_i_interstel_corporation_side_b.atr": {
-"game": "star-fleet-i-atari-4980"
+"game": "star-fleet-i-atari-4980",
+"label": "Side B"
 },
 "star_sentry_1982_analog_software_us_k_file.atr": {
 "boot": true,
@@ -24769,10 +25575,10 @@
 "game": "stargate-atari-42416"
 },
 "stargate + demo.atx": {
+"boot": true,
 "game": "stargate-atari-42416"
 },
 "stargate + prototype.atx": {
-"boot": true,
 "game": "stargate-atari-42416"
 },
 "stargate courier.xex": {
@@ -25034,7 +25840,8 @@
 },
 "story builder + word master.atr": {
 "boot": true,
-"game": "story-builder-word-master-atari-1261"
+"game": "story-builder-word-master-atari-1261",
+"label": "Master"
 },
 "story builder.atr": {
 "boot": true,
@@ -25045,10 +25852,10 @@
 "game": "story-machine-atari-6958"
 },
 "story machine.com": {
-"boot": true,
 "game": "story-machine-atari-5082"
 },
 "story machine.rom": {
+"boot": true,
 "game": "story-machine-atari-5082"
 },
 "story of creation (the).atx": {
@@ -25060,7 +25867,6 @@
 "game": "storybook-friends-word-draw-storybook-people-and-places-atari-5085"
 },
 "storyline [v1.0] _ side a.atr": {
-"boot": true,
 "game": "storyline-atari-5086",
 "label": "Side A"
 },
@@ -25069,6 +25875,7 @@
 "label": "Side B"
 },
 "storyline [v1.1] _ side a.atr": {
+"boot": true,
 "game": "storyline-atari-5086",
 "label": "Side A"
 },
@@ -25126,10 +25933,10 @@
 "game": "street-attack-atari-19645"
 },
 "street fighter ii [v1.10].car": {
-"boot": true,
 "game": "street-fighter-ii-atari-45102"
 },
 "street fighter ii [v1.14].car": {
+"boot": true,
 "game": "street-fighter-ii-atari-45102"
 },
 "streets and alleys.atr": {
@@ -25158,15 +25965,18 @@
 },
 "strip poker data disk #1.atr": {
 "boot": true,
-"game": "strip-poker-data-disk-1-atari-5108"
+"game": "strip-poker-data-disk-1-atari-5108",
+"label": "Disk 1"
 },
 "strip poker data disk #2.atr": {
 "boot": true,
-"game": "strip-poker-data-disk-2-atari-5109"
+"game": "strip-poker-data-disk-2-atari-5109",
+"label": "Disk 2"
 },
 "strip poker data disk #3.atr": {
 "boot": true,
-"game": "strip-poker-data-disk-3-atari-5110"
+"game": "strip-poker-data-disk-3-atari-5110",
+"label": "Disk 3"
 },
 "strip poker.atr": {
 "boot": true,
@@ -25218,10 +26028,10 @@
 },
 "sublogic scenery disk #1.atx": {
 "boot": true,
-"game": "sublogic-scenery-disk-1-atari-2011"
+"game": "sublogic-scenery-disk-1-atari-2011",
+"label": "Disk 1"
 },
 "sublogic scenery disk #11 _ a. detroit.atx": {
-"boot": true,
 "game": "sublogic-scenery-disk-11-atari-36316",
 "label": "A. Detroit"
 },
@@ -25231,7 +26041,8 @@
 },
 "sublogic scenery disk #2.atx": {
 "boot": true,
-"game": "sublogic-scenery-disk-2-atari-2012"
+"game": "sublogic-scenery-disk-2-atari-2012",
+"label": "Disk 2"
 },
 "sublogic scenery disk #3 _ v1.00.atx": {
 "boot": true,
@@ -25245,7 +26056,8 @@
 },
 "sublogic scenery disk #4.atx": {
 "boot": true,
-"game": "sublogic-scenery-disk-4-atari-2014"
+"game": "sublogic-scenery-disk-4-atari-2014",
+"label": "Disk 4"
 },
 "sublogic scenery disk #5 _ v1.01.atx": {
 "boot": true,
@@ -25254,10 +26066,10 @@
 },
 "sublogic scenery disk #6.atx": {
 "boot": true,
-"game": "sublogic-scenery-disk-6-atari-6422"
+"game": "sublogic-scenery-disk-6-atari-6422",
+"label": "Disk 6"
 },
 "sublogic scenery disk #7 _ a. washington + charlotte.atx": {
-"boot": true,
 "game": "sublogic-scenery-disk-7-atari-6423",
 "label": "A. Washington + Charlotte"
 },
@@ -25354,10 +26166,10 @@
 "game": "sudoku-atari-15951"
 },
 "sudotris + v1.00.xex": {
-"boot": true,
 "game": "sudotris-atari-42856"
 },
 "sudotris + v1.01.xex": {
+"boot": true,
 "game": "sudotris-atari-42856"
 },
 "sultan's palace.atr": {
@@ -25373,11 +26185,13 @@
 "game": "sumer-atari-5142"
 },
 "summer games [side a].atr": {
-"game": "5143-atari-5143"
+"boot": true,
+"game": "5143-atari-5143",
+"label": "Side A"
 },
 "summer games [side b].atr": {
-"boot": true,
-"game": "5143-atari-5143"
+"game": "5143-atari-5143",
+"label": "Side B"
 },
 "summer games.rom": {
 "boot": true,
@@ -25386,6 +26200,10 @@
 "sumo adventure.xex": {
 "boot": true,
 "game": "sumo-adventure-atari-46517"
+},
+"sunday golf.cas": {
+"boot": true,
+"game": "sunday-golf-atari-5149"
 },
 "sunken treasure.atr": {
 "boot": true,
@@ -25415,8 +26233,11 @@
 "boot": true,
 "game": "super-bunny-atari-5153"
 },
-"super cubes.com": {
+"super cobra.rom": {
 "boot": true,
+"game": "super-cobra-atari-5157"
+},
+"super cubes.com": {
 "game": "super-cubes-slip-atari-7085"
 },
 "super hangman.atx": {
@@ -25444,11 +26265,11 @@
 "game": "super-pong-atari-4053"
 },
 "super quiz _ program.atr": {
+"boot": true,
 "game": "super-quiz-atari-5172",
 "label": "Program"
 },
 "super quiz _ questions _ disk a.atr": {
-"boot": true,
 "game": "super-quiz-atari-5172",
 "label": "Questions _ Disk A"
 },
@@ -25600,14 +26421,15 @@
 "game": "survivors-atari-5208"
 },
 "suspect [side a].atr": {
-"game": "suspect-atari-5209"
+"boot": true,
+"game": "suspect-atari-5209",
+"label": "Side A"
 },
 "suspect [side b].atr": {
-"boot": true,
-"game": "suspect-atari-5209"
+"game": "suspect-atari-5209",
+"label": "Side B"
 },
 "suspended + rel. 5 _ side a.atr": {
-"boot": true,
 "game": "suspended-atari-5210",
 "label": "Side A"
 },
@@ -25624,6 +26446,7 @@
 "label": "Side B"
 },
 "suspended + rel. 8 _ side a.atx": {
+"boot": true,
 "game": "suspended-atari-5210",
 "label": "Side A"
 },
@@ -25663,10 +26486,10 @@
 "game": "swede-1-atari-5213"
 },
 "sweeper [ntsc].xex": {
-"boot": true,
 "game": "sweeper-atari-45407"
 },
 "sweeper [pal].xex": {
+"boot": true,
 "game": "sweeper-atari-45407"
 },
 "swiat olkiego.com": {
@@ -25703,15 +26526,18 @@
 },
 "synapse software demonstration disk #1.atr": {
 "boot": true,
-"game": "synapse-software-demonstration-disk-1-atari-4118"
+"game": "synapse-software-demonstration-disk-1-atari-4118",
+"label": "Disk 1"
 },
 "synapse software demonstration disk #2.atr": {
 "boot": true,
-"game": "synapse-software-demonstration-disk-2-atari-4119"
+"game": "synapse-software-demonstration-disk-2-atari-4119",
+"label": "Disk 2"
 },
 "synapse_demo_disk_6.atr": {
 "boot": true,
-"game": "synapse-software-demonstration-disk-6-atari-31465"
+"game": "synapse-software-demonstration-disk-6-atari-31465",
+"label": "Disk 6"
 },
 "syntron.com": {
 "boot": true,
@@ -25736,23 +26562,29 @@
 },
 "t-34 - the battle [side a].atr": {
 "boot": true,
-"game": "t-34-the-battle-atari-5225"
+"game": "t-34-the-battle-atari-5225",
+"label": "Side A"
 },
 "t-34 - the battle [side b].atr": {
-"game": "t-34-the-battle-atari-5225"
+"game": "t-34-the-battle-atari-5225",
+"label": "Side B"
 },
 "taam [side a].atr": {
-"game": "taam-atari-5226"
+"boot": true,
+"game": "taam-atari-5226",
+"label": "Side A"
 },
 "taam [side b].atr": {
-"boot": true,
-"game": "taam-atari-5226"
+"game": "taam-atari-5226",
+"label": "Side B"
 },
 "taam [side c].atr": {
-"game": "taam-atari-5226"
+"game": "taam-atari-5226",
+"label": "Side C"
 },
 "taam [side d].atr": {
-"game": "taam-atari-5226"
+"game": "taam-atari-5226",
+"label": "Side D"
 },
 "table football.com": {
 "boot": true,
@@ -25769,6 +26601,10 @@
 "tactrek.atr": {
 "boot": true,
 "game": "tactrek-atari-5231"
+},
+"tagalon.atr": {
+"boot": true,
+"game": "tagalon-atari-6714"
 },
 "taifun.xex": {
 "boot": true,
@@ -26055,6 +26891,13 @@
 "game": "tempest-xtreem-atari-23225",
 "label": "Playable demo"
 },
+"temple of apshai trilogy (the).atr": {
+"boot": true,
+"game": "temple-of-apshai-trilogy-the-atari-5313"
+},
+"temple of apshai trilogy (the).atx": {
+"game": "temple-of-apshai-trilogy-the-atari-5313"
+},
 "temple of darkness.cas": {
 "boot": true,
 "game": "temple-of-darkness-atari-25063"
@@ -26076,10 +26919,10 @@
 "game": "tenis-atp-atari-19327"
 },
 "tennis + ntsc.car": {
-"boot": true,
 "game": "tennis-atari-40135"
 },
 "tennis + pal.car": {
+"boot": true,
 "game": "tennis-atari-40135"
 },
 "tennis.xex": {
@@ -26155,10 +26998,12 @@
 },
 "teste deinen iq [side a].atr": {
 "boot": true,
-"game": "teste-deinen-iq-atari-12125"
+"game": "teste-deinen-iq-atari-12125",
+"label": "Side A"
 },
 "teste deinen iq [side b].atr": {
-"game": "teste-deinen-iq-atari-12125"
+"game": "teste-deinen-iq-atari-12125",
+"label": "Side B"
 },
 "testgirl.xex": {
 "boot": true,
@@ -26240,79 +27085,103 @@
 },
 "the_new_aladdin_volume_10_may_1986_disk1_side1.atr": {
 "boot": true,
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_10_may_1986_disk1_side2.atr": {
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_10_may_1986_disk2_side1.atr": {
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_10_may_1986_disk2_side2.atr": {
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_10_may_1986_disk3_side1.atr": {
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_10_may_1986_disk3_side2.atr": {
-"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006"
+"game": "new-aladdin-volume-1-0-may-1986-the-atari-30006",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_11_september_1986_disk1_side1.atr": {
 "boot": true,
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_11_september_1986_disk1_side2.atr": {
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_11_september_1986_disk2_side1.atr": {
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_11_september_1986_disk2_side2.atr": {
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_11_september_1986_disk3_side1.atr": {
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_11_september_1986_disk3_side2.atr": {
-"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007"
+"game": "new-aladdin-volume-1-1-september-1986-the-atari-30007",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk1_side1.atr": {
 "boot": true,
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk1_side2.atr": {
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk2_side1.atr": {
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk2_side2.atr": {
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk3_side1.atr": {
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_12_octnov_1986_disk3_side2.atr": {
-"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008"
+"game": "new-aladdin-volume-1-2-october-1986-the-atari-30008",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_13a_disk1_side1.atr": {
 "boot": true,
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_13a_disk1_side2.atr": {
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 1"
 },
 "the_new_aladdin_volume_13a_disk2_side1.atr": {
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_13a_disk2_side2.atr": {
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 2"
 },
 "the_new_aladdin_volume_13a_disk3_side1.atr": {
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 3"
 },
 "the_new_aladdin_volume_13a_disk3_side2.atr": {
-"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009"
+"game": "new-aladdin-volume-1-3-december-1986-the-atari-30009",
+"label": "Disk 3"
 },
 "theatre europe _ datasoft.atr": {
 "boot": true,
@@ -26393,10 +27262,10 @@
 "game": "through-the-looking-glass-atari-18987"
 },
 "thrust.cas": {
-"boot": true,
 "game": "thrust-atari-5356"
 },
 "thrust.com": {
+"boot": true,
 "game": "thrust-atari-5356"
 },
 "thunder ball.xex": {
@@ -26500,10 +27369,10 @@
 "label": "Swifty Software"
 },
 "time pilot [2018].xex": {
-"boot": true,
 "game": "time-pilot-atari-32713"
 },
 "time pilot [2026].xex": {
+"boot": true,
 "game": "time-pilot-atari-32713"
 },
 "time runner.xex": {
@@ -26542,9 +27411,38 @@
 "boot": true,
 "game": "mysterious-adventure-no-2-the-time-machine-atari-30519"
 },
+"timeslip.com": {
+"boot": true,
+"game": "timeslip-atari-5397"
+},
 "timezone.atr": {
 "boot": true,
 "game": "timezone-atari-19435"
+},
+"tink! tonk! - castle clobber.atx": {
+"boot": true,
+"game": "tink-tonk-castle-clobber-atari-918"
+},
+"tink! tonk! - tink's adventure.atx": {
+"boot": true,
+"game": "tink-tonk-tink-s-adventure-atari-5398"
+},
+"tink! tonk! - tink's subtraction fair.atx": {
+"boot": true,
+"game": "tink-tonk-tink-s-subtraction-fair-atari-5399"
+},
+"tink! tonk! - tinka's mazes _ side a _ 1-3.atx": {
+"boot": true,
+"game": "tink-tonk-tinka-s-mazes-atari-5400",
+"label": "Side A _ 1-3"
+},
+"tink! tonk! - tinka's mazes _ side b _ 4.atx": {
+"game": "tink-tonk-tinka-s-mazes-atari-5400",
+"label": "Side B _ 4"
+},
+"tink! tonk! - tuk goes to town.atx": {
+"boot": true,
+"game": "tink-tonk-tuk-goes-to-town-atari-5402"
 },
 "tiny crawler.xex": {
 "boot": true,
@@ -26567,10 +27465,10 @@
 "game": "tipp-trainer-atari-19778"
 },
 "titan + v01.atr": {
-"boot": true,
 "game": "titan-atari-6337"
 },
 "titan + v02.atr": {
+"boot": true,
 "game": "titan-atari-6337"
 },
 "titan 1.xex": {
@@ -26623,13 +27521,13 @@
 "game": "tony-montezuma-s-gold-atari-43151"
 },
 "tony do it! [v1.0].xex": {
-"boot": true,
 "game": "tony-do-it-atari-44984"
 },
 "tony do it! [v1.1].xex": {
 "game": "tony-do-it-atari-44984"
 },
 "tony do it! [v1.2].xex": {
+"boot": true,
 "game": "tony-do-it-atari-44984"
 },
 "top gun pinball.xex": {
@@ -26744,10 +27642,10 @@
 "game": "total-maniac-atari-20972"
 },
 "total_eclipse.atr": {
-"boot": true,
 "game": "total-eclipse-atari-32012"
 },
 "total_eclipse.xex": {
+"boot": true,
 "game": "total-eclipse-atari-32012"
 },
 "touch typing _ side a.cas": {
@@ -26770,6 +27668,10 @@
 "touch.cas": {
 "boot": true,
 "game": "touch-atari-5441"
+},
+"touchdown football.atr": {
+"boot": true,
+"game": "touchdown-football-atari-5444"
 },
 "tour de france.atr": {
 "boot": true,
@@ -26836,11 +27738,13 @@
 "game": "trailblazer-atari-6579"
 },
 "trailer [side a].atr": {
-"game": "trailer-atari-5460"
+"boot": true,
+"game": "trailer-atari-5460",
+"label": "Side A"
 },
 "trailer [side b].atr": {
-"boot": true,
-"game": "trailer-atari-5460"
+"game": "trailer-atari-5460",
+"label": "Side B"
 },
 "train crazy _ analog computing.atr": {
 "boot": true,
@@ -27229,14 +28133,17 @@
 "game": "trivia-unlimited-atari-5521"
 },
 "trivial pursuit [side a].atr": {
-"game": "trivial-pursuit-atari-5522"
+"boot": true,
+"game": "trivial-pursuit-atari-5522",
+"label": "Side A"
 },
 "trivial pursuit [side b].atr": {
-"game": "trivial-pursuit-atari-5522"
+"game": "trivial-pursuit-atari-5522",
+"label": "Side B"
 },
 "trivial pursuit [side c].atr": {
-"boot": true,
-"game": "trivial-pursuit-atari-5522"
+"game": "trivial-pursuit-atari-5522",
+"label": "Side C"
 },
 "trix.xex": {
 "boot": true,
@@ -27263,17 +28170,21 @@
 "game": "troll-s-tale-atari-5529"
 },
 "trolls [side a].atr": {
-"game": "trolls-atari-11926"
+"boot": true,
+"game": "trolls-atari-11926",
+"label": "Side A"
 },
 "trolls [side b].atr": {
-"boot": true,
-"game": "trolls-atari-11926"
+"game": "trolls-atari-11926",
+"label": "Side B"
 },
 "trolls [side c].atr": {
-"game": "trolls-atari-11926"
+"game": "trolls-atari-11926",
+"label": "Side C"
 },
 "trolls [side d].atr": {
-"game": "trolls-atari-11926"
+"game": "trolls-atari-11926",
+"label": "Side D"
 },
 "trolls and tribulations.atr": {
 "boot": true,
@@ -27331,6 +28242,10 @@
 "boot": true,
 "game": "ttt-1-atari-37043"
 },
+"tube baddies.atr": {
+"boot": true,
+"game": "tube-baddies-atari-5545"
+},
 "tube mania.atr": {
 "boot": true,
 "game": "tube-mania-atari-41159"
@@ -27345,7 +28260,8 @@
 },
 "tunnel master.xex": {
 "boot": true,
-"game": "tunnel-master-atari-36497"
+"game": "tunnel-master-atari-36497",
+"label": "Master"
 },
 "tunnel trekker.xex": {
 "boot": true,
@@ -27449,7 +28365,6 @@
 "game": "twomaze-atari-5572"
 },
 "tycoon [v1.0] _ side a.atr": {
-"boot": true,
 "game": "tycoon-atari-5575",
 "label": "Side A"
 },
@@ -27458,6 +28373,7 @@
 "label": "Side B"
 },
 "tycoon [v1.1] _ side a.atr": {
+"boot": true,
 "game": "tycoon-atari-5575",
 "label": "Side A"
 },
@@ -27478,10 +28394,10 @@
 "game": "typing-tutor-atari-19380"
 },
 "typo attack + v1.1.atr": {
-"boot": true,
 "game": "typo-attack-atari-5989"
 },
 "typo attack + v1.2.atr": {
+"boot": true,
 "game": "typo-attack-atari-5989"
 },
 "typo attack.car": {
@@ -27501,7 +28417,8 @@
 },
 "u-boot (das).xex": {
 "boot": true,
-"game": "u-boot-das-atari-27412"
+"game": "u-boot-das-atari-27412",
+"label": "Boot"
 },
 "u235.cas": {
 "boot": true,
@@ -27509,7 +28426,8 @@
 },
 "u91 - das boot.atr": {
 "boot": true,
-"game": "u91-das-boot-atari-5589"
+"game": "u91-das-boot-atari-5589",
+"label": "Boot"
 },
 "uchotos.car": {
 "boot": true,
@@ -27541,26 +28459,57 @@
 "game": "ufon-atari-41747"
 },
 "ultima i player side b.atr": {
-"boot": true,
-"game": "ultima-i-atari-5592"
+"game": "ultima-i-atari-5592",
+"label": "Side B"
 },
 "ultima i program side a.atr": {
-"game": "ultima-i-atari-5592"
+"boot": true,
+"game": "ultima-i-atari-5592",
+"label": "Side A"
+},
+"ultima ii _ galactic disk.atr": {
+"game": "ultima-ii-atari-5593",
+"label": "Galactic Disk"
+},
+"ultima ii _ player disk.atr": {
+"game": "ultima-ii-atari-5593",
+"label": "Player Disk"
+},
+"ultima ii _ program disk.atx": {
+"boot": true,
+"game": "ultima-ii-atari-5593",
+"label": "Program Disk"
 },
 "ultima ii pinball.xex": {
 "boot": true,
 "game": "ultima-ii-pinball-atari-20428"
 },
 "ultima iii [side a].atr": {
-"game": "ultima-iii-atari-5595"
+"boot": true,
+"game": "ultima-iii-atari-5595",
+"label": "Side A"
 },
 "ultima iii [side b].atr": {
-"boot": true,
-"game": "ultima-iii-atari-5595"
+"game": "ultima-iii-atari-5595",
+"label": "Side B"
 },
 "ultima iii pinball.xex": {
 "boot": true,
 "game": "ultima-iii-pinball-atari-20429"
+},
+"ultima iv - britannia.atr": {
+"game": "ultima-iv-atari-5599"
+},
+"ultima iv - program.atr": {
+"boot": true,
+"game": "ultima-iv-atari-5599",
+"label": "Program"
+},
+"ultima iv - towne.atr": {
+"game": "ultima-iv-atari-5599"
+},
+"ultima iv - underworld.atr": {
+"game": "ultima-iv-atari-5599"
 },
 "ultima v _ side a.atr": {
 "boot": true,
@@ -27634,17 +28583,21 @@
 "game": "universal-hero-atari-5615"
 },
 "universe [side a].atr": {
-"game": "universe-atari-5617"
+"boot": true,
+"game": "universe-atari-5617",
+"label": "Side A"
 },
 "universe [side b].atr": {
-"game": "universe-atari-5617"
+"game": "universe-atari-5617",
+"label": "Side B"
 },
 "universe [side c].atr": {
-"game": "universe-atari-5617"
+"game": "universe-atari-5617",
+"label": "Side C"
 },
 "universe [side d].atr": {
-"boot": true,
-"game": "universe-atari-5617"
+"game": "universe-atari-5617",
+"label": "Side D"
 },
 "universe fighting contest (the).atr": {
 "boot": true,
@@ -27673,6 +28626,11 @@
 "up'n down.cas": {
 "boot": true,
 "game": "up-n-down-atari-6815"
+},
+"up, up and away _ starcade software.cas": {
+"boot": true,
+"game": "up-up-and-away-atari-5625",
+"label": "Starcade Software"
 },
 "upiór _ 4372941d.atx": {
 "boot": true,
@@ -27723,13 +28681,16 @@
 },
 "usa_construction_set_disk_1.atr": {
 "boot": true,
-"game": "usa-construction-set-atari-5631"
+"game": "usa-construction-set-atari-5631",
+"label": "Disk 1"
 },
 "usa_construction_set_disk_2.atr": {
-"game": "usa-construction-set-atari-5631"
+"game": "usa-construction-set-atari-5631",
+"label": "Disk 2"
 },
 "usa_construction_set_disk_3.atr": {
-"game": "usa-construction-set-atari-5631"
+"game": "usa-construction-set-atari-5631",
+"label": "Disk 3"
 },
 "usaaf _ v1.0 _ side a.atx": {
 "game": "usaaf-atari-5633",
@@ -27769,10 +28730,10 @@
 "game": "valecne-kladivo-atari-13428"
 },
 "valgus² + 1991.atr": {
-"boot": true,
 "game": "valgus-atari-5638"
 },
 "valgus² + 1992.atr": {
+"boot": true,
 "game": "valgus-atari-5638"
 },
 "valiant.atr": {
@@ -27780,11 +28741,13 @@
 "game": "valiant-atari-5639"
 },
 "valka gangu [part 1].com": {
-"game": "valka-gangu-atari-12172"
+"boot": true,
+"game": "valka-gangu-atari-12172",
+"label": "Part 1"
 },
 "valka gangu [part 2].com": {
-"boot": true,
-"game": "valka-gangu-atari-12172"
+"game": "valka-gangu-atari-12172",
+"label": "Part 2"
 },
 "valley (the).cas": {
 "boot": true,
@@ -27904,6 +28867,7 @@
 "game": "vertidash-atari-45777"
 },
 "vesmirna odysea _ 1.xex": {
+"boot": true,
 "game": "vesmirna-odysea-atari-20542",
 "label": "1"
 },
@@ -27920,7 +28884,6 @@
 "label": "4"
 },
 "vesmirna odysea _ 5.xex": {
-"boot": true,
 "game": "vesmirna-odysea-atari-20542",
 "label": "5"
 },
@@ -27987,11 +28950,13 @@
 "game": "video-yahtze-atari-13001"
 },
 "videogame [part 1].com": {
-"game": "videogame-atari-13426"
+"boot": true,
+"game": "videogame-atari-13426",
+"label": "Part 1"
 },
 "videogame [part 2].com": {
-"boot": true,
-"game": "videogame-atari-13426"
+"game": "videogame-atari-13426",
+"label": "Part 2"
 },
 "videopoly 1.com": {
 "boot": true,
@@ -28248,17 +29213,21 @@
 "game": "war-atari-45481"
 },
 "wargame construction set [side a].atr": {
-"game": "wargame-construction-set-atari-5710"
+"boot": true,
+"game": "wargame-construction-set-atari-5710",
+"label": "Side A"
 },
 "wargame construction set [side b].atr": {
-"boot": true,
-"game": "wargame-construction-set-atari-5710"
+"game": "wargame-construction-set-atari-5710",
+"label": "Side B"
 },
 "wargame construction set [side c].atr": {
-"game": "wargame-construction-set-atari-5710"
+"game": "wargame-construction-set-atari-5710",
+"label": "Side C"
 },
 "wargame construction set [side d].atr": {
-"game": "wargame-construction-set-atari-5710"
+"game": "wargame-construction-set-atari-5710",
+"label": "Side D"
 },
 "wargames.atx": {
 "boot": true,
@@ -28402,7 +29371,8 @@
 },
 "web master.xex": {
 "boot": true,
-"game": "web-master-atari-37347"
+"game": "web-master-atari-37347",
+"label": "Master"
 },
 "webster - the word game.rom": {
 "boot": true,
@@ -28525,10 +29495,10 @@
 "game": "wilde-15-atari-5771"
 },
 "wilder westen.cas": {
-"boot": true,
 "game": "wilder-westen-atari-5772"
 },
 "wilder_westen.atr": {
+"boot": true,
 "game": "wilder-westen-atari-5772"
 },
 "wilderness warriors.atr": {
@@ -28536,11 +29506,13 @@
 "game": "wilderness-warriors-atari-6964"
 },
 "wille [side a].atr": {
-"game": "wille-atari-5774"
+"boot": true,
+"game": "wille-atari-5774",
+"label": "Side A"
 },
 "wille [side b].atr": {
-"boot": true,
-"game": "wille-atari-5774"
+"game": "wille-atari-5774",
+"label": "Side B"
 },
 "willy geht wandern.cas": {
 "boot": true,
@@ -28593,10 +29565,10 @@
 "label": "Side B"
 },
 "winter games [v1.0].atr": {
-"boot": true,
 "game": "46451-atari-46451"
 },
 "winter games [v1.1].atr": {
+"boot": true,
 "game": "46451-atari-46451"
 },
 "winter olympiad '88 _ side a.atr": {
@@ -28636,12 +29608,18 @@
 "boot": true,
 "game": "winter-olympics-atari-5783"
 },
+"winter wally.cas": {
+"boot": true,
+"game": "winter-wally-atari-5784"
+},
 "wishbringer [side a].atr": {
 "boot": true,
-"game": "wishbringer-atari-5786"
+"game": "wishbringer-atari-5786",
+"label": "Side A"
 },
 "wishbringer [side b].atr": {
-"game": "wishbringer-atari-5786"
+"game": "wishbringer-atari-5786",
+"label": "Side B"
 },
 "wisielec.com": {
 "boot": true,
@@ -28649,10 +29627,12 @@
 },
 "witness (the) [side a].atr": {
 "boot": true,
-"game": "witness-the-atari-5788"
+"game": "witness-the-atari-5788",
+"label": "Side A"
 },
 "witness (the) [side b].atr": {
-"game": "witness-the-atari-5788"
+"game": "witness-the-atari-5788",
+"label": "Side B"
 },
 "witshift.xex": {
 "boot": true,
@@ -28677,17 +29657,21 @@
 "label": "Source"
 },
 "wizard's crown [dungeon disk] [side a].atr": {
-"boot": true,
-"game": "wizard-s-crown-atari-5794"
+"game": "wizard-s-crown-atari-5794",
+"label": "Side A"
 },
 "wizard's crown [dungeon disk] [side b].atr": {
-"game": "wizard-s-crown-atari-5794"
+"game": "wizard-s-crown-atari-5794",
+"label": "Side B"
 },
 "wizard's crown [side a].atr": {
-"game": "wizard-s-crown-atari-5794"
+"boot": true,
+"game": "wizard-s-crown-atari-5794",
+"label": "Side A"
 },
 "wizard's crown [side b].atr": {
-"game": "wizard-s-crown-atari-5794"
+"game": "wizard-s-crown-atari-5794",
+"label": "Side B"
 },
 "wizard's revenge.atr": {
 "boot": true,
@@ -28722,11 +29706,11 @@
 "game": "wloczykij-atari-5801"
 },
 "wolves _ v1.0.xex": {
-"boot": true,
 "game": "wolves-atari-35687",
 "label": "V1.0"
 },
 "wolves _ v1.1.xex": {
+"boot": true,
 "game": "wolves-atari-35687",
 "label": "V1.1"
 },
@@ -28748,10 +29732,12 @@
 },
 "word attack! + disk 1 + program.atx": {
 "boot": true,
-"game": "word-attack-atari-5806"
+"game": "word-attack-atari-5806",
+"label": "Disk 1"
 },
 "word attack! + disk 2 + data.atx": {
-"game": "word-attack-atari-5806"
+"game": "word-attack-atari-5806",
+"label": "Disk 2"
 },
 "word blaster _ side a.atr": {
 "boot": true,
@@ -28771,6 +29757,7 @@
 "game": "word-frenzy-atari-45438"
 },
 "word games _ mecc _ v2.2 _ 1.atr": {
+"boot": true,
 "game": "29138-atari-29138",
 "label": "MECC _ V2.2 _ 1"
 },
@@ -28779,7 +29766,6 @@
 "label": "MECC _ V2.2 _ 2"
 },
 "word games _ mecc _ v2.2 _ 3.atr": {
-"boot": true,
 "game": "29138-atari-29138",
 "label": "MECC _ V2.2 _ 3"
 },
@@ -28828,11 +29814,11 @@
 "game": "word-spinner-atari-5839"
 },
 "word works - keygame _ basal series words - 4-6.atr": {
-"boot": true,
 "game": "word-works-keygame-atari-22422",
 "label": "Basal Series Words - 4-6"
 },
 "word works - keygame _ basal series words - k-3.atr": {
+"boot": true,
 "game": "word-works-keygame-atari-22422",
 "label": "Basal Series Words - K-3"
 },
@@ -29018,11 +30004,13 @@
 "game": "wyprawy-kupca-atari-5869"
 },
 "wyspa [side a].atr": {
-"game": "wyspa-atari-5871"
+"boot": true,
+"game": "wyspa-atari-5871",
+"label": "Side A"
 },
 "wyspa [side b].atr": {
-"boot": true,
-"game": "wyspa-atari-5871"
+"game": "wyspa-atari-5871",
+"label": "Side B"
 },
 "wytyczne rybne.xex": {
 "boot": true,
@@ -29155,11 +30143,11 @@
 "label": "V1.0"
 },
 "yoomp! _ v1.1 _ ntsc.xex": {
-"boot": true,
 "game": "yoomp-atari-20790",
 "label": "V1.1 _ NTSC"
 },
 "yoomp! _ v1.1 _ pal.xex": {
+"boot": true,
 "game": "yoomp-atari-20790",
 "label": "V1.1 _ PAL"
 },
@@ -29184,11 +30172,11 @@
 "game": "zador-atari-5899"
 },
 "zahada hradu rytire xavera _ 1.xex": {
+"boot": true,
 "game": "zahada-hradu-rytire-xavera-atari-29085",
 "label": "1"
 },
 "zahada hradu rytire xavera _ 2.xex": {
-"boot": true,
 "game": "zahada-hradu-rytire-xavera-atari-29085",
 "label": "2"
 },
@@ -29233,6 +30221,9 @@
 "boot": true,
 "game": "zauberwald-ii-atari-5913"
 },
+"zaxxon (1983, datasoft, inc.).cas": {
+"game": "zaxxon-atari-5914"
+},
 "zaxxon's station.atr": {
 "boot": true,
 "game": "zaxxon-s-station-atari-5917"
@@ -29240,6 +30231,10 @@
 "zaxxon.rom": {
 "boot": true,
 "game": "zaxxon-atari-6092"
+},
+"zaxxon_datasoft.atr": {
+"boot": true,
+"game": "zaxxon-atari-5914"
 },
 "zbir.atx": {
 "boot": true,
@@ -29270,10 +30265,10 @@
 "game": "zenji-atari-5922"
 },
 "zeppelin (1983)(synapse software)(us).cas": {
-"boot": true,
 "game": "zeppelin-atari-5923"
 },
 "zeppelin.com": {
+"boot": true,
 "game": "zeppelin-atari-5923"
 },
 "zero war.cas": {
@@ -29372,7 +30367,6 @@
 "game": "zone-x-atari-5942"
 },
 "zork i [release 20].atx": {
-"boot": true,
 "game": "zork-i-atari-5945"
 },
 "zork i [release 23].atx": {
@@ -29401,6 +30395,7 @@
 "label": "Side B"
 },
 "zork i [release 88, version e] _ side a.atr": {
+"boot": true,
 "game": "zork-i-atari-5945",
 "label": "Side A"
 },
@@ -29409,7 +30404,6 @@
 "label": "Side B"
 },
 "zork ii [release 15].atx": {
-"boot": true,
 "game": "zork-ii-atari-5946"
 },
 "zork ii [release 19].atx": {
@@ -29419,6 +30413,7 @@
 "game": "zork-ii-atari-5946"
 },
 "zork ii [release 48, version a] _ side a.atr": {
+"boot": true,
 "game": "zork-ii-atari-5946",
 "label": "Side A"
 },
@@ -29427,7 +30422,6 @@
 "label": "Side B"
 },
 "zork iii [release 10].atx": {
-"boot": true,
 "game": "zork-iii-atari-5947"
 },
 "zork iii [release 12].atr": {
@@ -29437,6 +30431,7 @@
 "game": "zork-iii-atari-5947"
 },
 "zork iii [release 17, version f] _ side a.atr": {
+"boot": true,
 "game": "zork-iii-atari-5947",
 "label": "Side A"
 },
@@ -29445,7 +30440,6 @@
 "label": "Side B"
 },
 "zork trilogy - zork i _ side a.atx": {
-"boot": true,
 "game": "zork-trilogy-atari-6848",
 "label": "Side A"
 },
@@ -29470,7 +30464,6 @@
 "label": "Side B"
 },
 "zorro.cas": {
-"boot": true,
 "game": "zorro-atari-6901"
 },
 "zulu warpath.xex": {
@@ -29519,10 +30512,10 @@
 "label": "Part 2"
 },
 "červi ii [v1.0].xex": {
-"boot": true,
 "game": "cervi-ii-atari-45308"
 },
 "červi ii [v2.0].xex": {
+"boot": true,
 "game": "cervi-ii-atari-45308"
 },
 "červi.xex": {
@@ -29872,9 +30865,6 @@
 "adalmar-atari-29281": {
 "title": "Adalmar"
 },
-"adalmar-atari-73": {
-"title": "Adalmar"
-},
 "adam-is-me-atari-37360": {
 "title": "Adam Is Me"
 },
@@ -29969,9 +30959,6 @@
 "title": "Adventure No. 11 - Savage Island - Part II"
 },
 "adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-109": {
-"title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle"
-},
-"adventure-no-13-the-sorcerer-of-claymorgue-castle-atari-18464": {
 "title": "Adventure No. 13 - The Sorcerer of Claymorgue Castle"
 },
 "adventure-no-15-the-treasure-of-andromeda-atari-6196": {
@@ -30158,9 +31145,6 @@
 "airstrike-atari-156": {
 "title": "Airstrike"
 },
-"airstrike-atari-6952": {
-"title": "Airstrike"
-},
 "airstrike-ii-atari-158": {
 "title": "Airstrike II"
 },
@@ -30294,9 +31278,6 @@
 "alley-cat-atari-214": {
 "title": "Alley Cat"
 },
-"alley-cat-atari-6944": {
-"title": "Alley Cat"
-},
 "alone-in-the-dark-atari-219": {
 "title": "Alone in the Dark"
 },
@@ -30354,13 +31335,7 @@
 "alternate-reality-the-city-atari-238": {
 "title": "Alternate Reality - The City"
 },
-"alternate-reality-the-city-atari-6021": {
-"title": "Alternate Reality - The City"
-},
 "alternate-reality-the-dungeon-atari-240": {
-"title": "Alternate Reality - The Dungeon"
-},
-"alternate-reality-the-dungeon-atari-6022": {
 "title": "Alternate Reality - The Dungeon"
 },
 "alternity-atari-242": {
@@ -30607,13 +31582,7 @@
 "archon-atari-5973": {
 "title": "Archon"
 },
-"archon-ii-adept-atari-317": {
-"title": "Archon II - Adept"
-},
 "archon-ii-adept-atari-5974": {
-"title": "Archon II - Adept"
-},
-"archon-ii-adept-atari-6806": {
 "title": "Archon II - Adept"
 },
 "ardy-the-aardvark-atari-319": {
@@ -30820,9 +31789,6 @@
 "asylum-atari-373": {
 "title": "Asylum"
 },
-"asylum-atari-6675": {
-"title": "Asylum"
-},
 "atalan-sokoban-atari-25510": {
 "title": "Atalan Sokoban"
 },
@@ -30896,9 +31862,6 @@
 "title": "Atari Safari"
 },
 "atari-smash-hits-volume-1-atari-1176": {
-"title": "Atari Smash Hits - Volume 1"
-},
-"atari-smash-hits-volume-1-atari-20544": {
 "title": "Atari Smash Hits - Volume 1"
 },
 "atari-smash-hits-volume-2-atari-1177": {
@@ -30994,9 +31957,6 @@
 "atomia-atari-411": {
 "title": "Atomia"
 },
-"atomic-gnom-atari-18315": {
-"title": "Atomic Gnom"
-},
 "atomic-gnom-atari-412": {
 "title": "Atomic Gnom"
 },
@@ -31028,9 +31988,6 @@
 "title": "Attack of the Mutant Camels"
 },
 "attack-of-the-mutant-camels-atari-424": {
-"title": "Attack of the Mutant Camels"
-},
-"attack-of-the-mutant-camels-atari-6006": {
 "title": "Attack of the Mutant Camels"
 },
 "attack-of-the-mutant-pigeons-atari-32433": {
@@ -31075,9 +32032,6 @@
 "ausserirdischen-die-atari-436": {
 "title": "Ausserirdischen (Die)"
 },
-"autoduel-atari-439": {
-"title": "AutoDuel"
-},
 "autoduel-atari-6790": {
 "title": "AutoDuel"
 },
@@ -31112,9 +32066,6 @@
 "title": "Axilox"
 },
 "axis-assassin-atari-449": {
-"title": "Axis Assassin"
-},
-"axis-assassin-atari-6621": {
 "title": "Axis Assassin"
 },
 "aztec-atari-451": {
@@ -31466,14 +32417,8 @@
 "bc-s-quest-for-tires-atari-565": {
 "title": "BC's Quest for Tires"
 },
-"beach-head-atari-568": {
-"title": "Beach Head"
-},
 "beach-head-atari-6010": {
 "title": "Beach Head"
-},
-"beach-head-ii-atari-18713": {
-"title": "Beach Head II"
 },
 "beach-head-ii-atari-6011": {
 "title": "Beach Head II"
@@ -31693,9 +32638,6 @@
 "bio-defense-atari-19950": {
 "title": "Bio-Defense"
 },
-"bio-defense-atari-635": {
-"title": "Bio-Defense"
-},
 "bioptronid-atari-28610": {
 "title": "Bioptronid"
 },
@@ -31721,9 +32663,6 @@
 "title": "Bismarck - The North Sea Chase"
 },
 "bismark-atari-12166": {
-"title": "Bismark"
-},
-"bismark-atari-32628": {
 "title": "Bismark"
 },
 "black-bouncy-blob-atari-37830": {
@@ -32214,15 +33153,6 @@
 "broadsides-atari-796": {
 "title": "Broadsides"
 },
-"bruce-lee-atari-17633": {
-"title": "Bruce Lee"
-},
-"bruce-lee-atari-6087": {
-"title": "Bruce Lee"
-},
-"bruce-lee-atari-6088": {
-"title": "Bruce Lee"
-},
 "bruce-lee-atari-798": {
 "title": "Bruce Lee"
 },
@@ -32523,9 +33453,6 @@
 "carnival-atari-900": {
 "title": "Carnival"
 },
-"carnival-massacre-atari-6699": {
-"title": "Carnival Massacre"
-},
 "carnival-massacre-atari-902": {
 "title": "Carnival Massacre"
 },
@@ -32555,9 +33482,6 @@
 },
 "casino-blackjack-counter-atari-1202": {
 "title": "Casino Blackjack / Counter"
-},
-"casino-craps-with-odds-atari-36021": {
-"title": "Casino Craps with Odds"
 },
 "casino-craps-with-odds-atari-911": {
 "title": "Casino Craps with Odds"
@@ -33124,9 +34048,6 @@
 "cloak-of-death-atari-1091": {
 "title": "Cloak of Death"
 },
-"cloak-of-death-atari-7041": {
-"title": "Cloak of Death"
-},
 "clonus-atari-1092": {
 "title": "Clonus"
 },
@@ -33263,9 +34184,6 @@
 "title": "Combat Chess"
 },
 "combat-leader-atari-1143": {
-"title": "Combat Leader"
-},
-"combat-leader-atari-18055": {
 "title": "Combat Leader"
 },
 "comedy-diskette-atari-1149": {
@@ -33521,9 +34439,6 @@
 "title": "Con*Putation"
 },
 "conan-atari-1308": {
-"title": "Conan"
-},
-"conan-atari-6818": {
 "title": "Conan"
 },
 "concentration-atari-1309": {
@@ -33851,9 +34766,6 @@
 "crusade-in-europe-atari-1427": {
 "title": "Crusade in Europe"
 },
-"crusade-in-europe-atari-6649": {
-"title": "Crusade in Europe"
-},
 "crush-crumble-and-chomp-atari-1428": {
 "title": "Crush, Crumble and Chomp!"
 },
@@ -33977,9 +34889,6 @@
 "cyborg-atari-1467": {
 "title": "Cyborg"
 },
-"cyborg-atari-6791": {
-"title": "Cyborg"
-},
 "cyborg-warrior-atari-1469": {
 "title": "Cyborg Warrior"
 },
@@ -34044,16 +34953,7 @@
 "dallas-quest-the-atari-1486": {
 "title": "Dallas Quest (The)"
 },
-"dallas-quest-the-atari-6680": {
-"title": "Dallas Quest (The)"
-},
 "dambusters-atari-1489": {
-"title": "Dambusters"
-},
-"dambusters-atari-17581": {
-"title": "Dambusters"
-},
-"dambusters-atari-6859": {
 "title": "Dambusters"
 },
 "dampfmaschine-atari-1491": {
@@ -34143,9 +35043,6 @@
 "darts-atari-1521": {
 "title": "Darts"
 },
-"darts-atari-19035": {
-"title": "Darts"
-},
 "dash-atari-1523": {
 "title": "Dash"
 },
@@ -34206,22 +35103,13 @@
 "decathlon-atari-1551": {
 "title": "Decathlon"
 },
-"decathlon-atari-6177": {
-"title": "Decathlon"
-},
 "decathlon-atari-6846": {
-"title": "Decathlon"
-},
-"decathlon-atari-7066": {
 "title": "Decathlon"
 },
 "decipede-atari-45473": {
 "title": "Decipede"
 },
 "decision-in-the-desert-atari-1553": {
-"title": "Decision in the Desert"
-},
-"decision-in-the-desert-atari-6648": {
 "title": "Decision in the Desert"
 },
 "deep-funk-atari-11716": {
@@ -34294,9 +35182,6 @@
 "title": "Demon"
 },
 "demon-attack-atari-1578": {
-"title": "Demon Attack"
-},
-"demon-attack-atari-28225": {
 "title": "Demon Attack"
 },
 "demon-ball-atari-14211": {
@@ -35163,10 +36048,6 @@
 "model": "130XE",
 "title": "Eidolon (The)"
 },
-"eidolon-the-atari-7057": {
-"model": "130XE",
-"title": "Eidolon (The)"
-},
 "eins-zu-funf-atari-1807": {
 "title": "Eins zu Fünf"
 },
@@ -35440,9 +36321,6 @@
 "eureka-atari-1886": {
 "title": "Eureka!"
 },
-"european-countries-and-capitals-atari-14031": {
-"title": "European Countries and Capitals"
-},
 "european-countries-and-capitals-atari-1888": {
 "title": "European Countries and Capitals"
 },
@@ -35531,9 +36409,6 @@
 "title": "Exwall"
 },
 "eye-of-the-star-warrior-the-atari-37318": {
-"title": "Eye of the Star Warrior (The)"
-},
-"eye-of-the-star-warrior-the-atari-44684": {
 "title": "Eye of the Star Warrior (The)"
 },
 "f-15-strike-eagle-atari-20526": {
@@ -35671,9 +36546,6 @@
 },
 "fidget-atari-6570": {
 "title": "Fidget"
-},
-"field-of-fire-atari-14017": {
-"title": "Field of Fire"
 },
 "field-of-fire-atari-1948": {
 "title": "Field of Fire"
@@ -35970,12 +36842,6 @@
 "forbidden-forest-atari-2045": {
 "title": "Forbidden Forest"
 },
-"forbidden-forest-atari-6582": {
-"title": "Forbidden Forest"
-},
-"forbidden-forest-atari-6938": {
-"title": "Forbidden Forest"
-},
 "force-of-four-atari-2046": {
 "title": "Force of Four"
 },
@@ -36144,9 +37010,6 @@
 "frogger-atari-5990": {
 "title": "Frogger"
 },
-"frogger-atari-6767": {
-"title": "Frogger"
-},
 "frogger-atari-6780": {
 "title": "Frogger"
 },
@@ -36154,9 +37017,6 @@
 "title": "Frogger II - Threeedeep!"
 },
 "frogger-ii-threeedeep-atari-2093": {
-"title": "Frogger II - Threeedeep!"
-},
-"frogger-ii-threeedeep-atari-6779": {
 "title": "Frogger II - Threeedeep!"
 },
 "frogger-on-steroids-atari-41638": {
@@ -36297,9 +37157,6 @@
 "galactic-empire-atari-2131": {
 "title": "Galactic Empire"
 },
-"galactic-empire-atari-6866": {
-"title": "Galactic Empire"
-},
 "galactic-explorer-atari-12155": {
 "title": "Galactic Explorer"
 },
@@ -36319,9 +37176,6 @@
 "title": "Galactic Realms"
 },
 "galactic-trader-atari-2136": {
-"title": "Galactic Trader"
-},
-"galactic-trader-atari-6862": {
 "title": "Galactic Trader"
 },
 "galaga-atari-35965": {
@@ -36805,9 +37659,6 @@
 "grabit-atari-12153": {
 "title": "Grabit"
 },
-"graf-von-barenstein-atari-2280": {
-"title": "Graf von Bärenstein"
-},
 "graf-von-barenstein-atari-27273": {
 "title": "Graf von Bärenstein"
 },
@@ -36886,9 +37737,6 @@
 "green-beret-atari-2301": {
 "title": "Green Beret"
 },
-"green-beret-atari-6037": {
-"title": "Green Beret"
-},
 "green-fingers-atari-2302": {
 "title": "Green Fingers"
 },
@@ -36914,9 +37762,6 @@
 "title": "Gridrunner"
 },
 "gridrunner-atari-6094": {
-"title": "Gridrunner"
-},
-"gridrunner-atari-6095": {
 "title": "Gridrunner"
 },
 "gridwars-atari-2315": {
@@ -37494,9 +38339,6 @@
 "house-of-devil-atari-20382": {
 "title": "House of Devil"
 },
-"house-of-usher-atari-12390": {
-"title": "House of Usher"
-},
 "house-of-usher-atari-2516": {
 "title": "House of Usher"
 },
@@ -37507,9 +38349,6 @@
 "title": "House of Usher"
 },
 "hover-bovver-atari-2519": {
-"title": "Hover Bovver"
-},
-"hover-bovver-atari-6165": {
 "title": "Hover Bovver"
 },
 "how-many-atari-19050": {
@@ -38266,9 +39105,6 @@
 "k-ball-atari-13467": {
 "title": "K-Ball²"
 },
-"k-razy-antiks-atari-20527": {
-"title": "K-Razy Antiks"
-},
 "k-razy-antiks-atari-2840": {
 "title": "K-Razy Antiks"
 },
@@ -38594,9 +39430,6 @@
 "knights-and-wizards-atari-2817": {
 "title": "Knights and Wizards"
 },
-"knights-of-the-desert-atari-18566": {
-"title": "Knights of the Desert"
-},
 "knights-of-the-desert-atari-2819": {
 "title": "Knights of the Desert"
 },
@@ -38646,9 +39479,6 @@
 "title": "Korellian Conflict"
 },
 "koronis-rift-atari-2836": {
-"title": "Koronis Rift"
-},
-"koronis-rift-atari-6632": {
 "title": "Koronis Rift"
 },
 "kosci-atari-13267": {
@@ -39263,9 +40093,6 @@
 "lucifer-s-realm-atari-17894": {
 "title": "Lucifer's Realm"
 },
-"lucifer-s-realm-atari-17895": {
-"title": "Lucifer's Realm"
-},
 "lucifer-s-realm-atari-6193": {
 "title": "Lucifer's Realm"
 },
@@ -39293,9 +40120,6 @@
 "lunar-lander-atari-3060": {
 "title": "Lunar Lander"
 },
-"lunar-lander-atari-6204": {
-"title": "Lunar Lander"
-},
 "lunar-lander-construction-set-atari-12354": {
 "title": "Lunar Lander Construction Set"
 },
@@ -39317,13 +40141,7 @@
 "lvi-srdce-atari-19525": {
 "title": "Lvi Srdce"
 },
-"m-a-s-h-atari-29132": {
-"title": "M*A*S*H"
-},
 "m-a-s-h-atari-3164": {
-"title": "M*A*S*H"
-},
-"m-a-s-h-atari-41557": {
 "title": "M*A*S*H"
 },
 "m-a-s-h-atari-41558": {
@@ -39477,9 +40295,6 @@
 "title": "Mandarinov Hlavolam"
 },
 "maniac-atari-3134": {
-"title": "Maniac!"
-},
-"maniac-atari-36642": {
 "title": "Maniac!"
 },
 "maniac-driver-atari-28804": {
@@ -40631,9 +41446,6 @@
 "mountain-shoot-atari-3552": {
 "title": "Mountain Shoot"
 },
-"mountain-shoot-atari-6717": {
-"title": "Mountain Shoot"
-},
 "mouse-atari-25162": {
 "title": "Mouse"
 },
@@ -40686,9 +41498,6 @@
 "title": "Mr. Do!"
 },
 "mr-do-atari-6853": {
-"title": "Mr. Do!"
-},
-"mr-do-atari-6858": {
 "title": "Mr. Do!"
 },
 "mr-do-s-castle-atari-3569": {
@@ -40789,9 +41598,6 @@
 },
 "murder-murder-murder-atari-35574": {
 "title": "Murder-Murder-Murder"
-},
-"murder-on-the-zinderneuf-atari-25310": {
-"title": "Murder on the Zinderneuf"
 },
 "murder-on-the-zinderneuf-atari-3609": {
 "title": "Murder on the Zinderneuf"
@@ -40991,9 +41797,6 @@
 "title": "National Flags"
 },
 "nato-commander-atari-3663": {
-"title": "NATO Commander"
-},
-"nato-commander-atari-8634": {
 "title": "NATO Commander"
 },
 "naughty-gnom-iii-atari-44307": {
@@ -41355,9 +42158,6 @@
 "ogre-atari-3766": {
 "title": "Ogre"
 },
-"ogre-atari-6689": {
-"title": "Ogre"
-},
 "oh-frankie-atari-3768": {
 "title": "Oh! Frankie!"
 },
@@ -41512,9 +42312,6 @@
 "orc-attack-atari-3816": {
 "title": "Orc Attack"
 },
-"orc-attack-atari-8599": {
-"title": "Orc Attack"
-},
 "ordralphabetix-atari-3818": {
 "title": "Ordralphabétix"
 },
@@ -41566,25 +42363,13 @@
 "othello-ii-atari-3832": {
 "title": "Othello II"
 },
-"other-venture-2-the-curse-of-crowley-manor-atari-19357": {
-"title": "Other-Venture #2 - The Curse of Crowley Manor"
-},
 "other-venture-2-the-curse-of-crowley-manor-atari-3833": {
-"title": "Other-Venture #2 - The Curse of Crowley Manor"
-},
-"other-venture-2-the-curse-of-crowley-manor-atari-6865": {
 "title": "Other-Venture #2 - The Curse of Crowley Manor"
 },
 "other-venture-3-escape-from-traam-atari-3835": {
 "title": "Other-Venture #3 - Escape from Traam"
 },
-"other-venture-3-escape-from-traam-atari-6861": {
-"title": "Other-Venture #3 - Escape from Traam"
-},
 "other-venture-4-earthquake-san-francisco-1906-atari-3834": {
-"title": "Other-Venture #4 - Earthquake - San Francisco 1906"
-},
-"other-venture-4-earthquake-san-francisco-1906-atari-6864": {
 "title": "Other-Venture #4 - Earthquake - San Francisco 1906"
 },
 "our-weird-and-wacky-world-critical-reading-program-reading-with-critical-atari-18020": {
@@ -41783,9 +42568,6 @@
 "title": "Paser"
 },
 "pastfinder-atari-3898": {
-"title": "Pastfinder"
-},
-"pastfinder-atari-7065": {
 "title": "Pastfinder"
 },
 "patent-pole-position-version-06-atari-14263": {
@@ -42021,9 +42803,6 @@
 "pinball-construction-set-atari-3964": {
 "title": "Pinball Construction Set"
 },
-"pinball-construction-set-atari-6527": {
-"title": "Pinball Construction Set"
-},
 "pinball-monster-atari-6670": {
 "title": "Pinball Monster"
 },
@@ -42073,9 +42852,6 @@
 "title": "Pirates Cove"
 },
 "pirates-of-the-barbary-coast-atari-3982": {
-"title": "Pirates of the Barbary Coast"
-},
-"pirates-of-the-barbary-coast-atari-6760": {
 "title": "Pirates of the Barbary Coast"
 },
 "piratsky-ostrov-atari-13637": {
@@ -42351,9 +43127,6 @@
 "pool-400-atari-4062": {
 "title": "Pool 400"
 },
-"pool-atari-19032": {
-"title": "Pool"
-},
 "pool-atari-4060": {
 "title": "Pool"
 },
@@ -42369,9 +43142,6 @@
 "pooyan-atari-4063": {
 "title": "Pooyan"
 },
-"pooyan-atari-6693": {
-"title": "Pooyan"
-},
 "pop-atari-45872": {
 "title": "Pop"
 },
@@ -42382,9 +43152,6 @@
 "title": "Popcorn!"
 },
 "popeye-atari-4067": {
-"title": "Popeye"
-},
-"popeye-atari-6768": {
 "title": "Popeye"
 },
 "popeye-pinball-atari-6660": {
@@ -42812,12 +43579,6 @@
 "q-b-fox-atari-43077": {
 "title": "Q. B. Fox"
 },
-"q-bert-atari-11509": {
-"title": "Q*bert"
-},
-"q-bert-atari-11776": {
-"title": "Q*bert"
-},
 "q-bert-atari-12261": {
 "title": "Q*bert"
 },
@@ -42893,9 +43654,6 @@
 "quest-for-eternity-atari-17543": {
 "title": "Quest for Eternity"
 },
-"quest-for-eternity-atari-6187": {
-"title": "Quest for Eternity"
-},
 "quest-for-gold-atari-4226": {
 "title": "Quest for Gold"
 },
@@ -42918,9 +43676,6 @@
 "title": "Questions et Réponses"
 },
 "questprobe-1-the-hulk-atari-13382": {
-"title": "Questprobe #1 - The Hulk"
-},
-"questprobe-1-the-hulk-atari-6734": {
 "title": "Questprobe #1 - The Hulk"
 },
 "questprobe-2-spider-man-atari-13381": {
@@ -42992,13 +43747,7 @@
 "rachunek-prawdopodobienstwa-atari-19653": {
 "title": "Rachunek Prawdopodobienstwa"
 },
-"racing-destruction-set-atari-18850": {
-"title": "Racing Destruction Set"
-},
 "racing-destruction-set-atari-4258": {
-"title": "Racing Destruction Set"
-},
-"racing-destruction-set-atari-6720": {
 "title": "Racing Destruction Set"
 },
 "rack-em-up-atari-4259": {
@@ -43051,9 +43800,6 @@
 },
 "rain-of-terror-atari-30896": {
 "title": "Rain of Terror"
-},
-"rainbow-walker-atari-17897": {
-"title": "Rainbow Walker"
 },
 "rainbow-walker-atari-4277": {
 "title": "Rainbow Walker"
@@ -43149,9 +43895,6 @@
 "title": "Real Ghostbuster (The)"
 },
 "realm-of-impossibility-atari-4312": {
-"title": "Realm of Impossibility"
-},
-"realm-of-impossibility-atari-5999": {
 "title": "Realm of Impossibility"
 },
 "realsports-baseball-atari-14067": {
@@ -43400,16 +44143,10 @@
 "ritterkampf-froschjagd-atari-44407": {
 "title": "Ritterkampf / Froschjagd"
 },
-"river-raid-atari-13355": {
-"title": "River Raid"
-},
 "river-raid-atari-4388": {
 "title": "River Raid"
 },
 "river-raid-atari-6856": {
-"title": "River Raid"
-},
-"river-raid-atari-7064": {
 "title": "River Raid"
 },
 "river-raid-cold-winter-atari-37253": {
@@ -43764,9 +44501,6 @@
 "saga-no-13-the-sorcerer-of-claymorgue-castle-atari-110": {
 "title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle"
 },
-"saga-no-13-the-sorcerer-of-claymorgue-castle-atari-6740": {
-"title": "SAGA No. 13 - The Sorcerer of Claymorgue Castle"
-},
 "saga-no-2-der-pirat-atari-7164": {
 "title": "SAGA No.  2 - Der Pirat"
 },
@@ -43860,9 +44594,6 @@
 "sargon-iii-atari-4511": {
 "title": "Sargon III"
 },
-"sargon-iii-atari-6798": {
-"title": "Sargon III"
-},
 "sat-word-attack-skills-atari-27580": {
 "title": "SAT Word Attack Skills"
 },
@@ -43900,9 +44631,6 @@
 "title": "Saucerian"
 },
 "savage-pond-atari-4521": {
-"title": "Savage Pond"
-},
-"savage-pond-atari-6039": {
 "title": "Savage Pond"
 },
 "scapeghost-atari-4523": {
@@ -44138,12 +44866,6 @@
 "seven-cities-of-gold-the-atari-4598": {
 "title": "Seven Cities of Gold (The)"
 },
-"seven-cities-of-gold-the-atari-6635": {
-"title": "Seven Cities of Gold (The)"
-},
-"seven-cities-of-gold-the-atari-6805": {
-"title": "Seven Cities of Gold (The)"
-},
 "seven-keys-the-atari-45372": {
 "title": "Seven Keys (The)"
 },
@@ -44174,9 +44896,6 @@
 "shadows-of-dimensions-atari-44436": {
 "title": "Shadows of Dimensions"
 },
-"shaft-raider-atari-35629": {
-"title": "Shaft Raider"
-},
 "shaft-raider-atari-4612": {
 "title": "Shaft Raider"
 },
@@ -44194,9 +44913,6 @@
 "title": "Shamus"
 },
 "shamus-case-ii-atari-4615": {
-"title": "Shamus - Case II"
-},
-"shamus-case-ii-atari-6220": {
 "title": "Shamus - Case II"
 },
 "shanghai-atari-4616": {
@@ -44269,9 +44985,6 @@
 "title": "Shoggoth"
 },
 "shogun-master-atari-43845": {
-"title": "Shogun Master"
-},
-"shogun-master-atari-43846": {
 "title": "Shogun Master"
 },
 "shoot-atari-4640": {
@@ -44348,9 +45061,6 @@
 },
 "sileny-zlodej-atari-13289": {
 "title": "Sileny Zlodej"
-},
-"silicon-atari-20914": {
-"title": "Silicon"
 },
 "silicon-atari-4671": {
 "title": "Silicon"
@@ -44586,9 +45296,6 @@
 "snark-hunt-atari-4762": {
 "title": "Snark Hunt"
 },
-"snark-hunt-atari-6497": {
-"title": "Snark Hunt"
-},
 "sneak-attack-atari-18755": {
 "title": "Sneak Attack"
 },
@@ -44701,9 +45408,6 @@
 "title": "Solo"
 },
 "solo-flight-atari-13353": {
-"title": "Solo Flight"
-},
-"solo-flight-atari-13354": {
 "title": "Solo Flight"
 },
 "solo-flight-second-edition-atari-11826": {
@@ -44888,9 +45592,6 @@
 "title": "Space Shot"
 },
 "space-shuttle-a-journey-into-space-atari-4849": {
-"title": "Space Shuttle - A Journey into Space"
-},
-"space-shuttle-a-journey-into-space-atari-6198": {
 "title": "Space Shuttle - A Journey into Space"
 },
 "space-shuttle-a-journey-into-space-atari-6857": {
@@ -45302,9 +46003,6 @@
 },
 "spy-vs-spy-ii-atari-4957": {
 "title": "Spy vs. Spy II"
-},
-"spy-vs-spy-iii-atari-4958": {
-"title": "Spy vs. Spy III"
 },
 "spy-vs-spy-iii-atari-6825": {
 "title": "Spy vs. Spy III"
@@ -45862,9 +46560,6 @@
 "sumo-adventure-atari-46517": {
 "title": "Sumo Adventure"
 },
-"sunday-golf-atari-20425": {
-"title": "Sunday Golf"
-},
 "sunday-golf-atari-5149": {
 "title": "Sunday Golf"
 },
@@ -45890,9 +46585,6 @@
 "title": "Super Bunny"
 },
 "super-cobra-atari-5157": {
-"title": "Super Cobra"
-},
-"super-cobra-atari-6766": {
 "title": "Super Cobra"
 },
 "super-cubes-slip-atari-7085": {
@@ -46108,9 +46800,6 @@
 "tactrek-atari-5231": {
 "title": "Tactrek"
 },
-"tagalon-atari-11626": {
-"title": "Tagalon"
-},
 "tagalon-atari-6714": {
 "title": "Tagalon"
 },
@@ -46301,9 +46990,6 @@
 "title": "Tempest Xtreem"
 },
 "temple-of-apshai-trilogy-the-atari-5313": {
-"title": "Temple of Apshai Trilogy (The)"
-},
-"temple-of-apshai-trilogy-the-atari-6789": {
 "title": "Temple of Apshai Trilogy (The)"
 },
 "temple-of-darkness-atari-25063": {
@@ -46596,38 +47282,20 @@
 "timeslip-atari-5397": {
 "title": "Timeslip"
 },
-"timeslip-atari-6710": {
-"title": "Timeslip"
-},
 "timezone-atari-19435": {
 "title": "Timezone"
-},
-"tink-tonk-castle-clobber-atari-25320": {
-"title": "Tink! Tonk! - Castle Clobber"
 },
 "tink-tonk-castle-clobber-atari-918": {
 "title": "Tink! Tonk! - Castle Clobber"
 },
-"tink-tonk-tink-s-adventure-atari-25319": {
-"title": "Tink! Tonk! - Tink's Adventure"
-},
 "tink-tonk-tink-s-adventure-atari-5398": {
 "title": "Tink! Tonk! - Tink's Adventure"
-},
-"tink-tonk-tink-s-subtraction-fair-atari-25321": {
-"title": "Tink! Tonk! - Tink's Subtraction Fair"
 },
 "tink-tonk-tink-s-subtraction-fair-atari-5399": {
 "title": "Tink! Tonk! - Tink's Subtraction Fair"
 },
-"tink-tonk-tinka-s-mazes-atari-25322": {
-"title": "Tink! Tonk! - Tinka's Mazes"
-},
 "tink-tonk-tinka-s-mazes-atari-5400": {
 "title": "Tink! Tonk! - Tinka's Mazes"
-},
-"tink-tonk-tuk-goes-to-town-atari-25324": {
-"title": "Tink! Tonk! - Tuk Goes to Town"
 },
 "tink-tonk-tuk-goes-to-town-atari-5402": {
 "title": "Tink! Tonk! - Tuk Goes to Town"
@@ -46774,9 +47442,6 @@
 "title": "Touch Typing"
 },
 "touchdown-football-atari-5444": {
-"title": "Touchdown Football"
-},
-"touchdown-football-atari-6034": {
 "title": "Touchdown Football"
 },
 "tour-de-france-atari-35289": {
@@ -47123,9 +47788,6 @@
 "ttt-1-atari-37043": {
 "title": "TTT 1"
 },
-"tube-baddies-atari-21262": {
-"title": "Tube Baddies"
-},
 "tube-baddies-atari-5545": {
 "title": "Tube Baddies"
 },
@@ -47273,9 +47935,6 @@
 "ultima-i-atari-5592": {
 "title": "Ultima I"
 },
-"ultima-ii-atari-14372": {
-"title": "Ultima II"
-},
 "ultima-ii-atari-5593": {
 "title": "Ultima II"
 },
@@ -47289,9 +47948,6 @@
 "title": "Ultima III Pinball"
 },
 "ultima-iv-atari-5599": {
-"title": "Ultima IV"
-},
-"ultima-iv-atari-6030": {
 "title": "Ultima IV"
 },
 "ultima-v-atari-20550": {
@@ -47365,9 +48021,6 @@
 "title": "Up'n Down"
 },
 "up-up-and-away-atari-5625": {
-"title": "Up, Up and Away"
-},
-"up-up-and-away-atari-6038": {
 "title": "Up, Up and Away"
 },
 "upior-atari-5627": {
@@ -47944,9 +48597,6 @@
 "winter-wally-atari-5784": {
 "title": "Winter Wally"
 },
-"winter-wally-atari-6577": {
-"title": "Winter Wally"
-},
 "wishbringer-atari-5786": {
 "title": "Wishbringer"
 },
@@ -48344,9 +48994,6 @@
 },
 "zauberwald-ii-atari-5913": {
 "title": "Zauberwald II"
-},
-"zaxxon-atari-13672": {
-"title": "Zaxxon"
 },
 "zaxxon-atari-5914": {
 "title": "Zaxxon"

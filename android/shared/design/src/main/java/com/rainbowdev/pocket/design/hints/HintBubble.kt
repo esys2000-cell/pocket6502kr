@@ -60,3 +60,6 @@ internal fun HintBubble(spec: HintSpec, modifier: Modifier = Modifier) {
 }
 
 internal val BUBBLE_MAX_WIDTH = 260.dp
+
+/** The narrowest a bubble gets to fit beside its target ([HintPlacements.widthBeside]). */
+internal val BUBBLE_MIN_WIDTH = 200.dp

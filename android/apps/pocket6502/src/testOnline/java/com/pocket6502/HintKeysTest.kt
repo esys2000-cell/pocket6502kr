@@ -100,6 +100,8 @@ class HintKeysTest {
             "words_lists",
             // 2026-11 (feat/shared-modules): the file list's RENAME and DELETE
             "library_list", "list_hold_to_select", "list_selected",
+            // 2026-11 (feat/sound-and-profile-hint): the grid's DELETE, as the list's
+            "grid_hold_to_select", "grid_selected",
             // 2026-11 (feat/commodore-family): the C64's texts for shared hints, seen apart from the Apple's
             "words_layer_key.c64", "words_lists.c64", "mouse_on_picture.c64", "rom_help.c64",
             "dialog_paste_long_line.c64",
@@ -113,6 +115,8 @@ class HintKeysTest {
             "letter_layouts",
             // 2026-11 (feat/c64-petscii): a modifier held to lock, on SPLIT and the Full keyboard
             "hold_to_lock",
+            // 2026-11: TOUCHSCREEN and CONTROLLER play INPUT → PROFILES' profile
+            "profile_choice",
             // 2026-11 (feat/c64-game-profiles): a strip control whose stick, mouse or paddles aren't plugged in
             "c64_joystick_unplugged", "c64_mouse_unplugged", "c64_paddles_unplugged",
             // 2026-11 (feat/atari-family): the Atari's texts for the shared hints, and its unplugged joystick

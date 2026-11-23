@@ -500,7 +500,7 @@ fun ConfirmProfileDeleteDialog(
             if (inUse) {
                 Spacer(Modifier.height(8.dp))
                 PopupMessage(
-                    "This is your selected profile. Custom controls will be " +
+                    "This is your active profile. Custom controls will be " +
                         "turned off until you choose another profile."
                 )
             }
@@ -563,15 +563,6 @@ private fun ProfileRow(
             Text(
                 text = "ACTIVE",
                 color = PocketTheme.colors.Phosphor,
-                fontFamily = PocketTheme.fontFamily,
-                fontSize = 10.sp
-            )
-        }
-        if (selected) {
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "SELECTED",
-                color = PocketTheme.colors.Amber,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 10.sp
             )

@@ -10,12 +10,14 @@ import androidx.compose.runtime.setValue
  * so a rotation doesn't show a hint again.
  *
  * - One hint at a time. A hint shows once, ever: it's marked seen when it
- *   appears (HELP → RESET HINTS shows them all again).
+ *   appears; HELP → RESET HINTS shows them all again.
  * - A hint waits until it has been due for its [HintSpec.waitMs] (normally
  *   [SETTLE_MS]), so a screen that's only passing through (a menu closing, a
  *   mode switching) doesn't flash one.
- * - It goes after [SHOW_MS], on [dismiss] (any tap or controller press,
- *   which still does what it does), or as soon as it's no longer due.
+ * - It goes after [SHOW_MS], on [dismiss] (a controller press) or [touchDown]
+ *   (any touch; both still do what they do), or as soon as it's no longer due.
+ *   One that [HintSpec.staysOnScroll] stays through a scroll and goes at
+ *   [touchEnded] if the touch was a tap or a long press.
  * - After one goes, the next waits at least [GAP_MS].
  *
  * [catalog]: the hints of the machine chosen now, in priority order
@@ -38,6 +40,8 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
     private var closedAt: Long? = null
     private var pending: HintId? = null
     private var pendingSince = 0L
+    /** The hint a touch now going on found showing and left up, as it stays on a scroll. */
+    private var touchedThrough: HintSpec? = null
 
     private class Host(val targets: HintTargets, val dialog: Boolean)
 
@@ -74,7 +78,11 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
         val signals = if (hosts.any { it.dialog }) signals.copy(front = HintLayer.DIALOG) else signals
         val onScreenNow = this.onScreen
         current?.let { shown ->
-            if (now - shownAt >= SHOW_MS || !HintRules.stillDue(shown, signals, onScreenNow)) close(now)
+            if (now - shownAt >= SHOW_MS) {
+                close(now)
+            } else if (!HintRules.stillDue(shown, signals, onScreenNow)) {
+                close(now)
+            }
             return
         }
         closedAt?.let { if (now - it < GAP_MS) return }
@@ -91,9 +99,30 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
         if (now - pendingSince >= next.waitMs) show(next, now)
     }
 
-    /** A tap or controller press: the hint goes (what was pressed still acts). */
+    /** A controller press: the hint goes (what was pressed still acts). */
     fun dismiss(now: Long) {
         if (current != null) close(now)
+    }
+
+    /**
+     * A finger touched the screen: the hint goes at once, out of the way
+     * (what's touched still acts), unless it [HintSpec.staysOnScroll]:
+     * that one waits for [touchEnded] to see what the touch was.
+     */
+    fun touchDown(now: Long) {
+        val shown = current ?: return
+        if (shown.staysOnScroll) touchedThrough = shown else close(now)
+    }
+
+    /**
+     * The fingers lifted. [moved]: the touch was a scroll or a drag, which
+     * leaves a hint that stays on a scroll up; a tap or a long press closes
+     * it. A hint that appeared during the touch stays: it wasn't touched.
+     */
+    fun touchEnded(now: Long, moved: Boolean) {
+        val shown = touchedThrough ?: return
+        touchedThrough = null
+        if (!moved && current === shown) close(now)
     }
 
     fun switchOn(on: Boolean) {
@@ -109,8 +138,9 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
         pending = null
     }
 
+    /** It never shows again (until RESET HINTS) from the moment it appears. */
     private fun show(spec: HintSpec, now: Long) {
-        store.seen = store.seen + spec.seenKey
+        if (spec.seenKey !in store.seen) store.seen = store.seen + spec.seenKey
         current = spec
         shownAt = now
         pending = null

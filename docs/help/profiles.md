@@ -6,7 +6,7 @@ each game.
 To open the profile manager, tap <span class="kbd">INPUT</span>, then
 **PROFILES**.
 
-<div class="screenshot"><img alt="The profile manager on the APPLE IIe tab. Callout 1 is above the row of tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI). Callout 2 is next to the line COMPATIBLE WITH CURRENT MODEL. Callout 3 is on the list, which shows MY PROFILES with Choplifter Copy, Joystick, New Profile and wasteland, marked SELECTED. Callout 4 is above SHARE and IMPORT in the row of buttons at the bottom. Callout 5 is next to FIND, top right" src="screenshots/11-profiles-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The profile manager on the APPLE IIe tab. Callout 1 is above the row of tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI). Callout 2 is next to the line COMPATIBLE WITH CURRENT MODEL. Callout 3 is on the list, which shows MY PROFILES: Joystick first, marked ACTIVE at its right end, then Choplifter Copy, New Profile and wasteland, which is lit up bright green. Callout 4 is above SHARE and IMPORT in the row of buttons at the bottom. Callout 5 is next to FIND, top right" src="screenshots/11-profiles-annotated.jpg"/></div>
 
 <p class="caption">Above: The profile manager on the APPLE IIe tab.</p>
 
@@ -33,8 +33,8 @@ model in <span class="kbd">SYS</span> → **MODEL** first.
 The list (3) shows **MY PROFILES** first, then **BUILT-IN**. When you scroll,
 each heading stays at the top of the list until its profiles have gone by.
 
-- Tap a profile to select it. The selected profile has **SELECTED** at its
-    right end. The buttons act on that profile.
+- Tap a profile to select it. The selected profile is lit up, and the
+    buttons act on that profile.
 - The profile in use has **ACTIVE** at its right end. It's always shown
     first in its part of the list.
 
@@ -49,7 +49,7 @@ The buttons are along the bottom (4), and **FIND** is at the top right (5).
 <tr><td>NEW</td><td>Makes a new profile and opens it in the editor</td></tr>
 <tr><td>DUPLICATE</td><td>Copies the selected profile under a new name</td></tr>
 <tr><td>RENAME</td><td>Changes the selected profile's name. Not for built-in profiles</td></tr>
-<tr><td>DELETE</td><td>Deletes the selected profile, after asking you. Not for built-in profiles</td></tr>
+<tr><td>DELETE</td><td>Deletes the selected profile, after asking you. If it's the ACTIVE one, the question says that custom controls stay off until you choose another profile. Not for built-in profiles</td></tr>
 <tr><td>SHARE</td><td>Sends the profile as a <span class="kbd">.pocket6502profile</span> file, for example by WhatsApp or email</td></tr>
 <tr><td>IMPORT</td><td>Adds a profile from a file</td></tr>
 <tr><td>FIND</td><td><a href="library.md#find">Searches</a> the profiles by name. The list changes as you type</td></tr>

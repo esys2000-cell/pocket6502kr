@@ -5,9 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -24,13 +24,16 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.FindState
+import com.rainbowdev.pocket.design.components.ConfirmDialog
 import com.rainbowdev.pocket.design.components.FindBar
 import com.rainbowdev.pocket.design.components.FindStateSaver
+import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.rememberUniqueKeys
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.media.DiskPlace
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.holding
 import com.rainbowdev.pocket.saves.RunningGame
@@ -68,10 +71,25 @@ class LibraryActions(
     val onDrumStep: () -> Unit
 )
 
+/**
+ * The grid's DELETE, as the list's ([ListEditing]): [selection] of cards
+ * and folder tiles (a long press starts it), whether a DELETE is [busy],
+ * and the [problem] the last one had.
+ */
+class CardEditing(
+    val selection: CardSelection,
+    val busy: Boolean,
+    val problem: String?,
+    val onToggleGame: (LibraryGame) -> Unit,
+    val onToggleFolder: (GameLibrary.SubFolder) -> Unit,
+    val onClear: () -> Unit,
+    val onProblemSeen: () -> Unit,
+    val onDelete: (CardDeletion) -> Unit
+)
+
 @Composable
 fun GameLibraryPane(
     library: GameLibrary,
-    canGoBack: Boolean,
     /** The machine's drives, with what's in them. */
     drives: List<DriveContents>,
     machineRunning: Boolean,
@@ -79,9 +97,14 @@ fun GameLibraryPane(
     /** The ROM choices there for a model, for a game's ROM row ([RomCatalog.validChoices]). */
     availableRoms: (MachineModel) -> Set<RomChoice>,
     actions: LibraryActions,
+    /** Selecting cards and folders to DELETE. */
+    editing: CardEditing,
     modifier: Modifier = Modifier
 ) {
-    var openGameId by rememberSaveable(library.folder) { mutableStateOf<String?>(null) }
+    // Everything here is the shown folder's (GameLibrary.shownFolder): while another loads, it stays whole.
+    val shownFolder = library.shownFolder
+    var openGameId by rememberSaveable(shownFolder) { mutableStateOf<String?>(null) }
+    val gridPositions = remember { GridPositions() }
     // Mid-game, open on the running game's page once per browser opening
     // (GameLibrary.takeRunningGamePage), not on every folder or LIST → GRID.
     LaunchedEffect(library.folder, library.shownFolder, library.status, library.games, runningGame) {
@@ -123,8 +146,9 @@ fun GameLibraryPane(
         return
     }
 
-    var find by rememberSaveable(library.folder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
-    val gridState = rememberLazyGridState()
+    var find by rememberSaveable(shownFolder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
+    val gridState = gridPositions.stateFor(shownFolder)
+    val canGoBack = shownFolder?.hasParent == true
     val scope = rememberCoroutineScope()
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
@@ -138,11 +162,25 @@ fun GameLibraryPane(
     val folderCount = if (!find.filtering) subfolders.size + (if (canGoBack) 1 else 0) else 0
     val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
     val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
+    // Selecting: what DELETE would take, and the question.
+    val selection = editing.selection
+    val deletion = remember(selection, library.games, subfolders) { CardDeletion.of(selection, library.games, subfolders) }
+    var confirming by remember { mutableStateOf<CardDeletion?>(null) }
+    // HOLD TO SELECT frames the whole grid while there's a card or folder to hold and nothing's selected.
+    val canHold = selection.isEmpty && (shown.isNotEmpty() || (!find.filtering && subfolders.isNotEmpty()))
+    fun tileOf(selected: Boolean, onHold: () -> Unit) = TileSelection(selected, anySelected = !selection.isEmpty, onHold = onHold)
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
         // Top bar. No folder name: a long one pushed the count off screen, and
         // the cards below already show where you are.
-        Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!selection.isEmpty) SelectionBar(
+            count = deletion.count,
+            hint = HintTarget.GRID_SELECTION_BAR,
+            busy = editing.busy,
+            canDelete = !deletion.isEmpty,
+            onDelete = { confirming = deletion },
+            onCancel = editing.onClear
+        ) else Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             if (library.status == GameLibrary.Status.READY) {
                 FindBar(
                     find = find,
@@ -207,18 +245,21 @@ fun GameLibraryPane(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 state = gridState,
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp)
             ) {
                 if (canGoBack && !find.filtering) {
-                    item(key = "..") { FolderCard(".. (back)", actions.onBack) }
+                    item(key = "..") { FolderCard(".. (back)", onClick = actions.onBack) }
                 }
                 if (!find.filtering) {
                     items(subfolders.size, key = { folderKeys[it] }) { index ->
                         val sub = subfolders[index]
-                        FolderCard(sub.name) { actions.onOpenSubfolder(sub) }
+                        FolderCard(
+                            sub.name,
+                            selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) }
+                        ) { actions.onOpenSubfolder(sub) }
                     }
                 }
                 // Card ids come from saved edits too: never let a repeat crash the grid.
@@ -230,6 +271,7 @@ fun GameLibraryPane(
                         inDrive = drive,
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
+                        selection = tileOf(game.id in selection.games) { editing.onToggleGame(game) },
                         onClick = { onCardTap(game) { openGameId = it } }
                     )
                 }
@@ -259,6 +301,19 @@ fun GameLibraryPane(
         }
     }
 
+    confirming?.let { asked ->
+        ConfirmDialog(
+            title = asked.title,
+            message = asked.message,
+            confirmLabel = "DELETE",
+            onConfirm = {
+                confirming = null
+                editing.onDelete(asked)
+            },
+            onDismiss = { confirming = null }
+        )
+    }
+    editing.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
 }
 
 private fun onCardTap(
@@ -370,4 +425,28 @@ internal fun titleCountText(count: Int): String = when {
     count == 1 -> "1 TITLE"
     count > MAX_SHOWN_TITLE_COUNT -> "$MAX_SHOWN_TITLE_COUNT+ TITLES"
     else -> "${count.coerceAtLeast(0)} TITLES"
+}
+
+/**
+ * Where the grid was scrolled to in each folder shown, while the browser is
+ * open: going back up a folder, or closing a game's page, returns to it.
+ */
+private class GridPositions {
+    /** The first card showing, and how far it's scrolled past its top. */
+    private data class Position(val index: Int, val offset: Int)
+
+    private val positions = HashMap<DiskPlace?, Position>()
+
+    /** [folder]'s grid, where it was left; its place is kept when it leaves the screen. */
+    @Composable
+    fun stateFor(folder: DiskPlace?): LazyGridState {
+        val state = remember(folder) {
+            val at = positions[folder] ?: Position(0, 0)
+            LazyGridState(at.index, at.offset)
+        }
+        DisposableEffect(folder, state) {
+            onDispose { positions[folder] = Position(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
+        }
+        return state
+    }
 }

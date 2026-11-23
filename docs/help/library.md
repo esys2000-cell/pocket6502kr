@@ -424,6 +424,42 @@ Don't use **MOVE TO TITLE** to make one card hold a group such as *RPG*. BOOT
 would only start one of the games. The moved disks would also lose their names
 and their place in their own game.
 
+## Deleting games and folders {#deleting-cards}
+
+You can delete games and folders straight from the cards.
+
+<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card Adventure Construction Set each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards ATARI, IIgs and ROMS and the game cards A2-fs and a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
+
+<p class="caption">Above: A folder and two games selected.</p>
+
+<ul class="callout-list">
+<li><strong>✓</strong> - a selected card or folder card, with a bright border</li>
+<li><strong>3 SELECTED</strong> - how many are selected</li>
+<li><strong>DELETE</strong> and <strong>CANCEL</strong></li>
+</ul>
+
+1. Long-press a card or a folder card. It's selected, with a **✓** in its
+    corner (1).
+2. To select more, tap them. To unselect one, tap it again. The top bar shows
+    how many are selected (2).
+3. Tap **DELETE** (3), then **DELETE** again to confirm. Or tap **CANCEL** to
+    unselect everything.
+
+What goes:
+
+- **A game card** - all of its disk files in this folder. The question says how
+    many files that is. The card's name, picture and other changes go with it.
+- **A folder card** - the folder, with everything in it.
+
+What stays:
+
+- A disk the card shows **in** another folder. It belongs to that folder.
+- The game's saves.
+
+<div class="tip">You can't delete a game whose disk is in a drive. Eject the disk
+first. To delete a single disk of a game, use the file list (see <a
+href="#renaming-deleting">Renaming and deleting</a>).</div>
+
 ## Disks with several programs {#programs}
 
 Some disks hold several games or programs. Examples are compilations, cracked
@@ -638,8 +674,12 @@ goes to CART.
 - The disk in the highlighted drive is highlighted in the list too.
 - Each file has a coloured badge that shows its type, such as DSK or ZIP.
 - Long names scroll so you can read them.
-- The list shows every file the machine can use, and zip files. A zip file is
-    checked when you put it in a drive.
+- The list shows the games in the folder for every machine, whatever model
+    is chosen in SYS → MODEL, and zip files. A zip file is checked when you
+    put it in a drive.
+- If you tap a file the chosen model can't use, the app tells you which
+    machine it's for. Choose one of that machine's models in SYS → MODEL to
+    use it.
 
 <div class="tip">To swap a disk, tap a different one. You don't need to take the
 first one out. During a game, the drive's <strong>▾</strong> on the toolbar is
@@ -681,7 +721,9 @@ To download a game from Atarimania:
 
 1. Tap **Atarimania (Atari)**.
 2. Tap the first letter of the game's name.
-3. Find the game. Each row shows its title, year and publisher.
+3. Find the game. Each row shows its title, year and publisher. A game sold
+    by more than one publisher shows them all, such as *Ultima IV · 1985 ·
+    Origin Systems / US Gold*.
 4. Tap **⬇** on the game's row.
 
 Some games have more than one version. Their row shows how many in brackets,
@@ -703,7 +745,7 @@ After the download:
 
 - A game from Atarimania comes as a zip file. Pocket6502 unpacks its Atari
     files into your folder. The game's notes aren't kept.
-- The sides of one game share one card. BOOT starts the first side.
+- All the files from one download share one card. BOOT starts the first side.
 - A game that needs a particular Atari model starts on that model. Its title
     page shows **GAME** on the MODEL line of the box (see [What a game starts
     on](#game-model)).

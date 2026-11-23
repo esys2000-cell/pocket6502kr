@@ -28,6 +28,9 @@ enum class HintGesture {
  * [waitMs]: how long it must stay due before it shows.
  * [seenKey]: what it's kept as once seen; its [id]'s key, unless each
  * family's own wording of it is seen apart.
+ * [staysOnScroll]: a scroll or drag leaves it up; only a tap or a long
+ * press closes it (any other hint goes as a finger touches down). For a
+ * hint that frames a whole grid or list, which scrolls inside the frame.
  */
 class HintSpec(
     val id: HintId,
@@ -39,7 +42,8 @@ class HintSpec(
     val alsoTarget: HintTarget? = null,
     val waitMs: Long = HintController.SETTLE_MS,
     val due: (HintSignals) -> Boolean = { true },
-    val seenKey: String = id.key
+    val seenKey: String = id.key,
+    val staysOnScroll: Boolean = false
 ) {
     /** Everything it points at; all must be on screen for it to show. */
     val targets: List<HintTarget> get() = listOfNotNull(target, alsoTarget)

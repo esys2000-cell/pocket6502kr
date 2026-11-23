@@ -31,15 +31,16 @@ internal object HintCatalogScreens {
             target = HintTarget.LIBRARY_LIST,
             title = "YOUR FILES BY NAME",
             text = "☰ LIST shows this folder's files and folders by name. That's where you rename folders, " +
-                "and delete files and folders.",
+                "and delete single files.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
             id = HintId.LIST_HOLD_TO_SELECT,
-            target = HintTarget.LIST_FIRST_ROW,
+            target = HintTarget.LIST_ROWS,
             title = "HOLD TO SELECT",
             text = "Press and hold a folder or a file to select it, then RENAME or DELETE it at the top.",
-            gesture = HintGesture.HOLD
+            gesture = HintGesture.HOLD,
+            staysOnScroll = true
         ),
         HintSpec(
             id = HintId.LIST_SELECTED,
@@ -47,6 +48,21 @@ internal object HintCatalogScreens {
             title = "SELECT MORE",
             text = "Tap other folders and files to select them too, and DELETE them all at once. " +
                 "RENAME works on one folder at a time. Files keep their names, because that's how the library knows their games."
+        ),
+        HintSpec(
+            id = HintId.GRID_HOLD_TO_SELECT,
+            target = HintTarget.GRID_CARDS,
+            title = "HOLD TO SELECT",
+            text = "Press and hold a card or a folder to select it, then DELETE it at the top.",
+            gesture = HintGesture.HOLD,
+            staysOnScroll = true
+        ),
+        HintSpec(
+            id = HintId.GRID_SELECTED,
+            target = HintTarget.GRID_SELECTION_BAR,
+            title = "SELECT MORE",
+            text = "Tap other cards and folders to select them too, and DELETE them all at once. " +
+                "A card's files in this folder go with it."
         ),
         HintSpec(
             id = HintId.DRIVE_PADLOCK,

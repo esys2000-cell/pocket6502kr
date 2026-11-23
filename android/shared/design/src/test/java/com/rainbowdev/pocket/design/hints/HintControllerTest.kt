@@ -41,9 +41,62 @@ class HintControllerTest {
         run(inController)
         assertEquals(setOf("controller_mode"), store.seen)
         hints.dismiss(now)
+        // CONTROLLER has a second hint, which comes next and then goes the same way.
+        run(inController, ms = HintController.GAP_MS + HintController.SETTLE_MS + 200)
+        assertEquals(HintId.PROFILE_CHOICE, hints.current?.id)
+        hints.dismiss(now)
         run(HintSignals())
         run(inController, ms = 5_000)
+        assertNull("both were seen", hints.current)
+    }
+
+    private val inLibrary = HintSignals(front = HintLayer.LIBRARY)
+    private val gridCards = setOf(HintTarget.GRID_CARDS)
+
+    @Test
+    fun aHintThatStaysOnScrollStaysThroughAScroll() {
+        run(inLibrary, gridCards)
+        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+
+        hints.touchDown(now)
+        assertEquals("the finger going down doesn't close it", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+        hints.touchEnded(now + 400, moved = true)
+        assertEquals("a scroll leaves it up", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+    }
+
+    @Test
+    fun aTapOrAHoldClosesAHintThatStaysOnScroll() {
+        run(inLibrary, gridCards)
+        hints.touchDown(now)
+        hints.touchEnded(now + 100, moved = false)
+        assertNull("a tap or a long press closes it", hints.current)
+    }
+
+    @Test
+    fun aHintThatStaysOnScrollIsUsedUpAsItAppearsAndNeverComesBack() {
+        run(inLibrary, gridCards)
+        assertEquals("seen as it appeared", setOf("grid_hold_to_select"), store.seen)
+        hints.touchDown(now)
+        hints.touchEnded(now, moved = false)
+        run(inLibrary, gridCards, ms = 5_000)
         assertNull(hints.current)
+    }
+
+    @Test
+    fun aHintThatAppearsDuringATouchIsntClosedWhenItLifts() {
+        hints.touchDown(now)
+        run(inLibrary, gridCards)
+        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+        hints.touchEnded(now, moved = false)
+        assertEquals("that touch was before it showed", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+    }
+
+    @Test
+    fun anyOtherHintGoesAsTheFingerGoesDown() {
+        run(inController)
+        hints.touchDown(now)
+        assertNull("out of the way at once, scroll or not", hints.current)
+        assertEquals("seen as it appeared", setOf("controller_mode"), store.seen)
     }
 
     @Test
@@ -74,13 +127,12 @@ class HintControllerTest {
 
     @Test
     fun theNextHintWaitsForTheGap() {
-        val both = strips + HintTarget.KEYBOARD_BUTTON
-        run(inController, both)
+        run(inController)
         hints.dismiss(now)
-        run(inController, both, ms = HintController.GAP_MS - 100)
+        run(inController, ms = HintController.GAP_MS - 100)
         assertNull(hints.current)
-        run(inController, both, ms = 100 + HintController.SETTLE_MS + 100)
-        assertEquals(HintId.KEYBOARD_BUTTON, hints.current?.id)
+        run(inController, ms = 100 + HintController.SETTLE_MS + 100)
+        assertEquals(HintId.PROFILE_CHOICE, hints.current?.id)
     }
 
     @Test

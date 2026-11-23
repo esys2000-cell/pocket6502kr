@@ -156,7 +156,6 @@ data class LibraryGame(
         }
 }
 
-/** What the user changed by hand in one folder: RENAME and MOVE TO TITLE…. */
 /**
  * A program's file for START A PROGRAM: [disk] the disk image's file name (lower
  * case, a card can have several), [file] the name exactly as in the DOS 3.3
@@ -164,6 +163,12 @@ data class LibraryGame(
  */
 data class StartFile(val disk: String, val file: String, val type: FileType)
 
+/**
+ * What one folder's cards keep across UPDATE, which re-reads only its files:
+ * what the user changed by hand (RENAME, MOVE TO TITLE…, PROGRAMS ON DISK,
+ * the disk BOOT starts, ROM, MODEL), the saved ids of home-made cards, and
+ * which download each file came in.
+ */
 data class LibraryEdits(
     /** File name (lower case) → the game id it was moved to. */
     val moves: Map<String, String> = emptyMap(),
@@ -178,6 +183,14 @@ data class LibraryEdits(
      * don't change its id, and its name, picture and moved disks stay.
      */
     val cards: Map<String, String> = emptyMap(),
+    /**
+     * File name (lower case) → the download it came in, as the id of the card
+     * that download's files share ([GameGrouper.CARD_PREFIX] and the
+     * download's own id). Written by the online library when a zip unpacks
+     * several files, so a game whose file names the catalog can't place
+     * stays one card ([GameGrouper.build]).
+     */
+    val downloads: Map<String, String> = emptyMap(),
     /** Game id → the programs on its disk (PROGRAMS ON DISK); an empty list means "one program". */
     val programs: Map<String, List<String>> = emptyMap(),
     /**
@@ -219,6 +232,41 @@ data class LibraryEdits(
                 .take(MAX_PROGRAMS)
     }
 
+    /** A download's files, just [saved] into the folder, share the card [cardId] from now on. */
+    fun withDownload(saved: DownloadSaved, cardId: String): LibraryEdits =
+        if (!saved.sharesACard) this else copy(downloads = downloads + saved.files.associate { it.lowercase() to cardId })
+
+    /** [edits] without what was kept for deleted files; [goneCards]: the home-made cards no file is on now, whose pictures go too. */
+    data class WithoutFiles(val edits: LibraryEdits, val goneCards: Set<String>)
+
+    /**
+     * DELETE took [deleted] (file names) out of the folder: what's kept for
+     * them goes (MOVE TO TITLE…, AS WHICH DISK?, card ids, the download
+     * they came in, the disk BOOT starts, START A PROGRAM's files on them),
+     * and so does a home-made card none of the folder's other files is on,
+     * with its name and settings. A catalog game's settings stay: its files
+     * may come back.
+     */
+    fun withoutFiles(deleted: Collection<String>): WithoutFiles {
+        val gone = deleted.mapTo(HashSet()) { it.lowercase() }
+        val kept = copy(
+            moves = moves - gone, asDisk = asDisk - gone, cards = cards - gone, downloads = downloads - gone,
+            boots = boots.filterValues { it !in gone },
+            starts = starts.mapValues { (_, byTitle) -> byTitle.filterValues { it.disk !in gone } }.filterValues { it.isNotEmpty() }
+        )
+        val stillOn = (kept.moves.values + kept.cards.values + kept.downloads.values).toSet()
+        // A card named after its file has no edits or picture: its first edit gives it a saved id.
+        val wasOn = gone.flatMap { listOfNotNull(moves[it], cards[it], downloads[it]) }
+        val goneCards = wasOn.filter { it.startsWith(GameGrouper.LOCAL_PREFIX) && it !in stillOn }.toSet()
+        return WithoutFiles(
+            kept.copy(
+                renames = kept.renames - goneCards, programs = kept.programs - goneCards, starts = kept.starts - goneCards,
+                boots = kept.boots - goneCards, roms = kept.roms - goneCards, models = kept.models - goneCards
+            ),
+            goneCards
+        )
+    }
+
     /** PUT BACK: forgets the move, so the disk goes where the catalog or matcher puts it. */
     fun withoutMove(fileName: String): LibraryEdits {
         val key = fileName.lowercase()
@@ -257,8 +305,10 @@ data class LibraryEdits(
 /**
  * Sorts the disk files of one folder into games (DISK_BROWSER_DESIGN.md
  * section 8, "How the app uses it"). For each disk, the first rule that
- * applies: the user's MOVE TO TITLE…; its file name in the catalog; else the
- * matcher, joining a catalog game of the same folder when the titles match.
+ * applies: the user's MOVE TO TITLE…; its file name in the catalog; the
+ * download it came in, joining the card of that download's other files;
+ * else the matcher, joining a catalog game of the same folder when the
+ * titles match.
  */
 object GameGrouper {
 
@@ -306,21 +356,36 @@ object GameGrouper {
             if (moved != null) gameOf[name] = moved else free += name
         }
 
-        // 2. Names in the catalog keep their game; 3. the rest are grouped by
+        // The catalog's game of each free file it knows, looked up once.
+        val catalogGameOf = free.mapNotNull { name -> catalog.disk(name)?.let { name to it.gameId } }.toMap()
+
+        // 2. A download's files the catalog doesn't know join the card of the
+        // download's others: its one catalog game, else a card of their own.
+        // With several catalog games in it, the matcher decides.
+        free.groupBy { edits.downloads[it.lowercase()] }.forEach { (download, files) ->
+            if (download == null) return@forEach
+            val (known, unknown) = files.partition { it in catalogGameOf }
+            if (unknown.isEmpty()) return@forEach
+            val catalogGames = known.map(catalogGameOf::getValue).distinct()
+            val card = if (known.isEmpty()) download else catalogGames.singleOrNull() ?: return@forEach
+            unknown.forEach { gameOf[it] = card }
+            free -= unknown.toSet()
+        }
+
+        // 3. Names in the catalog keep their game; 4. the rest are grouped by
         // the matcher. A disk on a home-made card with a saved id stays on
         // it; the group's other new disks join that card.
         val groups = folderRules.naming.groups(free)
         for (group in groups) {
             val members = group.map { free[it] }
-            val known = members.filter { catalog.disk(it) != null }
-            known.forEach { gameOf[it] = catalog.disk(it)!!.gameId }
-            val unknown = members.filter { catalog.disk(it) == null }
+            val (known, unknown) = members.partition { it in catalogGameOf }
+            known.forEach { gameOf[it] = catalogGameOf.getValue(it) }
             if (unknown.isEmpty()) continue
             val pinned = unknown.filter { it.lowercase() in edits.cards }
             pinned.forEach { gameOf[it] = edits.cards.getValue(it.lowercase()) }
             val rest = unknown - pinned.toSet()
             if (rest.isEmpty()) continue
-            val catalogGames = known.map { catalog.disk(it)!!.gameId }.distinct()
+            val catalogGames = known.map(catalogGameOf::getValue).distinct()
             // Several saved cards in one group: the one with the most disks here.
             val savedCard = pinned.groupingBy { gameOf.getValue(it) }.eachCount()
                 .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })

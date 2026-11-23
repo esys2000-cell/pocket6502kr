@@ -84,6 +84,13 @@ class AppMachinesTest {
     private val machines = AppMachines(listOf(orb, kit()))
 
     @Test
+    fun aFilesMakersAreTheFamiliesWhoseDrivesTakeIt() {
+        assertEquals(listOf("ORB"), machines.makersTaking("Lode.dsk"))
+        assertEquals(listOf("KIT"), machines.makersTaking("Blocks.KIT"))
+        assertEquals("a file no drive takes is no one's", emptyList<String>(), machines.makersTaking("notes.txt"))
+    }
+
+    @Test
     fun twoFamiliesCantKeepTheirVideoModesUnderOneSetting() {
         val kitUnderTheOrbsKey = object : MachineModel by KitModel.ONE {
             override val videoModes = VideoModes(KitVideoMode.entries, KitVideoMode.LCD, OrbVideoMode.MODES.settingKey)
