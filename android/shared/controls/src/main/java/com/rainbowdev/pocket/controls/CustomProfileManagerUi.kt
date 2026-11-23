@@ -500,7 +500,7 @@ fun ConfirmProfileDeleteDialog(
             if (inUse) {
                 Spacer(Modifier.height(8.dp))
                 PopupMessage(
-                    "This is your selected profile. Custom controls will be " +
+                    "This is your active profile. Custom controls will be " +
                         "turned off until you choose another profile."
                 )
             }
