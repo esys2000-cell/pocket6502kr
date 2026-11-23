@@ -135,11 +135,17 @@ private fun HintOverlay(spec: HintSpec, rects: List<HintRect>, onBubble: (HintRe
         content = { HintBubble(spec) },
         modifier = Modifier.fillMaxSize(),
         measurePolicy = OverlayPolicy { measurables, constraints ->
-            val bubble = measurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
-            val w = bubble.width.toFloat()
-            val h = bubble.height.toFloat()
             val screenW = constraints.maxWidth.toFloat()
             val screenH = constraints.maxHeight.toFloat()
+            // Beside one target, the bubble narrows (to BUBBLE_MIN_WIDTH) rather than land over it.
+            val widest = if (rects.size >= 2) BUBBLE_MAX_WIDTH.toPx() else HintPlacements.widthBeside(
+                rects[0], BUBBLE_MAX_WIDTH.toPx(), BUBBLE_MIN_WIDTH.toPx(), screenW, screenH, ARROW_LENGTH.toPx(), SCREEN_MARGIN.toPx()
+            )
+            val bubble = measurables.single().measure(
+                constraints.copy(minWidth = 0, minHeight = 0, maxWidth = minOf(widest.toInt(), constraints.maxWidth))
+            )
+            val w = bubble.width.toFloat()
+            val h = bubble.height.toFloat()
             val at = if (rects.size >= 2) {
                 HintPlacements.placeBetween(rects[0], rects[1], w, h, screenW, screenH, SCREEN_MARGIN.toPx())
             } else {

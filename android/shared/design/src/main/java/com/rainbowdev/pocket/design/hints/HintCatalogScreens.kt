@@ -36,7 +36,7 @@ internal object HintCatalogScreens {
         ),
         HintSpec(
             id = HintId.LIST_HOLD_TO_SELECT,
-            target = HintTarget.LIST_HOLD_SPOT,
+            target = HintTarget.LIST_ROWS,
             title = "HOLD TO SELECT",
             text = "Press and hold a folder or a file to select it, then RENAME or DELETE it at the top.",
             gesture = HintGesture.HOLD,
@@ -51,7 +51,7 @@ internal object HintCatalogScreens {
         ),
         HintSpec(
             id = HintId.GRID_HOLD_TO_SELECT,
-            target = HintTarget.GRID_HOLD_SPOT,
+            target = HintTarget.GRID_CARDS,
             title = "HOLD TO SELECT",
             text = "Press and hold a card or a folder to select it, then DELETE it at the top.",
             gesture = HintGesture.HOLD,

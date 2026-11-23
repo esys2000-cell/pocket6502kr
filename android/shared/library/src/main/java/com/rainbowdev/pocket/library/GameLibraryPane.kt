@@ -15,9 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FamilyStart
@@ -164,24 +162,12 @@ fun GameLibraryPane(
     val folderCount = if (!find.filtering) subfolders.size + (if (canGoBack) 1 else 0) else 0
     val gameKeys = rememberUniqueKeys(shown, what = "card", prefix = "game:") { it.id }
     val folderKeys = rememberUniqueKeys(subfolders, what = "folder", prefix = "dir:") { it.documentId }
-    val gameKeySet = remember(gameKeys) { gameKeys.toHashSet() }
-    val folderKeySet = remember(folderKeys) { folderKeys.toHashSet() }
-    // Selecting: what DELETE would take, the question, and where the HOLD TO SELECT hint points.
+    // Selecting: what DELETE would take, and the question.
     val selection = editing.selection
     val deletion = remember(selection, library.games, subfolders) { CardDeletion.of(selection, library.games, subfolders) }
     var confirming by remember { mutableStateOf<CardDeletion?>(null) }
-    // HOLD TO SELECT points at a still spot: one card big, where the first card or folder you can
-    // hold (not "..") sits with the grid at the top. Every card is the same size.
-    val gapPx = with(LocalDensity.current) { GRID_GAP.roundToPx() }
-    val firstHoldable = if (canGoBack && !find.filtering) 1 else 0
-    val holdSpot by remember(gridState, selection.isEmpty, folderKeySet, gameKeySet, firstHoldable, gapPx) {
-        derivedStateOf {
-            if (!selection.isEmpty) null
-            else gridState.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.key in folderKeySet || it.key in gameKeySet }
-                ?.let { HoldSpot.at(firstHoldable, GRID_COLUMNS, IntSize(it.size.width, it.size.height), gapPx) }
-        }
-    }
+    // HOLD TO SELECT frames the whole grid while there's a card or folder to hold and nothing's selected.
+    val canHold = selection.isEmpty && (shown.isNotEmpty() || (!find.filtering && subfolders.isNotEmpty()))
     fun tileOf(selected: Boolean, onHold: () -> Unit) = TileSelection(selected, anySelected = !selection.isEmpty, onHold = onHold)
 
     Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
@@ -256,48 +242,45 @@ fun GameLibraryPane(
         }
 
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(GRID_COLUMNS),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(GRID_GAP),
-                    verticalArrangement = Arrangement.spacedBy(GRID_GAP),
-                    contentPadding = PaddingValues(bottom = 12.dp)
-                ) {
-                    if (canGoBack && !find.filtering) {
-                        item(key = "..") { FolderCard(".. (back)", onClick = actions.onBack) }
-                    }
-                    if (!find.filtering) {
-                        items(subfolders.size, key = { folderKeys[it] }) { index ->
-                            val sub = subfolders[index]
-                            FolderCard(
-                                sub.name,
-                                selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) }
-                            ) { actions.onOpenSubfolder(sub) }
-                        }
-                    }
-                    // Card ids come from saved edits too: never let a repeat crash the grid.
-                    items(shown.size, key = { gameKeys[it] }) { index ->
-                        val game = shown[index]
-                        val drive = drives.holding(game.presentDisks.mapTo(HashSet()) { it.fileName })?.slot?.label
-                        GameCard(
-                            game = game,
-                            inDrive = drive,
-                            picture = library.pictureFile(game),
-                            pictureStamp = library.pictureStamp(game),
-                            selection = tileOf(game.id in selection.games) { editing.onToggleGame(game) },
-                            onClick = { onCardTap(game) { openGameId = it } }
-                        )
-                    }
-                    if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Text("No title matches \"${find.needle}\"", color = PocketTheme.colors.PhosphorMuted,
-                                fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
-                        }
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                state = gridState,
+                modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
+            ) {
+                if (canGoBack && !find.filtering) {
+                    item(key = "..") { FolderCard(".. (back)", onClick = actions.onBack) }
+                }
+                if (!find.filtering) {
+                    items(subfolders.size, key = { folderKeys[it] }) { index ->
+                        val sub = subfolders[index]
+                        FolderCard(
+                            sub.name,
+                            selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) }
+                        ) { actions.onOpenSubfolder(sub) }
                     }
                 }
-                HoldHintSpot(HintTarget.GRID_HOLD_SPOT, holdSpot)
+                // Card ids come from saved edits too: never let a repeat crash the grid.
+                items(shown.size, key = { gameKeys[it] }) { index ->
+                    val game = shown[index]
+                    val drive = drives.holding(game.presentDisks.mapTo(HashSet()) { it.fileName })?.slot?.label
+                    GameCard(
+                        game = game,
+                        inDrive = drive,
+                        picture = library.pictureFile(game),
+                        pictureStamp = library.pictureStamp(game),
+                        selection = tileOf(game.id in selection.games) { editing.onToggleGame(game) },
+                        onClick = { onCardTap(game) { openGameId = it } }
+                    )
+                }
+                if (library.status == GameLibrary.Status.READY && shown.isEmpty() && find.filtering) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("No title matches \"${find.needle}\"", color = PocketTheme.colors.PhosphorMuted,
+                            fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+                    }
+                }
             }
             // A–Z jump strip: tap or slide; a bubble shows the letter.
             if (library.status == GameLibrary.Status.READY && shown.size > 24) {
@@ -432,10 +415,6 @@ private fun Banner(text: String, button: String?, onClick: () -> Unit, modifier:
 
 /** Most the top bar counts to; past it, "9999+". */
 internal const val MAX_SHOWN_TITLE_COUNT = 9999
-
-/** The grid's columns, and the gap between its cards. */
-private const val GRID_COLUMNS = 4
-private val GRID_GAP = 8.dp
 
 /**
  * "1 TITLE", "28 TITLES", "9999+ TITLES": never longer than 12 characters, so

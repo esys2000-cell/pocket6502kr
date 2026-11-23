@@ -30,7 +30,7 @@ enum class HintGesture {
  * family's own wording of it is seen apart.
  * [staysOnScroll]: a scroll or drag leaves it up; only a tap or a long
  * press closes it (any other hint goes as a finger touches down). For a
- * hint pointing at a still spot on a screen that scrolls under it.
+ * hint that frames a whole grid or list, which scrolls inside the frame.
  */
 class HintSpec(
     val id: HintId,

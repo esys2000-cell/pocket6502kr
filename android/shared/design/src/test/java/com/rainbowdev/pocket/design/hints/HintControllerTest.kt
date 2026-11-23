@@ -51,11 +51,11 @@ class HintControllerTest {
     }
 
     private val inLibrary = HintSignals(front = HintLayer.LIBRARY)
-    private val gridSpot = setOf(HintTarget.GRID_HOLD_SPOT)
+    private val gridCards = setOf(HintTarget.GRID_CARDS)
 
     @Test
     fun aHintThatStaysOnScrollStaysThroughAScroll() {
-        run(inLibrary, gridSpot)
+        run(inLibrary, gridCards)
         assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
 
         hints.touchDown(now)
@@ -66,7 +66,7 @@ class HintControllerTest {
 
     @Test
     fun aTapOrAHoldClosesAHintThatStaysOnScroll() {
-        run(inLibrary, gridSpot)
+        run(inLibrary, gridCards)
         hints.touchDown(now)
         hints.touchEnded(now + 100, moved = false)
         assertNull("a tap or a long press closes it", hints.current)
@@ -74,18 +74,18 @@ class HintControllerTest {
 
     @Test
     fun aHintThatStaysOnScrollIsUsedUpAsItAppearsAndNeverComesBack() {
-        run(inLibrary, gridSpot)
+        run(inLibrary, gridCards)
         assertEquals("seen as it appeared", setOf("grid_hold_to_select"), store.seen)
         hints.touchDown(now)
         hints.touchEnded(now, moved = false)
-        run(inLibrary, gridSpot, ms = 5_000)
+        run(inLibrary, gridCards, ms = 5_000)
         assertNull(hints.current)
     }
 
     @Test
     fun aHintThatAppearsDuringATouchIsntClosedWhenItLifts() {
         hints.touchDown(now)
-        run(inLibrary, gridSpot)
+        run(inLibrary, gridCards)
         assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
         hints.touchEnded(now, moved = false)
         assertEquals("that touch was before it showed", HintId.GRID_HOLD_TO_SELECT, hints.current?.id)

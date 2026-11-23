@@ -191,12 +191,12 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val DRIVE_PADLOCK = HintTarget("DRIVE_PADLOCK", HintLayer.LIBRARY)
         /** The card view's ☰ LIST. */
         val LIBRARY_LIST = HintTarget("LIBRARY_LIST", HintLayer.LIBRARY)
-        /** A still spot one row tall at the file list's top, while rows can be selected and none is: hold to select. */
-        val LIST_HOLD_SPOT = HintTarget("LIST_HOLD_SPOT", HintLayer.LIBRARY)
+        /** The file list's rows, all of them, while rows can be selected and none is: hold to select. */
+        val LIST_ROWS = HintTarget("LIST_ROWS", HintLayer.LIBRARY)
         /** The file list's top bar while rows are selected. */
         val LIST_SELECTION_BAR = HintTarget("LIST_SELECTION_BAR", HintLayer.LIBRARY)
-        /** A still spot one card big at the grid's top-left, while nothing is selected: hold to select. */
-        val GRID_HOLD_SPOT = HintTarget("GRID_HOLD_SPOT", HintLayer.LIBRARY)
+        /** The grid's cards, all of them, while nothing is selected: hold to select. */
+        val GRID_CARDS = HintTarget("GRID_CARDS", HintLayer.LIBRARY)
         /** The grid's bar while cards are selected. */
         val GRID_SELECTION_BAR = HintTarget("GRID_SELECTION_BAR", HintLayer.LIBRARY)
 
