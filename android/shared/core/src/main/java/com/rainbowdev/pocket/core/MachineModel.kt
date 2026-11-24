@@ -50,6 +50,13 @@ interface MachineModel {
      * the one of SYS's variant ([ModelCatalog.catalogModel]).
      */
     val catalogName: String get() = label
+
+    /**
+     * Its screen shows text as characters, so WORDS can read a word off it
+     * where a finger taps the picture. Not on a machine that draws its text
+     * as graphics: there, the picture's taps stay the machine's (its mouse).
+     */
+    val textOnScreen: Boolean get() = true
     /**
      * What sets models of one [catalogName] apart, opaque to shared code (a
      * TV standard, "PAL" or "NTSC"): the player's, kept when a game's catalog

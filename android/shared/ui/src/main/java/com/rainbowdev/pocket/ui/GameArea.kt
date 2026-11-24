@@ -303,6 +303,7 @@ private fun GamePicture(
             WordsPicture(
                 words = words,
                 readScreen = emulator.screen::readText,
+                textOnScreen = emuState.machine.model.textOnScreen,
                 onHaptic = emulator.haptics::keyPressed
             )
         }

@@ -44,6 +44,8 @@ enum class AmigaModel(
     /** The Amiga's mouse plugs into a control port, port 1 to start with. */
     override val mouse: MouseHardware get() = MouseHardware.InControlPort
     override val startsPrograms: Boolean get() = false
+    /** It draws its text as graphics: WORDS can't read a word off its screen, so the picture's taps stay its mouse's. */
+    override val textOnScreen: Boolean get() = false
 
     companion object {
         val TERMS = MachineTerms(machine = "Amiga", machineInFull = "Commodore Amiga")
