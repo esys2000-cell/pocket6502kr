@@ -44,6 +44,7 @@ VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
 ATARI800_DIR="$REPO_ROOT/atari800-libretro"
 ATARI800_PATCHES="$REPO_ROOT/tools/patches/atari800-libretro"
 PUAE_DIR="$REPO_ROOT/libretro-uae"
+PUAE_PATCHES="$REPO_ROOT/tools/patches/libretro-uae"
 
 # <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
 # at <commit>. Succeeds when it cloned one now; fails when <folder> was
@@ -142,4 +143,5 @@ fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATC
 patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
 fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES" || true
 patch_checkout atari800-libretro "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES"
-fetch_checkout libretro-uae "$PUAE_REPO" "$PUAE_COMMIT" "$PUAE_DIR" || true
+fetch_checkout libretro-uae "$PUAE_REPO" "$PUAE_COMMIT" "$PUAE_DIR" "$PUAE_PATCHES" || true
+patch_checkout libretro-uae "$PUAE_COMMIT" "$PUAE_DIR" "$PUAE_PATCHES"

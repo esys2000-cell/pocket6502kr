@@ -58,6 +58,9 @@ class AmigaMachine(
     /** Each drive's light (PUAE's RETRO_LED_DRIVE0 and 1): on while its motor runs. */
     override val lights = mapOf(LED_DF0 to listOf(AmigaSlots.DF0.id), LED_DF1 to listOf(AmigaSlots.DF1.id))
 
+    /** Each drive's head, its cylinder and side (PUAE's patch 0001): the core's drives 1 and 2. */
+    override val heads = mapOf(1 to AmigaSlots.DF0.id, 2 to AmigaSlots.DF1.id)
+
     /**
      * PUAE's turbo floppy (`puae_floppy_speed` 0: the disk without its
      * rotation, read at once), not the host running flat out while the drive

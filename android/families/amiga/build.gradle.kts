@@ -4,7 +4,8 @@ plugins {
     alias(libs.plugins.pocket.libretro.pc.tests)
 }
 
-// PUAE (libretro-uae), put in the repository root by tools/fetch-engines.sh.
+// PUAE (libretro-uae), put in the repository root by tools/fetch-engines.sh
+// with our patches (tools/patches/libretro-uae).
 // Its core is built by our Android.mk for the phone and our makefile for the
 // PC tests, over its own source lists, with nothing written into the checkout.
 val puaeSource: File = rootDir.parentFile.resolve("libretro-uae")
@@ -16,6 +17,7 @@ android {
         externalNativeBuild {
             ndkBuild {
                 arguments += "PUAE_SRC=${puaeSource.absolutePath}"
+                arguments += "POCKET_EXTENSIONS=${pocketLibretroExtensions.absolutePath}"
             }
         }
     }
@@ -65,6 +67,7 @@ val buildPcCore = tasks.register<Exec>("buildPcCore") {
         "make", "-s", "-j${Runtime.getRuntime().availableProcessors()}",
         "-f", file("src/test/cpp/puae/Makefile").path,
         "CORE_DIR=" + puaeSource.path,
+        "POCKET_EXTENSIONS=" + pocketLibretroExtensions.path,
         "OBJDIR=" + layout.buildDirectory.dir("pc-core/objects").get().asFile.path,
         "TARGET=" + pcCore.get().asFile.path
     )

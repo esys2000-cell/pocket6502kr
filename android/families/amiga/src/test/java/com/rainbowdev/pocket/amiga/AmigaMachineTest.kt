@@ -83,6 +83,7 @@ class AmigaMachineTest {
     fun eachDriveHasItsLightAndWriteProtect() {
         assertEquals(mapOf(3 to listOf(DF0.id), 4 to listOf(DF1.id)), machine.lights)
         assertEquals(setOf(DF0.id, DF1.id), machine.writeProtectable)
+        assertEquals("the core's drives 1 and 2 report their heads", mapOf(1 to DF0.id, 2 to DF1.id), machine.heads)
     }
 
     @Test

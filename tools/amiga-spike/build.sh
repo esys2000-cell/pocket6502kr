@@ -18,6 +18,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PUAE="$REPO_ROOT/libretro-uae"
 MODULE="$REPO_ROOT/android/families/amiga"
 LIBRETRO_H="$REPO_ROOT/android/shared/libretro/src/main/cpp/include"
+EXTENSIONS="$REPO_ROOT/android/shared/libretro/src/main/cpp/extensions"
 TARGET="${1:-}"
 NDK="${ANDROID_NDK_ROOT:-$HOME/android-sdk/ndk/29.0.14206865}"
 LLVM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -32,7 +33,7 @@ mkdir -p "$OUT/system"
 case "$TARGET" in
     pc)
         CORE=puae_libretro.so
-        make -s -j"$(nproc)" -f "$MODULE/src/test/cpp/puae/Makefile" CORE_DIR="$PUAE" OBJDIR="$WORK/objects" \
+        make -s -j"$(nproc)" -f "$MODULE/src/test/cpp/puae/Makefile" CORE_DIR="$PUAE" POCKET_EXTENSIONS="$EXTENSIONS" OBJDIR="$WORK/objects" \
             TARGET="$WORK/$CORE" >"$OUT/core-build.log" 2>&1 || { tail -20 "$OUT/core-build.log"; exit 1; }
         strip -o "$OUT/$CORE" "$WORK/$CORE"
         gcc -O2 -std=c11 -Wall -Wextra -I "$LIBRETRO_H" -o "$OUT/runner" "$REPO_ROOT/tools/amiga-spike/runner.c" \
@@ -41,7 +42,7 @@ case "$TARGET" in
     android)
         CORE=libpuae_libretro_android.so
         "$NDK/ndk-build" -j"$(nproc)" NDK_PROJECT_PATH=null APP_BUILD_SCRIPT="$MODULE/src/main/cpp/Android.mk" \
-            APP_ABI=arm64-v8a APP_PLATFORM="android-$API" PUAE_SRC="$PUAE" \
+            APP_ABI=arm64-v8a APP_PLATFORM="android-$API" PUAE_SRC="$PUAE" POCKET_EXTENSIONS="$EXTENSIONS" \
             NDK_OUT="$WORK/obj" NDK_LIBS_OUT="$WORK/libs" >"$OUT/core-build.log" 2>&1 \
             || { tail -20 "$OUT/core-build.log"; exit 1; }
         cp "$WORK/libs/arm64-v8a/$CORE" "$OUT/$CORE"

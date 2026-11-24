@@ -8,9 +8,11 @@
 # the flags it adds (its GIT_VERSION asks git in the folder make runs in,
 # ours); the other flags are its Makefile's for every platform, at -O2 as
 # the other cores here, and jni/include for what Android's C library lacks
-# (sys/timeb.h).
+# (sys/timeb.h). The host's extensions to libretro.h (POCKET_EXTENSIONS,
+# its folder with pocket_libretro.h alone) are on the include path for our
+# patches (tools/patches/libretro-uae).
 #
-# PUAE_SRC, the checkout, comes from build.gradle.kts.
+# PUAE_SRC, the checkout, and POCKET_EXTENSIONS come from build.gradle.kts.
 
 LOCAL_PATH := $(call my-dir)
 
@@ -31,7 +33,7 @@ include $(CLEAR_VARS)
 LOCAL_MODULE    := puae_libretro_android
 LOCAL_SRC_FILES := $(SOURCES_C)
 LOCAL_CFLAGS    := -std=gnu99 -O2 -DANDROID -D__LIBRETRO__ -DINLINE=inline -DHAVE_ZLIB -DHAVE_7ZIP -D_7ZIP_ST -DUSE_LIBRETRO_VFS \
-                   $(filter -DWITH_% -DZSTD_%,$(CFLAGS)) $(INCFLAGS) -I$(CORE_DIR)/jni/include
+                   $(filter -DWITH_% -DZSTD_%,$(CFLAGS)) $(INCFLAGS) -I$(CORE_DIR)/jni/include -I$(POCKET_EXTENSIONS)
 LOCAL_LDFLAGS   := -Wl,-version-script=$(CORE_DIR)/libretro/link.T -Wl,--gc-sections
 LOCAL_LDLIBS    := -llog -lm
 LOCAL_DISABLE_FORMAT_STRING_CHECKS := true

@@ -1,0 +1,54 @@
+Tell the frontend where each floppy drive's head is.
+
+Pocket6502's drive pill shows the track a drive's head is on, as its
+Apple II's and C64's do. libretro has no interface for it: the app's
+libretro host defines one in its extensions to libretro.h
+(pocket_libretro.h, on the include path by the app's builds), an
+environment call in libretro's range for frontends' own handing over a
+callback. This makes the call in retro_init, beside the disk control.
+
+- head: DF0 to DF3's cylinder, 0 to 79, and the side the drives read,
+  as the status line has them (gui_data, which update_drive_gui keeps);
+  false for a drive with no disk in.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -1,4 +1,5 @@
+ #include "libretro.h"
++#include "pocket_libretro.h"
+ #include "libretro-core.h"
+ #include "libretro-mapper.h"
+ #include "libretro-graph.h"
+@@ -5065,6 +5066,22 @@
+    retro_disk_get_image_label,
+ };
+ 
++/* Pocket6502's drive heads (pocket_libretro.h): where each floppy drive's
++ * head is, as the status line has it: its cylinder, 0 to 79, and the side
++ * all the drives read (one select line goes to them all), with a disk in. */
++static bool pocket_drive_head(unsigned drive, unsigned *track, int *side)
++{
++   if (drive < 1 || drive > MAX_FLOPPY_DRIVES || !gui_data.drives[drive - 1].df[0])
++      return false;
++   *track = gui_data.drives[drive - 1].drive_track;
++   *side  = gui_data.drive_side ? 1 : 0;
++   return true;
++}
++
++static const struct pocket_drive_heads pocket_heads = {
++   pocket_drive_head,
++};
++
+ /*****************************************************************************/
+ 
+ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
+@@ -5098,6 +5115,9 @@
+    else
+       environ_cb(RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE, &disk_interface);
+ 
++   /* Pocket6502's drive heads */
++   environ_cb(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&pocket_heads);
++
+    /* Keyboard callback */
+    static struct retro_keyboard_callback keyboard_callback = {retro_keyboard_event};
+    environ_cb(RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK, &keyboard_callback);
