@@ -14,8 +14,14 @@ android {
 
 dependencies {
     api(project(":shared:core"))
+    api(project(":shared:design"))
+    api(project(":shared:family"))
+    api(project(":shared:library"))
     api(project(":shared:libretro"))
+    api(project(":shared:roms"))
+    implementation(project(":shared:media"))
     testImplementation(libs.junit)
+    testImplementation(testFixtures(project(":shared:core")))
     testImplementation(testFixtures(project(":shared:libretro")))
 }
 
