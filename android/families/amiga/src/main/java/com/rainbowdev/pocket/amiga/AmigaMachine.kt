@@ -121,6 +121,8 @@ class AmigaMachine(
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "puae_model"
+        /** PUAE's floppy volume is 100 less the percent: 100 is silent. */
+        private const val FLOPPY_SILENT = "100"
         /** PUAE's "no key" for a hotkey. */
         private const val NO_HOTKEY = "---"
 
@@ -130,7 +132,9 @@ class AmigaMachine(
          * hires with lines doubled, whatever a screen asks, so the picture is
          * always [FRAME]: the standard screen's 256 lines at 4:3, which PUAE
          * centres on each game's own display (its automatic crop changes size
-         * from screen to screen); no status bar drawn into the picture; and
+         * from screen to screen); no drive clicks (PUAE's emulated floppy
+         * noise, 20% by default: `puae_floppy_sound` 100 is silent, the
+         * user's choice); no status bar drawn into the picture; and
          * none of the core's hotkeys on a physical keyboard (Right Ctrl would
          * swap the joystick and the mouse, F12 show the status bar): the
          * app's screen is the app's. The RetroPad sends only the stick and
@@ -143,6 +147,7 @@ class AmigaMachine(
             "puae_video_vresolution" to "double",
             "puae_crop" to "small",
             "puae_crop_mode" to "4:3",
+            "puae_floppy_sound" to FLOPPY_SILENT,
             "puae_statusbar_startup" to "disabled",
             "puae_statusbar_messages" to "disabled",
             "puae_mapper_mouse_toggle" to NO_HOTKEY,

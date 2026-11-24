@@ -45,6 +45,7 @@ class AmigaMachineTest {
         assertEquals("a PAL Amiga (AM-a)", "PAL", game.options["puae_video_standard"])
         assertEquals("unset, PUAE looks for no Kickstart and starts AROS", "auto", game.options["puae_kickstart"])
         assertEquals("the standard screen, steady: not the automatic crop, which changes size", "small", game.options["puae_crop"])
+        assertEquals("no drive clicks: 100 is PUAE's silent", "100", game.options["puae_floppy_sound"])
         assertEquals("one picture size whatever a screen asks", "hires" to "double", game.options["puae_video_resolution"] to game.options["puae_video_vresolution"])
         assertEquals("4:3, as a TV showed it", 4f / 3f, machine.frameSize(AmigaModel.A500).width * machine.pixelAspect(AmigaModel.A500) / machine.frameSize(AmigaModel.A500).height, 1e-4f)
     }

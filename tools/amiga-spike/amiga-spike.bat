@@ -38,7 +38,7 @@ if exist ..\adb.exe set ADB=..\adb.exe
 set DIR=/data/local/tmp/amiga-spike
 set EXT=%~x2
 rem The app's options for every start (AmigaMachine.OPTIONS): keep in step.
-set OPTIONS=puae_model=%MODEL% puae_video_standard=PAL puae_kickstart=auto puae_video_resolution=hires puae_video_vresolution=double puae_crop=small puae_crop_mode=4:3 puae_statusbar_startup=disabled puae_statusbar_messages=disabled puae_mapper_mouse_toggle=--- puae_mapper_statusbar=---
+set OPTIONS=puae_model=%MODEL% puae_video_standard=PAL puae_kickstart=auto puae_video_resolution=hires puae_video_vresolution=double puae_crop=small puae_crop_mode=4:3 puae_floppy_sound=100 puae_statusbar_startup=disabled puae_statusbar_messages=disabled puae_mapper_mouse_toggle=--- puae_mapper_statusbar=---
 
 rem The runs: untouched, 1800 frames; or to the window's end, timing the window.
 set FRAMES=1800
