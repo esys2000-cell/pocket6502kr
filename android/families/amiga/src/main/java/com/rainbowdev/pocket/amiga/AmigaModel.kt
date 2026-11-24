@@ -33,7 +33,8 @@ enum class AmigaModel(
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
     override val slots: List<MediaSlot> get() = AmigaSlots.ALL
-    override val bootOrder: List<MediaSlot> get() = AmigaSlots.ALL
+    /** Kickstart starts from DF0. */
+    override val bootOrder: List<MediaSlot> get() = listOf(AmigaSlots.DF0)
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = AmigaKeyboard
     override val videoModes: VideoModes? get() = null

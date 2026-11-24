@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.amiga.AmigaSlots.DF0
+import com.rainbowdev.pocket.amiga.AmigaSlots.DF1
 import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
@@ -65,6 +66,26 @@ class AmigaMachineTest {
     }
 
     @Test
+    fun df1sDiskFollowsDf0sInTheListPuaeFillsTheDrivesFrom() {
+        val game = ready(mapOf(DF0.id to DISK, DF1.id to SECOND))
+        assertEquals("DF0's, then DF1's", "$DISK\n$SECOND\n", File(game.content).readText())
+        assertEquals("each in its own drive", "enabled", game.options["puae_floppy_multidrive"])
+        assertEquals("only DF0's disks swap during play", DF0.id, game.swap?.slot)
+    }
+
+    @Test
+    fun df1sDiskAloneDoesntStartTheAmigaSayingWhy() {
+        val plan = plan(mapOf(DF1.id to SECOND))
+        assertEquals(AmigaMachine.DF1_NEEDS_DF0, ((plan as GamePlan.CantStart).problem as StartProblem.Failed).reason)
+    }
+
+    @Test
+    fun eachDriveHasItsLightAndWriteProtect() {
+        assertEquals(mapOf(3 to listOf(DF0.id), 4 to listOf(DF1.id)), machine.lights)
+        assertEquals(setOf(DF0.id, DF1.id), machine.writeProtectable)
+    }
+
+    @Test
     fun withoutItsKickstartAModelDoesntStart() {
         val noRoms = plan(mapOf(DF0.id to DISK), romDirectory = folders.newFolder("empty").path)
         val reason = ((noRoms as GamePlan.CantStart).problem as StartProblem.Failed).reason
@@ -95,7 +116,6 @@ class AmigaMachineTest {
 
     @Test
     fun fastLoadingIsPuaesTurboFloppyNotTheDriveLight() {
-        assertEquals("the drive light shows on DF0", listOf(DF0.id), machine.lights[1])
         val fast = machine.fastLoading
         assertEquals("on: no rotation", mapOf("puae_floppy_speed" to "0"), fast.options(true))
         assertEquals("off: 300 RPM", mapOf("puae_floppy_speed" to "100"), fast.options(false))
@@ -103,5 +123,6 @@ class AmigaMachineTest {
 
     private companion object {
         const val DISK = "/disks/Speedball 2.adf"
+        const val SECOND = "/disks/Speedball 2 (disk 2).adf"
     }
 }

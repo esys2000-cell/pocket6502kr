@@ -21,8 +21,8 @@ import java.io.File
 /**
  * PUAE's Amiga for the libretro engine (SHARED_MODULES_DESIGN.md 17.2).
  *
- * The core loads an `.m3u` of DF0's disk, its list of disks to swap during
- * play. Each model gets its own Kickstart, copied into the core's system
+ * The core loads an `.m3u` of DF0's disk, then DF1's: PUAE puts each in
+ * its drive, and swaps DF0's during play. Each model gets its own Kickstart, copied into the core's system
  * folder under the name PUAE looks for ([AmigaModel.coreKickstart]); a
  * model is never started without it. The host keeps the time, as for the
  * other cores; FAST LOADING runs flat out while the drive light is on.
@@ -55,8 +55,8 @@ class AmigaMachine(
     /** VIEW → BORDER off: the standard screen alone ([STANDARD_SCREEN]); on, the whole overscan, as a TV showed it. */
     override val border = ScreenBorder { STANDARD_SCREEN }
 
-    /** The core's drive light (RETRO_LED_DRIVES): on while a drive's motor runs. */
-    override val lights = mapOf(LED_DRIVES to listOf(AmigaSlots.DF0.id))
+    /** Each drive's light (PUAE's RETRO_LED_DRIVE0 and 1): on while its motor runs. */
+    override val lights = mapOf(LED_DF0 to listOf(AmigaSlots.DF0.id), LED_DF1 to listOf(AmigaSlots.DF1.id))
 
     /**
      * PUAE's turbo floppy (`puae_floppy_speed` 0: the disk without its
@@ -70,7 +70,7 @@ class AmigaMachine(
     )
 
     /** A read-only `.adf` makes the Amiga's writes fail with trackdisk's 28, write-protected, as the tab did. */
-    override val writeProtectable = setOf(AmigaSlots.DF0.id)
+    override val writeProtectable = setOf(AmigaSlots.DF0.id, AmigaSlots.DF1.id)
 
     /** A packed disk goes in read-only and stays write-protected ([AmigaPackedDisks]). */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
@@ -96,8 +96,10 @@ class AmigaMachine(
         if (!copyKickstart(model, start.romDirectory, system)) {
             return GamePlan.CantStart(StartProblem.Failed("The ${model.fullName} needs its Kickstart. Add it in SYS → ROMS."))
         }
-        val disk = start.media[AmigaSlots.DF0.id]
-        val list = File(folder, GAME_FILE).apply { writeText(listOfNotNull(disk).joinToString("") { "$it\n" }) }
+        val df0 = start.media[AmigaSlots.DF0.id]
+        val df1 = start.media[AmigaSlots.DF1.id]
+        if (df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
+        val list = File(folder, GAME_FILE).apply { writeText(listOfNotNull(df0, df1).joinToString("") { "$it\n" }) }
         val options = OPTIONS + (MODEL to model.coreModel)
         return GamePlan.Ready(LibretroGame(list.path, options, system.path, MediaSwap(AmigaSlots.DF0.id, AmigaSlots.DISKS)), AmigaStartKeyboard)
     }
@@ -131,8 +133,15 @@ class AmigaMachine(
         private const val ENABLED = "enabled"
         private const val DISABLED = "disabled"
 
-        /** The core's RETRO_LED_DRIVES. */
-        private const val LED_DRIVES = 1
+        /** PUAE's RETRO_LED_DRIVE0 and RETRO_LED_DRIVE1. */
+        private const val LED_DF0 = 3
+        private const val LED_DF1 = 4
+
+        /**
+         * PUAE fills the drives from its list in order (`puae_floppy_multidrive`):
+         * DF1's disk only with one in DF0, from which the Amiga starts.
+         */
+        const val DF1_NEEDS_DF0 = "The Amiga starts from DF0. Put a disk in DF0 as well as DF1."
         private const val FLOPPY_SPEED = "puae_floppy_speed"
         /** A floppy at 300 RPM, as the Amiga's turned. */
         private const val REAL_FLOPPY = "100"
@@ -164,8 +173,9 @@ class AmigaMachine(
          * (PUAE's automatic positions, which move it to centre each game's
          * display, off: VIEW → BORDER crops a fixed [STANDARD_SCREEN]); no
          * drive clicks (PUAE's emulated floppy noise, 20% by default:
-         * `puae_floppy_sound` 100 is silent, the user's choice); no status bar
-         * drawn into the picture; and none of the core's hotkeys on a physical
+         * `puae_floppy_sound` 100 is silent, the user's choice); each disk of
+         * the list in its own drive (DF0's, then DF1's); no status bar drawn
+         * into the picture; and none of the core's hotkeys on a physical
          * keyboard (Right Ctrl would swap the joystick and the mouse, F12 show
          * the status bar): the app's screen is the app's. The RetroPad sends
          * only the stick and fire, so its buttons' own jobs (SELECT's
@@ -180,6 +190,7 @@ class AmigaMachine(
             "puae_vertical_pos" to "0",
             "puae_horizontal_pos" to "0",
             "puae_floppy_sound" to FLOPPY_SILENT,
+            "puae_floppy_multidrive" to "enabled",
             "puae_statusbar_startup" to "disabled",
             "puae_statusbar_messages" to "disabled",
             "puae_mapper_mouse_toggle" to NO_HOTKEY,
