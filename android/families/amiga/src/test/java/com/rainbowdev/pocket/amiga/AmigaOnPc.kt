@@ -61,9 +61,11 @@ class AmigaOnPc : ExternalResource() {
     fun disk(name: String): File =
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
 
-    /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING as [fastLoading] says. */
-    fun start(model: AmigaModel, content: File, fastLoading: Boolean = false) {
-        val options = AmigaMachine.OPTIONS + AmigaMachine().fastLoading.options(fastLoading) + ("puae_model" to model.coreModel)
+    /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING and VIEW → BORDER as [fastLoading] and [showBorder] say. */
+    fun start(model: AmigaModel, content: File, fastLoading: Boolean = false, showBorder: Boolean = true) {
+        val machine = AmigaMachine()
+        val options = AmigaMachine.OPTIONS + machine.fastLoading.options(fastLoading) + machine.border.options(showBorder) +
+            ("puae_model" to model.coreModel)
         val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
         val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()))

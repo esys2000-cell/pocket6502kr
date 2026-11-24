@@ -4,7 +4,7 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
-import com.rainbowdev.pocket.core.FastLoadingResult
+import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardNow
@@ -82,7 +82,7 @@ class LibretroEngineTest {
                 dialPad = dial?.let(pads::get)
             )
         }
-        override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
+        override var border: CoreBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
         override var heads = emptyMap<Int, SlotId>()
         override var fastLoading: CoreFastLoading? = CoreFastLoading.FlatOutWhileLit(setOf(DRIVE_LIGHT))
@@ -343,12 +343,12 @@ class LibretroEngineTest {
         assertEquals("no light runs it flat out", emptySet<Int>(), process.lastLoad?.loadingLights)
 
         process.coreOptions = setOf(ORB_DISK)
-        assertEquals(FastLoadingResult.Set, engine.capabilities.fastLoading!!.set(false))
+        assertEquals(SettingResult.Set, engine.capabilities.fastLoading!!.set(false))
         assertEquals(listOf("options {$ORB_DISK=real}"), process.calls.filter { it.startsWith("options") })
         assertEquals("not the host's flat out", emptyList<String>(), process.calls.filter { it.startsWith("fastLoading") })
 
         process.coreOptions = emptySet()
-        assertTrue("a core without the option refuses, and says so", engine.capabilities.fastLoading!!.set(true) is FastLoadingResult.Failed)
+        assertTrue("a core without the option refuses, and says so", engine.capabilities.fastLoading!!.set(true) is SettingResult.Failed)
     }
 
     @Test
@@ -402,6 +402,26 @@ class LibretroEngineTest {
         engine.snapshotFrame()
         assertEquals(FrameCrop.NONE, process.lastCrop)
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
+    }
+
+    @Test
+    fun aCoreThatCropsItsBorderItselfIsToldByItsOptionsAndNothingIsCropped() {
+        machine.border = CoreCropsBorder(mapOf(ORB_CROP to "none"), mapOf(ORB_CROP to "screen"), hiddenScreen = FrameSize(320, 200))
+        val start = engineStart(showBorder = false)
+        assertEquals(EngineStartResult.Started, engine.start(start))
+        val process = launcher.launched.last()
+        assertEquals("from the first frame, as VIEW → BORDER is", "screen", process.lastLoad?.game?.options?.get(ORB_CROP))
+        engine.snapshotFrame()
+        assertEquals("the core crops: the host doesn't", FrameCrop.NONE, process.lastCrop)
+        assertEquals("the picture area: its hidden screen's shape, whatever its frames", FrameSize(320, 200), engine.frameSize(start.model, showBorder = false))
+
+        process.coreOptions = setOf(ORB_CROP)
+        assertEquals(SettingResult.Set, engine.capabilities.border!!.show(true))
+        assertEquals(listOf("options {$ORB_CROP=none}"), process.calls.filter { it.startsWith("options") })
+        assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
+
+        process.coreOptions = emptySet()
+        assertTrue("a core without the option refuses, and says so", engine.capabilities.border!!.show(false) is SettingResult.Failed)
     }
 
     @Test
@@ -916,6 +936,7 @@ class LibretroEngineTest {
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
         const val ORB_DISK = "orb_disk_speed"
+        const val ORB_CROP = "orb_crop"
         const val ORB_PALETTE = "orb_palette"
         /** The Orb's deck: TAPE, taking a .tap during play. */
         val ORB_DECK = CoreTapeDeck(OrbSlots.TAPE.id, setOf("tap"))

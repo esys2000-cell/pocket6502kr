@@ -30,12 +30,13 @@ interface LibretroMachine {
      */
     val wiresControlPorts: Boolean get() = false
     /**
-     * VIEW → BORDER; null when the core has no border to hide. The core
-     * always draws its border, and hiding it crops each frame as the app
-     * reads it: changing a core's options during play can restart its
-     * machine, losing the game.
+     * VIEW → BORDER: how the core's border is hidden ([CoreBorder]); null
+     * when it has none to hide. Most crop each frame as the app reads it
+     * ([ScreenBorder]): changing a core's options during play can restart
+     * its machine, losing the game. A core that takes its crop during play,
+     * proven by its tests, crops itself ([CoreCropsBorder]).
      */
-    val border: ScreenBorder?
+    val border: CoreBorder?
     /**
      * The slots each of the core's lights (libretro's LED numbers) is for:
      * a light shows on those of its slots with media in. Empty when the
@@ -175,10 +176,28 @@ fun interface CoreMemory {
     fun read(space: String, address: Long, size: Int): ByteArray?
 }
 
-/** Where the screen is inside the border of a core's frame. */
-fun interface ScreenBorder {
+/** How VIEW → BORDER hides a core's border ([LibretroMachine.border]). */
+sealed interface CoreBorder
+
+/** The host crops it: where the screen is inside the border of the core's frame. */
+fun interface ScreenBorder : CoreBorder {
     /** What hiding the border cuts off each edge of [model]'s frame ([LibretroMachine.frameSize]). */
     fun crop(model: MachineModel): FrameCrop
+}
+
+/**
+ * The core crops it, by its options, taken during play: [shown] the whole
+ * frame ([LibretroMachine.frameSize]), [hidden] each screen cropped to what
+ * the game shows, so its frames change size from screen to screen. The
+ * picture area keeps [hiddenScreen]'s shape whatever they are, each frame
+ * fitting inside it by its own.
+ */
+data class CoreCropsBorder(val shown: Map<String, String>, val hidden: Map<String, String>, val hiddenScreen: FrameSize) : CoreBorder {
+    init {
+        require(shown.keys == hidden.keys) { "shown and hidden set the same options" }
+    }
+
+    fun options(show: Boolean): Map<String, String> = if (show) shown else hidden
 }
 
 /** Where a drive's head is: its [track], in its machine's numbering, and its [side] on a two-sided drive (0 or 1), else null. */

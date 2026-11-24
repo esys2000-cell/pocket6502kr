@@ -96,17 +96,18 @@ class MachineSettings(
         machine.ifAlive { setAudioMuted(muted) }
     }
 
-    /** VIEW → BORDER: kept, and the running machine's frames change at once. */
-    fun showBorder(show: Boolean) {
+    /** VIEW → BORDER: kept, even if the running machine refuses it, and its frames change at once. */
+    fun showBorder(show: Boolean): Change {
         store.showBorder = show
-        machine.ifAlive { capabilities.border?.show(show) }
+        val result = machine.ifAlive { capabilities.border?.show(show) }
+        return if (result is SettingResult.Failed) Change.Failed("Border change failed (code ${result.code})") else Change.Saved
     }
 
     /** SYS → FAST LOADING: kept, even if the running machine refuses it, and its loads change at once. */
     fun fastLoading(on: Boolean): Change {
         store.fastLoading = on
         val result = machine.ifAlive { capabilities.fastLoading?.set(on) }
-        return if (result is FastLoadingResult.Failed) Change.Failed("Fast loading change failed (code ${result.code})") else Change.Saved
+        return if (result is SettingResult.Failed) Change.Failed("Fast loading change failed (code ${result.code})") else Change.Saved
     }
 
     /**

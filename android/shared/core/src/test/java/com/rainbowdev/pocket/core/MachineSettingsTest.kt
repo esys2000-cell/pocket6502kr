@@ -22,11 +22,14 @@ class MachineSettingsTest {
             if (percent > 400) -1 else percent.also { applied += "speed $it" }
         override fun setVideoMode(index: Int): Int = if (index > 3) -2 else 0
         override fun setAudioMuted(muted: Boolean) { applied += "muted $muted" }
-        override fun showBorder(on: Boolean) { applied += "border $on" }
+        /** What its BORDER answers: a core that has no way to change it refuses. */
+        var borderRefused = false
+        override fun showBorder(on: Boolean): SettingResult =
+            if (borderRefused) SettingResult.Failed(-2) else SettingResult.Set.also { applied += "border $on" }
         /** What its FAST LOADING answers: a core that has no way to change it refuses. */
         var fastLoadingRefused = false
-        override fun setFastLoading(on: Boolean): FastLoadingResult =
-            if (fastLoadingRefused) FastLoadingResult.Failed(-2) else FastLoadingResult.Set.also { applied += "fast loading $on" }
+        override fun setFastLoading(on: Boolean): SettingResult =
+            if (fastLoadingRefused) SettingResult.Failed(-2) else SettingResult.Set.also { applied += "fast loading $on" }
         override fun speedLimits(model: MachineModel): IntRange =
             if (model == OrbModel.GRAND) 37..286 else 50..390
     }
@@ -142,6 +145,14 @@ class MachineSettingsTest {
         settings.fastLoading(false)
         assertEquals(listOf("fast loading false"), engine.applied)
         assertFalse(store.fastLoading)
+    }
+
+    @Test
+    fun aRefusedBorderIsKeptAndSaysSo() {
+        startMachine()
+        engine.borderRefused = true
+        assertEquals("the user is told", MachineSettings.Change.Failed("Border change failed (code -2)"), settings.showBorder(false))
+        assertFalse("kept for the next start", store.showBorder)
     }
 
     @Test

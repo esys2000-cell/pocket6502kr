@@ -46,13 +46,21 @@ class AmigaMachineTest {
         assertEquals("A500", game.options["puae_model"])
         assertEquals("a PAL Amiga (AM-a)", "PAL", game.options["puae_video_standard"])
         assertEquals("unset, PUAE looks for no Kickstart and starts AROS", "auto", game.options["puae_kickstart"])
-        assertEquals("the whole frame, every time: VIEW → BORDER crops it", "disabled", game.options["puae_crop"])
-        assertEquals("the screen where a TV showed it, not moved to centre each game", "0" to "0", game.options["puae_vertical_pos"] to game.options["puae_horizontal_pos"])
+        assertEquals("the crop is VIEW → BORDER's, set by the engine at the start", null, game.options["puae_crop"])
         assertEquals("no drive clicks: 100 is PUAE's silent", "100", game.options["puae_floppy_sound"])
         assertEquals("one picture size whatever a screen asks", "hires" to "double", game.options["puae_video_resolution"] to game.options["puae_video_vresolution"])
-        val screen = machine.border.crop(AmigaModel.A500).of(machine.frameSize(AmigaModel.A500))
-        assertEquals("BORDER off: the standard screen, 320 × 256 in hires lines doubled", FrameSize(640, 512), screen)
+        val screen = machine.border.hiddenScreen
+        assertEquals("BORDER off's picture area: the standard screen, 320 × 256 in hires lines doubled", FrameSize(640, 512), screen)
         assertEquals("the standard screen at 4:3, as a TV showed it", 4f / 3f, screen.width * machine.pixelAspect(AmigaModel.A500) / screen.height, 1e-4f)
+    }
+
+    @Test
+    fun theBorderShownIsTheWholeFrameWhereATvShowedItHiddenPuaesCrop() {
+        val border = machine.border
+        assertEquals("on: nothing cropped, the screen not moved to centre each game",
+            mapOf("puae_crop" to "disabled", "puae_vertical_pos" to "0", "puae_horizontal_pos" to "0"), border.options(true))
+        assertEquals("off: each screen cropped to the game's window, centred",
+            mapOf("puae_crop" to "auto", "puae_vertical_pos" to "auto", "puae_horizontal_pos" to "auto"), border.options(false))
     }
 
     @Test

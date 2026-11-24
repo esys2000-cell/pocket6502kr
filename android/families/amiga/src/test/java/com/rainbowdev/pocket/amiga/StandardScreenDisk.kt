@@ -5,9 +5,12 @@ package com.rainbowdev.pocket.amiga
  * display window $2C81 to $2CC1 (320 × 256), fetched from $38 to $D0, one
  * bitplane of ones, so the screen is white (COLOR01) on a black border
  * (COLOR00). It takes the machine over (interrupts and DMA off, its own
- * copper list) and stays.
+ * copper list) and stays, counting up the long at [COUNTER_AT]: a reset,
+ * which clears memory, would start it again from 0.
  */
 internal object StandardScreenDisk {
+    const val COUNTER_AT = 0xF4L
+
     /** The code; the hand assembly beside each instruction. */
     private val CODE = BootDisk.hex(
         "4BF900DFF000",     // lea     $dff000,a5          the custom chips
@@ -33,7 +36,8 @@ internal object StandardScreenDisk {
         "3B7C0FFF0182",     // move.w  #$fff,COLOR01(a5)   white
         "3B7C00000088",     // move.w  #0,COPJMP1(a5)
         "3B7C83800096",     // move.w  #$8380,DMACON(a5)   on: master, bitplanes, copper
-        "60FE"              // bra.s   *
+        "52B800F4",         // count: addq.l #1,$f4.w
+        "60FA"              // bra.s   count
     )
 
     /** The disk, as an `.adf`. */

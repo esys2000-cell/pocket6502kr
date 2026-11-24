@@ -10,12 +10,11 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
-import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
-import com.rainbowdev.pocket.libretro.ScreenBorder
+import com.rainbowdev.pocket.libretro.CoreCropsBorder
 import java.io.File
 
 /**
@@ -52,8 +51,19 @@ class AmigaMachine(
         )
     }
 
-    /** VIEW → BORDER off: the standard screen alone ([STANDARD_SCREEN]); on, the whole overscan, as a TV showed it. */
-    override val border = ScreenBorder { STANDARD_SCREEN }
+    /**
+     * VIEW → BORDER on: PUAE's whole frame, the screen where a TV showed it
+     * (its automatic positions off). Off: PUAE crops each screen to the
+     * game's own display window (Speedball 2's intro: 688 × 440), centred,
+     * which the app fits in a picture area of the standard screen's shape
+     * ([STANDARD_SCREEN]), so the area never changes size. PUAE takes the
+     * change during play, the Amiga running on (AmigaBorderTest).
+     */
+    override val border = CoreCropsBorder(
+        shown = mapOf(CROP to "disabled", VERTICAL_POSITION to "0", HORIZONTAL_POSITION to "0"),
+        hidden = mapOf(CROP to "auto", VERTICAL_POSITION to "auto", HORIZONTAL_POSITION to "auto"),
+        hiddenScreen = STANDARD_SCREEN
+    )
 
     /** Each drive's light (PUAE's RETRO_LED_DRIVE0 and 1): on while its motor runs. */
     override val lights = mapOf(LED_DF0 to listOf(AmigaSlots.DF0.id), LED_DF1 to listOf(AmigaSlots.DF1.id))
@@ -88,10 +98,7 @@ class AmigaMachine(
     override fun frameSize(model: MachineModel): FrameSize = FRAME
 
     /** The standard screen filled a TV's 4:3. */
-    override fun pixelAspect(model: MachineModel): Float {
-        val screen = STANDARD_SCREEN.of(FRAME)
-        return DISPLAY_ASPECT * screen.height / screen.width
-    }
+    override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * STANDARD_SCREEN.height / STANDARD_SCREEN.width
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = amiga(start.model)
@@ -154,12 +161,11 @@ class AmigaMachine(
         /** PUAE's whole PAL frame in hires, lines doubled (`puae_crop` disabled): the overscan a TV could show. */
         internal val FRAME = FrameSize(720, 574)
 
-        /**
-         * The standard PAL screen in [FRAME] (DIWSTRT $2C81 to DIWSTOP $2CC1,
-         * 320 × 256 in low resolution: 640 × 512), measured: x 40 to 679,
-         * y 36 to 547, with PUAE's automatic positions off.
-         */
-        internal val STANDARD_SCREEN = FrameCrop(left = 40, top = 36, right = 40, bottom = 26)
+        /** The standard PAL screen (DIWSTRT $2C81 to DIWSTOP $2CC1, 320 × 256 in low resolution) in hires, lines doubled. */
+        internal val STANDARD_SCREEN = FrameSize(640, 512)
+        private const val CROP = "puae_crop"
+        private const val VERTICAL_POSITION = "puae_vertical_pos"
+        private const val HORIZONTAL_POSITION = "puae_horizontal_pos"
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "puae_model"
@@ -171,10 +177,8 @@ class AmigaMachine(
         /**
          * Every start: PAL (AM-a); the model's own Kickstart, by the name PUAE
          * gives the model (`auto`: unset, it looks for none and starts AROS);
-         * hires with lines doubled and nothing cropped, whatever a screen
-         * asks, so every frame is [FRAME], the screen where a TV showed it
-         * (PUAE's automatic positions, which move it to centre each game's
-         * display, off: VIEW → BORDER crops a fixed [STANDARD_SCREEN]); no
+         * hires with lines doubled, whatever a screen asks (VIEW → BORDER's
+         * crop is [border]'s); no
          * drive clicks (PUAE's emulated floppy noise, 20% by default:
          * `puae_floppy_sound` 100 is silent, the user's choice); each disk of
          * the list in its own drive (DF0's, then DF1's); no status bar drawn
@@ -189,9 +193,6 @@ class AmigaMachine(
             "puae_kickstart" to "auto",
             "puae_video_resolution" to "hires",
             "puae_video_vresolution" to "double",
-            "puae_crop" to "disabled",
-            "puae_vertical_pos" to "0",
-            "puae_horizontal_pos" to "0",
             "puae_floppy_sound" to FLOPPY_SILENT,
             "puae_floppy_multidrive" to "enabled",
             "puae_statusbar_startup" to "disabled",

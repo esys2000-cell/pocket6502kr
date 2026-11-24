@@ -112,7 +112,7 @@ internal fun GameArea(
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
         val picture = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder)
-        SideEffect { surfaceState.setPictureAspect(picture.aspect) }
+        SideEffect { surfaceState.setPictureShape(picture) }
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,

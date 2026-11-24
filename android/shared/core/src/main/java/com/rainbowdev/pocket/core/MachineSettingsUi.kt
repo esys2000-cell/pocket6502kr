@@ -69,7 +69,7 @@ class MachineSettingsUi(
     fun setShowBorder(show: Boolean) {
         if (show == shown.current.showBorder) return
         shown.update { it.copy(showBorder = show) }
-        settings.showBorder(show)
+        report(settings.showBorder(show))
     }
 
     /**

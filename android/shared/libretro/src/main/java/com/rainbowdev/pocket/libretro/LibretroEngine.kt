@@ -13,7 +13,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FastLoadingPort
-import com.rainbowdev.pocket.core.FastLoadingResult
+import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
@@ -105,7 +105,7 @@ class LibretroEngine(
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }
-        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading)
+        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading).bordered(start.settings.showBorder)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
@@ -170,8 +170,10 @@ class LibretroEngine(
 
     override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
 
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
-        cropFor(model, showBorder).of(machine.frameSize(model))
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when (val border = machine.border) {
+        is CoreCropsBorder -> if (showBorder) machine.frameSize(model) else border.hiddenScreen
+        is ScreenBorder, null -> cropFor(model, showBorder).of(machine.frameSize(model))
+    }
 
     override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
 
@@ -186,8 +188,9 @@ class LibretroEngine(
     /** What the frames lose now: the border, when it's hidden. */
     private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
 
+    /** What the host crops off: a border it hides itself ([ScreenBorder]); nothing when the core crops ([CoreCropsBorder]). */
     private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCrop =
-        machine.border?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
+        (machine.border as? ScreenBorder)?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
 
     override fun setAudioMuted(muted: Boolean) {
         process?.setMuted(muted)
@@ -376,7 +379,16 @@ class LibretroEngine(
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
-        border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        border = when (val border = machine.border) {
+            is ScreenBorder -> BorderPort { show -> showBorder = show; SettingResult.Set }
+            is CoreCropsBorder -> BorderPort { show ->
+                val running = live() ?: return@BorderPort SettingResult.Failed(NOT_RUNNING)
+                if (!running.setOptions(border.options(show))) return@BorderPort SettingResult.Failed(refuse(CANT_HIDE_BORDER))
+                showBorder = show
+                SettingResult.Set
+            }
+            null -> null
+        },
         videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
         keyboardNow = KeyboardNowPort(::readKeyboard),
@@ -390,11 +402,11 @@ class LibretroEngine(
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
         fastLoading = when (val fast = machine.fastLoading) {
             is CoreFastLoading.FlatOutWhileLit -> FastLoadingPort { on ->
-                live()?.let { it.setFastLoading(on); FastLoadingResult.Set } ?: FastLoadingResult.Failed(NOT_RUNNING)
+                live()?.let { it.setFastLoading(on); SettingResult.Set } ?: SettingResult.Failed(NOT_RUNNING)
             }
             is CoreFastLoading.ByOptions -> FastLoadingPort { on ->
-                val running = live() ?: return@FastLoadingPort FastLoadingResult.Failed(NOT_RUNNING)
-                if (running.setOptions(fast.options(on))) FastLoadingResult.Set else FastLoadingResult.Failed(refuse(CANT_LOAD_FAST))
+                val running = live() ?: return@FastLoadingPort SettingResult.Failed(NOT_RUNNING)
+                if (running.setOptions(fast.options(on))) SettingResult.Set else SettingResult.Failed(refuse(CANT_LOAD_FAST))
             }
             null -> null
         },
@@ -410,6 +422,14 @@ class LibretroEngine(
         val both = options.keys intersect fast.on.keys
         require(both.isEmpty()) { "the game sets FAST LOADING's options $both: they're LibretroMachine.fastLoading's alone" }
         return copy(options = options + fast.options(on))
+    }
+
+    /** [this] game with VIEW → BORDER's options as [show] says, for a core that crops its border itself ([CoreCropsBorder]). */
+    private fun LibretroGame.bordered(show: Boolean): LibretroGame {
+        val border = machine.border as? CoreCropsBorder ?: return this
+        val both = options.keys intersect border.shown.keys
+        require(both.isEmpty()) { "the game sets VIEW → BORDER's options $both: they're LibretroMachine.border's alone" }
+        return copy(options = options + border.options(show))
     }
 
     /** [this] game with the options that wire its ports, which are [ports]' alone. */
@@ -476,7 +496,7 @@ class LibretroEngine(
     private fun readText(screen: CoreTextScreen): TextGrid? {
         val running = process?.takeUnless { it.gone } ?: return null
         val shown = model ?: return null
-        val area = machine.border?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
+        val area = (machine.border as? ScreenBorder)?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
         return screen.read(running::readMemory, area)
     }
 
@@ -563,6 +583,7 @@ class LibretroEngine(
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
         const val CANT_LOAD_FAST = "The machine wouldn't change how fast it loads."
+        const val CANT_HIDE_BORDER = "The machine wouldn't change its border."
         const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."
