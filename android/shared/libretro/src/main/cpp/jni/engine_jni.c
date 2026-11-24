@@ -120,7 +120,7 @@ static void on_audio(const int16_t *samples, size_t frames) {
 
 JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLoad(
         JNIEnv *env, jobject self, jstring core, jstring content, jstring system, jstring save, jobjectArray keys,
-        jobjectArray values, jintArray typing, jint loading_lights) {
+        jobjectArray values, jintArray typing, jint loading_lights, jint pacing) {
     (void)self;
     clear_message();
     java_options options;
@@ -153,6 +153,7 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeLo
     typing_init(table, lr_key);
     strokes_init(lr_key);
     runner_set_loading_lights((uint32_t)loading_lights);
+    runner_set_pacing(pacing == RUNNER_PACED_BY_CORE ? RUNNER_PACED_BY_CORE : RUNNER_PACED_BY_HOST);
     sound_out_open(lr_sample_rate());
     return LR_OK;
 }

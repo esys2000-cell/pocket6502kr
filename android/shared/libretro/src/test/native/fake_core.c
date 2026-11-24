@@ -4,6 +4,7 @@
 
 #include "fake_core.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -277,8 +278,14 @@ static void draw(void) {
             picture[y * PITCH_PIXELS + x] = ((ram.frames & 0xfff) << 12) | (y * FAKE_WIDTH + x);
 }
 
+_Static_assert(offsetof(fake_ram, frames_fast_forwarded) == FAKE_RAM_FAST_FORWARDED,
+               "FakeCore.Ram reads frames_fast_forwarded at FAKE_RAM_FAST_FORWARDED");
+
 RETRO_API void retro_run(void) {
     bool changed = false;
+    bool fast_forwarding = false;
+    if (environment(RETRO_ENVIRONMENT_GET_FASTFORWARDING, &fast_forwarding) && fast_forwarding)
+        ram.frames_fast_forwarded++;
     if (environment(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed) read_option();
     input_poll();
     for (unsigned port = 0; port < FAKE_PORTS; port++) {

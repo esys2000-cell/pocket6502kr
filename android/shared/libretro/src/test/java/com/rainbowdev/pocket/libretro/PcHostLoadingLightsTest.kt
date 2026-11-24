@@ -10,9 +10,10 @@ import org.junit.rules.TemporaryFolder
 
 /**
  * The engine's native code on the PC, fast loading on: while a loading
- * light is on, frames run back to back; once it's off, at the core's own
- * rate again; with fast loading off, at that rate whatever the light. The
- * fake core's drive light is on while its tray is shut.
+ * light is on, frames run back to back, and the core is told the frontend
+ * is fast-forwarding; once it's off, at the core's own rate again, and not
+ * told; with fast loading off, at that rate whatever the light. The fake
+ * core's drive light is on while its tray is shut.
  */
 @Category(PcHostTest::class)
 class PcHostLoadingLightsTest {
@@ -47,19 +48,23 @@ class PcHostLoadingLightsTest {
     }
 
     private fun assertFlatOut(during: String) {
-        val frames = framesInASecond()
+        val (frames, fastForwarded) = framesInASecond()
         assertTrue("$frames frames in a second $during", frames > 10 * FakeCore.FPS)
+        assertTrue("told it was fast-forwarding on $fastForwarded of $frames frames $during", fastForwarded > 10 * FakeCore.FPS)
     }
 
     private fun assertOwnPace(during: String) {
-        val frames = framesInASecond()
+        val (frames, fastForwarded) = framesInASecond()
         assertTrue("$frames frames in a second $during", frames <= 2 * FakeCore.FPS)
+        assertTrue("told it was fast-forwarding on $fastForwarded frames $during", fastForwarded <= 1)
     }
 
-    private fun framesInASecond(): Int {
-        val first = game.ram().frames
+    /** The frames run in a second, and those on which the core was told the frontend is fast-forwarding. */
+    private fun framesInASecond(): Pair<Int, Int> {
+        val first = game.ram()
         Thread.sleep(1000)
-        return game.ram().frames - first
+        val then = game.ram()
+        return (then.frames - first.frames) to (then.framesFastForwarded - first.framesFastForwarded)
     }
 
     private companion object {

@@ -43,10 +43,14 @@ object FakeCore {
         fun mouseMoved(port: Int) = ram.getInt(MOUSE + 12 + 4 * port) to ram.getInt(MOUSE + 20 + 4 * port)
         /** Where [port]'s analog [stick] was on the last frame, across and down. */
         fun analog(port: Int, stick: Int) = (MOUSE + 28 + 8 * port + 4 * stick).let { at -> ram.getShort(at).toInt() to ram.getShort(at + 2).toInt() }
+        /** The frames on which the host said it was fast-forwarding. */
+        val framesFastForwarded = ram.getInt(FAST_FORWARDED)
 
         private companion object {
             const val MAX_KEYS = 64
             const val MOUSE = 52 + 8 * MAX_KEYS
+            /** fake_core.h's FAKE_RAM_FAST_FORWARDED, which fake_core.c checks against the struct. */
+            const val FAST_FORWARDED = 884
         }
     }
 }

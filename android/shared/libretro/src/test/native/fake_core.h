@@ -84,4 +84,7 @@ typedef struct {
     char system_dir[128];                  // the system folder, read as the game loaded through the pointer retro_init was given
     uint32_t sector_read_as;               // the last sector its drive was given to read as given, or 0
     uint8_t sector_bytes[FAKE_SECTOR_SIZE];  // and what it reads as
+    uint32_t frames_fast_forwarded;        // frames on which the frontend said it was fast-forwarding (GET_FASTFORWARDING)
 } fake_ram;
+// Where FakeCore.Ram reads frames_fast_forwarded (fake_core.c checks it).
+#define FAKE_RAM_FAST_FORWARDED 884

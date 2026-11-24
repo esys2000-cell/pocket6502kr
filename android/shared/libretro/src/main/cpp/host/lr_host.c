@@ -181,6 +181,7 @@ static void declare_variables(const struct retro_variable *vars) {
 static fb_region *frames;
 static bool told_frame_too_big;
 static uint32_t lights;
+static bool fast_forwarding;
 
 static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     switch (pixel_format) {
@@ -246,6 +247,8 @@ void lr_set_frame_region(fb_region *region) {
 // The core's LEDs, kept beside the frame for the app's process to read.
 
 uint32_t lr_lights(void) { return lights; }
+
+void lr_set_fast_forwarding(bool on) { fast_forwarding = on; }
 
 static void set_led_state(int led, int state) {
     if (led < 0 || led >= 32) return;
@@ -512,6 +515,9 @@ static bool environment(unsigned cmd, void *data) {
         return true;
     case RETRO_ENVIRONMENT_GET_LANGUAGE:
         *(unsigned *)data = RETRO_LANGUAGE_ENGLISH;
+        return true;
+    case RETRO_ENVIRONMENT_GET_FASTFORWARDING:
+        *(bool *)data = fast_forwarding;
         return true;
     case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK:
         keyboard_cb = *(const struct retro_keyboard_callback *)data;
@@ -903,5 +909,6 @@ void lr_close(void) {
     frames = NULL;
     told_frame_too_big = false;
     lights = 0;
+    fast_forwarding = false;
     n_regions = 0;
 }

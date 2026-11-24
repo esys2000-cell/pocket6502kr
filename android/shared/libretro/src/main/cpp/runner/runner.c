@@ -26,6 +26,7 @@ static bool running, stopping, paused;
 static int speed = 100;
 static uint32_t loading_lights;
 static bool fast_loading;
+static runner_pacing pacing = RUNNER_PACED_BY_HOST;
 static bool loading;
 static runner_job job;
 static void *job_context;
@@ -76,7 +77,9 @@ static void *emulate(void *unused) {
         }
         int64_t now = now_ns();
         loading = fast_loading && (lr_lights() & loading_lights) != 0;
-        if (loading) next = now;
+        lr_set_fast_forwarding(loading);
+        // Back to back: for a load, or for a core whose own waits set the pace.
+        if (loading || pacing == RUNNER_PACED_BY_CORE) next = now;
         if (now < next) {
             struct timespec until = at(next);
             pthread_cond_timedwait(&changed, &lock, &until);
@@ -141,6 +144,14 @@ void runner_set_loading_lights(uint32_t lights) {
     pthread_once(&made, make_cond);
     pthread_mutex_lock(&lock);
     loading_lights = lights;
+    pthread_cond_broadcast(&changed);
+    pthread_mutex_unlock(&lock);
+}
+
+void runner_set_pacing(runner_pacing to) {
+    pthread_once(&made, make_cond);
+    pthread_mutex_lock(&lock);
+    pacing = to;
     pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&lock);
 }

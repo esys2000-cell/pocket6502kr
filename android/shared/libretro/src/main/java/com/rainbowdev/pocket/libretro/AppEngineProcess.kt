@@ -38,7 +38,8 @@ internal class AppEngineProcess(
             options.map { it.key }.toTypedArray(),
             options.map { it.value }.toTypedArray(),
             load.typing.hostPairs(),
-            load.loadingLightsMask()
+            load.loadingLightsMask(),
+            load.framePacing.hostCode
         )
         HostCodes.loadProblem(code)?.let { LoadResult.NotLoaded(it, engine.lastMessage()) } ?: attachFrames()
     }

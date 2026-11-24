@@ -28,6 +28,16 @@ void runner_set_speed(int percent);
 void runner_set_loading_lights(uint32_t lights);
 // SYS → FAST LOADING: loads run back to back, or at the speed; off until set.
 void runner_set_fast_loading(bool on);
+// Who keeps a frame's time. The host, for most cores: the thread waits for
+// each frame's turn at the core's rate times the speed. The core, for one
+// that waits inside retro_run until its frame is due: the thread runs its
+// frames back to back and the core's waits set the pace, as two clocks
+// would fight. Either way, a load with fast loading on runs flat out, and
+// the core is told it's fast-forwarding (lr_set_fast_forwarding), so one
+// that keeps its own time stops waiting. The values are FramePacing's
+// (FramePacing.kt). The host's until set.
+typedef enum { RUNNER_PACED_BY_HOST = 0, RUNNER_PACED_BY_CORE = 1 } runner_pacing;
+void runner_set_pacing(runner_pacing pacing);
 // Frames are running back to back for a loading light. Emulator thread:
 // the core's sound arrives on it, during the frame.
 bool runner_loading(void);

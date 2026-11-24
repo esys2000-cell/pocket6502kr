@@ -111,7 +111,7 @@ class LibretroEngine(
             OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
         }
         saveFolder.mkdirs()
-        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
+        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights, machine.framePacing))) {
             ReadyResult.Ready -> Unit
             is ReadyResult.NotLoaded -> {
                 opened.close()
