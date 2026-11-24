@@ -38,6 +38,8 @@ class RomCatalogTest {
             RomValidationState.INVALID_HASH,
             RomCatalog.validate(file, matchingSpec.copy(sha256 = "00"))
         )
+        val otherDump = matchingSpec.copy(size = 4, sha256 = "00", otherImages = listOf(RomImage(3, matchingSpec.sha256)))
+        assertEquals("another dump of the ROM is it too", RomValidationState.VALID, RomCatalog.validate(file, otherDump))
     }
 
     /** A machine ROM for [model], optional ([RomNeed.Optional]) or not. */
@@ -157,8 +159,29 @@ class RomCatalogTest {
     }
 
     @Test
+    fun aRomIsFoundByItsContentsWhateverItsCalled() {
+        val basic = file("My BASIC (1983).rom", BASIC)
+        val kernal = file("kernal-901227-03.bin", KERNAL)
+        val search = catalog.findIn(listOf(basic, kernal))
+        assertEquals("each kept under the name its engine reads", mapOf("basic.bin" to basic, "kernal.bin" to kernal), search.found)
+        assertTrue(search.complete)
+    }
+
+    @Test
+    fun aFileOfARomsSizeButOtherContentsIsntIt() {
+        val lookalike = file("basic.bin", RomImage(BASIC.size, hash(99)))
+        assertEquals("named as it is, but not its bytes", emptyMap<String, Entry>(), catalog.findIn(listOf(lookalike)).found)
+    }
+
+    @Test
+    fun anotherDumpOfARomIsFoundAsIt() {
+        val twice = file("kernal stored twice.rom", KERNAL_TWICE)
+        assertEquals(mapOf("kernal.bin" to twice), catalog.findIn(listOf(twice)).found)
+    }
+
+    @Test
     fun aRomInASubfolderIsFound() {
-        val basic = file("basic.bin")
+        val basic = file("basic", BASIC)
         val search = catalog.findIn(listOf(folder("Machines", folder("Firmware", basic))))
         assertEquals(mapOf("basic.bin" to basic), search.found)
         assertTrue(search.complete)
@@ -166,31 +189,65 @@ class RomCatalogTest {
 
     @Test
     fun theCopyNearestTheTopWins() {
-        val top = file("BASIC.BIN")
-        assertSame(top, catalog.findIn(listOf(folder("A", file("basic.bin")), top)).found["basic.bin"])
-        val shallower = file("basic.bin")
-        val search = catalog.findIn(listOf(folder("A", folder("Deep", file("basic.bin"))), folder("Z", shallower)))
+        val top = file("z top", BASIC)
+        assertSame(top, catalog.findIn(listOf(folder("A", file("a deeper", BASIC)), top)).found["basic.bin"])
+        val shallower = file("basic", BASIC)
+        val search = catalog.findIn(listOf(folder("A", folder("Deep", file("basic", BASIC))), folder("Z", shallower)))
         assertSame(shallower, search.found["basic.bin"])
     }
 
     @Test
     fun aSubfolderThatCantBeReadIsSkippedAndSaidSo() {
-        val kernal = file("kernal.bin")
+        val kernal = file("kernal", KERNAL)
         val search = catalog.findIn(listOf(unreadable("Locked"), kernal))
         assertEquals(mapOf("kernal.bin" to kernal), search.found)
         assertFalse(search.complete)
     }
 
-    private class Entry(override val name: String, override val isFile: Boolean, private val inside: List<Entry>?) :
-        RomFolderEntry<Entry> {
+    @Test
+    fun aFileThatCantBeReadIsSkippedAndSaidSo() {
+        val search = catalog.findIn(listOf(file("locked", RomImage(BASIC.size, ""), readable = false)))
+        assertEquals(emptyMap<String, Entry>(), search.found)
+        assertFalse("its ROM may be in it: an earlier copy is kept", search.complete)
+    }
+
+    @Test
+    fun aFileOfNoRomsSizeIsntRead() {
+        val notes = file("notes.txt", RomImage(3, hash(1)))
+        catalog.findIn(listOf(notes))
+        assertEquals("no ROM is 3 bytes: nothing to read it for", 0, notes.reads)
+    }
+
+    private class Entry(
+        override val name: String,
+        override val isFile: Boolean,
+        private val inside: List<Entry>?,
+        override val size: Long = 0,
+        private val hash: String? = null
+    ) : RomFolderEntry<Entry> {
+        /** How often its contents were read for their hash. */
+        var reads = 0
+            private set
+
+        override fun sha256(): String? = hash.also { reads++ }
         override fun entries() = inside
     }
 
-    private fun file(name: String) = Entry(name, isFile = true, inside = null)
+    private fun file(name: String, image: RomImage, readable: Boolean = true) =
+        Entry(name, isFile = true, inside = null, size = image.size, hash = image.sha256.takeIf { readable })
     private fun folder(name: String, vararg inside: Entry) = Entry(name, isFile = false, inside = inside.toList())
     private fun unreadable(name: String) = Entry(name, isFile = false, inside = null)
 
-    private val catalog = RomCatalog(listOf("basic.bin", "kernal.bin").map {
-        RomSpec(canonicalName = it, size = 1, sha256 = "", models = setOf(OrbModel.MARK_III), usage = it, kind = RomKind.MACHINE)
-    })
+    private companion object {
+        fun hash(n: Int) = n.toString().padStart(64, '0')
+        val BASIC = RomImage(8_192, hash(1))
+        val KERNAL = RomImage(16_384, hash(2))
+        /** The kernal stored twice over, as Kickstart 1.3 often is. */
+        val KERNAL_TWICE = RomImage(32_768, hash(3))
+    }
+
+    private val catalog = RomCatalog(listOf(
+        RomSpec("basic.bin", BASIC.size, BASIC.sha256, setOf(OrbModel.MARK_III), "BASIC", RomKind.MACHINE),
+        RomSpec("kernal.bin", KERNAL.size, KERNAL.sha256, setOf(OrbModel.MARK_III), "KERNAL", RomKind.MACHINE, otherImages = listOf(KERNAL_TWICE))
+    ))
 }
