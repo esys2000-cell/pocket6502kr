@@ -129,7 +129,9 @@ class HintKeysTest {
             // 2026-11 (feat/atari-family): the game page's MODEL/ROM line, for every machine
             "page_starts_on",
             // 2026-11 (feat/atarimania-library): a strip joystick's ⚙
-            "editor_joystick_gear"
+            "editor_joystick_gear",
+            // 2026-11-24 (feat/apple-catalog-models): the game page's box, SYS and GAME explained, ROM in it
+            "page_starts_on_sys_game"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
@@ -143,7 +145,9 @@ class HintKeysTest {
             // 2026-11-22: ROM SETUP's HELP hint is one text for every machine, under the bare key
             "rom_help.c64", "rom_help.atari",
             // 2026-11-22: the ROM choice hints are shared, for any machine with ROMs to choose from
-            "page_iigs_rom", "rom_iigs_two"
+            "page_iigs_rom", "rom_iigs_two",
+            // 2026-11-24 (feat/apple-catalog-models): the box's two hints are one, which explains SYS and GAME
+            "page_starts_on", "page_rom_choice"
         )
     }
 }

@@ -107,15 +107,9 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_STARTS_ON,
             target = HintTarget.PAGE_STARTS_ON,
             title = "WHAT IT STARTS ON",
-            text = "BOOT starts this game on what this box says. Tap it to choose another model or ROM " +
-                "for this game alone.",
+            text = "SYS is the model in SYS → MODEL. GAME is the model Pocket6502 knows this game runs on. " +
+                "Tap to choose another model or ROM for this game alone.",
             gesture = HintGesture.TAP
-        ),
-        HintSpec(
-            id = HintId.PAGE_ROM_CHOICE,
-            target = HintTarget.PAGE_ROM_CHOICE,
-            title = "WHICH ROM IT STARTS ON",
-            text = "If this game won't start, tap here and choose another ROM. BOOT will then always start it on that one."
         ),
         HintSpec(
             id = HintId.PAGE_NO_PICTURE,
