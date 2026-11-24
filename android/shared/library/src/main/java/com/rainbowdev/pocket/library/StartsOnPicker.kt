@@ -76,7 +76,7 @@ internal class StartsOn(
     val modelCaption: String?
         get() = when (model) {
             GameChoice.Default ->
-                if (catalogModel != null) "Starts on the ${startsOn.label}, which this game needs"
+                if (catalogModel != null) "Starts on the ${startsOn.label}, which every version of this game runs on"
                 else "Starts on the ${startsOn.label}, the model chosen in SYS → MODEL"
             is GameChoice.Own -> null
         }

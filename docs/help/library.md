@@ -205,10 +205,11 @@ The change is saved straight away. It only affects this game.
     This is how every game starts until you change it.
 - **A model's name** - the game always starts on that model. Your other games
     don't change.
-- **GAME** - shown instead of SYS when the game needs one particular model,
-    for example an Atari game that needs the 130XE's extra memory. The game
-    starts on that model. If you chose PAL or NTSC in SYS → MODEL, it keeps
-    your choice.
+- **GAME** - shown instead of SYS when the game doesn't run on every model.
+    The game starts on a model that every version of it runs on, for example
+    the 130XE for an Atari game that needs its extra memory. The window says
+    which model. If you chose PAL or NTSC in SYS → MODEL, it keeps your
+    choice.
 
 **ROM** (on machines whose games can need different ROMs):
 

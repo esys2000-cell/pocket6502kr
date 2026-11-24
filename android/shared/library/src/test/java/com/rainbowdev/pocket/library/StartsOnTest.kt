@@ -27,7 +27,7 @@ class StartsOnTest {
     fun withACatalogModelTheDefaultIsTheGamesAndSaysWhy() {
         val game = starts(catalog = OrbModel.MARK_III)
         assertEquals("GAME", game.modelDefault)
-        assertEquals("Starts on the ${OrbModel.MARK_III.label}, which this game needs", game.modelCaption)
+        assertEquals("Starts on the ${OrbModel.MARK_III.label}, which every version of this game runs on", game.modelCaption)
     }
 
     @Test
