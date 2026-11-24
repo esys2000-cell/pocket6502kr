@@ -32,7 +32,8 @@ object AmigaFamily {
         val saveFolder = File(folder, "saves")
         return MachineFamily(
             id = "amiga",
-            maker = "COMMODORE",
+            // Its own heading in SYS → MODEL, apart from the C64's COMMODORE.
+            maker = "AMIGA",
             machines = FamilyMachines(
                 models = AmigaModel.CATALOG,
                 slots = AmigaSlots.ALL,

@@ -56,7 +56,7 @@ class AmigaMachine(
         PortOccupant.Empty -> NOTHING
     }
 
-    /** None to hide: the core crops the overscan itself. */
+    /** None to hide: the core crops the overscan itself ([OPTIONS]). */
     override val border: ScreenBorder? = null
 
     /** The core's drive light (RETRO_LED_DRIVES): on while a drive's motor runs. */
@@ -132,11 +132,14 @@ class AmigaMachine(
         /**
          * Every start: PAL (AM-a); sound at 44.1 kHz, set rather than left to
          * the core's auto (on the phone it made 48 kHz's worth while saying
-         * 44.1, the spike); no status line drawn into the picture; the core's
+         * 44.1, the spike); the overscan cropped to what each screen draws
+         * (Speedball 2's match: 640×402 of the 752×576 frame), so the game
+         * fills the view; no status line drawn into the picture; the core's
          * own on-screen keyboard off (the app has its own).
          */
         val OPTIONS = mapOf(
             "amiberry_video_standard" to "pal",
+            "amiberry_crop_overscan" to "enabled",
             "amiberry_audio_rate" to "44100",
             "amiberry_statusline" to "disabled",
             "amiberry_on_screen_keyboard" to "disabled"

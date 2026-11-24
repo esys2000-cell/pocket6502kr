@@ -45,6 +45,7 @@ class AmigaMachineTest {
         assertEquals("A500", game.options["amiberry_model"])
         assertEquals("a PAL Amiga (AM-a)", "pal", game.options["amiberry_video_standard"])
         assertEquals("44.1 kHz, set: on the phone auto made 48 kHz's worth", "44100", game.options["amiberry_audio_rate"])
+        assertEquals("the overscan cropped, so the game fills the view", "enabled", game.options["amiberry_crop_overscan"])
     }
 
     @Test

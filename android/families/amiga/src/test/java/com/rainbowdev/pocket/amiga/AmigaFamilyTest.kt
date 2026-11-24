@@ -21,6 +21,7 @@ class AmigaFamilyTest {
     fun anAppTakesItAsItsFamily() {
         val app = AppMachines(listOf(family))
         assertEquals("the A500 first", AmigaModel.A500, app.models.default)
+        assertEquals("SYS → MODEL's heading, not the C64's COMMODORE", "AMIGA", family.maker)
         assertEquals(FrameSize(752, 576), app.startFrame)
         assertEquals("normal speed only: Amiberry keeps the time (AM-f)", listOf(100), AmigaModel.A500.speeds.presets)
     }
