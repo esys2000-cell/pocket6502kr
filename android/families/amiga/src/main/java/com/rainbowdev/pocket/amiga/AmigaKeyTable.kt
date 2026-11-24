@@ -3,7 +3,7 @@ package com.rainbowdev.pocket.amiga
 import com.rainbowdev.pocket.libretro.KeyStroke
 import com.rainbowdev.pocket.libretro.TypingTable
 
-/** The Amiga's keys, as Amiberry's libretro core reads them ([AmigaKeyboard]). */
+/** The Amiga's keys, as PUAE's keymap reads them ([AmigaKeyboard]). */
 internal object AmigaKeyTable {
     /** F1 to F10, the Amiga's row of function keys. */
     val FUNCTION_KEYS = (1..10).map { "F$it" }
@@ -24,7 +24,7 @@ internal object AmigaKeyTable {
         "RALT" to Retrok.RALT,
         "LAMIGA" to Retrok.LSUPER,
         "RAMIGA" to Retrok.RSUPER,
-        "HELP" to Retrok.PAGEDOWN,
+        "HELP" to Retrok.HELP,
         "↑" to Retrok.UP,
         "↓" to Retrok.DOWN,
         "←" to Retrok.LEFT,
@@ -69,6 +69,10 @@ internal object Retrok {
     const val DOWN = 274
     const val RIGHT = 275
     const val LEFT = 276
+    const val INSERT = 277
+    const val HOME = 278
+    const val END = 279
+    const val PAGEUP = 280
     const val PAGEDOWN = 281
     const val F1 = 282
     const val CAPSLOCK = 301
@@ -80,4 +84,5 @@ internal object Retrok {
     const val LALT = 308
     const val LSUPER = 311
     const val RSUPER = 312
+    const val HELP = 315
 }

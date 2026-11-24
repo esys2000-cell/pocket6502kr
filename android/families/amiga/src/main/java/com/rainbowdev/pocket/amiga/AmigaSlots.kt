@@ -5,9 +5,9 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.SlotId
 
 /**
- * The Amiga's internal floppy drive, DF0 (SHARED_MODULES_DESIGN.md 17.2).
- * The core has one drive and swaps its disks there. Hard drives and WHDLoad
- * come in stage 2; `.ipf` needs CAPSImage, whose licence is non-commercial,
+ * The Amiga's internal floppy drive, DF0 (SHARED_MODULES_DESIGN.md 17.2),
+ * where the core swaps its disks. PUAE has DF1 to DF3 too, the external
+ * drives: not offered yet. Hard drives and WHDLoad come in stage 2; `.ipf` needs CAPSImage, whose licence is non-commercial,
  * so it isn't taken.
  */
 object AmigaSlots {
@@ -20,7 +20,7 @@ object AmigaSlots {
     /** A double-density floppy is 880 KB; an `.adz` or `.dms` is smaller, a long-track `.adf` a little bigger. */
     const val LARGEST_BYTES = 2L * 1024 * 1024
 
-    /** No WRITE PROTECT yet: whether Amiberry's libretro core takes it is to be checked. */
+    /** No WRITE PROTECT yet: whether PUAE takes it during play is to be checked. */
     val DF0 = MediaSlot(
         SlotId(30), MediaKind.FLOPPY, "DF0", DISKS, boots = true,
         hasLight = true, takesWriteProtect = false, maxBytes = LARGEST_BYTES, filePrefix = "_amiga_df0", unnamedFile = "disk.adf"

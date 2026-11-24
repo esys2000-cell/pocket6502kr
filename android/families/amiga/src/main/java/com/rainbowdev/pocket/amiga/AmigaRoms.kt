@@ -8,12 +8,12 @@ import com.rainbowdev.pocket.roms.RomSpec
 /**
  * Each Amiga's Kickstart, required (SHARED_MODULES_DESIGN.md 17.2, AM-b):
  * no stand-in, as AROS boots its own screen and few games. Found in the
- * ROM folder by its contents, whatever its name, and kept under the name
- * Amiberry looks for (`find_kickstart_in_system_dir`), so a model is only
- * ever given its own: a 68020 Kickstart on the A500 stops the machine.
+ * ROM folder by its contents, whatever its name; a start copies only the
+ * model's own to the core ([AmigaModel.coreKickstart]): a 68020 Kickstart
+ * on the A500 stops the machine.
  */
 object AmigaRoms {
-    /** Kickstart 1.3 (rev 34.5), CRC32 c4f0f55f, as Amiberry's ROM table has it. */
+    /** Kickstart 1.3 (rev 34.5), CRC32 c4f0f55f, as UAE's ROM table has it. */
     val KICKSTART_13 = RomSpec(
         canonicalName = "kick13.rom", size = 262_144,
         sha256 = "ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53",

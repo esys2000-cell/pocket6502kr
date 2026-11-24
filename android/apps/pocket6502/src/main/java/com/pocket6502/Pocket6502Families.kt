@@ -13,15 +13,13 @@ object Pocket6502Families {
     /**
      * The Apple first: its default model, video mode, settings and profile
      * format are the app's. [filesDir]: the app's own files folder;
-     * [processes]: its one [EngineProcesses]; [android]: the phone's
-     * Android version (Build.VERSION.SDK_INT), as the Amiga needs Android 9
-     * ([AmigaFamily.MINIMUM_ANDROID]) and isn't offered before.
+     * [processes]: its one [EngineProcesses].
      */
-    fun create(filesDir: File, processes: EngineProcesses, android: Int): List<MachineFamily> =
-        listOfNotNull(
+    fun create(filesDir: File, processes: EngineProcesses): List<MachineFamily> =
+        listOf(
             AppleFamily.create(filesDir),
             CommodoreFamily.create(filesDir, processes),
             AtariFamily.create(filesDir, processes),
-            AmigaFamily.create(filesDir, processes).takeIf { android >= AmigaFamily.MINIMUM_ANDROID }
+            AmigaFamily.create(filesDir, processes)
         )
 }

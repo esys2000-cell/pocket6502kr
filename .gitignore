@@ -6,6 +6,8 @@
 /vice-libretro/
 # atari800's libretro port (the Atari 8-bit), a git checkout at the pinned commit.
 /atari800-libretro/
+# PUAE, the Amiga's libretro core, a git checkout at the pinned commit.
+/libretro-uae/
 /amiberry/
 
 # Project-internal docs (not for public repo). They live in notes/, a

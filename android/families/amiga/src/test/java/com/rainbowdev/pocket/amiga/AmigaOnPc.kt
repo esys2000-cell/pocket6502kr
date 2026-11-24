@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.libretro.EngineProcess
-import com.rainbowdev.pocket.libretro.FramePacing
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LoadResult
@@ -19,10 +18,10 @@ import org.junit.runners.model.Statement
 import java.io.File
 
 /**
- * Amiberry's core (built for the PC by buildPcCore) in pcTest's JVM, as a
+ * PUAE's core (built for the PC by buildPcCore) in pcTest's JVM, as a
  * test's rule: a game of the test's own, the one its test class may have
- * ([PcHostTest]), paced by the core as the family's will be
- * ([FramePacing.CORE]). The Amiga's memory is read at its own addresses
+ * ([PcHostTest]), with the family's own options ([AmigaMachine.OPTIONS]),
+ * paced by the host as the family's is. The Amiga's memory is read at its own addresses
  * through the core's memory map. Without the core (tools/fetch-engines.sh)
  * the test is skipped, saying so; [kickstart] and [disk] skip it without
  * the user's own ROMs and disks (roms/amiga, disks/amiga).
@@ -38,18 +37,18 @@ class AmigaOnPc : ExternalResource() {
         folders.apply(super.apply(base, description), description)
 
     override fun before() {
-        assumeTrue("no PC build of Amiberry's core at $core (tools/fetch-engines.sh)", core.isFile)
+        assumeTrue("no PC build of PUAE's core at $core (tools/fetch-engines.sh)", core.isFile)
     }
 
     override fun after() {
         launched?.close()
     }
 
-    /** The user's Kickstart [name] (roms/amiga), put in the system folder under [as]; skips the test without it. */
-    fun kickstart(name: String, `as`: String) {
+    /** The user's Kickstart [name] (roms/amiga), put in the system folder as [model]'s; skips the test without it. */
+    fun kickstart(name: String, model: AmigaModel) {
         val rom = File(System.getProperty(ROMS_PROPERTY).orEmpty(), name)
         assumeTrue("no Kickstart $rom (the user's own; roms/amiga)", rom.isFile)
-        rom.copyTo(File(system, `as`))
+        rom.copyTo(File(system, model.coreKickstart))
     }
 
     /** The user's disk [name] (disks/amiga); skips the test without it. */
@@ -57,31 +56,35 @@ class AmigaOnPc : ExternalResource() {
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
 
     /**
-     * Starts [model] (the core's amiberry_model) with [content] in DF0:,
-     * the core keeping time; [loadingLights] as the family's (its drive
-     * light, [DRIVE_LIGHT]) for FAST LOADING.
+     * Starts [model] with [content] in DF0:, on the family's options;
+     * [loadingLights] as the family's (its drive light, [DRIVE_LIGHT]) for
+     * FAST LOADING.
      */
-    fun start(model: String, content: File, options: Map<String, String> = emptyMap(), loadingLights: Set<Int> = emptySet()) {
+    fun start(model: AmigaModel, content: File, loadingLights: Set<Int> = emptySet()) {
         val saves = File(folders.root, "saves").apply { mkdirs() }
-        val game = LibretroGame(content.path, mapOf("amiberry_model" to model) + options, system.path, null)
+        val game = LibretroGame(content.path, AmigaMachine.OPTIONS + ("puae_model" to model.coreModel), system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), loadingLights, FramePacing.CORE)
+        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), loadingLights)
         assertEquals(LoadResult.Loaded, process.load(load))
         process.run()
     }
 
-    /**
-     * The Amiga's big-endian long at [address], from whichever of the
-     * core's RAM banks (CHIP, SLOW, FAST) holds it; null if none does.
-     */
-    fun long(address: Long): Long? = RAM_BANKS.firstNotNullOfOrNull { bank ->
-        process.readMemory(bank, address, 4)
-    }?.fold(0L) { value, byte -> (value shl 8) or (byte.toLong() and 0xFF) }
+    /** The Amiga's big-endian long at [address]; null where no RAM is. */
+    fun long(address: Long): Long? =
+        read(address, 4)?.fold(0L) { value, byte -> (value shl 8) or (byte.toLong() and 0xFF) }
 
     /** A big-endian word at [address], as [long]. */
-    fun word(address: Long): Int? = RAM_BANKS.firstNotNullOfOrNull { bank ->
-        process.readMemory(bank, address, 2)
-    }?.let { (it[0].toInt() and 0xFF shl 8) or (it[1].toInt() and 0xFF) }
+    fun word(address: Long): Int? = read(address, 2)?.let { (it[0].toInt() and 0xFF shl 8) or (it[1].toInt() and 0xFF) }
+
+    /**
+     * [size] bytes at the Amiga's [address], from the RAM bank holding it:
+     * PUAE's memory map names CHIP, SLOW and FAST, each from its own 0, so
+     * an address is taken off where its bank sits on the Amiga.
+     */
+    private fun read(address: Long, size: Int): ByteArray? = RAM_BANKS.entries
+        .filter { (_, start) -> address >= start }
+        .maxByOrNull { (_, start) -> start }
+        ?.let { (bank, start) -> process.readMemory(bank, address - start, size) }
 
     /**
      * exec.library's version, once Kickstart has set it up: its base is the
@@ -102,14 +105,15 @@ class AmigaOnPc : ExternalResource() {
     fun driveLightOn(): Boolean = process.lights() and (1 shl DRIVE_LIGHT) != 0
 
     companion object {
-        /** Amiberry's drive light, LED 1 (RETRO_LED_DRIVES). */
+        /** PUAE's drive light, LED 1 (RETRO_LED_DRIVES: any floppy drive's motor). */
         const val DRIVE_LIGHT = 1
         /** A PAL Amiga's frames a second. */
         const val FPS = 50
-        private const val CORE_PROPERTY = "pocket.amiberry.core"
+        private const val CORE_PROPERTY = "pocket.puae.core"
         private const val ROMS_PROPERTY = "pocket.amiga.roms"
         private const val DISKS_PROPERTY = "pocket.amiga.disks"
-        private val RAM_BANKS = listOf("CHIP", "SLOW", "FAST")
+        /** Each RAM bank and where it sits on the Amiga: CHIP from 0, FAST (Zorro II) from $200000, SLOW from $C00000. */
+        private val RAM_BANKS = mapOf("CHIP" to 0L, "FAST" to 0x200000L, "SLOW" to 0xC00000L)
         private const val EXEC_BASE_POINTER = 4L
         private const val LIB_VERSION = 20L
     }

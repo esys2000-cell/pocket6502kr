@@ -1,7 +1,6 @@
 package com.pocket6502
 
 import android.content.Context
-import android.os.Build
 import com.pocket6502.core.settings.SettingsMigrationSteps
 import com.rainbowdev.pocket.core.AboutTexts
 import com.rainbowdev.pocket.core.AppConfig
@@ -64,5 +63,5 @@ class Pocket6502Application : PocketApplication() {
     override val settingsSteps = SettingsMigrationSteps.ALL
 
     override fun createFamilies(context: Context) =
-        Pocket6502Families.create(context.filesDir, EngineProcesses(AppProcessLauncher(context)), Build.VERSION.SDK_INT)
+        Pocket6502Families.create(context.filesDir, EngineProcesses(AppProcessLauncher(context)))
 }

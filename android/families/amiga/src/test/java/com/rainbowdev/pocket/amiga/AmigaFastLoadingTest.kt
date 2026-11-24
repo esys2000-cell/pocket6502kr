@@ -9,10 +9,10 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /**
- * FAST LOADING on the Amiga: while the drive light is on, the host tells
- * Amiberry it's fast-forwarding, and it stops keeping time, so the load
- * runs flat out; with the light off, it's back at its own 50 frames a
- * second. Speedball 2 loads from its disk for its first half minute or so.
+ * FAST LOADING on the Amiga: while the drive light is on, the host runs
+ * PUAE's frames flat out; with the light off, it's back at the Amiga's own
+ * 50 frames a second. Speedball 2 loads from its disk for its first half
+ * minute or so.
  */
 @Category(PcHostTest::class)
 class AmigaFastLoadingTest {
@@ -20,8 +20,8 @@ class AmigaFastLoadingTest {
 
     @Test
     fun aLoadRunsFlatOutAndPlayAtTheAmigasSpeed() {
-        amiga.kickstart("kick13.rom", `as` = "kick13.rom")
-        amiga.start("A500", amiga.disk("speedball2.adf"), loadingLights = setOf(DRIVE_LIGHT))
+        amiga.kickstart("kick13.rom", AmigaModel.A500)
+        amiga.start(AmigaModel.A500, amiga.disk("speedball2.adf"), loadingLights = setOf(DRIVE_LIGHT))
         amiga.process.setFastLoading(true)
 
         // Half-second samples, sorted by whether the light was on throughout or off throughout.

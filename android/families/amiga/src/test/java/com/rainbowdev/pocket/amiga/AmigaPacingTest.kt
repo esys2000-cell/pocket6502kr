@@ -10,10 +10,9 @@ import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /**
- * Amiberry keeps the Amiga's time (FramePacing.CORE): run back to back by
- * the host, its own waits hold it to a PAL Amiga's 50 frames a second; and
- * after a pause it carries on at that rate, not racing to make up the time
- * it was stopped.
+ * The host keeps the Amiga's time: PUAE runs a frame as fast as it can, and
+ * the host holds it to a PAL Amiga's 50 frames a second; after a pause it
+ * carries on at that rate, not racing to make up the time it was stopped.
  */
 @Category(PcHostTest::class)
 class AmigaPacingTest {
@@ -21,8 +20,8 @@ class AmigaPacingTest {
 
     @Test
     fun theAmigaRunsAtItsOwnSpeedAndAPauseDoesntMakeItRaceAfter() {
-        amiga.kickstart("kick13.rom", `as` = "kick13.rom")
-        amiga.start("A500", amiga.disk("speedball2.adf"))
+        amiga.kickstart("kick13.rom", AmigaModel.A500)
+        amiga.start(AmigaModel.A500, amiga.disk("speedball2.adf"))
         eventually(timeoutMs = 30_000) { amiga.framesIn(200).takeIf { it > 0 } }
 
         assertAtItsOwnSpeed(amiga.framesIn(SECONDS * 1000), "running")
@@ -35,7 +34,7 @@ class AmigaPacingTest {
         assertAtItsOwnSpeed(amiga.framesIn(SECONDS * 1000), "after a ${PAUSE_MS / 1000} s pause")
     }
 
-    /** About FPS a second: the core's own waits pace it; well above, the host's back-to-back frames would show. */
+    /** About FPS a second: well above, the core would be running unpaced. */
     private fun assertAtItsOwnSpeed(frames: Long, doing: String) {
         val perSecond = frames.toDouble() / SECONDS
         assertTrue("$perSecond frames a second $doing: not the Amiga's $FPS", perSecond in FPS * 0.8..FPS * 1.2)

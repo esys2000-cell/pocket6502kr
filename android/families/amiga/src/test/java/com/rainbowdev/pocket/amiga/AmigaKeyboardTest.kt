@@ -11,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Amiga's keys as Amiberry reads them ([AmigaKeyboard], [AmigaKeys], [AmigaPaste]). */
+/** The Amiga's keys as PUAE reads them ([AmigaKeyboard], [AmigaKeys], [AmigaPaste]). */
 class AmigaKeyboardTest {
     @Test
     fun aLetterKeyIsTheKeyAloneWhichTypesTheSmallLetter() {
@@ -22,8 +22,8 @@ class AmigaKeyboardTest {
     }
 
     @Test
-    fun theAmigasOwnKeysAreThePcKeysAmiberryReadsAsThem() {
-        assertEquals("HELP is Page Down in Amiberry's keymap", KeyStroke(Retrok.PAGEDOWN), AmigaKeyboard.strokeFor("HELP"))
+    fun theAmigasOwnKeysAreTheKeysPuaeReadsAsThem() {
+        assertEquals("HELP is libretro's HELP in PUAE's keymap", KeyStroke(Retrok.HELP), AmigaKeyboard.strokeFor("HELP"))
         assertEquals("the Amiga keys are the Windows keys", KeyStroke(Retrok.LSUPER), AmigaKeyboard.strokeFor("LAMIGA"))
         assertEquals(KeyStroke(Retrok.RSUPER), AmigaKeyboard.strokeFor("RAMIGA"))
         assertEquals("DEL is the Amiga's delete; BACKSPACE the key left of it", KeyStroke(Retrok.DELETE), AmigaKeyboard.strokeFor("DELETE"))

@@ -1,15 +1,30 @@
 plugins {
     alias(libs.plugins.pocket.android.library)
+    alias(libs.plugins.pocket.android.native)
     alias(libs.plugins.pocket.libretro.pc.tests)
 }
 
-// Amiberry, put in the repository root by tools/fetch-engines.sh. Its core
-// is built by a makefile of ours over its own (src/main/cpp/Makefile), for
-// the phone and for the PC tests, with nothing written into the checkout.
-val amiberrySource: File = rootDir.parentFile.resolve("amiberry")
+// PUAE (libretro-uae), put in the repository root by tools/fetch-engines.sh.
+// Its core is built by our Android.mk for the phone and our makefile for the
+// PC tests, over its own source lists, with nothing written into the checkout.
+val puaeSource: File = rootDir.parentFile.resolve("libretro-uae")
 
 android {
     namespace = "com.rainbowdev.pocket.amiga"
+
+    defaultConfig {
+        externalNativeBuild {
+            ndkBuild {
+                arguments += "PUAE_SRC=${puaeSource.absolutePath}"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        ndkBuild {
+            path = file("src/main/cpp/Android.mk")
+        }
+    }
 }
 
 dependencies {
@@ -40,39 +55,25 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree(disks)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("disks")
 }
 
-/** The core's build: [platform] as Amiberry's makefile names it, into this module's build folder. */
-fun TaskContainer.registerCoreBuild(name: String, platform: String, folder: String, library: String) =
-    register<MakeLibrary>(name) {
-        onlyIf("Amiberry is fetched (tools/fetch-engines.sh)") { amiberrySource.resolve("libretro").isDirectory }
-        makefile.set(file("src/main/cpp/Makefile"))
-        workingFolder.set(amiberrySource.resolve("libretro"))
-        sources.from(fileTree(amiberrySource) {
-            include("src/**", "libretro/**", "external/floppybridge/**", "external/lhasa/**")
-            exclude("**/*.o", "**/*.d")
-        })
-        arguments.add("platform=$platform")
-        objects.set(layout.buildDirectory.dir("$folder/objects"))
-        libraries.set(layout.buildDirectory.dir("$folder/libraries"))
-        this.library.set(library)
-    }
-
-// The phone's core, in the app's native libraries (the engine process opens
-// it by name). Built for Android 9 (API 28), the core's own minimum: the
-// family is offered from Android 9 only (SHARED_MODULES_DESIGN.md 17.2, AM-d).
-val phoneCore = tasks.registerCoreBuild("buildPhoneCore", "android-arm64", "phone-core", "arm64-v8a/libamiberry_libretro_android.so")
-phoneCore.configure {
-    arguments.add(androidComponents.sdkComponents.ndkDirectory.map { "ANDROID_NDK_ROOT=${it.asFile.path}" })
-}
-androidComponents.onVariants { variant ->
-    variant.sources.jniLibs?.addGeneratedSourceDirectory(phoneCore, MakeLibrary::libraries)
-}
-
 // The core built for the PC, for pcTest. The tests skip, saying so, without
 // it; it's an input, so a new pin or a change to our makefile runs them again.
-val pcCore = tasks.registerCoreBuild("buildPcCore", "unix", "pc-core", "amiberry_libretro.so")
+val pcCore: Provider<RegularFile> = layout.buildDirectory.file("pc-core/puae_libretro.so")
+val buildPcCore = tasks.register<Exec>("buildPcCore") {
+    description = "Builds PUAE for the PC, for pcTest."
+    onlyIf("libretro-uae is fetched (tools/fetch-engines.sh)") { puaeSource.isDirectory }
+    commandLine(
+        "make", "-s", "-j${Runtime.getRuntime().availableProcessors()}",
+        "-f", file("src/test/cpp/puae/Makefile").path,
+        "CORE_DIR=" + puaeSource.path,
+        "OBJDIR=" + layout.buildDirectory.dir("pc-core/objects").get().asFile.path,
+        "TARGET=" + pcCore.get().asFile.path
+    )
+    outputs.file(pcCore)
+    outputs.upToDateWhen { false }
+}
+
 tasks.named<Test>("pcTest") {
-    dependsOn(pcCore)
-    val core = pcCore.flatMap { it.libraries.file(it.library) }
-    systemProperty("pocket.amiberry.core", core.get().asFile.path)
-    inputs.files(core).withPropertyName("core").withPathSensitivity(PathSensitivity.NONE)
+    dependsOn(buildPcCore)
+    systemProperty("pocket.puae.core", pcCore.get().asFile.path)
+    inputs.files(pcCore).withPropertyName("core").withPathSensitivity(PathSensitivity.NONE)
 }

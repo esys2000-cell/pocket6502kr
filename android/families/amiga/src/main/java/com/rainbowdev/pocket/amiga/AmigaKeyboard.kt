@@ -16,13 +16,13 @@ import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.libretro.KeyStroke
 
 /**
- * The Amiga's keyboard: the A500's keys (US), each the RETROK key Amiberry
- * reads as it (its libretro `keyboard_cb`, then its PC keymap,
- * `osdep/keyboard.cpp`): HELP is the PC's Page Down, the Amiga keys its
- * Windows keys. SHIFT, CTRL, ALT and the Amiga keys are held with a key,
+ * The Amiga's keyboard: the A500's keys (US), each the RETROK key PUAE
+ * reads as it (its libretro keyboard callback, then its keymap,
+ * `libretro-mapper.h`): HELP is RETROK_HELP, the Amiga keys the Windows
+ * keys. SHIFT, CTRL, ALT and the Amiga keys are held with a key,
  * as on the machine, so [encode] needs no modifiers. CAPS LOCK is the
  * Amiga's own key, with its own light: not the app's. The keypad isn't on
- * screen; its ( and ) aren't reachable through the core's libretro keys.
+ * screen.
  */
 object AmigaKeyboard : KeyboardLayout {
     private val AMIGA_ACTIONS = listOf("CAPS", "HELP", "DELETE", "LALT", "RALT", "LAMIGA", "RAMIGA").map {

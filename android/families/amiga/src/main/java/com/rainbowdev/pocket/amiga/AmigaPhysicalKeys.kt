@@ -5,9 +5,10 @@ import com.rainbowdev.pocket.core.PhysicalKeyResult
 
 /**
  * A key on a physical (USB or Bluetooth) keyboard as an Amiga key, by where
- * it is: a PC's main block is the A500's (US). Page Down is HELP, as on
- * Amiberry's own PC keymap, and the Windows keys are the Amiga keys; Delete
- * is DEL. Anything else (Back, volume) is Android's.
+ * it is: a PC's main block is the A500's (US), each key sent as itself and
+ * read by PUAE's keymap (`libretro-mapper.h`): Insert is HELP, the Windows
+ * keys and Page Up and Page Down are the Amiga keys, Home and End the
+ * keypad's ( and ); Delete is DEL. Anything else (Back, volume) is Android's.
  */
 internal object AmigaPhysicalKeys {
     fun map(keyCode: Int): PhysicalKeyResult = RETROK[keyCode]?.let(PhysicalKeyResult::Key) ?: PhysicalKeyResult.PassThrough
@@ -44,6 +45,10 @@ internal object AmigaPhysicalKeys {
                 KeyEvent.KEYCODE_ALT_RIGHT to Retrok.RALT,
                 KeyEvent.KEYCODE_META_LEFT to Retrok.LSUPER,
                 KeyEvent.KEYCODE_META_RIGHT to Retrok.RSUPER,
+                KeyEvent.KEYCODE_INSERT to Retrok.INSERT,
+                KeyEvent.KEYCODE_MOVE_HOME to Retrok.HOME,
+                KeyEvent.KEYCODE_MOVE_END to Retrok.END,
+                KeyEvent.KEYCODE_PAGE_UP to Retrok.PAGEUP,
                 KeyEvent.KEYCODE_PAGE_DOWN to Retrok.PAGEDOWN,
                 KeyEvent.KEYCODE_DPAD_UP to Retrok.UP,
                 KeyEvent.KEYCODE_DPAD_DOWN to Retrok.DOWN,

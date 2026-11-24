@@ -13,7 +13,7 @@ import com.rainbowdev.pocket.core.SoundCard
 import com.rainbowdev.pocket.core.VideoModes
 
 /**
- * The Amigas Amiberry runs for Pocket6502 (SHARED_MODULES_DESIGN.md 17.2,
+ * The Amigas PUAE runs for Pocket6502 (SHARED_MODULES_DESIGN.md 17.2,
  * AM-a): the A500 (Kickstart 1.3, OCS) and the A1200 (Kickstart 3.1, AGA),
  * European (PAL) machines, as most Amiga games were made for. Their stored
  * ids start at 90, clear of the Apple's, the C64's and the Atari's.
@@ -22,11 +22,13 @@ enum class AmigaModel(
     override val storedId: Int,
     override val label: String,
     override val fullName: String,
-    /** The machine as the core's `amiberry_model` names it. */
-    val coreModel: String
+    /** The machine as the core's `puae_model` names it. */
+    val coreModel: String,
+    /** The file PUAE looks for in its system folder as this model's Kickstart. */
+    val coreKickstart: String
 ) : MachineModel {
-    A500(90, "A500", "Amiga 500", "A500"),
-    A1200(91, "A1200", "Amiga 1200", "A1200");
+    A500(90, "A500", "Amiga 500", "A500", "kick34005.A500"),
+    A1200(91, "A1200", "Amiga 1200", "A1200", "kick40068.A1200");
 
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
@@ -35,7 +37,7 @@ enum class AmigaModel(
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = AmigaKeyboard
     override val videoModes: VideoModes? get() = null
-    /** Amiberry draws the Amiga's overscan, the border round the picture; the crop is the core's. */
+    /** PUAE crops the Amiga's overscan, the border round the picture, itself ([AmigaMachine.OPTIONS]). */
     override val hasBorder: Boolean get() = false
     /** Its floppies, loaded flat out with FAST LOADING ([AmigaMachine.loadingLights]). */
     override val loadsFast: Boolean get() = true
@@ -50,12 +52,8 @@ enum class AmigaModel(
     companion object {
         val TERMS = MachineTerms(machine = "Amiga", machineInFull = "Commodore Amiga")
 
-        /**
-         * Normal speed only: Amiberry keeps the Amiga's time itself
-         * (FramePacing.CORE, AM-f); loads still run flat out with FAST
-         * LOADING. MAX comes later, for every machine.
-         */
-        val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT), "speed_percent_amiga", MachineSpeeds::multiple)
+        /** Multiples of the Amiga's own clock, as the other machines'. */
+        val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_amiga", MachineSpeeds::multiple)
 
         /** One group: every Amiga game runs on the model last used. */
         val GROUP = ModelGroup("amiga", "AMIGA", settingKey = "amiga_model", tag = "AMIGA")

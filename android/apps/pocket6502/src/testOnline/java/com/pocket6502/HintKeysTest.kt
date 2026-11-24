@@ -1,6 +1,5 @@
 package com.pocket6502
 
-import com.rainbowdev.pocket.amiga.AmigaFamily
 import com.rainbowdev.pocket.design.hints.HintCatalogs
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.ProcessLauncher
@@ -27,7 +26,7 @@ class HintKeysTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val catalogs by lazy {
-        val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }), AmigaFamily.MINIMUM_ANDROID)
+        val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))
         HintCatalogs(families.map { HintCatalogs.Family(it.machines.models, it.hints) }, OnlineFeature.hints).all
     }
     private val current by lazy { catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet() }

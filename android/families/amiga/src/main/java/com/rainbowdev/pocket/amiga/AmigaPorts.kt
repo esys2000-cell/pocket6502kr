@@ -6,8 +6,8 @@ import com.rainbowdev.pocket.core.PortOccupant
 /**
  * The Amiga's two control ports, as SYS → CONTROL PORTS shows them, in the
  * A500's manual's words: the mouse in port 1, a joystick in port 2, as
- * games expect; either takes either. Port 1 is the core's libretro port 0,
- * port 2 its port 1 (`amiberry_joyport_order` 12).
+ * games expect. A joystick goes in either; the mouse in port 1 only, where
+ * PUAE reads libretro's mouse ([AmigaMachine.ports]).
  */
 object AmigaPorts {
     val PORTS = ControlPortHardware(

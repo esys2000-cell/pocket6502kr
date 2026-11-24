@@ -2,7 +2,6 @@ package com.pocket6502
 
 import com.pocket6502.apple.core.APPLEWIN_FRAME
 import com.pocket6502.apple.core.AppleModel
-import com.rainbowdev.pocket.amiga.AmigaFamily
 import com.rainbowdev.pocket.amiga.AmigaModel
 import com.rainbowdev.pocket.atari.AtariModel
 import com.rainbowdev.pocket.commodore.C64Model
@@ -18,9 +17,7 @@ import org.junit.rules.TemporaryFolder
 class Pocket6502FamiliesTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private fun families(android: Int) = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }), android)
-
-    private val app by lazy { AppMachines(families(AmigaFamily.MINIMUM_ANDROID)) }
+    private val app by lazy { AppMachines(Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))) }
 
     @Test
     fun theAppTakesTheAppleThenTheCommodoreThenTheAtariThenTheAmiga() {
@@ -28,12 +25,6 @@ class Pocket6502FamiliesTest {
         assertEquals("commodore", app.familyOf(C64Model.C64).id)
         assertEquals("atari", app.familyOf(AtariModel.XE_130).id)
         assertEquals("amiga", app.familyOf(AmigaModel.A500).id)
-    }
-
-    @Test
-    fun beforeAndroid9TheAmigaIsntOffered() {
-        val android8 = AppMachines(families(AmigaFamily.MINIMUM_ANDROID - 1))
-        assertEquals("its core needs Android 9 (AM-d)", listOf("apple", "commodore", "atari"), android8.families.map { it.id })
     }
 
     @Test
