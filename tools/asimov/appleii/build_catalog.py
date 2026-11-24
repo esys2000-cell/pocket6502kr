@@ -5,6 +5,8 @@
 Reads   asimov_games.json, asimov_educational.json   raw crawls (../crawl.py)
         overrides.json     everything a person checked: folder kinds, titles,
                            what goes together, boot disks, compilation contents
+        mame_lists.json    the machines each disk runs on, from MAME's software
+                           lists (mame_lists.py): each game's model (models.py)
 Writes  android/families/apple/src/main/assets/disk_catalog.json
                            what the app ships, bundled in the APK like the
                            built-in key profiles (DISK_BROWSER_DESIGN.md section 9)
@@ -30,6 +32,8 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))  # the name rules both machines' catalogs share
 
 import mecc  # noqa: E402
+import models  # noqa: E402
+from mame_match import entries_by_game  # noqa: E402
 from game_ids import slug, same_key  # noqa: E402
 from iigs_in_appleii import is_iigs  # noqa: E402
 from matcher import title, same_game, is_work_of, work_prefix  # noqa: E402
@@ -825,6 +829,27 @@ def build(crawl, overrides):
     return games, disks, review, stats
 
 
+def add_models(games, software):
+    """Each game's "model" (models.py) from its MAME entries; returns the review's lines and counts.
+
+    Only a game some model can't run gets one. Games the rule can't place
+    (the II alone; releases with no model in common) get none and are listed.
+    """
+    lines, counts = ["\n## Models (from MAME's software lists; models.py)"], Counter()
+    for gid, entries in sorted(entries_by_game(games, software).items()):
+        decision = models.decide([e["machines"] for e in entries])
+        counts[type(decision).__name__] += 1
+        if isinstance(decision, models.AnyModel):
+            continue
+        if isinstance(decision, models.Needs):
+            games[gid]["model"] = decision.model
+            lines.append(f"  {gid}: {decision.model}")
+        else:
+            lines.append(f"  ? {gid}: {type(decision).__name__} <- "
+                         + "; ".join(f"{e['title']} {','.join(e['machines'])}" for e in entries))
+    return lines, counts
+
+
 def comp_title(f):
     """A compilation disk keeps its whole name, number too: 'Jim's Favorite Games 01a'."""
     stem = re.sub(r"\.[A-Za-z0-9]{1,4}$", "", f)
@@ -903,6 +928,10 @@ if __name__ == "__main__":
     for f in overrides.get("sets", []):
         overrides["boot"].setdefault(f["files"][0].lower(), f.get("boot", f["files"][0]))
     games, disks, review, stats = build(crawl, overrides)
+    software = json.loads((HERE / "mame_lists.json").read_text())["software"]
+    model_lines, model_counts = add_models(games, software)
+    review += model_lines
+    stats.update({f"models: {k}": v for k, v in model_counts.items()})
     catalog = {"version": 1, "source": "mirrors.apple2.org.za/ftp.apple.asimov.net/images/{"
                                        + ",".join(AREAS) + "}",
                "games": dict(sorted(games.items())), "disks": dict(sorted(disks.items()))}

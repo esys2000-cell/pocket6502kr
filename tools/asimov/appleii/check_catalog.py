@@ -227,6 +227,21 @@ for gid, g in G.items():
         if len(t) > 80:
             fails.append(f"{gid}: title over 80 characters: {t}")
 
+# A game's model is one the app starts disks on (models.py); any other name
+# would start it on SYS → MODEL's instead, silently.
+import models  # noqa: E402
+for gid, g in G.items():
+    if "model" in g and g["model"] not in models.LABELS:
+        fails.append(f"{gid}: model {g['model']!r} isn't one of {models.LABELS}")
+# Games whose model MAME's lists settle (mame_lists.json)
+for f, want in [("prince of persia (rebuilt from source code) side a.nib", "IIe Enhanced"),   # 128K IIe
+                ("Choplifter 18k file DOS (san inc crack).dsk", "II Plus"),                  # original: II, II Plus
+                ("Space Eggs 10k file ProDOS (san inc crack).dsk", "IIe Original"),          # not the enhanced IIe
+                ("Karateka (includes intro).dsk", None)]:                                    # runs anywhere
+    got = G.get(disk(f).get("game"), {}).get("model")
+    if got != want:
+        fails.append(f"{f}: model {got!r}, want {want!r}")
+
 # The app's Kotlin copy of the name rules is checked against these
 # (MatcherParityTest); its expected answers must be current.
 sys.path.insert(0, str(HERE.parent))
