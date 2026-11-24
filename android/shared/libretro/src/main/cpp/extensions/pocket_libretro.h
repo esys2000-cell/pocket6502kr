@@ -77,3 +77,19 @@ struct pocket_disk_reads {
     // isn't on it or isn't that size.
     bool (*read_as)(unsigned drive, unsigned sector, const uint8_t *bytes, size_t size);
 };
+
+// ---- the drives' heads ----
+// Where each disk drive's head is, for the frontend's drive light: a core
+// with drives hands this over with POCKET_ENVIRONMENT_SET_DRIVE_HEADS
+// (data: a const struct pocket_drive_heads *, copied by the host).
+
+#define POCKET_ENVIRONMENT_SET_DRIVE_HEADS (3 | RETRO_ENVIRONMENT_PRIVATE)
+
+// Called on the core's thread, between frames, as every other core call.
+struct pocket_drive_heads {
+    // The track the head of `drive` (1, the first) is on, in the machine's
+    // own numbering (a 1541's 1 to 35, an Amiga's cylinders 0 to 79), and
+    // the side it reads on a two-sided drive (0 or 1), else -1. False when
+    // the core has no such drive.
+    bool (*head)(unsigned drive, unsigned *track, int *side);
+};

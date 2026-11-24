@@ -18,7 +18,8 @@ struct fb_region {
     _Atomic uint32_t width;
     _Atomic uint32_t height;
     _Atomic uint32_t lights;
-    uint8_t reserved[40];
+    _Atomic uint32_t heads[FB_DRIVES];  // each as packed by pack_head; 0, not known
+    uint8_t reserved[40 - 4 * FB_DRIVES];
     uint8_t pixels[];  // RGBA, width * 4 bytes a row
 };
 // The pixels start on a cache line of their own, whatever the memory's
@@ -49,6 +50,7 @@ fb_region *fb_init(void *memory, size_t size) {
     atomic_init(&region->width, 0);
     atomic_init(&region->height, 0);
     atomic_init(&region->lights, 0);
+    for (unsigned drive = 0; drive < FB_DRIVES; drive++) atomic_init(&region->heads[drive], 0);
     return region;
 }
 
@@ -79,6 +81,27 @@ void fb_end_write(fb_region *region) {
 
 void fb_set_lights(fb_region *region, uint32_t lights) {
     atomic_store_explicit(&region->lights, lights, memory_order_relaxed);
+}
+
+// A head in one word, so it's read whole: bit 31 known, bits 8 to 9 the
+// side plus one (0, a one-sided drive), bits 0 to 7 the track.
+#define HEAD_KNOWN 0x80000000u
+
+static uint32_t pack_head(fb_head head) {
+    if (!head.known) return 0;
+    uint32_t side = head.side < 0 ? 0 : (uint32_t)(head.side & 1) + 1;
+    return HEAD_KNOWN | side << 8 | (head.track & 0xFF);
+}
+
+static fb_head unpack_head(uint32_t word) {
+    if (!(word & HEAD_KNOWN)) return (fb_head){.known = false, .track = 0, .side = -1};
+    uint32_t side = word >> 8 & 3;
+    return (fb_head){.known = true, .track = word & 0xFF, .side = side == 0 ? -1 : (int)side - 1};
+}
+
+void fb_set_head(fb_region *region, unsigned drive, fb_head head) {
+    if (drive < 1 || drive > FB_DRIVES) return;
+    atomic_store_explicit(&region->heads[drive - 1], pack_head(head), memory_order_relaxed);
 }
 
 // ---- readers ----
@@ -137,4 +160,9 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
 
 uint32_t fb_lights(const fb_reader *reader) {
     return atomic_load_explicit(&reader->region->lights, memory_order_relaxed);
+}
+
+fb_head fb_head_of(const fb_reader *reader, unsigned drive) {
+    if (drive < 1 || drive > FB_DRIVES) return unpack_head(0);
+    return unpack_head(atomic_load_explicit(&reader->region->heads[drive - 1], memory_order_relaxed));
 }

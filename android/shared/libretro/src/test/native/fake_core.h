@@ -13,6 +13,10 @@
 // lists FAKE_TAPE, or once one is put in during play (any file): its counter moves FAKE_TAPE_PLAY_STEP a frame playing,
 // FAKE_TAPE_WIND_STEP winding, and rewinding stops it at 0.
 //
+// Its drive's head (pocket_libretro.h) is on track FAKE_HEAD_TRACK(frame)
+// while the tray is shut, the frame's number as in its RAM; a one-sided
+// drive, drive 1 only.
+//
 // Its drive reads a sector as given (pocket_libretro.h): its disks have
 // FAKE_SECTORS of FAKE_SECTOR_SIZE bytes, drive 1 only, while the tray is
 // shut; the last one given is in its RAM.
@@ -33,6 +37,8 @@
 // aspect ratio is FAKE_WIDTH * FAKE_PIXEL_ASPECT / FAKE_HEIGHT.
 #define FAKE_PIXEL_ASPECT 1.5
 #define FAKE_FPS 50.0
+#define FAKE_TRACKS 40
+#define FAKE_HEAD_TRACK(frame) ((frame) % FAKE_TRACKS)
 #define FAKE_SAMPLE_RATE 44100.0
 // Sound frames per video frame, each sample the frame's number.
 #define FAKE_SAMPLES_PER_FRAME 882

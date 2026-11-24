@@ -106,6 +106,7 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
 
     override fun snapshotFrame(crop: FrameCrop): IntArray? = frames?.snapshot(crop)
     override fun lights(): Int = frames?.lights() ?: 0
+    override fun head(drive: Int): DriveHead? = frames?.head(drive)
 
     override fun close() {
         if (gone) return

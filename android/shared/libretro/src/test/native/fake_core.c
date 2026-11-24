@@ -186,6 +186,17 @@ static bool read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes
 
 static const struct pocket_disk_reads disk_reads = {.read_as = read_sector_as};
 
+// ---- the drive's head (pocket_libretro.h) ----
+
+static bool drive_head(unsigned drive, unsigned *track, int *side) {
+    if (drive != 1 || tray_open) return false;
+    *track = FAKE_HEAD_TRACK(ram.frames);
+    *side = -1;
+    return true;
+}
+
+static const struct pocket_drive_heads drive_heads = {.head = drive_head};
+
 // ---- the libretro API ----
 
 RETRO_API unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -251,6 +262,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
     environment(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&tape_control);
     environment(POCKET_ENVIRONMENT_SET_DISK_READS, (void *)&disk_reads);
+    environment(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&drive_heads);
     struct retro_led_interface led = {0};
     set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
     drive_light = -1;

@@ -11,7 +11,8 @@
 // writer, any number of readers (each with its own fb_reader).
 //
 // Beside the frame, the machine's lights (a drive's, a tape's): a word of
-// bits, bit n the core's LED n, written and read whole with no count.
+// bits, bit n the core's LED n; and where each drive's head is. Each is
+// written and read whole, with no count.
 #pragma once
 
 #include <stdbool.h>
@@ -37,6 +38,20 @@ uint8_t *fb_begin_write(fb_region *region, unsigned width, unsigned height);
 void fb_end_write(fb_region *region);
 // The lights now on, bit n for LED n.
 void fb_set_lights(fb_region *region, uint32_t lights);
+
+// The drives whose heads a region keeps: 1 to FB_DRIVES.
+#define FB_DRIVES 4
+
+// Where a drive's head is: its track, and its side on a two-sided drive
+// (0 or 1), else -1. Not `known` for a drive the core doesn't report.
+typedef struct {
+    bool known;
+    unsigned track;
+    int side;
+} fb_head;
+
+// Where `drive`'s head is now; a drive past FB_DRIVES is left out.
+void fb_set_head(fb_region *region, unsigned drive, fb_head head);
 
 // ---- readers ----
 
@@ -69,3 +84,5 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
                        bool force, unsigned *frame_width, unsigned *frame_height);
 // The lights the writer last set; none before it set any.
 uint32_t fb_lights(const fb_reader *reader);
+// Where `drive`'s head last was; not known before the writer set it, or past FB_DRIVES.
+fb_head fb_head_of(const fb_reader *reader, unsigned drive);

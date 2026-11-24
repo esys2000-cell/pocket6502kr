@@ -21,6 +21,8 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     var typingRemaining = -1
     /** What [lights] answers. */
     @Volatile var lightsOn = 0
+    /** What [head] answers, by the core's drive number. */
+    val heads = ConcurrentHashMap<Int, DriveHead>()
     var lastLoad: GameLoad? = null
     /** The crop the last frame was read with. */
     @Volatile var lastCrop: FrameCrop? = null
@@ -92,6 +94,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
         return frame
     }
     override fun lights(): Int = lightsOn
+    override fun head(drive: Int): DriveHead? = heads[drive]
     override fun close() {
         note("close")
         if (diesWhenClosed) die()

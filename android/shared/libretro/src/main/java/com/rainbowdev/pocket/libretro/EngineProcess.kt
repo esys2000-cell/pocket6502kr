@@ -67,6 +67,8 @@ interface EngineProcess {
     fun snapshotFrame(crop: FrameCrop): IntArray?
     /** The machine's lights now, bit n the core's LED n; from the frames' memory, as [copyFrame]. */
     fun lights(): Int
+    /** Where the head of the core's [drive] (from 1) is now, from the frames' memory as [lights]; null when the core doesn't say. */
+    fun head(drive: Int): DriveHead?
 
     /** Stops the game; the process ends by itself after. */
     fun close()

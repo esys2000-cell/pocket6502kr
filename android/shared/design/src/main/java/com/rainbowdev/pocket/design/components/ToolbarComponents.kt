@@ -335,17 +335,20 @@ fun CommandMenuNote(text: String) {
 
 /**
  * The drive pill's text: "T17", "T17 R", and with a 3.5" drive's [side]
- * "T43·1 R". [mode] is the active drive's R / W / WP / S / - (or "").
+ * "T43·1 R". [mode] is the active drive's R / W / WP / S / - (or ""). No
+ * track when its engine doesn't say where the head is: just the mode.
  */
-internal fun drivePillText(track: Int, side: Int?, mode: String): String = buildString {
-    append('T')
-    append(track.coerceIn(0, 99).toString().padStart(2, '0'))
-    if (side != null) {
-        append('·')
-        append(side)
+internal fun drivePillText(track: Int?, side: Int?, mode: String): String = buildString {
+    if (track != null) {
+        append('T')
+        append(track.coerceIn(0, 99).toString().padStart(2, '0'))
+        if (side != null) {
+            append('·')
+            append(side)
+        }
     }
     if (mode.isNotEmpty()) {
-        append(' ')
+        if (isNotEmpty()) append(' ')
         append(mode)
     }
 }

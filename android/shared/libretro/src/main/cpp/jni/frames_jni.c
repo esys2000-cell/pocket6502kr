@@ -103,6 +103,21 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeLig
     return (jint)fb_lights(((frame_memory *)(intptr_t)handle)->screen);
 }
 
+// Where `drive`'s head is: its track and side (-1, one-sided); null when not known.
+JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeHead(JNIEnv *env, jclass type,
+                                                                                       jlong handle, jint drive) {
+    (void)type;
+    if (drive < 1) return NULL;
+    fb_head head = fb_head_of(((frame_memory *)(intptr_t)handle)->screen, (unsigned)drive);
+    if (!head.known) return NULL;
+    jintArray result = (*env)->NewIntArray(env, 2);
+    if (result) {
+        const jint values[2] = {(jint)head.track, (jint)head.side};
+        (*env)->SetIntArrayRegion(env, result, 0, 2, values);
+    }
+    return result;
+}
+
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeDetach(JNIEnv *env, jclass type,
                                                                                    jlong handle) {
     (void)env;

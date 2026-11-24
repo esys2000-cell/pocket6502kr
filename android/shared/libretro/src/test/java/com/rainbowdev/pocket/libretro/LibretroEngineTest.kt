@@ -84,6 +84,7 @@ class LibretroEngineTest {
         }
         override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
+        override var heads = emptyMap<Int, SlotId>()
         override var fastLoading: CoreFastLoading? = CoreFastLoading.FlatOutWhileLit(setOf(DRIVE_LIGHT))
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
@@ -440,6 +441,24 @@ class LibretroEngineTest {
         assertEquals(emptyMap<Any, Any>(), drives.snapshot()!!.slots)
         assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
         assertEquals(setOf(OrbSlots.D1.id), drives.snapshot()!!.slots.keys)
+    }
+
+    @Test
+    fun theDrivePillShowsWhereTheHeadIsForACoreThatSays() {
+        val drives = engine.capabilities.mediaActivity!!
+        val process = started(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.D2.id to "/disks/two.dsk"))
+        assertNull("no core drive is a slot: no track, not a made-up 0", drives.snapshot()!!.track)
+
+        machine.heads = mapOf(1 to OrbSlots.D1.id, 2 to OrbSlots.D2.id)
+        process.heads[1] = DriveHead(18, side = null)
+        process.heads[2] = DriveHead(40, side = 1)
+        val idle = drives.snapshot()!!
+        assertEquals("none lit: the first drive's head, where it last read", OrbSlots.D1.id to 18, idle.active to idle.track)
+
+        process.lightsOn = 1 shl DRIVE_LIGHT  // the Orb's drive light is D1's and D2's
+        process.heads.remove(1)
+        val reading = drives.snapshot()!!
+        assertEquals("the lit drive that says where its head is", Triple(OrbSlots.D2.id, 40, 1), Triple(reading.active, reading.track, reading.side))
     }
 
     @Test

@@ -260,6 +260,31 @@ static void the_lights_are_read_as_last_set_whatever_the_frame(void) {
     free(memory);
 }
 
+static void each_drives_head_is_read_as_last_set_and_none_is_known_before(void) {
+    void *memory;
+    fb_region *region = region_for(W, H, &memory);
+    fb_reader *reader = fb_reader_open(fb_attach(memory, fb_region_size(W, H)));
+    for (unsigned drive = 1; drive <= FB_DRIVES; drive++) CHECK(!fb_head_of(reader, drive).known);
+
+    fb_set_head(region, 1, (fb_head){.known = true, .track = 18, .side = -1});  // a one-sided drive
+    fb_set_head(region, 2, (fb_head){.known = true, .track = 79, .side = 1});   // a two-sided one
+    fb_head one = fb_head_of(reader, 1), two = fb_head_of(reader, 2);
+    CHECK(one.known && one.track == 18 && one.side == -1);
+    CHECK(two.known && two.track == 79 && two.side == 1);
+    fb_set_head(region, 2, (fb_head){.known = true, .track = 0, .side = 0});
+    two = fb_head_of(reader, 2);
+    CHECK(two.known && two.track == 0 && two.side == 0);
+
+    fb_set_head(region, 1, (fb_head){.known = false});
+    CHECK(!fb_head_of(reader, 1).known);
+    fb_set_head(region, FB_DRIVES + 1, (fb_head){.known = true, .track = 5, .side = -1});  // past the last: left out
+    CHECK(!fb_head_of(reader, FB_DRIVES + 1).known);
+    CHECK(!fb_head_of(reader, 0).known);
+    CHECK(fb_lights(reader) == 0);  // the heads leave the lights alone
+    fb_reader_close(reader);
+    free(memory);
+}
+
 static const test_case cases[] = {
     CASE(another_process_finds_the_region_and_nothing_else),
     CASE(a_frame_is_copied_once_unless_forced),
@@ -272,6 +297,7 @@ static const test_case cases[] = {
     CASE(a_frame_being_written_is_busy_and_the_bitmap_untouched),
     CASE(a_reader_never_sees_a_torn_frame),
     CASE(the_lights_are_read_as_last_set_whatever_the_frame),
+    CASE(each_drives_head_is_read_as_last_set_and_none_is_known_before),
 };
 
 int main(int argc, char **argv) {

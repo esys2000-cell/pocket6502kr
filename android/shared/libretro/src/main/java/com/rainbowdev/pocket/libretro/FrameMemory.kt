@@ -32,6 +32,11 @@ internal class FrameMemory private constructor(private var handle: Long) {
         if (handle == 0L) 0 else nativeLights(handle)
     }
 
+    /** Where the head of the core's [drive] (from 1) is; null when the core doesn't say. As they last were, after the process has gone. */
+    fun head(drive: Int): DriveHead? = synchronized(lock) {
+        if (handle == 0L) null else nativeHead(handle, drive)?.let { (track, side) -> DriveHead(track, side.takeIf { it >= 0 }) }
+    }
+
     fun detach() = synchronized(lock) {
         if (handle != 0L) nativeDetach(handle)
         handle = 0L
@@ -55,6 +60,8 @@ internal class FrameMemory private constructor(private var handle: Long) {
         ): Int
         @JvmStatic private external fun nativeSnapshot(handle: Long, left: Int, top: Int, right: Int, bottom: Int): IntArray?
         @JvmStatic private external fun nativeLights(handle: Long): Int
+        /** [track, side (-1: one-sided)]; null when not known. */
+        @JvmStatic private external fun nativeHead(handle: Long, drive: Int): IntArray?
         @JvmStatic private external fun nativeDetach(handle: Long)
     }
 }

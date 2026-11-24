@@ -372,7 +372,7 @@ class LibretroEngine(
             running.joypad(pad, retroPad(if (firing) JoystickState.FIRE else JoystickState.NONE))
         }.takeIf { machine.wiresControlPorts },
         controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
-        mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
+        mediaActivity = MediaActivity { process?.let(::activity) }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
@@ -488,11 +488,23 @@ class LibretroEngine(
         return keyboardNow
     }
 
-    /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */
-    private fun activity(on: Int): DriveActivity = DriveActivity(slots = inSlots.mapValues { (slot, inSlot) ->
-        val lit = machine.lights.any { (led, slots) -> slot in slots && on and (1 shl led) != 0 }
-        SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
-    })
+    /**
+     * Each slot with media in: its light as [running]'s lights have it, and
+     * its WRITE PROTECT; and where a drive's head is, for a core that says
+     * ([LibretroMachine.heads]): the lit one's, else the first's with a disk,
+     * as a head stays where it last read.
+     */
+    private fun activity(running: EngineProcess): DriveActivity {
+        val on = running.lights()
+        val slots = inSlots.mapValues { (slot, inSlot) ->
+            val lit = machine.lights.any { (led, lit) -> slot in lit && on and (1 shl led) != 0 }
+            SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
+        }
+        val heads = machine.heads.mapNotNull { (drive, slot) -> running.head(drive)?.let { slot to it } }
+        val (active, head) = heads.firstOrNull { (slot, _) -> slots[slot]?.status == DriveStatus.READING } ?: heads.firstOrNull()
+            ?: return DriveActivity(slots = slots)
+        return DriveActivity(slots = slots, active = active, track = head.track, side = head.side)
+    }
 
     /** The sticks' and the dial's pads, with nothing held. */
     private fun releaseButtons(running: EngineProcess) {

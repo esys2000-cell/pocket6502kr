@@ -116,7 +116,7 @@ internal object KegsDriveLights {
                 AppleSlots.D2.id to SlotActivity(d2?.light ?: DriveStatus.OFF, d2Protected)
             ),
             active = if (d2Active) AppleSlots.D2.id else AppleSlots.D1.id,
-            track = head?.track ?: 0,
+            track = head?.track,
             side = head?.side
         )
     }

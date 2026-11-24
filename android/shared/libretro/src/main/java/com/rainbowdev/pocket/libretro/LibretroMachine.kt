@@ -43,6 +43,12 @@ interface LibretroMachine {
      */
     val lights: Map<Int, List<SlotId>>
     /**
+     * The slot each of the core's drives is, by the number its drive heads
+     * have (pocket_libretro.h's POCKET_ENVIRONMENT_SET_DRIVE_HEADS, from 1):
+     * the drive pill shows where the head is. Empty when the core doesn't say.
+     */
+    val heads: Map<Int, SlotId> get() = emptyMap()
+    /**
      * How SYS → FAST LOADING speeds the core's loads, so no one waits through
      * one at the machine's own speed; null when it can't. Not null when its
      * models load fast ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
@@ -174,6 +180,9 @@ fun interface ScreenBorder {
     /** What hiding the border cuts off each edge of [model]'s frame ([LibretroMachine.frameSize]). */
     fun crop(model: MachineModel): FrameCrop
 }
+
+/** Where a drive's head is: its [track], in its machine's numbering, and its [side] on a two-sided drive (0 or 1), else null. */
+data class DriveHead(val track: Int, val side: Int?)
 
 /** What a frame loses off each edge when it's read, in pixels (frame_buffer.h's fb_crop). */
 data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) {

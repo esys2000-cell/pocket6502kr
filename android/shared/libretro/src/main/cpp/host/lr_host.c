@@ -62,6 +62,7 @@ static struct retro_disk_control_ext_callback disk_cb;
 static struct pocket_tape_control tape_cb;
 // The core's sectors read as given (pocket_libretro.h); NULL when it has none.
 static struct pocket_disk_reads disk_reads_cb;
+static struct pocket_drive_heads heads_cb;
 
 static void logf_(lr_log_level level, const char *fmt, ...) {
     char buf[1024];
@@ -547,6 +548,9 @@ static bool environment(unsigned cmd, void *data) {
     case POCKET_ENVIRONMENT_SET_DISK_READS:
         disk_reads_cb = *(const struct pocket_disk_reads *)data;
         return true;
+    case POCKET_ENVIRONMENT_SET_DRIVE_HEADS:
+        heads_cb = *(const struct pocket_drive_heads *)data;
+        return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
         return true;
@@ -714,9 +718,22 @@ double lr_pixel_aspect(void) {
 
 static uint64_t frames_run;
 
+// Where each drive's head is after the frame, beside its lights, for a
+// core that reports it (POCKET_ENVIRONMENT_SET_DRIVE_HEADS).
+static void note_heads(void) {
+    if (!heads_cb.head || !frames) return;
+    for (unsigned drive = 1; drive <= FB_DRIVES; drive++) {
+        unsigned track = 0;
+        int side = -1;
+        bool known = heads_cb.head(drive, &track, &side);
+        fb_set_head(frames, drive, (fb_head){.known = known, .track = track, .side = side});
+    }
+}
+
 void lr_run_frame(void) {
     deliver_keys();
     core.run();
+    note_heads();
     frames_run++;
     game_ran = true;
 }
@@ -897,6 +914,7 @@ void lr_close(void) {
     disk_cb = (struct retro_disk_control_ext_callback){0};
     tape_cb = (struct pocket_tape_control){0};
     disk_reads_cb = (struct pocket_disk_reads){0};
+    heads_cb = (struct pocket_drive_heads){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();

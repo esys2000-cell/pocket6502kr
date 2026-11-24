@@ -175,6 +175,28 @@ static void the_cores_lights_are_kept_beside_the_frame(void) {
     free(memory);
 }
 
+static void the_drives_heads_are_kept_beside_the_frame(void) {
+    start("disk-a\n");
+    size_t size = lr_frame_region_size();
+    void *memory = malloc(size);
+    fb_region *region = fb_init(memory, size);
+    fb_reader *reader = fb_reader_open(region);
+    CHECK(region != NULL && reader != NULL);
+    lr_set_frame_region(region);
+
+    for (int i = 0; i < 3; i++) lr_run_frame();
+    fb_head head = fb_head_of(reader, 1);
+    CHECK(head.known && head.side == -1);
+    CHECK(head.track == FAKE_HEAD_TRACK(ram()->frames));  // after the frame, where the core left it
+    CHECK(!fb_head_of(reader, 2).known);                       // a drive it doesn't report
+    CHECK(lr_eject() == LR_OK);
+    lr_run_frame();
+    CHECK(!fb_head_of(reader, 1).known);  // no disk: no head to show
+    lr_close();
+    fb_reader_close(reader);
+    free(memory);
+}
+
 // What the deck's doing, after the frames run since the last look.
 static enum pocket_tape_motion deck(unsigned *counter) {
     enum pocket_tape_motion motion;
@@ -583,6 +605,7 @@ static const test_case cases[] = {
     CASE(a_process_has_one_game),
     CASE(a_frame_is_written_as_rgba_following_the_cores_pitch),
     CASE(the_cores_lights_are_kept_beside_the_frame),
+    CASE(the_drives_heads_are_kept_beside_the_frame),
     CASE(the_cores_sound_is_played),
     CASE(keys_reach_the_core_in_order_before_the_next_frame),
     CASE(every_port_is_a_joypad_once_the_game_is_in),
