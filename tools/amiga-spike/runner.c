@@ -1,22 +1,35 @@
 /*
  * The Amiga spike's headless libretro runner (SHARED_MODULES_DESIGN.md
- * section 17): loads a core, starts content on it, runs frames as fast as
- * the CPU goes and says how long each took, against the 20 ms a PAL frame
- * has. The same file builds for the PC (build.sh pc) and the phone
- * (build.sh android), where amiga-spike.bat runs it over adb.
+ * section 17): loads a core, starts content on it, runs a number of frames
+ * and says what each cost, against the 20 ms a PAL frame has. The same file
+ * builds for the PC (build.sh pc) and the phone (build.sh android), where
+ * amiga-spike.bat runs it over adb.
  *
  *   runner <core.so> <content|-> <system dir> <frames> [key=value ...]
  *
- * key=value pairs are the core's options, but for runner_warp=1, which
- * answers the core's "fast-forwarding?" with yes: Amiberry then stops
- * pacing itself to real time (it sleeps until each frame is due), so the
- * frames per second show how fast it can go (warp may skip some work, so
- * an upper bound). Without it, it runs at real speed, and the CPU time
- * spent per frame (the process's, every thread of the core counted; the
- * sleep isn't) is what the frame really costs. Prints the core's log, the
- * picture's size, the frame times (after the first WARMUP frames: the boot
- * and the disk's first reads), and writes the last frame to last-frame.ppm
- * in the system dir, to look at.
+ * key=value pairs are the core's options, but for the runner's own:
+ *
+ *   runner_warp=1          flat out from the start: answers the core's
+ *                          "fast-forwarding?" with yes, so Amiberry stops
+ *                          sleeping until each frame is due
+ *   runner_warp_from=<n>   at real speed until frame <n>, then flat out
+ *   runner_script=<n>:<press>,...   presses at set frames, each held a few
+ *                          frames; <from>-<to>/<every>:<press> is a press
+ *                          every <every> frames. A press is fire, up, down,
+ *                          left or right; fire is the left mouse button too.
+ *                          At real speed a run is the same each time (flat
+ *                          out it isn't), so a game's play is reached
+ *                          the same way.
+ *   runner_window=<from>,<to>   the frames the times cover (default: all
+ *                          after the first WARMUP)
+ *   runner_shots=<every>   a picture every <every> frames, as
+ *                          shots/<frame>.ppm in the system dir
+ *
+ * A frame's cost at real speed is the CPU time the process spent on it
+ * (every thread of the core counted; the sleep not, though Amiberry's
+ * short spin before a frame is); flat out it's the wall time, nearer the
+ * work alone. Prints the core's log to stderr, the times to stdout, and
+ * writes the last frame to last-frame.ppm in the system dir.
  *
  * A spike tool: not part of the app.
  */
@@ -27,6 +40,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 #include "libretro.h"
@@ -44,6 +58,50 @@ static size_t last_pitch;
 static unsigned char *frame_copy;
 static long audio_frames;
 static bool warp;
+static int warp_from = -1;     /* runner_warp_from: flat out from this frame; -1 never (runner_warp=1: 0) */
+static int window_from = -1, window_to = -1;   /* runner_window: the frames the statistics cover */
+static int shots_every;
+static int frame_now;          /* the frame retro_run is running, for input_state */
+
+/* runner_script: presses at set frames ("500:fire,3100:fire,6500:down"). */
+#define MAX_PRESSES 64
+static struct press { int frame; unsigned id; } presses[MAX_PRESSES];
+static int press_count;
+
+/* "fire", "up", "down", "left" or "right" as a libretro joypad id; -1 if none of them. */
+static int press_id(const char *name) {
+    if (strcmp(name, "fire") == 0) return RETRO_DEVICE_ID_JOYPAD_B;
+    if (strcmp(name, "up") == 0) return RETRO_DEVICE_ID_JOYPAD_UP;
+    if (strcmp(name, "down") == 0) return RETRO_DEVICE_ID_JOYPAD_DOWN;
+    if (strcmp(name, "left") == 0) return RETRO_DEVICE_ID_JOYPAD_LEFT;
+    if (strcmp(name, "right") == 0) return RETRO_DEVICE_ID_JOYPAD_RIGHT;
+    return -1;
+}
+
+/*
+ * Parses "<frame>:<name>,..." into presses; "<from>-<to>/<every>:<name>"
+ * is a press every <every> frames from <from> to <to>. False on a
+ * malformed one, or more than MAX_PRESSES.
+ */
+static bool parse_script(char *text) {
+    for (char *item = strtok(text, ","); item; item = strtok(NULL, ",")) {
+        char name[16];
+        int from, to, every = 1, id;
+        if (sscanf(item, "%d-%d/%d:%15s", &from, &to, &every, name) == 4) {
+            if (every < 1 || to < from) return false;
+        } else if (sscanf(item, "%d:%15s", &from, name) == 2) {
+            to = from;
+        } else {
+            return false;
+        }
+        if ((id = press_id(name)) < 0) return false;
+        for (int frame = from; frame <= to; frame += every) {
+            if (press_count == MAX_PRESSES) return false;
+            presses[press_count++] = (struct press){frame, (unsigned)id};
+        }
+    }
+    return true;
+}
 
 static void log_line(enum retro_log_level level, const char *fmt, ...) {
     static const char *names[] = {"debug", "info", "warn", "error"};
@@ -73,7 +131,7 @@ static bool environment(unsigned cmd, void *data) {
         return var->value != NULL;
     }
     case RETRO_ENVIRONMENT_GET_FASTFORWARDING:
-        *(bool *)data = warp;
+        *(bool *)data = warp;   /* set per frame from warp_from in main */
         return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE:
         *(bool *)data = false;
@@ -109,12 +167,34 @@ static void video_refresh(const void *data, unsigned width, unsigned height, siz
 static void audio_sample(int16_t left, int16_t right) { (void)left; (void)right; audio_frames++; }
 static size_t audio_batch(const int16_t *data, size_t frames) { (void)data; audio_frames += frames; return frames; }
 static void input_poll(void) {}
+#define PRESS_FRAMES 4          /* how long a press is held: long enough for any game to see it */
+
+/* The script's presses: a joypad button or direction, and fire as the left mouse button too. */
 static int16_t input_state(unsigned port, unsigned device, unsigned index, unsigned id) {
-    (void)port; (void)device; (void)index; (void)id;
+    (void)port; (void)index;
+    for (int i = 0; i < press_count; i++) {
+        bool held = frame_now >= presses[i].frame && frame_now < presses[i].frame + PRESS_FRAMES;
+        if (!held) continue;
+        bool fire = presses[i].id == RETRO_DEVICE_ID_JOYPAD_B;
+        if (device == RETRO_DEVICE_JOYPAD && id == presses[i].id) return 1;
+        if (device == RETRO_DEVICE_MOUSE && id == RETRO_DEVICE_ID_MOUSE_LEFT && fire) return 1;
+    }
     return 0;
 }
 
 /* The last frame as 8-bit RGB, copied before the next retro_run can change it. */
+static void keep_frame(void);
+
+/* [frame_copy] as a binary PPM at [path]; false if it can't be written. */
+static bool write_ppm(const char *path) {
+    FILE *out = fopen(path, "wb");
+    if (!out) return false;
+    fprintf(out, "P6\n%u %u\n255\n", last_width, last_height);
+    fwrite(frame_copy, 3, (size_t)last_width * last_height, out);
+    fclose(out);
+    return true;
+}
+
 static void keep_frame(void) {
     if (!last_frame) return;
     frame_copy = realloc(frame_copy, (size_t)last_width * last_height * 3);
@@ -171,7 +251,23 @@ int main(int argc, char **argv) {
         char *eq = strchr(argv[i], '=');
         if (!eq) continue;
         *eq = '\0';
-        if (strcmp(argv[i], "runner_warp") == 0) { warp = strcmp(eq + 1, "1") == 0; continue; }
+        if (strcmp(argv[i], "runner_warp") == 0) { warp_from = strcmp(eq + 1, "1") == 0 ? 0 : -1; continue; }
+        if (strcmp(argv[i], "runner_warp_from") == 0) { warp_from = atoi(eq + 1); continue; }
+        if (strcmp(argv[i], "runner_window") == 0) {
+            if (sscanf(eq + 1, "%d,%d", &window_from, &window_to) != 2 || window_from < 0 || window_to <= window_from) {
+                fprintf(stderr, "runner_window=<from>,<to>\n");
+                return 2;
+            }
+            continue;
+        }
+        if (strcmp(argv[i], "runner_shots") == 0) { shots_every = atoi(eq + 1); continue; }
+        if (strcmp(argv[i], "runner_script") == 0) {
+            if (!parse_script(eq + 1)) {
+                fprintf(stderr, "runner_script=<frame>:<press>,... or <from>-<to>/<every>:<press>; press is fire, up, down, left or right\n");
+                return 2;
+            }
+            continue;
+        }
         option_keys[option_count] = argv[i];
         option_values[option_count++] = eq + 1;
     }
@@ -209,37 +305,57 @@ int main(int argc, char **argv) {
     /* Wall time per frame flat out (warp); CPU time per frame at real speed. */
     double *times = malloc(sizeof(double) * frames);
     double run_start = now_ms(), measured_start = 0;
+    char shots[4096];
+    snprintf(shots, sizeof shots, "%s/shots", system_dir);
+    if (shots_every > 0) mkdir(shots, 0755);
     for (int i = 0; i < frames; i++) {
         if (i == WARMUP) measured_start = now_ms();
+        frame_now = i;
+        warp = warp_from >= 0 && i >= warp_from;
         double start = warp ? now_ms() : cpu_ms();
         p_retro_run();
         times[i] = (warp ? now_ms() : cpu_ms()) - start;
+        if (shots_every > 0 && i % shots_every == shots_every - 1) {
+            char path[4200];
+            keep_frame();
+            snprintf(path, sizeof path, "%s/%05d.ppm", shots, i + 1);
+            write_ppm(path);
+        }
     }
     double run_ms = now_ms() - run_start;
     double measured_wall = now_ms() - measured_start;
     keep_frame();
 
-    int measured = frames - WARMUP;
+    /* The frames measured: the window, else all after the warm-up. */
+    int first = window_from >= 0 ? window_from : WARMUP;
+    int end = window_to >= 0 && window_to < frames ? window_to : frames;
+    int measured = end - first;
+    bool warp_measured = warp_from >= 0 && first >= warp_from;
     double total = 0;
-    for (int i = WARMUP; i < frames; i++) total += times[i];
-    qsort(times + WARMUP, measured, sizeof(double), by_value);
+    for (int i = first; i < end; i++) total += times[i];
+    qsort(times + first, measured, sizeof(double), by_value);
     double budget = 1000.0 / av.timing.fps;
     int over = 0;
-    for (int i = WARMUP; i < frames; i++) over += times[i] > budget;
+    for (int i = first; i < end; i++) over += times[i] > budget;
 
     printf("core       %s\n", argv[1]);
     printf("content    %s\n", content ? content : "(none)");
     for (int i = 0; i < option_count; i++) printf("option     %s=%s\n", option_keys[i], option_values[i]);
+    if (press_count) printf("presses    %d, frames %d to %d\n", press_count, presses[0].frame, presses[press_count - 1].frame);
     printf("load       %.0f ms\n", load_ms);
     printf("machine    %.3f fps, %.0f Hz sound, picture %ux%u (pixel format %d)\n",
            av.timing.fps, av.timing.sample_rate, last_width, last_height, pixel_format);
-    printf("ran        %d frames in %.1f s; after the warm-up %.0f%% of real speed%s\n",
-           frames, run_ms / 1000, measured * budget / measured_wall * 100, warp ? " (warp: flat out)" : " (paced)");
-    printf("%s per frame after %d warm-up frames, budget %.2f ms:\n",
-           warp ? "wall time" : "CPU time", WARMUP, budget);
-    printf("  mean %.2f  median %.2f  95th %.2f  99th %.2f  max %.2f ms\n",
-           total / measured, times[WARMUP + measured / 2], times[WARMUP + measured * 95 / 100],
-           times[WARMUP + measured * 99 / 100], times[frames - 1]);
+    printf("ran        %d frames in %.1f s%s\n", frames, run_ms / 1000,
+           warp_from > 0 ? "; at real speed, then flat out" : warp_from == 0 ? " flat out" : " at real speed");
+    if (warp_from == 0)
+        printf("           after the warm-up %.0f%% of real speed\n", (frames - WARMUP) * budget / measured_wall * 100);
+    printf("%s per frame, frames %d to %d, budget %.2f ms:\n",
+           warp_measured ? "wall time (flat out)" : "CPU time (at real speed)", first, end, budget);
+    printf("  mean %.2f  median %.2f  95th %.2f  99th %.2f  max %.2f ms",
+           total / measured, times[first + measured / 2], times[first + measured * 95 / 100],
+           times[first + measured * 99 / 100], times[end - 1]);
+    if (warp_measured) printf("  (%.0f%% of real speed)", budget / (total / measured) * 100);
+    printf("\n");
     printf("  over budget: %d of %d frames (%.1f%%); headroom at the mean %.0f%%\n",
            over, measured, 100.0 * over / measured, 100.0 * (1 - total / measured / budget));
     printf("sound      %ld sample frames (%.0f per video frame)\n", audio_frames, (double)audio_frames / frames);
@@ -247,13 +363,7 @@ int main(int argc, char **argv) {
     if (frame_copy) {
         char path[4096];
         snprintf(path, sizeof path, "%s/last-frame.ppm", system_dir);
-        FILE *out = fopen(path, "wb");
-        if (out) {
-            fprintf(out, "P6\n%u %u\n255\n", last_width, last_height);
-            fwrite(frame_copy, 3, (size_t)last_width * last_height, out);
-            fclose(out);
-            printf("picture    %s\n", path);
-        }
+        if (write_ppm(path)) printf("picture    %s\n", path);
     }
     p_retro_unload_game();
     p_retro_deinit();
