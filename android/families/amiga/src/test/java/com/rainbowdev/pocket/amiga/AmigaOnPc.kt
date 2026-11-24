@@ -5,6 +5,7 @@ import com.rainbowdev.pocket.libretro.FramePacing
 import com.rainbowdev.pocket.libretro.GameLoad
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LoadResult
+import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.PcProcessLauncher
 import com.rainbowdev.pocket.libretro.TypingTable
@@ -55,12 +56,16 @@ class AmigaOnPc : ExternalResource() {
     fun disk(name: String): File =
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
 
-    /** Starts [model] (the core's amiberry_model) with [content] in DF0:, the core keeping time. */
-    fun start(model: String, content: File, options: Map<String, String> = emptyMap()) {
+    /**
+     * Starts [model] (the core's amiberry_model) with [content] in DF0:,
+     * the core keeping time; [loadingLights] as the family's (its drive
+     * light, [DRIVE_LIGHT]) for FAST LOADING.
+     */
+    fun start(model: String, content: File, options: Map<String, String> = emptyMap(), loadingLights: Set<Int> = emptySet()) {
         val saves = File(folders.root, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, mapOf("amiberry_model" to model) + options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), framePacing = FramePacing.CORE)
+        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), loadingLights, FramePacing.CORE)
         assertEquals(LoadResult.Loaded, process.load(load))
         process.run()
     }
@@ -86,12 +91,26 @@ class AmigaOnPc : ExternalResource() {
         long(EXEC_BASE_POINTER)?.takeIf { it != 0L }?.let { base -> word(base + LIB_VERSION)?.takeIf { it != 0 } }
     }
 
-    private companion object {
-        const val CORE_PROPERTY = "pocket.amiberry.core"
-        const val ROMS_PROPERTY = "pocket.amiga.roms"
-        const val DISKS_PROPERTY = "pocket.amiga.disks"
-        val RAM_BANKS = listOf("CHIP", "SLOW", "FAST")
-        const val EXEC_BASE_POINTER = 4L
-        const val LIB_VERSION = 20L
+    /** The frames the core runs in [ms] of the PC's time. */
+    fun framesIn(ms: Long): Long {
+        val first = PcHost.framesRun()
+        Thread.sleep(ms)
+        return PcHost.framesRun() - first
+    }
+
+    /** The core's drive light (libretro's RETRO_LED_DRIVES: on while a drive's motor runs) is on. */
+    fun driveLightOn(): Boolean = process.lights() and (1 shl DRIVE_LIGHT) != 0
+
+    companion object {
+        /** Amiberry's drive light, LED 1 (RETRO_LED_DRIVES). */
+        const val DRIVE_LIGHT = 1
+        /** A PAL Amiga's frames a second. */
+        const val FPS = 50
+        private const val CORE_PROPERTY = "pocket.amiberry.core"
+        private const val ROMS_PROPERTY = "pocket.amiga.roms"
+        private const val DISKS_PROPERTY = "pocket.amiga.disks"
+        private val RAM_BANKS = listOf("CHIP", "SLOW", "FAST")
+        private const val EXEC_BASE_POINTER = 4L
+        private const val LIB_VERSION = 20L
     }
 }
