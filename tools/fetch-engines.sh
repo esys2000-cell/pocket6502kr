@@ -6,8 +6,8 @@
 #   KEGS/               KEGS 1.38 (unpacked release zip, so KEGS/src exists)
 #   vice-libretro/      VICE's libretro port, the C64 (git checkout)
 #   atari800-libretro/  atari800's libretro port, the Atari 8-bit (git checkout)
-#   amiberry/           Amiberry, the Amiga, for its libretro core (git checkout;
-#                       a spike for now: SHARED_MODULES_DESIGN.md section 17)
+#   amiberry/           Amiberry, the Amiga's libretro core (git checkout, with
+#                       nlohmann/json put where its makefile looks)
 #
 # A folder that already exists is left as it is, with a warning when it
 # isn't the pinned version or a checkout has changes of its own. The
@@ -32,6 +32,11 @@ ATARI800_COMMIT="4e7fbc73765c1a9670c7506616046ad1d4ccda51"
 # Release v8.5.0 (2026-10-27).
 AMIBERRY_REPO="https://github.com/BlitterStudio/amiberry.git"
 AMIBERRY_COMMIT="2a622d2674c4114d3600c4cda004c857d4878bdf"
+# nlohmann/json, which Amiberry's makefile would otherwise download while it
+# builds (its NLOHMANN_JSON_VERSION): fetched once here, checked, so a build
+# never needs the network.
+NLOHMANN_JSON_URL="https://github.com/nlohmann/json/releases/download/v3.11.3/json.hpp"
+NLOHMANN_JSON_SHA256="9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6"
 
 KEGS_URL="https://kegs.sourceforge.net/kegs.1.38.zip"
 KEGS_SHA256="d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff"
@@ -138,10 +143,21 @@ fetch_kegs() {
 }
 
 fetch_amiberry() {
-    fetch_checkout amiberry "$AMIBERRY_REPO" "$AMIBERRY_COMMIT" "$AMIBERRY_DIR" || return 0
-    # The libretro core's own: libretro-common and libco (its run loop).
-    # The third, nativefiledialog, is the desktop app's.
-    git -C "$AMIBERRY_DIR" submodule --quiet update --init libretro/libretro-common libretro/libco
+    if fetch_checkout amiberry "$AMIBERRY_REPO" "$AMIBERRY_COMMIT" "$AMIBERRY_DIR"; then
+        # The libretro core's own: libretro-common and libco (its run loop).
+        # The third, nativefiledialog, is the desktop app's.
+        git -C "$AMIBERRY_DIR" submodule --quiet update --init libretro/libretro-common libretro/libco
+    fi
+    local json="$AMIBERRY_DIR/libretro/deps/nlohmann/json.hpp"
+    if [[ -f "$json" ]]; then
+        echo "$NLOHMANN_JSON_SHA256  $json" | sha256sum --check --quiet || echo "amiberry: warning: $json isn't v3.11.3" >&2
+        return
+    fi
+    mkdir -p "$(dirname "$json")"
+    curl --fail --silent --show-error --location --output "$json.part" "$NLOHMANN_JSON_URL"
+    echo "$NLOHMANN_JSON_SHA256  $json.part" | sha256sum --check --quiet
+    mv "$json.part" "$json"
+    echo "amiberry: nlohmann/json v3.11.3 in $json"
 }
 
 fetch_applewin
