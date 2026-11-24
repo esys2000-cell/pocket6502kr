@@ -19,7 +19,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.libretro.ZippedDisks
+import com.rainbowdev.pocket.libretro.PackedDisks
 import java.io.File
 
 /**
@@ -122,9 +122,9 @@ class AtariMachine(
         return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard)
     }
 
-    /** A zip's disk, unpacked and write-protected ([ZippedDisks]): the core opens no zips. */
+    /** A zip's or a gz's disk, unpacked and write-protected ([PackedDisks]): the core opens no zips, and a gz only read-only. */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
-        ZIPPED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
+        PACKED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
 
     /**
      * The player's own Atari ROMs, those in [roms] (the ROM folder's copies,
@@ -224,7 +224,7 @@ class AtariMachine(
         const val STARTED_PROGRAM = "started.xex"
         const val SYSTEM_FOLDER = "system"
 
-        private val ZIPPED = ZippedDisks(AtariModel.TERMS)
+        private val PACKED = PackedDisks(AtariModel.TERMS)
 
         /** The core's joystick ports, whatever the model has (`MXjoy[4]`). */
         private const val CORE_PORTS = 4

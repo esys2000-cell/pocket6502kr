@@ -20,7 +20,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.libretro.ZippedDisks
+import com.rainbowdev.pocket.libretro.PackedDisks
 import com.rainbowdev.pocket.roms.RomSpec
 import java.io.File
 
@@ -146,12 +146,13 @@ class C64Machine(
     }
 
     /**
-     * A zip's disk, unpacked: VICE opens a zip with an `unzip` it runs, which
-     * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
-     * saves would have nowhere to go. VICE opens a `.gz` itself.
+     * A zip's or a gz's disk, unpacked ([PackedDisks]): VICE opens a zip with
+     * an `unzip` it runs, which Android hasn't, and a `.gz` into a copy of
+     * its own, where a SAVE is answered OK and then lost (C64GzWriteProtectTest).
+     * Read-only, so the C64 sees it write-protected: 26, WRITE PROTECT ON.
      */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
-        ZIPPED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
+        PACKED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
 
     private fun c64(model: MachineModel): C64Model =
         model as? C64Model ?: error("${model.fullName} isn't a C64")
@@ -263,7 +264,7 @@ class C64Machine(
         const val SYSTEM_FOLDER = "system"
 
         /** VICE opens no zips here ([coreFile]). */
-        private val ZIPPED = ZippedDisks(C64Model.TERMS)
+        private val PACKED = PackedDisks(C64Model.TERMS)
 
         // libretro-core.h's RETRO_LED_DRIVE and RETRO_LED_TAPE.
         private const val LED_DRIVE = 1

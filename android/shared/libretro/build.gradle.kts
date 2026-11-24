@@ -19,7 +19,7 @@ android {
 
 dependencies {
     api(project(":shared:core"))
-    // Zipped disks for cores that open no zips (ZippedDisks).
+    // Packed disks, unpacked for the cores (PackedDisks).
     implementation(project(":shared:media"))
     testFixturesApi(project(":shared:core"))
     testImplementation(libs.junit)

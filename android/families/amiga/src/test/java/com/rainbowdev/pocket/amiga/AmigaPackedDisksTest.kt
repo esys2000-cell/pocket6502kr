@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -30,12 +31,22 @@ class AmigaPackedDisksTest {
 
     @Test
     fun aPackedDiskGoesInAsItIsAndStaysWriteProtectedSayingWhy() {
-        for (name in listOf("game.adz", "game.dms", "game.adf.gz")) {
+        for (name in listOf("game.adz", "game.dms")) {
             val packed = disk(name, byteArrayOf(1, 2, 3))
             val file = machine.coreFile(AmigaSlots.DF0.id, packed.path, engineFolder)
             assertEquals("$name: PUAE opens it write-protected itself (AmigaPackedDiskWriteTest)", packed.path, file.path)
             assertEquals("$name: says why, when WRITE PROTECT is turned off", AmigaPackedDisks.staysProtected, file.staysProtected)
         }
+    }
+
+    @Test
+    fun aGzippedAdfIsUnpackedReadOnly() {
+        val gz = folders.newFile("game.adf.gz")
+        GZIPOutputStream(gz.outputStream()).use { it.write(WritingDisk.adf()) }
+        val file = machine.coreFile(AmigaSlots.DF0.id, gz.path, engineFolder)
+        assertEquals("the .adf inside", "adf", File(file.path).extension)
+        assertFalse("read-only", File(file.path).canWrite())
+        assertTrue("stays write-protected, saying why", file.staysProtected!!.contains(".gz"))
     }
 
     @Test
@@ -48,6 +59,6 @@ class AmigaPackedDisksTest {
         val file = machine.coreFile(AmigaSlots.DF0.id, zip.path, engineFolder)
         assertTrue("the disk inside", file.path.endsWith(".adf"))
         assertFalse("read-only", File(file.path).canWrite())
-        assertTrue("stays write-protected, saying why", file.staysProtected!!.contains("zipped"))
+        assertTrue("stays write-protected, saying why", file.staysProtected!!.contains(".zip"))
     }
 }
