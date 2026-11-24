@@ -8,7 +8,6 @@
 /atari800-libretro/
 # PUAE, the Amiga's libretro core, a git checkout at the pinned commit.
 /libretro-uae/
-/amiberry/
 
 # Project-internal docs (not for public repo). They live in notes/, a
 # clone of the private rainbowdev-studio/private repo; the two .md rules

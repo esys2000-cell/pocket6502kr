@@ -1,7 +1,8 @@
 /*
  * The Amiga spike's headless libretro runner (SHARED_MODULES_DESIGN.md
- * section 17): loads a core, starts content on it, runs a number of frames
- * and says what each cost, against the 20 ms a PAL frame has. The same file
+ * section 17; PUAE's core since AM-h): loads a core, starts content on it,
+ * runs a number of frames and says what each cost, against the 20 ms a PAL
+ * frame has. The same file
  * builds for the PC (build.sh pc) and the phone (build.sh android), where
  * amiga-spike.bat runs it over adb.
  *
@@ -9,9 +10,8 @@
  *
  * key=value pairs are the core's options, but for the runner's own:
  *
- *   runner_warp=1          flat out from the start: answers the core's
- *                          "fast-forwarding?" with yes, so Amiberry stops
- *                          sleeping until each frame is due
+ *   runner_warp=1          flat out from the start: no wait between frames,
+ *                          and the core's "fast-forwarding?" answered yes
  *   runner_warp_from=<n>   at real speed until frame <n>, then flat out
  *   runner_script=<n>:<press>,...   presses at set frames, each held a few
  *                          frames; <from>-<to>/<every>:<press> is a press
@@ -25,16 +25,18 @@
  *   runner_shots=<every>   a picture every <every> frames, as
  *                          shots/<frame>.ppm in the system dir
  *
- * A frame's cost at real speed is the CPU time the process spent on it
- * (every thread of the core counted; the sleep not, though Amiberry's
- * short spin before a frame is); flat out it's the wall time, nearer the
- * work alone. Prints the core's log to stderr, the times to stdout, and
+ * At real speed the runner waits for each frame's turn at the core's rate,
+ * as the app's host does (a frame that's late starts the next at once, no
+ * catching up), and a frame's cost is the CPU time the process spent on it
+ * (every thread of the core counted, the wait not); flat out it's the wall
+ * time. Prints the core's log to stderr, the times to stdout, and
  * writes the last frame to last-frame.ppm in the system dir.
  *
  * A spike tool: not part of the app.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <dlfcn.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -229,6 +231,14 @@ static double cpu_ms(void) {
     return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
 }
 
+/* Sleeps until now_ms() reaches [until]. */
+static void sleep_until(double until) {
+    double left = until - now_ms();
+    if (left <= 0) return;
+    struct timespec t = {(time_t)(left / 1000), (long)((left - (time_t)(left / 1000) * 1000.0) * 1e6)};
+    while (nanosleep(&t, &t) == -1 && errno == EINTR) {}
+}
+
 static int by_value(const void *a, const void *b) {
     double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
@@ -308,10 +318,17 @@ int main(int argc, char **argv) {
     char shots[4096];
     snprintf(shots, sizeof shots, "%s/shots", system_dir);
     if (shots_every > 0) mkdir(shots, 0755);
+    double frame_ms = 1000.0 / av.timing.fps, due = now_ms();
     for (int i = 0; i < frames; i++) {
         if (i == WARMUP) measured_start = now_ms();
         frame_now = i;
         warp = warp_from >= 0 && i >= warp_from;
+        if (!warp) {
+            sleep_until(due);
+            /* On time, the next is a frame on; a frame or more late, a frame from now. */
+            double now = now_ms();
+            due = (now > due + frame_ms ? now : due) + frame_ms;
+        }
         double start = warp ? now_ms() : cpu_ms();
         p_retro_run();
         times[i] = (warp ? now_ms() : cpu_ms()) - start;

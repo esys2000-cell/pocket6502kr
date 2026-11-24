@@ -1,6 +1,6 @@
 @echo off
 rem The Amiga spike on the phone (SHARED_MODULES_DESIGN.md section 17):
-rem Amiberry's libretro core in a headless runner, over adb. Nothing is
+rem PUAE's libretro core in a headless runner, over adb. Nothing is
 rem installed and Pocket6502 isn't touched: everything goes to
 rem /data/local/tmp/amiga-spike on the phone.
 rem
@@ -15,9 +15,10 @@ rem
 rem   amiga-spike.bat A500 speedball2.adf 500-5000/100:fire 7000 8000
 rem
 rem Run it from this folder (amiga-spike, next to adb.exe's folder or with
-rem adb on the PATH). Your Kickstart ROMs go in system\ as kick13.rom (1.3,
-rem A500) and kick31.rom (3.1, A1200); without them the core falls back to
-rem AROS. Results: amiga-spike.txt, and each run's last picture as .ppm.
+rem adb on the PATH). Your Kickstart ROMs go in system\ under PUAE's names:
+rem kick34005.A500 (1.3, A500) and kick40068.A1200 (3.1, A1200); without
+rem them the core falls back to its AROS. Results: amiga-spike.txt, and each
+rem run's last picture as .ppm.
 
 setlocal
 set MODEL=%~1
@@ -36,6 +37,8 @@ set ADB=adb
 if exist ..\adb.exe set ADB=..\adb.exe
 set DIR=/data/local/tmp/amiga-spike
 set EXT=%~x2
+rem The app's options for every start (AmigaMachine.OPTIONS): keep in step.
+set OPTIONS=puae_model=%MODEL% puae_video_standard=PAL puae_kickstart=auto puae_video_resolution=hires puae_video_vresolution=double puae_crop=small puae_crop_mode=4:3 puae_statusbar_startup=disabled puae_statusbar_messages=disabled puae_mapper_mouse_toggle=--- puae_mapper_statusbar=---
 
 rem The runs: untouched, 1800 frames; or to the window's end, timing the window.
 set FRAMES=1800
@@ -49,10 +52,10 @@ set FLAT=runner_script=%PRESSES% runner_window=%FROM%,%TO% runner_warp_from=%FRO
 :copy
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
 %ADB% wait-for-device
-echo Copying the runner, the core and the system folder (about 50 MB)...
+echo Copying the runner, the core and the system folder (about 20 MB)...
 %ADB% shell rm -rf %DIR%
 %ADB% shell mkdir -p %DIR%
-%ADB% push runner amiberry_libretro_android.so %DIR%/ >nul || goto :failed
+%ADB% push runner libpuae_libretro_android.so %DIR%/ >nul || goto :failed
 %ADB% push system %DIR%/ >nul || goto :failed
 %ADB% push "%GAME%" %DIR%/game%EXT% >nul || goto :failed
 %ADB% shell chmod 755 %DIR%/runner
@@ -64,13 +67,13 @@ echo ===== %MODEL%, "%GAME%" %PRESSES% %FROM% %TO% >> amiga-spike.txt
 
 echo Running at real speed (%FRAMES% frames, 50 a second)...
 echo ----- at real speed >> amiga-spike.txt
-%ADB% shell "cd %DIR% && ./runner ./amiberry_libretro_android.so ./game%EXT% ./system %FRAMES% amiberry_model=%MODEL% %PACED% 2>core-paced.log" >> amiga-spike.txt
+%ADB% shell "cd %DIR% && ./runner ./libpuae_libretro_android.so ./game%EXT% ./system %FRAMES% %OPTIONS% %PACED% 2>core-paced.log" >> amiga-spike.txt
 %ADB% pull %DIR%/system/last-frame.ppm %MODEL%-paced.ppm >nul
 %ADB% pull %DIR%/core-paced.log %MODEL%-core-paced.log >nul
 
 echo Running again, flat out where it's timed...
 echo ----- flat out >> amiga-spike.txt
-%ADB% shell "cd %DIR% && ./runner ./amiberry_libretro_android.so ./game%EXT% ./system %FRAMES% amiberry_model=%MODEL% %FLAT% 2>core-warp.log" >> amiga-spike.txt
+%ADB% shell "cd %DIR% && ./runner ./libpuae_libretro_android.so ./game%EXT% ./system %FRAMES% %OPTIONS% %FLAT% 2>core-warp.log" >> amiga-spike.txt
 %ADB% pull %DIR%/system/last-frame.ppm %MODEL%-warp.ppm >nul
 
 type amiga-spike.txt
