@@ -5,8 +5,10 @@ import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
+import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFastLoading
+import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -66,6 +68,13 @@ class AmigaMachine(
         on = mapOf(FLOPPY_SPEED to TURBO_FLOPPY),
         off = mapOf(FLOPPY_SPEED to REAL_FLOPPY)
     )
+
+    /** A read-only `.adf` makes the Amiga's writes fail with trackdisk's 28, write-protected, as the tab did. */
+    override val writeProtectable = setOf(AmigaSlots.DF0.id)
+
+    /** A packed disk goes in read-only and stays write-protected ([AmigaPackedDisks]). */
+    override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
+        AmigaPackedDisks.coreFile(path, AmigaSlots.ALL.first { it.id == slot }, folder)
 
     /** RESET and BOOT start a new Amiga, the list's disk in DF0 again. */
     override val resetStartsMedia = false
