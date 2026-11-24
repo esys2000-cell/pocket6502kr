@@ -56,7 +56,7 @@ class AmigaMachine(
         PortOccupant.Empty -> NOTHING
     }
 
-    /** None to hide: the core crops the overscan itself ([OPTIONS]). */
+    /** None to hide: the core crops the overscan itself, to the standard screen ([OPTIONS]). */
     override val border: ScreenBorder? = null
 
     /** The core's drive light (RETRO_LED_DRIVES): on while a drive's motor runs. */
@@ -73,10 +73,10 @@ class AmigaMachine(
 
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
-    /** A PAL Amiga's picture with its overscan, in hires lines doubled, as the core draws it. */
+    /** A PAL Amiga's standard screen, in hires lines doubled: always this size, wherever a game puts its display. */
     override fun frameSize(model: MachineModel): FrameSize = FRAME
 
-    /** The core shows every frame at 4:3. */
+    /** The standard screen filled a TV's 4:3. */
     override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * FRAME.height / FRAME.width
 
     override fun game(start: EngineStart, folder: File): GamePlan {
@@ -123,8 +123,8 @@ class AmigaMachine(
         /** The core's RETRO_LED_DRIVES. */
         private const val LED_DRIVES = 1
 
-        /** A PAL Amiga's whole picture with overscan, as Amiberry draws it (the spike's frames). */
-        internal val FRAME = FrameSize(752, 576)
+        /** A PAL Amiga's standard screen, 640 × 512 (`amiberry_crop_overscan` small), of the 752 × 576 Amiberry draws. */
+        internal val FRAME = FrameSize(640, 512)
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "amiberry_model"
@@ -132,14 +132,17 @@ class AmigaMachine(
         /**
          * Every start: PAL (AM-a); sound at 44.1 kHz, set rather than left to
          * the core's auto (on the phone it made 48 kHz's worth while saying
-         * 44.1, the spike); the overscan cropped to what each screen draws
-         * (Speedball 2's match: 640×402 of the 752×576 frame), so the game
-         * fills the view; no status line drawn into the picture; the core's
-         * own on-screen keyboard off (the app has its own).
+         * 44.1, the spike); the standard screen, 640 × 512 of the 752 × 576
+         * frame, which Amiberry centres on each game's own display window
+         * (a fixed crop of ours would cut Speedball 2's right edge): steady,
+         * as a TV showed it, not the automatic crop, which changes size from
+         * screen to screen (Speedball 2: 750 × 574 at its intro, 640 × 402 in
+         * a match); no status line drawn into the picture; the core's own
+         * on-screen keyboard off (the app has its own).
          */
         val OPTIONS = mapOf(
             "amiberry_video_standard" to "pal",
-            "amiberry_crop_overscan" to "enabled",
+            "amiberry_crop_overscan" to "small",
             "amiberry_audio_rate" to "44100",
             "amiberry_statusline" to "disabled",
             "amiberry_on_screen_keyboard" to "disabled"
