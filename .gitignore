@@ -6,6 +6,7 @@
 /vice-libretro/
 # atari800's libretro port (the Atari 8-bit), a git checkout at the pinned commit.
 /atari800-libretro/
+/amiberry/
 
 # Project-internal docs (not for public repo). They live in notes/, a
 # clone of the private rainbowdev-studio/private repo; the two .md rules
@@ -34,6 +35,7 @@ android/**/.kotlin/
 
 # The help site built locally to preview it (python3 tools/build_help.py build/help-preview).
 /build/help-preview/
+/build/amiga-spike/
 
 # IDE and operating-system files.
 .idea/
