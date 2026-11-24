@@ -51,8 +51,6 @@ interface LibretroMachine {
      * ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
      */
     val loadingLights: Set<Int> get() = emptySet()
-    /** Who keeps the frames' time: the host, unless the core waits inside its frames itself. */
-    val framePacing: FramePacing get() = FramePacing.HOST
     /**
      * The core's reset starts what's in the drives now
      * ([com.rainbowdev.pocket.core.Capabilities.resetStartsMedia]). When it

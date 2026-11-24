@@ -80,9 +80,7 @@ data class GameLoad(
     val saveFolder: String,
     val typing: TypingTable,
     /** As [LibretroMachine.loadingLights]. */
-    val loadingLights: Set<Int> = emptySet(),
-    /** As [LibretroMachine.framePacing]. */
-    val framePacing: FramePacing = FramePacing.HOST
+    val loadingLights: Set<Int> = emptySet()
 ) {
     init {
         require(loadingLights.all { it in 0 until MAX_LIGHTS }) { "the host keeps lights 0 to ${MAX_LIGHTS - 1}" }

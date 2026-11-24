@@ -5,11 +5,9 @@ package com.rainbowdev.pocket.libretro;
 // one-way: they're delivered in order, and nothing waits on them. Every
 // other call waits, so it can't overtake what came before it.
 interface ILibretroEngine {
-    // The core is a file name in the app's native libraries; loadingLights, bit n for its light n;
-    // framePacing, FramePacing's host code.
+    // The core is a file name in the app's native libraries; loadingLights, bit n for its light n.
     int load(String coreLibrary, String content, String systemFolder, String saveFolder,
-             in String[] optionKeys, in String[] optionValues, in int[] typing, int loadingLights,
-             int framePacing);
+             in String[] optionKeys, in String[] optionValues, in int[] typing, int loadingLights);
     // Why the last call that failed did (the core's or the host's words); may be empty.
     String lastMessage();
     // The frames' shared memory, once loaded.

@@ -36,8 +36,7 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
             options.map { it.key }.toTypedArray(),
             options.map { it.value }.toTypedArray(),
             load.typing.hostPairs(),
-            load.loadingLightsMask(),
-            load.framePacing.hostCode
+            load.loadingLightsMask()
         )
         HostCodes.loadProblem(code)?.let { return LoadResult.NotLoaded(it, LibretroHost.nativeLastMessage()) }
         frames = FrameMemory.map(LibretroHost.nativeFramesFd(), LibretroHost.nativeFramesSize())

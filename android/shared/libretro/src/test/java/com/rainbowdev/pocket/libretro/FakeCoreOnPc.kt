@@ -12,21 +12,17 @@ class FakeCoreOnPc(private val folder: File) {
         private set
     val process: EngineProcess = PcProcessLauncher().launch { toldGone = true }
 
-    /**
-     * The game: a list of two disk names, or [lines] (fake_core.h);
-     * [loadingLights] and [framePacing] as [GameLoad]'s.
-     */
+    /** The game: a list of two disk names, or [lines] (fake_core.h); [loadingLights] as [GameLoad.loadingLights]. */
     fun load(
         options: Map<String, String> = emptyMap(),
         lines: List<String> = listOf("one", "two"),
-        loadingLights: Set<Int> = emptySet(),
-        framePacing: FramePacing = FramePacing.HOST
+        loadingLights: Set<Int> = emptySet()
     ): LoadResult {
         val content = File(folder, "game.txt").apply { writeText(lines.joinToString("\n", postfix = "\n")) }
         val saves = File(folder, "saves").apply { mkdirs() }
         val typing = TypingTable.of(mapOf('A'.code to KeyStroke(RETROK_A, RETROK_LSHIFT)))
         val core = PcHost.library(FakeCore.LIBRARY).path
-        return process.load(GameLoad(core, LibretroGame(content.path, options, folder.path, null), saves.path, typing, loadingLights, framePacing))
+        return process.load(GameLoad(core, LibretroGame(content.path, options, folder.path, null), saves.path, typing, loadingLights))
     }
 
     /** A file to insert, named [name]: the fake core keeps only its path. */

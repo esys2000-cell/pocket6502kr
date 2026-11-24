@@ -98,8 +98,8 @@ void lr_set_frame_region(fb_region *region);
 uint32_t lr_lights(void);
 // What the host answers a core that asks whether the frontend is
 // fast-forwarding (RETRO_ENVIRONMENT_GET_FASTFORWARDING): true while frames
-// run back to back, as they do for a load (runner.h). A core that keeps its
-// own time stops waiting for it then. Emulator thread; false until set.
+// run back to back, as they do for a load (runner.h), so a core that keeps
+// time of its own stops waiting. Emulator thread; false until set.
 void lr_set_fast_forwarding(bool on);
 
 // ---- media: the core's disk control (one tray, a list of images) ----
