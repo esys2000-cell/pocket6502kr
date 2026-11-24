@@ -82,6 +82,9 @@ class C64Machine(
     /** The core's drive light (it has one drive, 8) and its tape light. */
     override val lights = mapOf(LED_DRIVE to listOf(C64Slots.DRIVE_8.id), LED_TAPE to listOf(C64Slots.TAPE.id))
 
+    /** Drive 8's head, the 1541's track (VICE's patch 0008): the core's drive 1. */
+    override val heads = mapOf(1 to C64Slots.DRIVE_8.id)
+
     /**
      * The tape light is on only while PLAY is down and the motor runs
      * (vice-libretro's `uistatusbar.c`), the drive light while drive 8
