@@ -23,7 +23,10 @@ class MachineSettingsTest {
         override fun setVideoMode(index: Int): Int = if (index > 3) -2 else 0
         override fun setAudioMuted(muted: Boolean) { applied += "muted $muted" }
         override fun showBorder(on: Boolean) { applied += "border $on" }
-        override fun setFastLoading(on: Boolean) { applied += "fast loading $on" }
+        /** What its FAST LOADING answers: a core that has no way to change it refuses. */
+        var fastLoadingRefused = false
+        override fun setFastLoading(on: Boolean): FastLoadingResult =
+            if (fastLoadingRefused) FastLoadingResult.Failed(-2) else FastLoadingResult.Set.also { applied += "fast loading $on" }
         override fun speedLimits(model: MachineModel): IntRange =
             if (model == OrbModel.GRAND) 37..286 else 50..390
     }
@@ -139,6 +142,14 @@ class MachineSettingsTest {
         settings.fastLoading(false)
         assertEquals(listOf("fast loading false"), engine.applied)
         assertFalse(store.fastLoading)
+    }
+
+    @Test
+    fun aRefusedFastLoadingIsKeptAndSaysSo() {
+        startMachine()
+        engine.fastLoadingRefused = true
+        assertEquals("the user is told", MachineSettings.Change.Failed("Fast loading change failed (code -2)"), settings.fastLoading(true))
+        assertTrue("kept for the next start, as control ports are", store.fastLoading)
     }
 
     @Test

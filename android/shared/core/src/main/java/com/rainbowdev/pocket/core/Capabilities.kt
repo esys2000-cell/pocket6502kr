@@ -156,7 +156,14 @@ interface SoundCardSwitch {
 
 /** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run fast from now on, or at the machine's own speed. */
 fun interface FastLoadingPort {
-    fun set(on: Boolean)
+    fun set(on: Boolean): FastLoadingResult
+}
+
+/** How [FastLoadingPort.set] went. */
+sealed interface FastLoadingResult {
+    data object Set : FastLoadingResult
+    /** Loads go on as they were, for the engine's [code] (its core refused, say): for the message. */
+    data class Failed(val code: Int) : FastLoadingResult
 }
 
 /** START A PROGRAM's progress for the running boot. */

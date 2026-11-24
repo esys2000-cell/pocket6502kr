@@ -102,10 +102,11 @@ class MachineSettings(
         machine.ifAlive { capabilities.border?.show(show) }
     }
 
-    /** SYS → FAST LOADING: kept, and the running machine's loads change at once. */
-    fun fastLoading(on: Boolean) {
+    /** SYS → FAST LOADING: kept, even if the running machine refuses it, and its loads change at once. */
+    fun fastLoading(on: Boolean): Change {
         store.fastLoading = on
-        machine.ifAlive { capabilities.fastLoading?.set(on) }
+        val result = machine.ifAlive { capabilities.fastLoading?.set(on) }
+        return if (result is FastLoadingResult.Failed) Change.Failed("Fast loading change failed (code ${result.code})") else Change.Saved
     }
 
     /**

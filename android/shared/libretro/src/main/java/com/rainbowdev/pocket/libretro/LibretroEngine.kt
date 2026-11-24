@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FastLoadingPort
+import com.rainbowdev.pocket.core.FastLoadingResult
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
@@ -388,9 +389,13 @@ class LibretroEngine(
         },
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
         fastLoading = when (val fast = machine.fastLoading) {
-            is CoreFastLoading.FlatOutWhileLit -> FastLoadingPort { on -> process?.setFastLoading(on) }
-            // The core has these options (its PC tests show it), so it takes them.
-            is CoreFastLoading.ByOptions -> FastLoadingPort { on -> live()?.setOptions(fast.options(on)) }
+            is CoreFastLoading.FlatOutWhileLit -> FastLoadingPort { on ->
+                live()?.let { it.setFastLoading(on); FastLoadingResult.Set } ?: FastLoadingResult.Failed(NOT_RUNNING)
+            }
+            is CoreFastLoading.ByOptions -> FastLoadingPort { on ->
+                val running = live() ?: return@FastLoadingPort FastLoadingResult.Failed(NOT_RUNNING)
+                if (running.setOptions(fast.options(on))) FastLoadingResult.Set else FastLoadingResult.Failed(refuse(CANT_LOAD_FAST))
+            }
             null -> null
         },
         resetStartsMedia = machine.resetStartsMedia
@@ -545,6 +550,7 @@ class LibretroEngine(
         const val REFUSED = -2
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
+        const val CANT_LOAD_FAST = "The machine wouldn't change how fast it loads."
         const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."

@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.FastLoadingResult
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardNow
@@ -340,9 +341,13 @@ class LibretroEngineTest {
         assertEquals("from the first frame, as FAST LOADING is", "quick", process.lastLoad?.game?.options?.get(ORB_DISK))
         assertEquals("no light runs it flat out", emptySet<Int>(), process.lastLoad?.loadingLights)
 
-        engine.capabilities.fastLoading!!.set(false)
+        process.coreOptions = setOf(ORB_DISK)
+        assertEquals(FastLoadingResult.Set, engine.capabilities.fastLoading!!.set(false))
         assertEquals(listOf("options {$ORB_DISK=real}"), process.calls.filter { it.startsWith("options") })
         assertEquals("not the host's flat out", emptyList<String>(), process.calls.filter { it.startsWith("fastLoading") })
+
+        process.coreOptions = emptySet()
+        assertTrue("a core without the option refuses, and says so", engine.capabilities.fastLoading!!.set(true) is FastLoadingResult.Failed)
     }
 
     @Test
