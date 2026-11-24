@@ -21,6 +21,10 @@ dependencies {
     api(project(":shared:roms"))
     implementation(project(":shared:media"))
     testImplementation(libs.junit)
+    // The family as an app takes it (AppMachines), and its profiles as the shared code reads them.
+    testImplementation(project(":shared:controls"))
+    testImplementation(project(":shared:input"))
+    testImplementation(project(":shared:ui"))
     testImplementation(testFixtures(project(":shared:core")))
     testImplementation(testFixtures(project(":shared:libretro")))
 }

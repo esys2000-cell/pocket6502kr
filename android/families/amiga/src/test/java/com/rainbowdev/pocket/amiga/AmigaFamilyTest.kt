@@ -1,0 +1,36 @@
+package com.rainbowdev.pocket.amiga
+
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.libretro.EngineProcesses
+import com.rainbowdev.pocket.libretro.ProcessLauncher
+import com.rainbowdev.pocket.roms.RomNeed
+import com.rainbowdev.pocket.ui.AppMachines
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** The family as a whole, as an app takes it. */
+class AmigaFamilyTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val family by lazy { AmigaFamily.create(folder.root, EngineProcesses(ProcessLauncher { null })) }
+
+    @Test
+    fun anAppTakesItAsItsFamily() {
+        val app = AppMachines(listOf(family))
+        assertEquals("the A500 first", AmigaModel.A500, app.models.default)
+        assertEquals(FrameSize(752, 576), app.startFrame)
+        assertEquals("normal speed only: Amiberry keeps the time (AM-f)", listOf(100), AmigaModel.A500.speeds.presets)
+    }
+
+    @Test
+    fun everyGameStartsInTheOneGroupAndEachModelNeedsItsOwnKickstart() {
+        assertEquals(AmigaModel.GROUP, family.library.games.gamesGroupFor("Speedball 2.adf"))
+        val roms = family.machines.roms
+        assertTrue("required, no stand-in (AM-b)", roms.specs.all { it.need == RomNeed.Required })
+        assertEquals(listOf(AmigaRoms.KICKSTART_13), roms.requiredFor(AmigaModel.A500, withMedia = emptySet()))
+        assertEquals(listOf(AmigaRoms.KICKSTART_31_A1200), roms.requiredFor(AmigaModel.A1200, withMedia = emptySet()))
+    }
+}

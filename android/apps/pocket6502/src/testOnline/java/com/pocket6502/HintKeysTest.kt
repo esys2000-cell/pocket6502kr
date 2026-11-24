@@ -1,5 +1,6 @@
 package com.pocket6502
 
+import com.rainbowdev.pocket.amiga.AmigaFamily
 import com.rainbowdev.pocket.design.hints.HintCatalogs
 import com.rainbowdev.pocket.libretro.EngineProcesses
 import com.rainbowdev.pocket.libretro.ProcessLauncher
@@ -26,7 +27,7 @@ class HintKeysTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val catalogs by lazy {
-        val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))
+        val families = Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }), AmigaFamily.MINIMUM_ANDROID)
         HintCatalogs(families.map { HintCatalogs.Family(it.machines.models, it.hints) }, OnlineFeature.hints).all
     }
     private val current by lazy { catalogs.flatMap { catalog -> catalog.map { it.seenKey } }.toSet() }
@@ -129,7 +130,10 @@ class HintKeysTest {
             // 2026-11 (feat/atari-family): the game page's MODEL/ROM line, for every machine
             "page_starts_on",
             // 2026-11 (feat/atarimania-library): a strip joystick's ⚙
-            "editor_joystick_gear"
+            "editor_joystick_gear",
+            // 2026-11-24 (feat/amiga-family): the Amiga's texts for the shared hints, and its unplugged joystick
+            "words_layer_key.amiga", "words_lists.amiga", "strip_touchpad.amiga", "mouse_on_picture.amiga",
+            "dialog_paste_long_line.amiga", "amiga_joystick_unplugged"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

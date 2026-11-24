@@ -20,9 +20,10 @@ object AmigaSlots {
     /** A double-density floppy is 880 KB; an `.adz` or `.dms` is smaller, a long-track `.adf` a little bigger. */
     const val LARGEST_BYTES = 2L * 1024 * 1024
 
+    /** No WRITE PROTECT yet: whether Amiberry's libretro core takes it is to be checked. */
     val DF0 = MediaSlot(
         SlotId(30), MediaKind.FLOPPY, "DF0", DISKS, boots = true,
-        hasLight = true, takesWriteProtect = true, maxBytes = LARGEST_BYTES, filePrefix = "_amiga_df0", unnamedFile = "disk.adf"
+        hasLight = true, takesWriteProtect = false, maxBytes = LARGEST_BYTES, filePrefix = "_amiga_df0", unnamedFile = "disk.adf"
     )
 
     val ALL = listOf(DF0)

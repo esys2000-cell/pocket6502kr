@@ -16,6 +16,13 @@ import java.io.File
  */
 object AmigaFamily {
     /**
+     * The oldest Android it runs on: Android 9 (API 28). Amiberry's core
+     * needs bionic's `iconv` and `forkpty`, which came then (AM-d); an app
+     * leaves the family out on older phones.
+     */
+    const val MINIMUM_ANDROID = 28
+
+    /**
      * [filesDir]: the app's own files folder. [processes]: the app's one
      * [EngineProcesses], shared by its libretro families.
      */

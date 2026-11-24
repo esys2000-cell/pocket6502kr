@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":families:apple"))
     implementation(project(":families:commodore"))
     implementation(project(":families:atari"))
+    implementation(project(":families:amiga"))
     // What its own code builds on: its config, look and families' wiring.
     implementation(project(":shared:core"))
     implementation(project(":shared:design"))
