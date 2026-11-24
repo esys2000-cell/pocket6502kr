@@ -4,14 +4,15 @@ rem Amiberry's libretro core in a headless runner, over adb. Nothing is
 rem installed and Pocket6502 isn't touched: everything goes to
 rem /data/local/tmp/amiga-spike on the phone.
 rem
-rem   amiga-spike.bat <model> <game file> [<presses> <from>,<to>]
+rem   amiga-spike.bat <model> <game file> [<presses> <from> <to>]
 rem
 rem Without presses: 36 seconds of whatever the game shows untouched.
 rem With them: the presses take the game to its play, and the frames <from>
-rem to <to> are timed, once at real speed and once flat out. Speedball 2's
-rem demo match, on the A500:
+rem to <to> are timed, once at real speed and once flat out. Presses with
+rem commas go in quotes (a batch file splits arguments at commas):
+rem "500:fire,3100:fire". Speedball 2's demo match, on the A500:
 rem
-rem   amiga-spike.bat A500 speedball2.adf 500-5000/100:fire 7000,8000
+rem   amiga-spike.bat A500 speedball2.adf 500-5000/100:fire 7000 8000
 rem
 rem Run it from this folder (amiga-spike, next to adb.exe's folder or with
 rem adb on the PATH). Your Kickstart ROMs go in system\ as kick13.rom (1.3,
@@ -22,10 +23,11 @@ setlocal
 set MODEL=%~1
 set GAME=%~2
 set PRESSES=%~3
-set WINDOW=%~4
+set FROM=%~4
+set TO=%~5
 if "%MODEL%"=="" goto :usage
 if "%GAME%"=="" goto :usage
-if not "%PRESSES%"=="" if "%WINDOW%"=="" goto :usage
+if not "%PRESSES%"=="" if "%TO%"=="" goto :usage
 if not exist "%GAME%" (
     echo FAIL - "%GAME%" isn't here.
     goto :end
@@ -40,12 +42,9 @@ set FRAMES=1800
 set PACED=
 set FLAT=runner_warp=1
 if "%PRESSES%"=="" goto :copy
-for /f "tokens=1,2 delims=," %%a in ("%WINDOW%") do (
-    set FROM=%%a
-    set FRAMES=%%b
-)
-set PACED=runner_script=%PRESSES% runner_window=%WINDOW%
-set FLAT=runner_script=%PRESSES% runner_window=%WINDOW% runner_warp_from=%FROM%
+set FRAMES=%TO%
+set PACED=runner_script=%PRESSES% runner_window=%FROM%,%TO%
+set FLAT=runner_script=%PRESSES% runner_window=%FROM%,%TO% runner_warp_from=%FROM%
 
 :copy
 echo Waiting for the phone (plug it in / allow USB debugging; Ctrl+C to give up)...
@@ -59,7 +58,7 @@ echo Copying the runner, the core and the system folder (about 50 MB)...
 %ADB% shell chmod 755 %DIR%/runner
 
 echo. > amiga-spike.txt
-echo ===== %MODEL%, "%GAME%" %PRESSES% %WINDOW% >> amiga-spike.txt
+echo ===== %MODEL%, "%GAME%" %PRESSES% %FROM% %TO% >> amiga-spike.txt
 %ADB% shell getprop ro.product.model >> amiga-spike.txt
 %ADB% shell getprop ro.soc.model >> amiga-spike.txt
 
@@ -80,8 +79,8 @@ echo Done.
 goto :end
 
 :usage
-echo usage: amiga-spike.bat ^<A500^|A1200^> ^<game file^> [^<presses^> ^<from^>,^<to^>]
-echo    eg: amiga-spike.bat A500 speedball2.adf 500-5000/100:fire 7000,8000
+echo usage: amiga-spike.bat ^<A500^|A1200^> ^<game file^> [^<presses^> ^<from^> ^<to^>]
+echo    eg: amiga-spike.bat A500 speedball2.adf 500-5000/100:fire 7000 8000
 goto :end
 
 :failed
