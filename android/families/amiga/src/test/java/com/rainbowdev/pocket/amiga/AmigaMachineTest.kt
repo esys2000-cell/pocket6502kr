@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.amiga.AmigaSlots.DF0
 import com.rainbowdev.pocket.core.ControlPorts
+import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
@@ -44,10 +45,13 @@ class AmigaMachineTest {
         assertEquals("A500", game.options["puae_model"])
         assertEquals("a PAL Amiga (AM-a)", "PAL", game.options["puae_video_standard"])
         assertEquals("unset, PUAE looks for no Kickstart and starts AROS", "auto", game.options["puae_kickstart"])
-        assertEquals("the standard screen, steady: not the automatic crop, which changes size", "small", game.options["puae_crop"])
+        assertEquals("the whole frame, every time: VIEW → BORDER crops it", "disabled", game.options["puae_crop"])
+        assertEquals("the screen where a TV showed it, not moved to centre each game", "0" to "0", game.options["puae_vertical_pos"] to game.options["puae_horizontal_pos"])
         assertEquals("no drive clicks: 100 is PUAE's silent", "100", game.options["puae_floppy_sound"])
         assertEquals("one picture size whatever a screen asks", "hires" to "double", game.options["puae_video_resolution"] to game.options["puae_video_vresolution"])
-        assertEquals("4:3, as a TV showed it", 4f / 3f, machine.frameSize(AmigaModel.A500).width * machine.pixelAspect(AmigaModel.A500) / machine.frameSize(AmigaModel.A500).height, 1e-4f)
+        val screen = machine.border.crop(AmigaModel.A500).of(machine.frameSize(AmigaModel.A500))
+        assertEquals("BORDER off: the standard screen, 320 × 256 in hires lines doubled", FrameSize(640, 512), screen)
+        assertEquals("the standard screen at 4:3, as a TV showed it", 4f / 3f, screen.width * machine.pixelAspect(AmigaModel.A500) / screen.height, 1e-4f)
     }
 
     @Test

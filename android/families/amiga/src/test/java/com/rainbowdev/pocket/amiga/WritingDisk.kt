@@ -20,12 +20,8 @@ internal object WritingDisk {
     const val WRITE_ERROR = 0xF4L
     const val WRITE_PROTECTED = 28
 
-    private const val DISK_BYTES = 901_120
-    private const val BOOT_BYTES = 1024
-    private const val ROOT_BLOCK = 880
-
-    /** The boot block's code, from its offset 12; the hand assembly beside each instruction. */
-    private val CODE = hex(
+    /** The code; the hand assembly beside each instruction. */
+    private val CODE = BootDisk.hex(
         "2A49",             // move.l  a1,a5               the IOStdReq
         "41FA0000",         // lea     PATTERN(pc),a0      (its offset set in adf())
         "2B480028",         // move.l  a0,40(a5)           io_Data
@@ -44,27 +40,12 @@ internal object WritingDisk {
         "60FE"              // bra.s   *                   stays here
     )
 
-    /** The disk, as an `.adf`. */
+    /** The disk, as an `.adf`: the code, then [PATTERN], which the lea finds (its offset from the word after its opcode). */
     fun adf(): ByteArray {
-        val dataAt = 12 + CODE.size
-        val code = CODE.copyOf().also { ByteBuffer.wrap(it).putShort(4, (dataAt - (12 + 4)).toShort()) }
-        val boot = ByteBuffer.allocate(BOOT_BYTES).put("DOS\u0000".toByteArray(Charsets.US_ASCII)).putInt(0).putInt(ROOT_BLOCK)
-            .put(code).put(PATTERN).array()
-        ByteBuffer.wrap(boot).putInt(4, checksum(boot))
-        return boot.copyOf(DISK_BYTES)
+        val code = CODE.copyOf().also { ByteBuffer.wrap(it).putShort(LEA_OFFSET, (CODE.size - LEA_OFFSET).toShort()) }
+        return BootDisk.adf(code + PATTERN)
     }
 
-    /** A boot block's checksum: the longs added with end-around carry, inverted. */
-    private fun checksum(boot: ByteArray): Int {
-        val longs = ByteBuffer.wrap(boot)
-        var sum = 0L
-        repeat(BOOT_BYTES / 4) {
-            sum += longs.int.toLong() and 0xFFFFFFFFL
-            if (sum > 0xFFFFFFFFL) sum = (sum and 0xFFFFFFFFL) + 1
-        }
-        return sum.inv().toInt()
-    }
-
-    private fun hex(vararg parts: String): ByteArray =
-        parts.joinToString("").chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    /** Where the lea's offset is in [CODE]. */
+    private const val LEA_OFFSET = 4
 }

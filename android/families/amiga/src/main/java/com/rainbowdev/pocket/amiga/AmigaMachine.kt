@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CorePorts
+import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
@@ -48,8 +49,8 @@ class AmigaMachine(
         )
     }
 
-    /** None to hide: the core crops the overscan itself, to the standard screen ([OPTIONS]). */
-    override val border: ScreenBorder? = null
+    /** VIEW → BORDER off: the standard screen alone ([STANDARD_SCREEN]); on, the whole overscan, as a TV showed it. */
+    override val border = ScreenBorder { STANDARD_SCREEN }
 
     /** The core's drive light (RETRO_LED_DRIVES): on while a drive's motor runs. */
     override val lights = mapOf(LED_DRIVES to listOf(AmigaSlots.DF0.id))
@@ -62,11 +63,14 @@ class AmigaMachine(
 
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
-    /** A PAL Amiga's standard screen in hires, lines doubled: always this size, wherever a game puts its display. */
+    /** PUAE's whole PAL frame in hires, lines doubled, overscan and all: always this size. */
     override fun frameSize(model: MachineModel): FrameSize = FRAME
 
     /** The standard screen filled a TV's 4:3. */
-    override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * FRAME.height / FRAME.width
+    override fun pixelAspect(model: MachineModel): Float {
+        val screen = STANDARD_SCREEN.of(FRAME)
+        return DISPLAY_ASPECT * screen.height / screen.width
+    }
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = amiga(start.model)
@@ -112,12 +116,15 @@ class AmigaMachine(
         /** The core's RETRO_LED_DRIVES. */
         private const val LED_DRIVES = 1
 
+        /** PUAE's whole PAL frame in hires, lines doubled (`puae_crop` disabled): the overscan a TV could show. */
+        internal val FRAME = FrameSize(720, 574)
+
         /**
-         * A PAL Amiga's standard screen, 256 lines doubled, at a TV's 4:3
-         * (`puae_crop` small, `puae_crop_mode` 4:3), of the 720 × 574 PUAE
-         * draws in hires.
+         * The standard PAL screen in [FRAME] (DIWSTRT $2C81 to DIWSTOP $2CC1,
+         * 320 × 256 in low resolution: 640 × 512), measured: x 40 to 679,
+         * y 36 to 547, with PUAE's automatic positions off.
          */
-        internal val FRAME = FrameSize(652, 512)
+        internal val STANDARD_SCREEN = FrameCrop(left = 40, top = 36, right = 40, bottom = 26)
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "puae_model"
@@ -129,24 +136,26 @@ class AmigaMachine(
         /**
          * Every start: PAL (AM-a); the model's own Kickstart, by the name PUAE
          * gives the model (`auto`: unset, it looks for none and starts AROS);
-         * hires with lines doubled, whatever a screen asks, so the picture is
-         * always [FRAME]: the standard screen's 256 lines at 4:3, which PUAE
-         * centres on each game's own display (its automatic crop changes size
-         * from screen to screen); no drive clicks (PUAE's emulated floppy
-         * noise, 20% by default: `puae_floppy_sound` 100 is silent, the
-         * user's choice); no status bar drawn into the picture; and
-         * none of the core's hotkeys on a physical keyboard (Right Ctrl would
-         * swap the joystick and the mouse, F12 show the status bar): the
-         * app's screen is the app's. The RetroPad sends only the stick and
-         * fire, so its buttons' own jobs (SELECT's keyboard) never come up.
+         * hires with lines doubled and nothing cropped, whatever a screen
+         * asks, so every frame is [FRAME], the screen where a TV showed it
+         * (PUAE's automatic positions, which move it to centre each game's
+         * display, off: VIEW → BORDER crops a fixed [STANDARD_SCREEN]); no
+         * drive clicks (PUAE's emulated floppy noise, 20% by default:
+         * `puae_floppy_sound` 100 is silent, the user's choice); no status bar
+         * drawn into the picture; and none of the core's hotkeys on a physical
+         * keyboard (Right Ctrl would swap the joystick and the mouse, F12 show
+         * the status bar): the app's screen is the app's. The RetroPad sends
+         * only the stick and fire, so its buttons' own jobs (SELECT's
+         * keyboard) never come up.
          */
         val OPTIONS = mapOf(
             "puae_video_standard" to "PAL",
             "puae_kickstart" to "auto",
             "puae_video_resolution" to "hires",
             "puae_video_vresolution" to "double",
-            "puae_crop" to "small",
-            "puae_crop_mode" to "4:3",
+            "puae_crop" to "disabled",
+            "puae_vertical_pos" to "0",
+            "puae_horizontal_pos" to "0",
             "puae_floppy_sound" to FLOPPY_SILENT,
             "puae_statusbar_startup" to "disabled",
             "puae_statusbar_messages" to "disabled",

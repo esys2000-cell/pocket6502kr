@@ -37,8 +37,8 @@ enum class AmigaModel(
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = AmigaKeyboard
     override val videoModes: VideoModes? get() = null
-    /** PUAE crops the Amiga's overscan, the border round the picture, itself ([AmigaMachine.OPTIONS]). */
-    override val hasBorder: Boolean get() = false
+    /** The overscan round the standard screen, in its background colour: VIEW → BORDER shows or hides it ([AmigaMachine.border]). */
+    override val hasBorder: Boolean get() = true
     /** Its floppies, loaded flat out with FAST LOADING ([AmigaMachine.loadingLights]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
