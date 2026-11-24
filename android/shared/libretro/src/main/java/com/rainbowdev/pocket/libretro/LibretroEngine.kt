@@ -104,14 +104,14 @@ class LibretroEngine(
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }
-        val ready = plan.game.wiredBy(ports)
+        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
             OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
         }
         saveFolder.mkdirs()
-        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
+        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, loadingLights()))) {
             ReadyResult.Ready -> Unit
             is ReadyResult.NotLoaded -> {
                 opened.close()
@@ -387,9 +387,25 @@ class LibretroEngine(
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
-        fastLoading = FastLoadingPort { on -> process?.setFastLoading(on) }.takeIf { machine.loadingLights.isNotEmpty() },
+        fastLoading = when (val fast = machine.fastLoading) {
+            is CoreFastLoading.FlatOutWhileLit -> FastLoadingPort { on -> process?.setFastLoading(on) }
+            // The core has these options (its PC tests show it), so it takes them.
+            is CoreFastLoading.ByOptions -> FastLoadingPort { on -> live()?.setOptions(fast.options(on)) }
+            null -> null
+        },
         resetStartsMedia = machine.resetStartsMedia
     )
+
+    /** The lights the host runs flat out for ([CoreFastLoading.FlatOutWhileLit]); none for a core that loads fast itself. */
+    private fun loadingLights(): Set<Int> = (machine.fastLoading as? CoreFastLoading.FlatOutWhileLit)?.lights.orEmpty()
+
+    /** [this] game with FAST LOADING's options as [on] says, for a core whose own media load fast ([CoreFastLoading.ByOptions]). */
+    private fun LibretroGame.loadingFast(on: Boolean): LibretroGame {
+        val fast = machine.fastLoading as? CoreFastLoading.ByOptions ?: return this
+        val both = options.keys intersect fast.on.keys
+        require(both.isEmpty()) { "the game sets FAST LOADING's options $both: they're LibretroMachine.fastLoading's alone" }
+        return copy(options = options + fast.options(on))
+    }
 
     /** [this] game with the options that wire its ports, which are [ports]' alone. */
     private fun LibretroGame.wiredBy(ports: CorePorts): LibretroGame {

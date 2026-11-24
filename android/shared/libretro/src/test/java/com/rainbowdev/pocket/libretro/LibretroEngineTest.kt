@@ -83,7 +83,7 @@ class LibretroEngineTest {
         }
         override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
-        override var loadingLights = setOf(DRIVE_LIGHT)
+        override var fastLoading: CoreFastLoading? = CoreFastLoading.FlatOutWhileLit(setOf(DRIVE_LIGHT))
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel) = FrameSize(384, 272)
@@ -328,11 +328,26 @@ class LibretroEngineTest {
         val process = started()
         engine.capabilities.fastLoading!!.set(true)
         assertEquals(listOf("fastLoading=true"), process.calls.filter { it.startsWith("fastLoading") })
+        assertEquals("the host runs flat out while the drive light is on", setOf(DRIVE_LIGHT), process.lastLoad?.loadingLights)
     }
 
     @Test
-    fun aCoreWithNoLoadingLightHasNoFastLoading() {
-        machine.loadingLights = emptySet()
+    fun aCoreThatLoadsFastItselfIsToldByItsOptionsAndTheHostKeepsTime() {
+        machine.fastLoading = CoreFastLoading.ByOptions(on = mapOf(ORB_DISK to "quick"), off = mapOf(ORB_DISK to "real"))
+        val fast = engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), fastLoading = true))
+        assertEquals(EngineStartResult.Started, fast)
+        val process = launcher.launched.last()
+        assertEquals("from the first frame, as FAST LOADING is", "quick", process.lastLoad?.game?.options?.get(ORB_DISK))
+        assertEquals("no light runs it flat out", emptySet<Int>(), process.lastLoad?.loadingLights)
+
+        engine.capabilities.fastLoading!!.set(false)
+        assertEquals(listOf("options {$ORB_DISK=real}"), process.calls.filter { it.startsWith("options") })
+        assertEquals("not the host's flat out", emptyList<String>(), process.calls.filter { it.startsWith("fastLoading") })
+    }
+
+    @Test
+    fun aCoreWithNoWayToLoadFastHasNoFastLoading() {
+        machine.fastLoading = null
         assertNull(engine.capabilities.fastLoading)
     }
 
@@ -876,6 +891,7 @@ class LibretroEngineTest {
         const val ORB_PIXEL = 0.9f
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
+        const val ORB_DISK = "orb_disk_speed"
         const val ORB_PALETTE = "orb_palette"
         /** The Orb's deck: TAPE, taking a .tap during play. */
         val ORB_DECK = CoreTapeDeck(OrbSlots.TAPE.id, setOf("tap"))

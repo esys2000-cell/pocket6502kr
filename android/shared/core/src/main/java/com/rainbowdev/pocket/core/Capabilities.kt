@@ -154,7 +154,7 @@ interface SoundCardSwitch {
     fun set(on: Boolean): Int
 }
 
-/** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run flat out and silent from now on, or at the speed. */
+/** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run fast from now on, or at the machine's own speed. */
 fun interface FastLoadingPort {
     fun set(on: Boolean)
 }

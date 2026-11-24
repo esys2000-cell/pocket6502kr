@@ -1,45 +1,40 @@
 package com.rainbowdev.pocket.amiga
 
-import com.rainbowdev.pocket.amiga.AmigaOnPc.Companion.DRIVE_LIGHT
 import com.rainbowdev.pocket.amiga.AmigaOnPc.Companion.FPS
+import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
+import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
 /**
- * FAST LOADING on the Amiga: while the drive light is on, the host runs
- * PUAE's frames flat out; with the light off, it's back at the Amiga's own
- * 50 frames a second. Speedball 2 loads from its disk for its first half
- * minute or so.
+ * FAST LOADING on the Amiga is PUAE's turbo floppy ([AmigaMachine.fastLoading]):
+ * the whole disk ([ReadingDisk]) is read in well under the half minute a
+ * turning drive needs at the least (measured: 406 frames with it, 2249
+ * without; what's left is trackdisk's own waits for the motor and the head),
+ * and the Amiga keeps its
+ * own 50 frames a second meanwhile: the host doesn't run it flat out, so a
+ * game that keeps its drive's motor on as it plays isn't sped up too.
  */
 @Category(PcHostTest::class)
 class AmigaFastLoadingTest {
     @get:Rule val amiga = AmigaOnPc()
 
     @Test
-    fun aLoadRunsFlatOutAndPlayAtTheAmigasSpeed() {
+    fun theDiskIsReadAtOnceAndTheAmigaKeepsItsSpeed() {
         amiga.kickstart("kick13.rom", AmigaModel.A500)
-        amiga.start(AmigaModel.A500, amiga.disk("speedball2.adf"), loadingLights = setOf(DRIVE_LIGHT))
-        amiga.process.setFastLoading(true)
+        val started = System.nanoTime()
+        amiga.start(AmigaModel.A500, amiga.disk("read.adf", ReadingDisk.adf()), fastLoading = true)
+        val booted = eventually(timeoutMs = 30_000) { amiga.long(ReadingDisk.STARTED_AT)?.takeIf { it == ReadingDisk.STARTED }?.let { PcHost.framesRun() } }
+        eventually(timeoutMs = 60_000) { amiga.long(WritingDisk.DONE_AT)?.takeIf { it == WritingDisk.DONE } }
+        val frames = PcHost.framesRun()
+        val seconds = (System.nanoTime() - started) / 1e9
 
-        // Half-second samples, sorted by whether the light was on throughout or off throughout.
-        val loading = mutableListOf<Double>()
-        val playing = mutableListOf<Double>()
-        val until = System.currentTimeMillis() + 90_000
-        while (System.currentTimeMillis() < until && (loading.size < 3 || playing.size < 3)) {
-            val onBefore = amiga.driveLightOn()
-            val perSecond = amiga.framesIn(500) * 2.0
-            val onAfter = amiga.driveLightOn()
-            if (onBefore && onAfter) loading += perSecond
-            if (!onBefore && !onAfter) playing += perSecond
-        }
-        assertTrue("half seconds with the drive light on: $loading", loading.size >= 3)
-        assertTrue("half seconds with it off: $playing", playing.size >= 3)
-        assertTrue("frames a second while loading, $loading: not flat out", loading.max() > FPS * 2.0)
-        assertTrue("frames a second while not, $playing: not the Amiga's own $FPS", playing.median() < FPS * 1.2)
+        val reading = frames - booted
+        assertTrue("$reading frames from the boot block's start to the whole disk read: a turning drive takes ${ReadingDisk.REAL_DRIVE_FRAMES}+", reading < ReadingDisk.REAL_DRIVE_FRAMES / 2)
+        val perSecond = frames / seconds
+        assertTrue("$perSecond frames a second: not the Amiga's own $FPS", perSecond < FPS * 1.2)
     }
-
-    private fun List<Double>.median(): Double = sorted()[size / 2]
 }

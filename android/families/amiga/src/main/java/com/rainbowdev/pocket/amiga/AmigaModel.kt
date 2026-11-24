@@ -39,7 +39,7 @@ enum class AmigaModel(
     override val videoModes: VideoModes? get() = null
     /** The overscan round the standard screen, in its background colour: VIEW → BORDER shows or hides it ([AmigaMachine.border]). */
     override val hasBorder: Boolean get() = true
-    /** Its floppies, loaded flat out with FAST LOADING ([AmigaMachine.loadingLights]). */
+    /** Its floppies, read at once with FAST LOADING ([AmigaMachine.fastLoading]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val controlPorts: ControlPortHardware get() = AmigaPorts.PORTS

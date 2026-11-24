@@ -50,7 +50,7 @@ enum class AtariModel(
      * whole screen is the picture ([AtariMachine.frameSize]).
      */
     override val hasBorder: Boolean get() = false
-    /** Its tapes ([AtariMachine.loadingLights]). */
+    /** Its tapes ([AtariMachine.fastLoading]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val mouse: MouseHardware? get() = null

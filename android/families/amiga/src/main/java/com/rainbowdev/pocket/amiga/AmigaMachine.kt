@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -55,8 +56,16 @@ class AmigaMachine(
     /** The core's drive light (RETRO_LED_DRIVES): on while a drive's motor runs. */
     override val lights = mapOf(LED_DRIVES to listOf(AmigaSlots.DF0.id))
 
-    /** A floppy loads with the motor on: flat out with FAST LOADING. */
-    override val loadingLights = setOf(LED_DRIVES)
+    /**
+     * PUAE's turbo floppy (`puae_floppy_speed` 0: the disk without its
+     * rotation, read at once), not the host running flat out while the drive
+     * light is on: the light is the motor's, and many games and demos keep
+     * it running while they play, which would run them flat out too.
+     */
+    override val fastLoading = CoreFastLoading.ByOptions(
+        on = mapOf(FLOPPY_SPEED to TURBO_FLOPPY),
+        off = mapOf(FLOPPY_SPEED to REAL_FLOPPY)
+    )
 
     /** RESET and BOOT start a new Amiga, the list's disk in DF0 again. */
     override val resetStartsMedia = false
@@ -115,6 +124,11 @@ class AmigaMachine(
 
         /** The core's RETRO_LED_DRIVES. */
         private const val LED_DRIVES = 1
+        private const val FLOPPY_SPEED = "puae_floppy_speed"
+        /** A floppy at 300 RPM, as the Amiga's turned. */
+        private const val REAL_FLOPPY = "100"
+        /** PUAE's turbo: no rotation, every read at once. */
+        private const val TURBO_FLOPPY = "0"
 
         /** PUAE's whole PAL frame in hires, lines doubled (`puae_crop` disabled): the overscan a TV could show. */
         internal val FRAME = FrameSize(720, 574)

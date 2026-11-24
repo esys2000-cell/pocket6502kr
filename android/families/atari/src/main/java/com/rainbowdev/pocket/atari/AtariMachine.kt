@@ -10,6 +10,7 @@ import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
@@ -74,7 +75,7 @@ class AtariMachine(
      * speed (an `.atx` is read at the drive's own). A game that reads its
      * disk during play runs flat out and silent then too, as the C64's does.
      */
-    override val loadingLights = setOf(LED_TAPE, LED_DRIVE)
+    override val fastLoading = CoreFastLoading.FlatOutWhileLit(setOf(LED_TAPE, LED_DRIVE))
 
     /**
      * The tape recorder's keys and counter (patch 0008), every tape going in

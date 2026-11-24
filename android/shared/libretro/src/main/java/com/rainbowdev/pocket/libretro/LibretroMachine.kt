@@ -43,14 +43,11 @@ interface LibretroMachine {
      */
     val lights: Map<Int, List<SlotId>>
     /**
-     * The core's lights that are on while it loads from media (a tape's,
-     * say): with SYS → FAST LOADING on, while one is, the machine runs as
-     * fast as the device goes, silent, so no one waits through a load at
-     * its own speed. Empty when none is a sure sign of loading; not empty
-     * when its models load fast
-     * ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
+     * How SYS → FAST LOADING speeds the core's loads, so no one waits through
+     * one at the machine's own speed; null when it can't. Not null when its
+     * models load fast ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
      */
-    val loadingLights: Set<Int> get() = emptySet()
+    val fastLoading: CoreFastLoading? get() = null
     /**
      * The core's reset starts what's in the drives now
      * ([com.rainbowdev.pocket.core.Capabilities.resetStartsMedia]). When it
@@ -130,6 +127,29 @@ data class CorePorts(
  */
 data class CoreTapeDeck(val slot: SlotId, val formats: Set<String>) {
     fun takes(path: String): Boolean = Packing.diskName(path)?.let { fileExtension(it) in formats } == true
+}
+
+/** How a core's loads are sped up with SYS → FAST LOADING on ([LibretroMachine.fastLoading]). */
+sealed interface CoreFastLoading {
+    /**
+     * While one of the core's [lights] is on (a tape's, a drive's), a sure
+     * sign of a load, the host runs the machine as fast as the device goes,
+     * silent.
+     */
+    data class FlatOutWhileLit(val lights: Set<Int>) : CoreFastLoading
+
+    /**
+     * The core's own fast media: [on] while FAST LOADING is, else [off] (the
+     * same options), taken during play. The machine keeps its own speed, so
+     * a game that runs its drive during play isn't sped up with it.
+     */
+    data class ByOptions(val on: Map<String, String>, val off: Map<String, String>) : CoreFastLoading {
+        init {
+            require(on.keys == off.keys) { "on and off set the same options" }
+        }
+
+        fun options(fast: Boolean): Map<String, String> = if (fast) on else off
+    }
 }
 
 /** How a core shows a machine's colour modes ([LibretroMachine.videoModes]): by its options, which it takes during play. */

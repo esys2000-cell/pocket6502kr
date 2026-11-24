@@ -61,15 +61,12 @@ class AmigaOnPc : ExternalResource() {
     fun disk(name: String): File =
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
 
-    /**
-     * Starts [model] with [content] in DF0:, on the family's options;
-     * [loadingLights] as the family's (its drive light, [DRIVE_LIGHT]) for
-     * FAST LOADING.
-     */
-    fun start(model: AmigaModel, content: File, loadingLights: Set<Int> = emptySet()) {
-        val game = LibretroGame(content.path, AmigaMachine.OPTIONS + ("puae_model" to model.coreModel), system.path, null)
+    /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING as [fastLoading] says. */
+    fun start(model: AmigaModel, content: File, fastLoading: Boolean = false) {
+        val options = AmigaMachine.OPTIONS + AmigaMachine().fastLoading.options(fastLoading) + ("puae_model" to model.coreModel)
+        val game = LibretroGame(content.path, options, system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
-        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), loadingLights)
+        val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()))
         assertEquals(LoadResult.Loaded, process.load(load))
         process.run()
     }
@@ -106,12 +103,7 @@ class AmigaOnPc : ExternalResource() {
         return PcHost.framesRun() - first
     }
 
-    /** The core's drive light (libretro's RETRO_LED_DRIVES: on while a drive's motor runs) is on. */
-    fun driveLightOn(): Boolean = process.lights() and (1 shl DRIVE_LIGHT) != 0
-
     companion object {
-        /** PUAE's drive light, LED 1 (RETRO_LED_DRIVES: any floppy drive's motor). */
-        const val DRIVE_LIGHT = 1
         /** A PAL Amiga's frames a second. */
         const val FPS = 50
         private const val CORE_PROPERTY = "pocket.puae.core"

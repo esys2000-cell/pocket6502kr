@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
@@ -87,7 +88,7 @@ class C64Machine(
      * works: loads at the datasette's and the 1541's speed. A game that
      * reads its disk during play runs flat out and silent then too.
      */
-    override val loadingLights = setOf(LED_TAPE, LED_DRIVE)
+    override val fastLoading = CoreFastLoading.FlatOutWhileLit(setOf(LED_TAPE, LED_DRIVE))
 
     /** Its reset runs the start's command line again: the game's first media, whatever is in the drives now. */
     override val resetStartsMedia = false

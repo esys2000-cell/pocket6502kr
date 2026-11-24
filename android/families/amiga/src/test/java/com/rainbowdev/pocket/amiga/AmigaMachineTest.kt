@@ -94,9 +94,11 @@ class AmigaMachineTest {
     }
 
     @Test
-    fun theDriveLightIsALoad() {
-        assertEquals(setOf(1), machine.loadingLights)
-        assertEquals(listOf(DF0.id), machine.lights[1])
+    fun fastLoadingIsPuaesTurboFloppyNotTheDriveLight() {
+        assertEquals("the drive light shows on DF0", listOf(DF0.id), machine.lights[1])
+        val fast = machine.fastLoading
+        assertEquals("on: no rotation", mapOf("puae_floppy_speed" to "0"), fast.options(true))
+        assertEquals("off: 300 RPM", mapOf("puae_floppy_speed" to "100"), fast.options(false))
     }
 
     private companion object {
