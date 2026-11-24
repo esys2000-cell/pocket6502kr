@@ -51,6 +51,12 @@ class AmigaOnPc : ExternalResource() {
         rom.copyTo(File(system, model.coreKickstart))
     }
 
+    /** A disk of the test's own, [bytes] in a file named [name]: its working copy, as the app's. */
+    fun disk(name: String, bytes: ByteArray): File = File(folders.root, name).apply { writeBytes(bytes) }
+
+    /** The core's saves folder. */
+    val saves: File get() = File(folders.root, "saves").apply { mkdirs() }
+
     /** The user's disk [name] (disks/amiga); skips the test without it. */
     fun disk(name: String): File =
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
@@ -61,7 +67,6 @@ class AmigaOnPc : ExternalResource() {
      * FAST LOADING.
      */
     fun start(model: AmigaModel, content: File, loadingLights: Set<Int> = emptySet()) {
-        val saves = File(folders.root, "saves").apply { mkdirs() }
         val game = LibretroGame(content.path, AmigaMachine.OPTIONS + ("puae_model" to model.coreModel), system.path, null)
         val process = PcProcessLauncher().launch {}.also { launched = it }
         val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()), loadingLights)
