@@ -10,7 +10,7 @@ Pocket6502 emulates these Apple II models:
 To choose a model, tap <span class="kbd">SYS</span> → **MODEL**.
 
 Some games only run on some models. If a game is in the app's built-in list,
-**▶ BOOT** starts it on a model it runs on, and its page shows **GAME** for
+**▶ BOOT** starts it on a model it runs on, and its page shows **AUTO** for
 the model:
 
 - **Prince of Persia** needs a 128K Apple IIe. It starts on the IIe Enhanced,

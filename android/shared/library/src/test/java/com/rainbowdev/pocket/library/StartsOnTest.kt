@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** What a game's page says it starts on ([StartsOn]): SYS, or GAME when its catalog names its model. */
+/** What a game's page says it starts on ([StartsOn]): SYS, or AUTO when its catalog names its model. */
 class StartsOnTest {
     private fun starts(catalog: OrbModel?, own: GameChoice<OrbModel> = GameChoice.Default) = StartsOn(
         models = OrbModel.entries.filter { it.group == OrbModel.MARK_GROUP },
@@ -26,8 +26,8 @@ class StartsOnTest {
     @Test
     fun withACatalogModelTheDefaultIsTheGamesAndSaysWhy() {
         val game = starts(catalog = OrbModel.MARK_III)
-        assertEquals("GAME", game.modelDefault)
-        assertEquals("Starts on the ${OrbModel.MARK_III.label}, which every version of this game runs on", game.modelCaption)
+        assertEquals("AUTO", game.modelDefault)
+        assertEquals("AUTO starts it on the ${OrbModel.MARK_III.label}, which every version of this game runs on", game.modelCaption)
     }
 
     @Test

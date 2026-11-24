@@ -205,11 +205,11 @@ The change is saved straight away. It only affects this game.
     This is how every game starts until you change it.
 - **A model's name** - the game always starts on that model. Your other games
     don't change.
-- **GAME** - shown instead of SYS when the game doesn't run on every model.
-    The game starts on a model that every version of it runs on, for example
-    the 130XE for an Atari game that needs its extra memory. The window says
-    which model. If you chose PAL or NTSC in SYS → MODEL, it keeps your
-    choice.
+- **AUTO** - shown instead of SYS when the game doesn't run on every model.
+    Pocket6502 picks a model that every version of the game runs on, for
+    example the 130XE for an Atari game that needs its extra memory. The
+    window says which model. If you chose PAL or NTSC in SYS → MODEL, it
+    keeps your choice.
 
 **ROM** (on machines whose games can need different ROMs):
 
@@ -748,7 +748,7 @@ After the download:
     files into your folder. The game's notes aren't kept.
 - All the files from one download share one card. BOOT starts the first side.
 - A game that needs a particular Atari model starts on that model. Its title
-    page shows **GAME** on the MODEL line of the box (see [What a game starts
+    page shows **AUTO** on the MODEL line of the box (see [What a game starts
     on](#game-model)).
 
 While a game downloads, its ⬇ shows the progress, in the same way as in

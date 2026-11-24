@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The one hint on a game page's MODEL/ROM box: what BOOT starts the game on, and what SYS and GAME mean. */
+/** The one hint on a game page's MODEL/ROM box: what BOOT starts the game on, and what SYS and AUTO mean. */
 class StartsOnHintTest {
     private val page = HintSignals(front = HintLayer.LIBRARY)
 
@@ -24,10 +24,10 @@ class StartsOnHintTest {
     }
 
     @Test
-    fun theBoxHasOneHintThatExplainsSysAndGame() {
+    fun theBoxHasOneHintThatExplainsSysAndAuto() {
         val onBox = FakeHints.SHARED.filter { HintTarget.PAGE_STARTS_ON in it.targets }
         assertEquals("two bubbles in a row on one box confused players", listOf(HintId.PAGE_STARTS_ON), onBox.map { it.id })
         val text = onBox.single().text
-        assertTrue("it says what the box's two defaults mean: $text", "SYS is" in text && "GAME is" in text)
+        assertTrue("it says what the box's two defaults mean: $text", "SYS is" in text && "AUTO means" in text)
     }
 }

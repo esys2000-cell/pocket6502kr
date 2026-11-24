@@ -107,7 +107,7 @@ internal object HintCatalogScreens {
             id = HintId.PAGE_STARTS_ON,
             target = HintTarget.PAGE_STARTS_ON,
             title = "WHAT IT STARTS ON",
-            text = "SYS is the model in SYS → MODEL. GAME is the model Pocket6502 knows this game runs on. " +
+            text = "SYS is the model in SYS → MODEL. AUTO means Pocket6502 picks one this game runs on. " +
                 "Tap to choose another model or ROM for this game alone.",
             gesture = HintGesture.TAP
         ),
