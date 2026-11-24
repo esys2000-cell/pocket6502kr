@@ -712,11 +712,16 @@ double lr_pixel_aspect(void) {
     return picture->aspect_ratio * picture->base_height / picture->base_width;
 }
 
+static uint64_t frames_run;
+
 void lr_run_frame(void) {
     deliver_keys();
     core.run();
+    frames_run++;
     game_ran = true;
 }
+
+uint64_t lr_frames_run(void) { return frames_run; }
 
 void lr_finish_start(void) {
     if (!game_ran) lr_run_frame();
@@ -910,5 +915,6 @@ void lr_close(void) {
     told_frame_too_big = false;
     lights = 0;
     fast_forwarding = false;
+    frames_run = 0;
     n_regions = 0;
 }

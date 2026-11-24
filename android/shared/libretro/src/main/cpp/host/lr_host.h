@@ -69,6 +69,8 @@ double lr_sample_rate(void);
 // screen, as the core's geometry says; 1 when it says nothing of its shape.
 double lr_pixel_aspect(void);
 void lr_run_frame(void);
+// How many frames the core has run (lr_run_frame) since the game loaded.
+uint64_t lr_frames_run(void);
 // Runs the game's first frame if it hasn't run yet. A core may finish
 // starting its game there (vice-libretro resets the machine to autostart
 // it), undoing a state loaded before.

@@ -19,6 +19,17 @@ dependencies {
     testImplementation(testFixtures(project(":shared:libretro")))
 }
 
+// The user's own Kickstarts and disks (never in the repository): the tests
+// that need them skip without.
+tasks.withType<Test>().configureEach {
+    val roms = rootDir.parentFile.resolve("roms/amiga")
+    systemProperty("pocket.amiga.roms", roms.path)
+    inputs.files(fileTree(roms)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("roms")
+    val disks = rootDir.parentFile.resolve("disks/amiga")
+    systemProperty("pocket.amiga.disks", disks.path)
+    inputs.files(fileTree(disks)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("disks")
+}
+
 /** The core's build: [platform] as Amiberry's makefile names it, into this module's build folder. */
 fun TaskContainer.registerCoreBuild(name: String, platform: String, folder: String, library: String) =
     register<MakeLibrary>(name) {
