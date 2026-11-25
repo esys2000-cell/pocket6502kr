@@ -58,8 +58,8 @@ internal class StartsOn(
     val hasModels: Boolean get() = models.size > 1
     val hasRoms: Boolean get() = roms.isNotEmpty()
 
-    /** The MODEL drum's default stop: GAME when the catalog names the game's model, else SYS. */
-    val modelDefault: String get() = if (catalogModel != null) GAME else SYS
+    /** The MODEL drum's default stop: AUTO when the catalog names the game's model (Pocket6502 picks it), else SYS. */
+    val modelDefault: String get() = if (catalogModel != null) AUTO else SYS
 
     /** Why BOOT can't start it: the ROM it starts on isn't in the ROM folder. Null when it can. */
     val romProblem: String?
@@ -76,7 +76,7 @@ internal class StartsOn(
     val modelCaption: String?
         get() = when (model) {
             GameChoice.Default ->
-                if (catalogModel != null) "Starts on the ${startsOn.label}, which this game needs"
+                if (catalogModel != null) "AUTO starts it on the ${startsOn.label}, which every version of this game runs on"
                 else "Starts on the ${startsOn.label}, the model chosen in SYS → MODEL"
             is GameChoice.Own -> null
         }
@@ -94,9 +94,8 @@ internal class StartsOn(
 private fun either(files: List<String>): String =
     if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
 
-/** The MODEL drum's default stops: following SYS → MODEL, or the model the game's catalog names; and the ROM drum's that lets the app pick. */
+/** The drums' default stops: SYS follows SYS → MODEL; AUTO is Pocket6502's pick, the model the game's catalog names or the ROM it chooses. */
 private const val SYS = "SYS"
-private const val GAME = "GAME"
 private const val AUTO = "AUTO"
 
 /**
@@ -118,7 +117,6 @@ internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
         modifier = Modifier
             .padding(top = 4.dp)
             .hintTarget(HintTarget.PAGE_STARTS_ON)
-            .hintTarget(HintTarget.PAGE_ROM_CHOICE, enabled = starts.hasRoms)
             .clip(RoundedCornerShape(5.dp))
             .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
             .phosphorClickable(onClick = onOpen)
@@ -165,7 +163,7 @@ private val ROW_STYLE = TextStyle(
 private val ROW_GAP = 2.dp
 
 /**
- * The drums for what a game starts on: MODEL (SYS, or GAME for a model its catalog names, then the group's models)
+ * The drums for what a game starts on: MODEL (SYS, or AUTO for a model its catalog names, then the group's models)
  * and ROM (AUTO, then its ROMs), each with what it comes to under it. A
  * choice is kept as soon as its drum comes to rest; DONE (or outside the
  * popup) closes it. [onStep] is each stop's click.

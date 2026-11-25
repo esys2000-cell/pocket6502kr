@@ -9,6 +9,18 @@ Pocket6502 emulates these Apple II models:
 
 To choose a model, tap <span class="kbd">SYS</span> → **MODEL**.
 
+Some games only run on some models. If a game is in the app's built-in list,
+**▶ BOOT** starts it on a model it runs on, and its page shows **AUTO** for
+the model:
+
+- **Prince of Persia** needs a 128K Apple IIe. It starts on the IIe Enhanced,
+    even if SYS → MODEL is the II Plus.
+- A few early games, such as **Choplifter**, start on the II Plus or the IIe
+    Original. Some of their versions don't run on the IIe Enhanced.
+
+Games that run on every model start on the one in SYS → MODEL. To change
+what a game starts on, see [What a game starts on](library.md#game-model).
+
 ## ROMs {#roms}
 
 These are the ROM files that [ROM Setup](system.md#roms) looks for on the

@@ -23,6 +23,7 @@ class AtariCatalogModelTest {
     fun everyModelTheShippedCatalogNamesIsOneTheAtariHas() {
         val catalog = DiskCatalog.parse(File("src/main/assets/${AtariLibrary.CATALOG}").readText())
         val names = AtariModel.entries.map { it.catalogName }.toSet()
-        assertTrue(catalog.games.values.mapNotNull { it.model }.all { it in names })
+        val unknown = catalog.games.values.mapNotNull { it.model }.filterNot { it in names }.toSet()
+        assertTrue("a name no model has would start the game on SYS → MODEL's: $unknown", unknown.isEmpty())
     }
 }

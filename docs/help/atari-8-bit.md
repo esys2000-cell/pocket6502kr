@@ -227,7 +227,7 @@ The Atari's library knows over 6,000 games from
 - A known game's card shows the game's name from Atarimania.
 - All the sides and versions of one game share one card.
 - Some games need a particular model. Atarimania says which, and the game
-    starts on that model. Its page shows **GAME** for the model.
+    starts on that model. Its page shows **AUTO** for the model.
 - Files that Atarimania doesn't know are named from their file names.
 
 ## The keyboard {#keyboard}

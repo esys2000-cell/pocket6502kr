@@ -52,8 +52,8 @@ value class HintId(val key: String) {
         val PAGE_NO_PICTURE = HintId("page_no_picture")
         val PAGE_START_PROGRAM = HintId("page_start_program")
         val PAGE_LOAD_SAVE = HintId("page_load_save")
-        val PAGE_STARTS_ON = HintId("page_starts_on")
-        val PAGE_ROM_CHOICE = HintId("page_rom_choice")
+        /** The box saying what BOOT starts a game on: SYS, AUTO and the drums, one hint (its key: once SYS and AUTO were explained). */
+        val PAGE_STARTS_ON = HintId("page_starts_on_sys_auto")
 
         // Save states
         val SAVES_SELECT = HintId("saves_select")
@@ -213,8 +213,6 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PAGE_LOAD_SAVE = HintTarget("PAGE_LOAD_SAVE", HintLayer.LIBRARY)
         /** The box on a game's page saying what BOOT starts it on (MODEL, ROM), which opens its drums. */
         val PAGE_STARTS_ON = HintTarget("PAGE_STARTS_ON", HintLayer.LIBRARY)
-        /** The same box, only for a game that has a ROM drum. */
-        val PAGE_ROM_CHOICE = HintTarget("PAGE_ROM_CHOICE", HintLayer.LIBRARY)
 
         // Save states
         val SAVES_SELECT = HintTarget("SAVES_SELECT", HintLayer.SAVE_STATES)

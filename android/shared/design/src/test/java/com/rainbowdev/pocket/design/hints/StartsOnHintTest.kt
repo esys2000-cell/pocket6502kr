@@ -1,39 +1,33 @@
 package com.rainbowdev.pocket.design.hints
 
-import com.rainbowdev.pocket.core.FAKE_TERMS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The hint on a game page's MODEL/ROM line: what BOOT starts the game on. */
+/** The one hint on a game page's MODEL/ROM box: what BOOT starts the game on, and what SYS and AUTO mean. */
 class StartsOnHintTest {
     private val page = HintSignals(front = HintLayer.LIBRARY)
 
     /** The hint due with [targets] on screen, every hint but [unseen] already seen. */
-    private fun next(catalog: List<HintSpec>, targets: Set<HintTarget>, signals: HintSignals, unseen: Set<HintId>): HintId? {
-        val others = catalog.map { it.id.key }.toSet() - unseen.map { it.key }.toSet()
-        return HintRules.next(signals, targets, others, catalog)?.id
+    private fun next(targets: Set<HintTarget>, signals: HintSignals, unseen: Set<HintId>): HintId? {
+        val others = FakeHints.SHARED.map { it.id.key }.toSet() - unseen.map { it.key }.toSet()
+        return HintRules.next(signals, targets, others, FakeHints.SHARED)?.id
     }
 
     @Test
-    fun theLineSaysWhatBootStartsTheGameOnWhereverItShows() {
-        assertEquals("every game's line has it, a MODEL alone as much as a ROM",
-            HintId.PAGE_STARTS_ON,
-            next(FakeHints.SHARED, setOf(HintTarget.PAGE_STARTS_ON), page, setOf(HintId.PAGE_STARTS_ON)))
+    fun theBoxSaysWhatBootStartsTheGameOnWhereverItShows() {
+        assertEquals("every game's box has it, a MODEL alone as much as a ROM",
+            HintId.PAGE_STARTS_ON, next(setOf(HintTarget.PAGE_STARTS_ON), page, setOf(HintId.PAGE_STARTS_ON)))
         assertNull("not over a popup on the page",
-            next(FakeHints.SHARED, setOf(HintTarget.PAGE_STARTS_ON), HintSignals(front = HintLayer.DIALOG), setOf(HintId.PAGE_STARTS_ON)))
+            next(setOf(HintTarget.PAGE_STARTS_ON), HintSignals(front = HintLayer.DIALOG), setOf(HintId.PAGE_STARTS_ON)))
     }
 
     @Test
-    fun aFamilysRomHintOnTheLineComesAfterTheLinesOwn() {
-        val romHint = HintSpec(id = HintId("orb_rom"), target = HintTarget.PAGE_ROM_CHOICE, title = "ROM", text = "Turn ROM.")
-        val family = FamilyHints(FakeHints.FAMILY.written, listOf(PlacedHint(before = HintId.PAGE_NO_PICTURE, romHint)), seenTag = null)
-        val catalog = HintCatalog.shared(FAKE_TERMS, family, FakeHints.ORB_INPUTS)
-        val line = setOf(HintTarget.PAGE_STARTS_ON, HintTarget.PAGE_ROM_CHOICE)
-
-        assertEquals("what the line is, before what to choose on it",
-            HintId.PAGE_STARTS_ON, next(catalog, line, page, setOf(HintId.PAGE_STARTS_ON, romHint.id)))
-        assertNull("a line with no ROM drum isn't tagged for the ROM hint",
-            next(catalog, setOf(HintTarget.PAGE_STARTS_ON), page, setOf(romHint.id)))
+    fun theBoxHasOneHintThatExplainsSysAndAuto() {
+        val onBox = FakeHints.SHARED.filter { HintTarget.PAGE_STARTS_ON in it.targets }
+        assertEquals("two bubbles in a row on one box confused players", listOf(HintId.PAGE_STARTS_ON), onBox.map { it.id })
+        val text = onBox.single().text
+        assertTrue("it says what the box's two defaults mean: $text", "SYS is" in text && "AUTO means" in text)
     }
 }
