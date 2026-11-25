@@ -89,7 +89,7 @@ internal class StartsOn(
     val machineCaption: String
         get() = if (!canChooseMachine) "The only machine its files are for" else when (card) {
             is CardMachine.Chosen -> PICKED
-            is CardMachine.Named -> "AUTO starts it on the ${card.group.title}, which its catalog names"
+            is CardMachine.Named -> "AUTO starts it on the ${card.group.title}, the machine this game is for"
             is CardMachine.Recognized -> "AUTO starts it on the ${card.group.title}, as its files say"
             is CardMachine.Assumed -> "AUTO starts it on the ${card.group.title}"
             is CardMachine.Unknown -> "Its files fit more than one machine, so BOOT asks which"

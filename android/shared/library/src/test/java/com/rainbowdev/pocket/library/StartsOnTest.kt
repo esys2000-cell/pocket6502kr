@@ -48,7 +48,7 @@ class StartsOnTest {
         assertEquals(orbs, recognised.machines)
         assertEquals(GameChoice.Default, recognised.machine)
         assertEquals("AUTO starts it on the ORB MARK, as its files say", recognised.machineCaption)
-        assertEquals("AUTO starts it on the ORB MARK, which its catalog names",
+        assertEquals("AUTO starts it on the ORB MARK, the machine this game is for",
             starts(catalog = null, card = CardMachine.Named(OrbModel.MARK_GROUP, orbs)).machineCaption)
     }
 
