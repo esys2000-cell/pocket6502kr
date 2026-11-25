@@ -19,7 +19,9 @@ struct fb_region {
     _Atomic uint32_t height;
     _Atomic uint32_t lights;
     _Atomic uint32_t heads[FB_DRIVES];  // each as packed by pack_head; 0, not known
-    uint8_t reserved[40 - 4 * FB_DRIVES];
+    _Atomic uint32_t screen_at;         // the frame's screen: x << 16 | y
+    _Atomic uint32_t screen_size;       // its width << 16 | height; 0, not known
+    uint8_t reserved[32 - 4 * FB_DRIVES];
     uint8_t pixels[];  // RGBA, width * 4 bytes a row
 };
 // The pixels start on a cache line of their own, whatever the memory's
@@ -34,7 +36,7 @@ struct fb_reader {
 };
 
 static bool same_crop(fb_crop a, fb_crop b) {
-    return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
+    return a.kind == b.kind && a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
 }
 
 size_t fb_region_size(unsigned max_width, unsigned max_height) {
@@ -51,6 +53,8 @@ fb_region *fb_init(void *memory, size_t size) {
     atomic_init(&region->height, 0);
     atomic_init(&region->lights, 0);
     for (unsigned drive = 0; drive < FB_DRIVES; drive++) atomic_init(&region->heads[drive], 0);
+    atomic_init(&region->screen_at, 0);
+    atomic_init(&region->screen_size, 0);
     return region;
 }
 
@@ -74,7 +78,12 @@ uint8_t *fb_begin_write(fb_region *region, unsigned width, unsigned height) {
     return region->pixels;
 }
 
-void fb_end_write(fb_region *region) {
+void fb_end_write(fb_region *region, fb_screen screen) {
+    // Inside the write, so a reader has a frame and its screen together.
+    bool fits = screen.known && screen.width && screen.height &&
+                screen.x <= 0xFFFF && screen.y <= 0xFFFF && screen.width <= 0xFFFF && screen.height <= 0xFFFF;
+    atomic_store_explicit(&region->screen_at, fits ? screen.x << 16 | screen.y : 0, memory_order_relaxed);
+    atomic_store_explicit(&region->screen_size, fits ? screen.width << 16 | screen.height : 0, memory_order_relaxed);
     uint32_t seq = atomic_load_explicit(&region->seq, memory_order_relaxed);
     atomic_store_explicit(&region->seq, seq + 1, memory_order_release);
 }
@@ -106,6 +115,16 @@ void fb_set_head(fb_region *region, unsigned drive, fb_head head) {
 
 // ---- readers ----
 
+// What leaves only the frame's own screen of a `w` x `h` frame; nothing when
+// it isn't known, or isn't inside the frame. Read inside the frame's count.
+static fb_crop screen_edges(const fb_region *region, unsigned w, unsigned h) {
+    uint32_t at = atomic_load_explicit(&region->screen_at, memory_order_relaxed);
+    uint32_t size = atomic_load_explicit(&region->screen_size, memory_order_relaxed);
+    unsigned x = at >> 16, y = at & 0xFFFF, sw = size >> 16, sh = size & 0xFFFF;
+    if (!size || (size_t)x + sw > w || (size_t)y + sh > h) return (fb_crop){FB_CROP_EDGES, 0, 0, 0, 0};
+    return (fb_crop){FB_CROP_EDGES, x, y, w - x - sw, h - y - sh};
+}
+
 fb_reader *fb_reader_open(const fb_region *region) {
     fb_reader *reader = calloc(1, sizeof *reader);
     if (!reader) return NULL;
@@ -135,8 +154,9 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
     unsigned w = atomic_load_explicit(&region->width, memory_order_relaxed);
     unsigned h = atomic_load_explicit(&region->height, memory_order_relaxed);
     size_t bytes = (size_t)w * h * 4;
-    bool crop_fits = (size_t)crop.left + crop.right < w && (size_t)crop.top + crop.bottom < h;
-    fb_crop used = crop_fits ? crop : (fb_crop){0, 0, 0, 0};
+    fb_crop edges = crop.kind == FB_CROP_TO_SCREEN ? screen_edges(region, w, h) : crop;
+    bool crop_fits = (size_t)edges.left + edges.right < w && (size_t)edges.top + edges.bottom < h;
+    fb_crop used = crop_fits ? edges : (fb_crop){FB_CROP_EDGES, 0, 0, 0, 0};
     unsigned shown_w = w - used.left - used.right;
     unsigned shown_h = h - used.top - used.bottom;
     bool fits = shown_w == width && shown_h == height && bytes <= region->capacity;

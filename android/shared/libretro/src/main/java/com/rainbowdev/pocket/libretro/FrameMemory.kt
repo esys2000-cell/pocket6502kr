@@ -13,19 +13,28 @@ import com.rainbowdev.pocket.core.FrameCopy
 internal class FrameMemory private constructor(private var handle: Long) {
     private val lock = Any()
 
-    /** The newest frame, less [crop], into [bitmap], which must be the cropped frame's size. */
-    fun copy(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy = synchronized(lock) {
+    /** The newest frame, cut to [cut], into [bitmap], which must be the cut frame's size. */
+    fun copy(bitmap: Bitmap, cut: FrameCut, force: Boolean): FrameCopy = synchronized(lock) {
         if (handle == 0L) {
             FrameCopy.NONE
         } else {
-            FrameCopy(nativeCopy(handle, bitmap, crop.left, crop.top, crop.right, crop.bottom, force))
+            val edges = cut.edges
+            FrameCopy(nativeCopy(handle, bitmap, cut == FrameCut.ToScreen, edges.left, edges.top, edges.right, edges.bottom, force))
         }
     }
 
-    /** As [com.rainbowdev.pocket.core.Engine.snapshotFrame], less [crop]. */
-    fun snapshot(crop: FrameCrop): IntArray? = synchronized(lock) {
-        if (handle == 0L) null else nativeSnapshot(handle, crop.left, crop.top, crop.right, crop.bottom)
+    /** As [com.rainbowdev.pocket.core.Engine.snapshotFrame], cut to [cut]. */
+    fun snapshot(cut: FrameCut): IntArray? = synchronized(lock) {
+        val edges = cut.edges
+        if (handle == 0L) null else nativeSnapshot(handle, cut == FrameCut.ToScreen, edges.left, edges.top, edges.right, edges.bottom)
     }
+
+    /** The edges a cut leaves off: its own, or none for [FrameCut.ToScreen], whose the frame's region knows. */
+    private val FrameCut.edges: FrameCrop
+        get() = when (this) {
+            is FrameCrop -> this
+            FrameCut.ToScreen -> FrameCrop.NONE
+        }
 
     /** The machine's lights, bit n the core's LED n; as they last were, after the process has gone. */
     fun lights(): Int = synchronized(lock) {
@@ -56,9 +65,9 @@ internal class FrameMemory private constructor(private var handle: Long) {
 
         @JvmStatic private external fun nativeAttach(fd: Int, size: Long): Long
         @JvmStatic private external fun nativeCopy(
-            handle: Long, bitmap: Bitmap, left: Int, top: Int, right: Int, bottom: Int, force: Boolean
+            handle: Long, bitmap: Bitmap, toScreen: Boolean, left: Int, top: Int, right: Int, bottom: Int, force: Boolean
         ): Int
-        @JvmStatic private external fun nativeSnapshot(handle: Long, left: Int, top: Int, right: Int, bottom: Int): IntArray?
+        @JvmStatic private external fun nativeSnapshot(handle: Long, toScreen: Boolean, left: Int, top: Int, right: Int, bottom: Int): IntArray?
         @JvmStatic private external fun nativeLights(handle: Long): Int
         /** [track, side (-1: one-sided)]; null when not known. */
         @JvmStatic private external fun nativeHead(handle: Long, drive: Int): IntArray?

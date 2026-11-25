@@ -23,7 +23,7 @@ interface EngineProcess {
     fun setPaused(paused: Boolean)
     /**
      * While paused, draws the picture again so a change to what the core
-     * draws itself ([setOptions]: a crop, a palette) shows under a menu,
+     * draws itself ([setOptions]: a palette) shows under a menu,
      * the machine put back as it was (lr_redraw_in_place): it doesn't move
      * on. Running, does nothing, as the next frame shows it.
      */
@@ -68,10 +68,10 @@ interface EngineProcess {
     fun cancelTyping()
     fun typingRemaining(): Int
 
-    /** The newest frame, less [crop], into [bitmap]. */
-    fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy
-    /** The newest frame, less [crop], as [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
-    fun snapshotFrame(crop: FrameCrop): IntArray?
+    /** The newest frame, cut to [cut], into [bitmap]. */
+    fun copyFrame(bitmap: Bitmap, cut: FrameCut, force: Boolean): FrameCopy
+    /** The newest frame, cut to [cut], as [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
+    fun snapshotFrame(cut: FrameCut): IntArray?
     /** The machine's lights now, bit n the core's LED n; from the frames' memory, as [copyFrame]. */
     fun lights(): Int
     /** Where the head of the core's [drive] (from 1) is now, from the frames' memory as [lights]; null when the core doesn't say. */

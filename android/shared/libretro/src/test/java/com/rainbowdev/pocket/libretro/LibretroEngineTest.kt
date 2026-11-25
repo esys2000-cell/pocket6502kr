@@ -404,25 +404,23 @@ class LibretroEngineTest {
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
     }
 
+    /** A core that reports its screen frame by frame: the host cuts each frame to it, and BORDER asks nothing of the core. */
     @Test
-    fun aCoreThatCropsItsBorderItselfIsToldByItsOptionsAndNothingIsCropped() {
-        machine.border = CoreCropsBorder(mapOf(ORB_CROP to "none"), mapOf(ORB_CROP to "screen"), screen = { FrameSize(320, 200) })
+    fun aCoreThatReportsItsScreenIsCutToItByTheHostAndTheCoreIsAskedNothing() {
+        machine.border = CoreReportsScreen { FrameSize(320, 200) }
         val start = engineStart(showBorder = false)
         assertEquals(EngineStartResult.Started, engine.start(start))
         val process = launcher.launched.last()
-        assertEquals("from the first frame, as VIEW → BORDER is", "screen", process.lastLoad?.game?.options?.get(ORB_CROP))
         engine.snapshotFrame()
-        assertEquals("the core crops: the host doesn't", FrameCrop.NONE, process.lastCrop)
+        assertEquals("hidden: each frame cut to the screen its core reported", FrameCut.ToScreen, process.lastCrop)
         assertEquals("the picture area: its hidden screen's shape, whatever its frames", FrameSize(320, 200), engine.frameSize(start.model, showBorder = false))
 
-        process.coreOptions = setOf(ORB_CROP)
+        val before = process.calls.size
         assertEquals(SettingResult.Set, engine.capabilities.border!!.show(true))
-        assertEquals(listOf("options {$ORB_CROP=none}"), process.calls.filter { it.startsWith("options") })
-        assertEquals("then drawn, so it shows under VIEW's menu with the machine paused", "draw while paused", process.calls.last())
+        assertEquals("the core is asked nothing, nor drawn again: the host's cut changes", emptyList<String>(), process.calls.drop(before))
+        engine.snapshotFrame()
+        assertEquals("shown: the whole frame", FrameCrop.NONE, process.lastCrop)
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
-
-        process.coreOptions = emptySet()
-        assertTrue("a core without the option refuses, and says so", engine.capabilities.border!!.show(false) is SettingResult.Failed)
     }
 
     @Test

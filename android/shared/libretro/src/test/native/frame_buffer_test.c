@@ -23,7 +23,7 @@
 
 enum { W = 4, H = 2 };
 
-static const fb_crop WHOLE = {0, 0, 0, 0};
+static const fb_crop WHOLE = {FB_CROP_EDGES, 0, 0, 0, 0};
 
 static fb_region *region_for(unsigned w, unsigned h, void **memory) {
     size_t size = fb_region_size(w, h);
@@ -38,7 +38,7 @@ static void write_frame(fb_region *region, unsigned w, unsigned h, uint8_t value
     uint8_t *out = fb_begin_write(region, w, h);
     CHECK(out != NULL);
     memset(out, value, (size_t)w * h * 4);
-    fb_end_write(region);
+    fb_end_write(region, FB_SCREEN_UNKNOWN);
 }
 
 static void another_process_finds_the_region_and_nothing_else(void) {
@@ -103,7 +103,7 @@ static void write_numbered_frame(fb_region *region, unsigned w, unsigned h) {
     uint8_t *out = fb_begin_write(region, w, h);
     CHECK(out != NULL);
     for (size_t i = 0; i < (size_t)w * h; i++) memset(out + i * 4, (int)i, 4);
-    fb_end_write(region);
+    fb_end_write(region, FB_SCREEN_UNKNOWN);
 }
 
 static void a_cropped_read_copies_the_inside_and_tells_its_size(void) {
@@ -112,7 +112,7 @@ static void a_cropped_read_copies_the_inside_and_tells_its_size(void) {
     fb_region *region = region_for(FW, FH, &memory);
     fb_reader *reader = fb_reader_open(region);
     write_numbered_frame(region, FW, FH);
-    const fb_crop crop = {1, 2, 2, 1};
+    const fb_crop crop = {FB_CROP_EDGES, 1, 2, 2, 1};
     uint8_t bitmap[CH * STRIDE];
     unsigned w = 0, h = 0;
     CHECK(fb_read(reader, bitmap, FW, FH, FW * 4, crop, false, &w, &h) == FB_WRONG_SIZE);
@@ -135,9 +135,9 @@ static void a_crop_that_would_leave_nothing_is_left_off(void) {
     write_numbered_frame(region, W, H);
     uint8_t bitmap[W * H * 4];
     unsigned w = 0, h = 0;
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){W / 2, 0, W / 2, 0}, false, &w, &h) == FB_COPIED);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){FB_CROP_EDGES, W / 2, 0, W / 2, 0}, false, &w, &h) == FB_COPIED);
     CHECK(w == W && h == H && bitmap[0] == 0 && bitmap[sizeof bitmap - 1] == W * H - 1);
-    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){W / 2, 0, W / 2, 0}, false, &w, &h) == FB_NO_NEW_FRAME);
+    CHECK(fb_read(reader, bitmap, W, H, W * 4, (fb_crop){FB_CROP_EDGES, W / 2, 0, W / 2, 0}, false, &w, &h) == FB_NO_NEW_FRAME);
     fb_reader_close(reader);
     free(memory);
 }
@@ -149,7 +149,7 @@ static void a_frame_is_new_again_to_a_reader_with_another_crop(void) {
     fb_region *region = region_for(W, H, &memory);
     fb_reader *reader = fb_reader_open(region);
     write_numbered_frame(region, W, H);
-    const fb_crop crop = {1, 0, 1, 0};
+    const fb_crop crop = {FB_CROP_EDGES, 1, 0, 1, 0};
     uint8_t bitmap[W * H * 4];
     unsigned w = 0, h = 0;
     CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
@@ -185,7 +185,7 @@ static void a_frame_being_written_is_busy_and_the_bitmap_untouched(void) {
     unsigned w, h;
     CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, true, &w, &h) == FB_BUSY);
     CHECK(bitmap[0] == 0);
-    fb_end_write(region);
+    fb_end_write(region, FB_SCREEN_UNKNOWN);
     CHECK(fb_read(reader, bitmap, W, H, W * 4, WHOLE, false, &w, &h) == FB_COPIED);
     CHECK(bitmap[0] == 2);
     fb_reader_close(reader);
@@ -207,7 +207,7 @@ static void *writer(void *unused) {
     for (unsigned n = 1; n <= FRAMES; n++) {
         uint8_t *out = fb_begin_write(shared, BIG_W, BIG_H);
         for (size_t i = 0; i < (size_t)BIG_W * BIG_H * 4; i++) out[i] = (uint8_t)n;
-        fb_end_write(shared);
+        fb_end_write(shared, FB_SCREEN_UNKNOWN);
         nanosleep(&(struct timespec){0, REST_NS}, NULL);
     }
     atomic_store(&writing, false);
@@ -239,6 +239,39 @@ static void a_reader_never_sees_a_torn_frame(void) {
     free(memory);
 }
 
+// A frame cut to its screen: the one written with it (fb_end_write), each
+// frame its own; the whole frame when its screen isn't known, or doesn't fit.
+static void a_frame_is_cut_to_its_own_screen(void) {
+    enum { FW = 6, FH = 4 };
+    void *memory;
+    fb_region *region = region_for(FW, FH, &memory);
+    fb_reader *reader = fb_reader_open(region);
+    const fb_crop to_screen = {FB_CROP_TO_SCREEN, 0, 0, 0, 0};
+    uint8_t bitmap[FW * FH * 4];
+    unsigned w = 0, h = 0;
+
+    uint8_t *out = fb_begin_write(region, FW, FH);
+    for (unsigned i = 0; i < FW * FH; i++) memset(out + i * 4, (uint8_t)i, 4);  // each pixel its index
+    fb_end_write(region, (fb_screen){.known = true, .x = 1, .y = 1, .width = 4, .height = 2});
+    CHECK(fb_read(reader, bitmap, 4, 2, 4 * 4, to_screen, false, &w, &h) == FB_COPIED);
+    CHECK(w == 4 && h == 2);
+    CHECK(bitmap[0] == 1 * FW + 1);            // the screen's top left: pixel (1, 1)
+    CHECK(bitmap[(1 * 4 + 3) * 4] == 2 * FW + 4);  // its bottom right: pixel (4, 2)
+
+    write_frame(region, FW, FH, 9);  // a frame whose screen isn't known: whole
+    CHECK(fb_read(reader, bitmap, FW, FH, FW * 4, to_screen, false, &w, &h) == FB_COPIED);
+    CHECK(w == FW && h == FH);
+
+    out = fb_begin_write(region, FW, FH);
+    fb_end_write(region, (fb_screen){.known = true, .x = 4, .y = 0, .width = 4, .height = 4});  // past the frame's edge
+    CHECK(fb_read(reader, bitmap, FW, FH, FW * 4, to_screen, false, &w, &h) == FB_COPIED);
+    CHECK(w == FW && h == FH);
+    (void)out;
+
+    fb_reader_close(reader);
+    free(memory);
+}
+
 typedef struct {
     const char *name;
     void (*run)(void);
@@ -255,7 +288,7 @@ static void the_lights_are_read_as_last_set_whatever_the_frame(void) {
     CHECK(fb_begin_write(region, W, H) != NULL);  // a frame half written doesn't hide them
     fb_set_lights(region, 1u << 2);
     CHECK(fb_lights(reader) == 1u << 2);
-    fb_end_write(region);
+    fb_end_write(region, FB_SCREEN_UNKNOWN);
     fb_reader_close(reader);
     free(memory);
 }
@@ -298,6 +331,7 @@ static const test_case cases[] = {
     CASE(a_reader_never_sees_a_torn_frame),
     CASE(the_lights_are_read_as_last_set_whatever_the_frame),
     CASE(each_drives_head_is_read_as_last_set_and_none_is_known_before),
+    CASE(a_frame_is_cut_to_its_own_screen),
 };
 
 int main(int argc, char **argv) {

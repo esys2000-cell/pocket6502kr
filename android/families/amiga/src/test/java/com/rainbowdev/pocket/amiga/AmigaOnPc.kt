@@ -62,10 +62,10 @@ class AmigaOnPc : ExternalResource() {
     fun disk(name: String): File =
         File(System.getProperty(DISKS_PROPERTY).orEmpty(), name).also { assumeTrue("no disk $it (disks/amiga)", it.isFile) }
 
-    /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING and VIEW → BORDER as [fastLoading] and [showBorder] say. */
-    fun start(model: AmigaModel, content: File, fastLoading: Boolean = false, showBorder: Boolean = true) {
+    /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING as [fastLoading] says. */
+    fun start(model: AmigaModel, content: File, fastLoading: Boolean = false) {
         val machine = AmigaMachine()
-        val options = machine.options(model) + machine.fastLoading.options(fastLoading) + machine.border.options(showBorder)
+        val options = machine.options(model) + machine.fastLoading.options(fastLoading)
         val game = LibretroGame(content.path, options, system.path, null)
         started = model
         val process = PcProcessLauncher().launch {}.also { launched = it }

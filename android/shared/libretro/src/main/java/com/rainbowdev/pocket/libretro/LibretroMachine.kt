@@ -31,10 +31,11 @@ interface LibretroMachine {
     val wiresControlPorts: Boolean get() = false
     /**
      * VIEW → BORDER: how the core's border is hidden ([CoreBorder]); null
-     * when it has none to hide. Most crop each frame as the app reads it
-     * ([ScreenBorder]): changing a core's options during play can restart
-     * its machine, losing the game. A core that takes its crop during play,
-     * proven by its tests, crops itself ([CoreCropsBorder]).
+     * when it has none to hide. The app crops each frame as it reads it,
+     * never the core: changing a core's options during play can restart its
+     * machine, and shows only once it draws again. Where the screen is
+     * fixed, the machine says ([ScreenBorder]); where each game opens its
+     * own, the core reports it frame by frame ([CoreReportsScreen]).
      */
     val border: CoreBorder?
     /**
@@ -186,23 +187,15 @@ fun interface ScreenBorder : CoreBorder {
 }
 
 /**
- * The core crops it, by its options, taken during play: [shown] the whole
- * frame ([LibretroMachine.frameSize]), [hidden] each screen cropped to what
- * the game shows, so its frames change size from screen to screen. The
- * picture area keeps the model's [hiddenScreen] shape whatever they are,
+ * The host crops it, to where the core reports its screen is in each frame
+ * (pocket_libretro.h's screen window: an Amiga's display window, which each
+ * game opens as it likes), so frames change size from screen to screen.
+ * The core always hands over its whole frame ([LibretroMachine.frameSize]),
+ * so VIEW → BORDER changes nothing in it, and shows at once. The picture
+ * area keeps the model's [hiddenScreen] shape whatever the screens are,
  * each frame fitting inside it by its own.
  */
-class CoreCropsBorder(
-    val shown: Map<String, String>,
-    val hidden: Map<String, String>,
-    private val screen: (MachineModel) -> FrameSize
-) : CoreBorder {
-    init {
-        require(shown.keys == hidden.keys) { "shown and hidden set the same options" }
-    }
-
-    fun options(show: Boolean): Map<String, String> = if (show) shown else hidden
-
+class CoreReportsScreen(private val screen: (MachineModel) -> FrameSize) : CoreBorder {
     /** [model]'s standard screen: the picture area's size with the border hidden. */
     fun hiddenScreen(model: MachineModel): FrameSize = screen(model)
 }
@@ -210,8 +203,14 @@ class CoreCropsBorder(
 /** Where a drive's head is: its [track], in its machine's numbering, and its [side] on a two-sided drive (0 or 1), else null. */
 data class DriveHead(val track: Int, val side: Int?)
 
-/** What a frame loses off each edge when it's read, in pixels (frame_buffer.h's fb_crop). */
-data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+/** What a frame is cut to when it's read (frame_buffer.h's fb_crop). */
+sealed interface FrameCut {
+    /** All but the machine's screen, as the core reported it for that frame ([CoreReportsScreen]); the whole frame when it didn't. */
+    data object ToScreen : FrameCut
+}
+
+/** What a frame loses off each edge when it's read, in pixels. */
+data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) : FrameCut {
     /** What's left of a [whole] frame. */
     fun of(whole: FrameSize) = FrameSize(whole.width - left - right, whole.height - top - bottom)
 

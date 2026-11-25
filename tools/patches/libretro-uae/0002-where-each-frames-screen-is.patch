@@ -1,0 +1,74 @@
+Tell the frontend where each frame's screen is.
+
+Pocket6502 hides an Amiga's border itself, as it does a C64's: it crops
+each frame as it reads it, so VIEW → BORDER shows at once, even with the
+machine paused under a menu, without the core drawing a frame. PUAE hands
+over its whole frame (no crop, no automatic positions) and reports where
+the game's display window is in it, as its automatic crop measures it:
+DIWSTRT to DIWSTOP across and the first to last line drawn down
+(unlockscr), in the pixels of the frame handed over. The frontend settles
+it (a new window once it has held for a while) and crops to it.
+
+libretro has no interface for it: the app's libretro host defines one in
+its extensions to libretro.h (pocket_libretro.h), an environment call in
+libretro's range for frontends' own handing over a callback. This makes
+the call in retro_init, beside the drive heads' (0001).
+
+- window: the screen's left and top edges and its size in the frame the
+  last retro_run handed over; false when nothing was drawn.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+index ff2858a..7fd7817 100644
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -5082,6 +5082,42 @@ static const struct pocket_drive_heads pocket_heads = {
+    pocket_drive_head,
+ };
+ 
++/* Pocket6502's screen window (pocket_libretro.h): the display window the
++ * game opened this frame, DIWSTRT to DIWSTOP across and its first to last
++ * drawn line down, as the automatic crop measures it (unlockscr), in the
++ * pixels of the frame handed over, whatever the crop. */
++static bool pocket_screen_window(unsigned *x, unsigned *y, unsigned *width, unsigned *height)
++{
++   int lines = ((video_config & PUAE_VIDEO_DOUBLELINE) && !retro_doublescan) ? 2 : 1;
++   int left, right, top, bottom;
++
++   if (retro_max_diwstop <= retro_min_diwstart || retro_max_diwstop <= 0
++         || retro_thisframe_first_drawn_line < 0
++         || retro_thisframe_last_drawn_line < retro_thisframe_first_drawn_line)
++      return false;
++
++   left   = retro_min_diwstart - visible_left_border - retrox_crop;
++   right  = retro_max_diwstop  - visible_left_border - retrox_crop;
++   top    = (retro_thisframe_first_drawn_line - thisframe_y_adjust) * lines - retroy_crop;
++   bottom = (retro_thisframe_last_drawn_line + 1 - thisframe_y_adjust) * lines - retroy_crop;
++
++   left   = left < 0 ? 0 : left;
++   top    = top < 0 ? 0 : top;
++   right  = right > (int)retrow_crop ? (int)retrow_crop : right;
++   bottom = bottom > (int)retroh_crop ? (int)retroh_crop : bottom;
++   if (right <= left || bottom <= top)
++      return false;
++
++   *x      = left;
++   *y      = top;
++   *width  = right - left;
++   *height = bottom - top;
++   return true;
++}
++
++static const struct pocket_screen_window pocket_screen = {
++   pocket_screen_window,
++};
+ 
+ /*****************************************************************************/
+ 
+@@ -5118,6 +5154,7 @@ void retro_init(void)
+ 
+    /* Pocket6502's drive heads */
+    environ_cb(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&pocket_heads);
++   environ_cb(POCKET_ENVIRONMENT_SET_SCREEN_WINDOW, (void *)&pocket_screen);
+ 
+    /* Keyboard callback */
+    static struct retro_keyboard_callback keyboard_callback = {retro_keyboard_event};

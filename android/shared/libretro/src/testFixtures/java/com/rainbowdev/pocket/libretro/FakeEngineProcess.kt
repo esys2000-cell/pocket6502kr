@@ -25,7 +25,7 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     val heads = ConcurrentHashMap<Int, DriveHead>()
     var lastLoad: GameLoad? = null
     /** The crop the last frame was read with. */
-    @Volatile var lastCrop: FrameCrop? = null
+    @Volatile var lastCrop: FrameCut? = null
     /** What [snapshotFrame] answers: width, height, then the pixels. */
     @Volatile var frame: IntArray? = null
     /** The core's memory map: each address space's bytes from address 0. */
@@ -86,12 +86,12 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
     override fun cancelTyping() = note("cancel typing")
     override fun typingRemaining(): Int = typingRemaining
-    override fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy {
-        lastCrop = crop
+    override fun copyFrame(bitmap: Bitmap, cut: FrameCut, force: Boolean): FrameCopy {
+        lastCrop = cut
         return FrameCopy.NONE
     }
-    override fun snapshotFrame(crop: FrameCrop): IntArray? {
-        lastCrop = crop
+    override fun snapshotFrame(cut: FrameCut): IntArray? {
+        lastCrop = cut
         return frame
     }
     override fun lights(): Int = lightsOn

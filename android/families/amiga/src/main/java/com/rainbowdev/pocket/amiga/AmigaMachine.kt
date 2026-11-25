@@ -14,7 +14,7 @@ import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
-import com.rainbowdev.pocket.libretro.CoreCropsBorder
+import com.rainbowdev.pocket.libretro.CoreReportsScreen
 import java.io.File
 
 /**
@@ -54,18 +54,16 @@ class AmigaMachine(
     }
 
     /**
-     * VIEW → BORDER on: PUAE's whole frame, the screen where a TV showed it
-     * (its automatic positions off). Off: PUAE crops each screen to the
-     * game's own display window (Speedball 2's intro: 688 × 440), centred,
-     * which the app fits in a picture area of the model's standard screen's
-     * shape ([AmigaTv.standardScreen]), so the area never changes size. PUAE
-     * takes the change during play, the Amiga running on (AmigaBorderTest).
+     * PUAE always hands over its whole frame, the screen where a TV showed it
+     * ([OPTIONS]: no crop, no automatic positions), and reports where each
+     * game's display window is in it (our patch 0002). VIEW → BORDER off,
+     * the app crops each frame to that window (Speedball 2's intro: 688 ×
+     * 440), settled so it doesn't shake, and fits it in a picture area of
+     * the model's standard screen's shape ([AmigaTv.standardScreen]), so the
+     * area never changes size. A crop the app makes, it shows at once, the
+     * Amiga paused under VIEW's menu or not (AmigaBorderTest).
      */
-    override val border = CoreCropsBorder(
-        shown = mapOf(CROP to "disabled", VERTICAL_POSITION to "0", HORIZONTAL_POSITION to "0"),
-        hidden = mapOf(CROP to "auto", VERTICAL_POSITION to "auto", HORIZONTAL_POSITION to "auto"),
-        screen = { model -> amiga(model).tv.standardScreen }
-    )
+    override val border = CoreReportsScreen { model -> amiga(model).tv.standardScreen }
 
     /** Each drive's light (PUAE's RETRO_LED_DRIVE0 and 1): on while its motor runs. */
     override val lights = mapOf(LED_DF0 to listOf(AmigaSlots.DF0.id), LED_DF1 to listOf(AmigaSlots.DF1.id))
@@ -164,9 +162,6 @@ class AmigaMachine(
         /** PUAE's turbo: no rotation, every read at once. */
         private const val TURBO_FLOPPY = "0"
 
-        private const val CROP = "puae_crop"
-        private const val VERTICAL_POSITION = "puae_vertical_pos"
-        private const val HORIZONTAL_POSITION = "puae_horizontal_pos"
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "puae_model"
@@ -180,7 +175,8 @@ class AmigaMachine(
          * Every start, whatever the model ([options] adds its own): its
          * Kickstart, by the name PUAE gives the model (`auto`: unset, it looks
          * for none and starts AROS); hires with lines doubled, whatever a
-         * screen asks (VIEW → BORDER's crop is [border]'s); no drive clicks
+         * screen asks, and the whole frame where a TV showed it, uncropped
+         * and unmoved (VIEW → BORDER's crop is the app's: [border]); no drive clicks
          * (PUAE's emulated floppy noise, 20% by default:
          * `puae_floppy_sound` 100 is silent, the user's choice); each disk of
          * the list in its own drive (DF0's, then DF1's); no status bar drawn
@@ -194,6 +190,9 @@ class AmigaMachine(
             "puae_kickstart" to "auto",
             "puae_video_resolution" to "hires",
             "puae_video_vresolution" to "double",
+            "puae_crop" to "disabled",
+            "puae_vertical_pos" to "0",
+            "puae_horizontal_pos" to "0",
             "puae_floppy_sound" to FLOPPY_SILENT,
             "puae_floppy_multidrive" to "enabled",
             "puae_statusbar_startup" to "disabled",

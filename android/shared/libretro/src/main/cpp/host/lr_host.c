@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "frame_buffer.h"
+#include "screen_settle.h"
 #include "libretro.h"
 
 // ---- the core's entry points ----
@@ -222,6 +223,18 @@ static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     }
 }
 
+// Where the core reports its screen in each frame (POCKET_ENVIRONMENT_SET_SCREEN_WINDOW),
+// settled (screen_settle); nothing for a core that doesn't. Emulation thread.
+static struct pocket_screen_window screen_cb;
+static screen_settle screen;
+
+// The screen of the frame the core is handing over, settled.
+static fb_screen frame_screen(void) {
+    fb_screen seen = FB_SCREEN_UNKNOWN;
+    if (screen_cb.window) seen.known = screen_cb.window(&seen.x, &seen.y, &seen.width, &seen.height);
+    return screen_settle_next(&screen, seen);
+}
+
 static void video_refresh(const void *data, unsigned width, unsigned height, size_t pitch) {
     if (!data || !frames) return;  // the same frame again, or nowhere to put it
     uint8_t *out = fb_begin_write(frames, width, height);
@@ -232,7 +245,7 @@ static void video_refresh(const void *data, unsigned width, unsigned height, siz
     }
     for (unsigned y = 0; y < height; y++)
         to_rgba(out + (size_t)y * width * 4, (const uint8_t *)data + y * pitch, width);
-    fb_end_write(frames);
+    fb_end_write(frames, frame_screen());
 }
 
 size_t lr_frame_region_size(void) {
@@ -553,6 +566,9 @@ static bool environment(unsigned cmd, void *data) {
         return true;
     case POCKET_ENVIRONMENT_SET_DRIVE_HEADS:
         heads_cb = *(const struct pocket_drive_heads *)data;
+        return true;
+    case POCKET_ENVIRONMENT_SET_SCREEN_WINDOW:
+        screen_cb = *(const struct pocket_screen_window *)data;
         return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
@@ -956,6 +972,8 @@ void lr_close(void) {
     dlclose(core.lib);
     core.lib = NULL;
     keyboard_cb = (struct retro_keyboard_callback){0};
+    screen_cb = (struct pocket_screen_window){0};
+    screen = (screen_settle){0};
     disk_cb = (struct retro_disk_control_ext_callback){0};
     tape_cb = (struct pocket_tape_control){0};
     disk_reads_cb = (struct pocket_disk_reads){0};

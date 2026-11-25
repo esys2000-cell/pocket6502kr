@@ -54,12 +54,12 @@ static void rest_a_millisecond(void) {
 // The newest frame, cropped, as [width, height, ARGB pixels...], or NULL
 // if there's none yet (or the writer stayed in it).
 JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeSnapshot(JNIEnv *env, jclass type,
-                                                                                         jlong handle, jint left,
+                                                                                         jlong handle, jboolean toScreen, jint left,
                                                                                          jint top, jint right,
                                                                                          jint bottom) {
     (void)type;
     frame_memory *frames = (frame_memory *)(intptr_t)handle;
-    fb_crop crop = {(unsigned)left, (unsigned)top, (unsigned)right, (unsigned)bottom};
+    fb_crop crop = {toScreen ? FB_CROP_TO_SCREEN : FB_CROP_EDGES, (unsigned)left, (unsigned)top, (unsigned)right, (unsigned)bottom};
     unsigned width = 0, height = 0;
     uint32_t *pixels = NULL;
     fb_read_result read = FB_BUSY;

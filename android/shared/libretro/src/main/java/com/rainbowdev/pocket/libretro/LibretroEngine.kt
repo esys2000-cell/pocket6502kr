@@ -105,7 +105,7 @@ class LibretroEngine(
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }
-        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading).bordered(start.settings.showBorder)
+        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
@@ -171,8 +171,9 @@ class LibretroEngine(
     override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
 
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when (val border = machine.border) {
-        is CoreCropsBorder -> if (showBorder) machine.frameSize(model) else border.hiddenScreen(model)
-        is ScreenBorder, null -> cropFor(model, showBorder).of(machine.frameSize(model))
+        is CoreReportsScreen -> if (showBorder) machine.frameSize(model) else border.hiddenScreen(model)
+        is ScreenBorder -> (if (showBorder) FrameCrop.NONE else border.crop(model)).of(machine.frameSize(model))
+        null -> machine.frameSize(model)
     }
 
     override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
@@ -185,12 +186,18 @@ class LibretroEngine(
         return process?.snapshotFrame(cropFor(running, showBorder))?.let { ScreenGrab(it, machine.pixelAspect(running)) }
     }
 
-    /** What the frames lose now: the border, when it's hidden. */
-    private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
+    /** What the frames are cut to now: the screen, when the border is hidden. */
+    private fun crop(): FrameCut = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
 
-    /** What the host crops off: a border it hides itself ([ScreenBorder]); nothing when the core crops ([CoreCropsBorder]). */
-    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCrop =
-        (machine.border as? ScreenBorder)?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
+    /** What the host cuts a frame to: its screen, the border hidden, where the machine says it is or the core reports it. */
+    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCut {
+        if (showBorder) return FrameCrop.NONE
+        return when (val border = machine.border) {
+            is ScreenBorder -> border.crop(model)
+            is CoreReportsScreen -> FrameCut.ToScreen
+            null -> FrameCrop.NONE
+        }
+    }
 
     override fun setAudioMuted(muted: Boolean) {
         process?.setMuted(muted)
@@ -379,14 +386,9 @@ class LibretroEngine(
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
-        border = when (val border = machine.border) {
-            is ScreenBorder -> BorderPort { show -> showBorder = show; SettingResult.Set }
-            is CoreCropsBorder -> BorderPort { show ->
-                val running = live() ?: return@BorderPort SettingResult.Failed(NOT_RUNNING)
-                if (!running.setPictureOptions(border.options(show))) return@BorderPort SettingResult.Failed(refuse(CANT_HIDE_BORDER))
-                showBorder = show
-                SettingResult.Set
-            }
+        border = when (machine.border) {
+            // The app crops, so the frame already drawn is cut again at once, the machine paused or not.
+            is ScreenBorder, is CoreReportsScreen -> BorderPort { show -> showBorder = show; SettingResult.Set }
             null -> null
         },
         videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
@@ -422,14 +424,6 @@ class LibretroEngine(
         val both = options.keys intersect fast.on.keys
         require(both.isEmpty()) { "the game sets FAST LOADING's options $both: they're LibretroMachine.fastLoading's alone" }
         return copy(options = options + fast.options(on))
-    }
-
-    /** [this] game with VIEW → BORDER's options as [show] says, for a core that crops its border itself ([CoreCropsBorder]). */
-    private fun LibretroGame.bordered(show: Boolean): LibretroGame {
-        val border = machine.border as? CoreCropsBorder ?: return this
-        val both = options.keys intersect border.shown.keys
-        require(both.isEmpty()) { "the game sets VIEW → BORDER's options $both: they're LibretroMachine.border's alone" }
-        return copy(options = options + border.options(show))
     }
 
     /** [this] game with the options that wire its ports, which are [ports]' alone. */
@@ -490,10 +484,10 @@ class LibretroEngine(
     }
 
     /**
-     * Changes core [options] the core draws the picture by (VIEW's BORDER and
-     * VIDEO), and shows the change at once, the machine paused under VIEW's
-     * menu or not ([EngineProcess.drawWhilePaused]), as a crop the host
-     * makes itself does. False when the core lacks one.
+     * Changes core [options] the core draws the picture by (VIEW → VIDEO's
+     * colour modes: the C64's palettes), and shows the change at once, the
+     * machine paused under VIEW's menu or not ([EngineProcess.drawWhilePaused]),
+     * as VIEW → BORDER's crop does. False when the core lacks one.
      */
     private fun EngineProcess.setPictureOptions(options: Map<String, String>): Boolean {
         if (!setOptions(options)) return false
@@ -595,7 +589,6 @@ class LibretroEngine(
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
         const val CANT_LOAD_FAST = "The machine wouldn't change how fast it loads."
-        const val CANT_HIDE_BORDER = "The machine wouldn't change its border."
         const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."

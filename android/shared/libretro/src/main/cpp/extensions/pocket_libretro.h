@@ -93,3 +93,18 @@ struct pocket_drive_heads {
     // the core has no such drive.
     bool (*head)(unsigned drive, unsigned *track, int *side);
 };
+
+// Where the machine's screen is in the frames the core hands over: the
+// picture a program draws, the border round it left out, as the core works
+// it out (an Amiga's display window, which each game opens as it likes).
+// The frontend crops to it when the border is hidden, so the core always
+// hands over its whole frame.
+#define POCKET_ENVIRONMENT_SET_SCREEN_WINDOW (4 | RETRO_ENVIRONMENT_PRIVATE)
+
+// Called on the core's thread, between frames, as every other core call.
+struct pocket_screen_window {
+    // The screen in the frame the last retro_run handed over: its left and
+    // top edges and its size, in that frame's pixels. False when the frame
+    // says nothing of it (nothing was drawn).
+    bool (*window)(unsigned *x, unsigned *y, unsigned *width, unsigned *height);
+};

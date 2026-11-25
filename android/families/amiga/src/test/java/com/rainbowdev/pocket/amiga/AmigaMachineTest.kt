@@ -46,7 +46,6 @@ class AmigaMachineTest {
         assertEquals("A500", game.options["puae_model"])
         assertEquals("a PAL Amiga (AM-a)", "PAL", game.options["puae_video_standard"])
         assertEquals("unset, PUAE looks for no Kickstart and starts AROS", "auto", game.options["puae_kickstart"])
-        assertEquals("the crop is VIEW → BORDER's, set by the engine at the start", null, game.options["puae_crop"])
         assertEquals("no drive clicks: 100 is PUAE's silent", "100", game.options["puae_floppy_sound"])
         assertEquals("one picture size whatever a screen asks", "hires" to "double", game.options["puae_video_resolution"] to game.options["puae_video_vresolution"])
     }
@@ -64,13 +63,13 @@ class AmigaMachineTest {
         assertEquals("PUAE's whole NTSC frame", FrameSize(720, 484), machine.frameSize(AmigaModel.A1200_NTSC))
     }
 
+    /** VIEW → BORDER is the app's crop ([AmigaMachine.border]): PUAE always hands over its whole frame, where a TV showed it. */
     @Test
-    fun theBorderShownIsTheWholeFrameWhereATvShowedItHiddenPuaesCrop() {
-        val border = machine.border
-        assertEquals("on: nothing cropped, the screen not moved to centre each game",
-            mapOf("puae_crop" to "disabled", "puae_vertical_pos" to "0", "puae_horizontal_pos" to "0"), border.options(true))
-        assertEquals("off: each screen cropped to the game's window, centred",
-            mapOf("puae_crop" to "auto", "puae_vertical_pos" to "auto", "puae_horizontal_pos" to "auto"), border.options(false))
+    fun puaeAlwaysHandsOverItsWholeFrameUncroppedAndUnmoved() {
+        val options = ready(mapOf(DF0.id to DISK)).options
+        assertEquals("no crop, the screen not moved to centre each game",
+            mapOf("puae_crop" to "disabled", "puae_vertical_pos" to "0", "puae_horizontal_pos" to "0"),
+            options.filterKeys { it in setOf("puae_crop", "puae_vertical_pos", "puae_horizontal_pos") })
     }
 
     @Test
