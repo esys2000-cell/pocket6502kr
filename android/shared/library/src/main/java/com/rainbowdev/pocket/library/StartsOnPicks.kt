@@ -12,24 +12,22 @@ internal typealias CardChange = (CardChoices) -> CardChoices
 /**
  * What a card keeps when a row of BOOT STARTS IT ON changes
  * (BOOT_STARTS_ON_DESIGN.md section 7): its change, or null when the
- * choice isn't one this card can make. The edits keep their format: a
- * model is kept with its group, which also says its family.
+ * choice isn't one this card can make. The edits keep their format.
  */
 internal object StartsOnPicks {
 
     /**
-     * MODEL: a model whose drives take [game]'s disks ([LibraryGame.bootGroups]),
-     * kept with its group (an Apple II game's IIgs with the IIgs's); or AUTO,
-     * which keeps only a family its files needed telling.
+     * MODEL: a model whose drives take [game]'s disks ([LibraryGame.bootGroups]:
+     * an Apple II 5.25" game's IIgs too), or AUTO. Only the model is kept: the
+     * card's machine stays what its files (or its FAMILY) say.
      */
     fun model(game: LibraryGame, model: GameChoice<MachineModel>): CardChange? {
         val groups = game.bootGroups.ifEmpty { return null }
-        if (model is GameChoice.Own) {
-            val picked = model.value.takeIf { it.group in groups } ?: return null
-            return { it.copy(model = picked.storedId, machine = picked.group.id) }
+        val picked = when (model) {
+            is GameChoice.Own -> model.value.takeIf { it.group in groups } ?: return null
+            GameChoice.Default -> null
         }
-        val family = game.group?.id?.takeIf { game.machine.families.size > 1 }
-        return { it.copy(model = null, machine = family) }
+        return { it.copy(model = picked?.storedId) }
     }
 
     /**

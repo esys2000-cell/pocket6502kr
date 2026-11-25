@@ -124,9 +124,21 @@ class ModelFamily(val id: String, val title: String, val settingKey: String?)
  * Models one engine runs, of one [family] (the Apple II's II to IIe
  * Enhanced on AppleWin; its IIgs on KEGS). [title] heads its models' part of
  * a list that goes system by system (the ROM screen's "APPLE IIgs"). [tag]
- * names it on its games' cards in the library ("IIgs").
+ * names it on its games' cards in the library ("IIgs"). [runs] are the
+ * other groups of its family whose software its models run too (the IIgs
+ * runs the II-to-IIe's; they don't run its): where AUTO may start their games.
  */
-class ModelGroup(val id: String, val title: String, val tag: String, val family: ModelFamily)
+class ModelGroup(
+    val id: String,
+    val title: String,
+    val tag: String,
+    val family: ModelFamily,
+    val runs: Set<ModelGroup> = emptySet()
+) {
+    init {
+        require(runs.all { it.family == family && it != this }) { "$id runs only other groups of its family" }
+    }
+}
 
 /**
  * The model last used in each family, and what a game starts on from it
@@ -142,16 +154,24 @@ data class LastModels private constructor(
     fun forFamily(family: ModelFamily): MachineModel = byFamily.getValue(family)
 
     /**
-     * The model a game starts on, [groups] the groups whose models take its
-     * disks (its own first, all of one family): its [own], chosen on its
-     * card; else the one its [catalog] names ([ModelCatalog.catalogModel]);
-     * else its family's last used ([forFamily]); each only when it's of
-     * [groups]. Else its own group's default ([ModelCatalog.defaultOf]).
+     * The model a game starts on: its [own], chosen on its card (any of its
+     * family's: the card checked that its drives take the disks); else AUTO
+     * ([auto]).
      */
-    fun forGame(groups: List<ModelGroup>, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel {
+    fun forGame(groups: List<ModelGroup>, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel =
+        (own as? GameChoice.Own)?.value?.takeIf { it.group.family == groups.first().family } ?: auto(groups, catalog)
+
+    /**
+     * AUTO's model for a game, [groups] those that can start it (its own
+     * first, then those of its family that run its software and take its
+     * disks): the one its [catalog] names ([ModelCatalog.catalogModel]); else
+     * its family's last used ([forFamily]); each only when it's of [groups].
+     * Else its own group's default ([ModelCatalog.defaultOf]).
+     */
+    fun auto(groups: List<ModelGroup>, catalog: MachineModel? = null): MachineModel {
         val group = groups.first()
         fun fits(model: MachineModel?) = model?.takeIf { it.group in groups }
-        return fits((own as? GameChoice.Own)?.value) ?: fits(catalog) ?: fits(forFamily(group.family)) ?: groupDefaults.getValue(group)
+        return fits(catalog) ?: fits(forFamily(group.family)) ?: groupDefaults.getValue(group)
     }
 
     /** [model] is now its family's last used. */

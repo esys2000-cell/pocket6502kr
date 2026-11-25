@@ -24,20 +24,22 @@ class StartsOnTest {
         models: List<MachineModel> = marks + OrbModel.GRAND,
         model: GameChoice<MachineModel> = GameChoice.Default,
         on: MachineModel? = OrbModel.DEFAULT,
+        auto: MachineModel? = OrbModel.DEFAULT,
         roms: List<RomChoice> = emptyList(),
         rom: GameChoice<RomChoice> = GameChoice.Default,
-        note: RomNote? = null
-    ) = StartsOn(card, models, model, on, roms, rom, note, romFiles = { emptyList() })
+        note: RomNote? = null,
+        autoRom: RomChoice? = null
+    ) = StartsOn(card, models, model, on, auto, roms, rom, note, autoRom, romFiles = { emptyList() })
 
-    /** The line says the model by its full name; AUTO's pill says what it comes to while it's in use. */
+    /** The line says the model by its full name; AUTO's pill always says what AUTO comes to, lit or not. */
     @Test
-    fun theLineNamesTheModelAndAutoSaysWhatItComesTo() {
+    fun theLineNamesTheModelAndAutosPillNeverChanges() {
         val auto = starts()
         assertEquals(OrbModel.DEFAULT.fullName, auto.summary)
         assertEquals("AUTO · ${OrbModel.DEFAULT.label}", auto.modelAuto)
         val picked = starts(model = GameChoice.Own(OrbModel.GRAND), on = OrbModel.GRAND)
         assertEquals(OrbModel.GRAND.fullName, picked.summary)
-        assertEquals("AUTO isn't in use: it says nothing more", "AUTO", picked.modelAuto)
+        assertEquals("another pill lit: AUTO's words stay", "AUTO · ${OrbModel.DEFAULT.label}", picked.modelAuto)
     }
 
     /** MODEL offers the family's models whose drives take the disks, the Grand among the Marks. */
@@ -56,7 +58,6 @@ class StartsOnTest {
         val grand = starts(model = GameChoice.Own(OrbModel.GRAND), on = OrbModel.GRAND, roms = OrbRom.entries,
             rom = GameChoice.Own(OrbRom.ROM_A), note = RomNote.Chosen(OrbRom.ROM_A, missing = false))
         assertEquals("${OrbModel.GRAND.fullName} · ROM A", grand.summary)
-        assertEquals("AUTO", grand.romAuto)
         val onAMark = starts(rom = GameChoice.Own(OrbRom.ROM_A))
         assertEquals("the Grand's ROM says nothing on a Mark", OrbModel.DEFAULT.fullName, onAMark.summary)
         assertFalse("a Mark has no ROM choices", onAMark.canChooseRom)
@@ -65,8 +66,9 @@ class StartsOnTest {
 
     @Test
     fun romsAutoSaysWhichRomOrThatNoneIsThere() {
-        val grand = starts(on = OrbModel.GRAND, roms = OrbRom.entries, note = RomNote.First(OrbRom.ROM_B))
-        assertEquals("AUTO · B", grand.romAuto)
+        val grand = starts(on = OrbModel.GRAND, roms = OrbRom.entries, note = RomNote.Chosen(OrbRom.ROM_A, missing = false),
+            rom = GameChoice.Own(OrbRom.ROM_A), autoRom = OrbRom.ROM_B)
+        assertEquals("AUTO's, whichever is lit", "AUTO · B", grand.romAuto)
         assertEquals("AUTO · NONE THERE", starts(on = OrbModel.GRAND, roms = OrbRom.entries).romAuto)
     }
 
@@ -78,16 +80,17 @@ class StartsOnTest {
         assertTrue(auto.canChooseFamily)
         assertEquals(GameChoice.Default, auto.family)
         assertEquals("AUTO · ${OrbModel.FAMILY.title}", auto.familyAuto)
-        val chosen = starts(card = CardMachine.Chosen(KitModel.GROUP, two), models = KitModel.entries, on = KitModel.entries.first())
+        val chosen = starts(card = CardMachine.Chosen(KitModel.GROUP, two, auto = CardMachine.Recognized(OrbModel.MARK_GROUP, Certainty.BY_SHAPE, two)),
+            models = KitModel.entries, on = KitModel.entries.first())
         assertEquals(GameChoice.Own(KitModel.FAMILY), chosen.family)
-        assertEquals("AUTO", chosen.familyAuto)
+        assertEquals("AUTO still says what the files say", "AUTO · ${OrbModel.FAMILY.title}", chosen.familyAuto)
     }
 
     /** Unknown: BOOT asks; the line says so and the rows are unknown until it has a machine. */
     @Test
     fun anUnknownMachineSaysBootAsks() {
         val unknown = starts(card = CardMachine.Unknown(listOf(OrbModel.MARK_GROUP, KitModel.GROUP), emptyList(), likely = null),
-            models = emptyList(), on = null)
+            models = emptyList(), on = null, auto = null)
         assertEquals("asks which machine", unknown.summary)
         assertEquals("AUTO · UNKNOWN", unknown.familyAuto)
         assertFalse(unknown.canChooseModel)

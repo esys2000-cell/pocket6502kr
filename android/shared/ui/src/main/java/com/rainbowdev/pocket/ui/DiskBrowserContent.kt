@@ -65,7 +65,7 @@ fun DiskBrowserContent(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                groups = game.machine.groupsWith(machine), model = game.model,
+                groups = game.machine.autoGroupsWith(machine), model = game.model,
                 catalogModel = game.catalogModelOf(browser.library.models, emuState.machine.lastModels),
                 familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))

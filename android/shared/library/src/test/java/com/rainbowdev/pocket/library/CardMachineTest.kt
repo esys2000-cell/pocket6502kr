@@ -54,10 +54,19 @@ class CardMachineTest {
         assertEquals("but a Mark game starts only on its own family's", listOf(mark), both.groupsWith(mark))
     }
 
+    /** AUTO starts a game only where its software runs: a Mark game on the Grand, never a Grand game on a Mark. */
+    @Test
+    fun autoStartsAGameOnlyWhereItsSoftwareRuns() {
+        val machine = CardMachine.of(listOf(FileMachine.NotLooked(mark, orbs)))
+        assertEquals(listOf(mark, OrbModel.GRAND_GROUP), machine.autoGroupsWith(mark))
+        assertEquals(listOf(OrbModel.GRAND_GROUP), machine.autoGroupsWith(OrbModel.GRAND_GROUP))
+        assertEquals("MODEL still offers the Marks for a Grand game", listOf(OrbModel.GRAND_GROUP, mark), machine.groupsWith(OrbModel.GRAND_GROUP))
+    }
+
     @Test
     fun onlyAnUnknownCardHasNoGroup() {
         assertNull(CardMachine.Unknown(crt, crt, null).group)
-        assertEquals(grand, CardMachine.Chosen(grand, orbs).group)
+        assertEquals(grand, CardMachine.Chosen(grand, orbs, auto = CardMachine.Named(mark, orbs)).group)
         assertEquals(grand, CardMachine.Named(grand, orbs).group)
     }
 }

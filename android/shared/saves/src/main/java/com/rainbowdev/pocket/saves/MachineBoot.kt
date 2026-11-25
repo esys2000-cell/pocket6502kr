@@ -43,12 +43,12 @@ data class GameBoot(
     val title: String?,
     val gameDisks: Set<String>,
     /**
-     * The model groups it can start on: its card's first, then the others
-     * of its family whose drives take its disks (an Apple II 5.25" game's
-     * II-to-IIe and IIgs).
+     * The model groups AUTO may start it on: its card's first, then the
+     * others of its family that run its software and take its disks (an
+     * Apple II 5.25" game's IIgs) ([com.rainbowdev.pocket.core.LastModels.auto]).
      */
     val groups: List<ModelGroup>,
-    /** The model chosen on its card, one of [groups]', else AUTO ([com.rainbowdev.pocket.core.LastModels.forGame]). */
+    /** The model chosen on its card, one of its family's whose drives take its disks, else AUTO ([com.rainbowdev.pocket.core.LastModels.forGame]). */
     val model: GameChoice<MachineModel> = GameChoice.Default,
     /** The model its catalog says it needs, of SYS's variant; started on unless [model] is its own. */
     val catalogModel: MachineModel? = null,

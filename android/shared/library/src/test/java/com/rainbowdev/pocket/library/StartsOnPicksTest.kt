@@ -24,11 +24,10 @@ class StartsOnPicksTest {
 
     private fun CardChange?.on(choices: CardChoices = CardChoices()) = this?.invoke(choices)
 
-    /** The Grand picked for a Mark game its drives take: kept with its group, as a IIgs for an Apple II game. */
+    /** The Grand picked for a Mark game its drives take: only the model is kept, the card's machine stays its files'. */
     @Test
-    fun aModelIsKeptWithItsGroup() {
-        assertEquals(CardChoices(model = OrbModel.GRAND.storedId, machine = OrbModel.GRAND_GROUP.id),
-            StartsOnPicks.model(markGame, GameChoice.Own(OrbModel.GRAND)).on())
+    fun aModelIsKeptAlone() {
+        assertEquals(CardChoices(model = OrbModel.GRAND.storedId), StartsOnPicks.model(markGame, GameChoice.Own(OrbModel.GRAND)).on())
     }
 
     @Test
@@ -37,19 +36,11 @@ class StartsOnPicksTest {
         assertNull(StartsOnPicks.model(marksOnly, GameChoice.Own(OrbModel.GRAND)))
     }
 
-    /** AUTO forgets the model and its group: the card's files say the machine again. */
+    /** AUTO forgets the model; a family told for files of two families stays. */
     @Test
-    fun autoForgetsTheModelAndItsGroup() {
-        val picked = CardChoices(model = OrbModel.GRAND.storedId, machine = OrbModel.GRAND_GROUP.id, name = "Kept")
-        assertEquals(CardChoices(name = "Kept"), StartsOnPicks.model(markGame, GameChoice.Default).on(picked))
-    }
-
-    /** For files of two families, AUTO keeps the family that was told: the model goes, the family stays. */
-    @Test
-    fun autoKeepsAFamilyTheFilesNeededTelling() {
-        val toldKit = game(CardMachine.Chosen(KitModel.GROUP, listOf(OrbModel.MARK_GROUP, KitModel.GROUP)))
-        assertEquals(CardChoices(machine = KitModel.GROUP.id),
-            StartsOnPicks.model(toldKit, GameChoice.Default).on(CardChoices(machine = KitModel.GROUP.id, model = 9)))
+    fun autoForgetsTheModelOnly() {
+        val picked = CardChoices(model = OrbModel.GRAND.storedId, machine = KitModel.GROUP.id, name = "Kept")
+        assertEquals(CardChoices(machine = KitModel.GROUP.id, name = "Kept"), StartsOnPicks.model(markGame, GameChoice.Default).on(picked))
     }
 
     @Test

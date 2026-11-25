@@ -28,17 +28,16 @@ class ModelCatalogTest {
         assertEquals(OrbModel.entries.map { it.keyboard }.distinct(), orb.keyboards.all)
     }
 
-    /** [LastModels.forGame]'s groups are those whose drives take a game's disks: only their models start it. */
+    /** A card's pick is any model of its family (the card checked its drives); AUTO picks among [LastModels.auto]'s groups. */
     @Test
-    fun aGamesCardPickWinsAmongTheModelsWhoseDrivesTakeItsDisks() {
+    fun aGamesCardPickOfItsFamilyWins() {
         assertEquals(OrbModel.entries.filter { it.group == OrbModel.MARK_GROUP }, orb.modelsOf(OrbModel.MARK_GROUP))
         assertEquals(listOf<MachineModel>(OrbModel.GRAND), orb.modelsOf(OrbModel.GRAND_GROUP))
         val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
         assertEquals("AUTO: the family's last used", OrbModel.DEFAULT, last.forGame(marks, own = GameChoice.Default))
         assertEquals(OrbModel.MARK_III, last.forGame(marks, own = GameChoice.Own(OrbModel.MARK_III)))
-        assertEquals("a model whose drives don't take its disks isn't the game's", OrbModel.DEFAULT,
-            last.forGame(marks, own = GameChoice.Own(OrbModel.GRAND)))
-        assertEquals("the Grand, when its drives take them too", OrbModel.GRAND, last.forGame(both, own = GameChoice.Own(OrbModel.GRAND)))
+        assertEquals("the Grand: AUTO wouldn't pick it, but the card did", OrbModel.GRAND, last.forGame(marks, own = GameChoice.Own(OrbModel.GRAND)))
+        assertEquals("another family's model isn't the game's", OrbModel.DEFAULT, last.forGame(marks, own = GameChoice.Own(KitModel.ONE)))
     }
 
     /** The family remembers one model, the Grand included, as the Apple II's does its IIgs. */

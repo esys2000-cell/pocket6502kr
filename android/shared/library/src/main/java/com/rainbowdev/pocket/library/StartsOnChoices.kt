@@ -50,12 +50,16 @@ internal class StartsOn(
     val model: GameChoice<MachineModel>,
     /** The model BOOT starts it on now; null while its machine is unknown. */
     val startsOn: MachineModel?,
+    /** AUTO's model, whatever is chosen ([LibraryGame.autoModel]); null while its machine is unknown. */
+    val autoModel: MachineModel?,
     /** [startsOn]'s ROMs, in AUTO's order: ROM's choices; empty when it has none. */
     val roms: List<RomChoice>,
     /** The ROM chosen on the card, else AUTO. */
     val rom: GameChoice<RomChoice>,
     /** What the ROM choice comes to; null with nothing to say. */
     val romNote: RomNote?,
+    /** AUTO's ROM on [startsOn], whatever is chosen; null when none of [roms] is there. */
+    val autoRom: RomChoice?,
     /** The files in the ROM folder that give a ROM on [startsOn], any one enough. */
     private val romFiles: (RomChoice) -> List<String>
 ) {
@@ -75,6 +79,10 @@ internal class StartsOn(
     val family: GameChoice<ModelFamily>
         get() = if (card is CardMachine.Chosen && canChooseFamily) GameChoice.Own(card.group.family) else GameChoice.Default
 
+    /** AUTO's family, whatever is chosen: what its files and catalog say; null while they can't tell. */
+    private val autoFamily: ModelFamily?
+        get() = ((card as? CardMachine.Chosen)?.auto ?: card).group?.family
+
     /** [rom] when it's one of [startsOn]'s: a ROM chosen for the IIgs says nothing on a II Plus. */
     private val romPicked: RomChoice? get() = (rom as? GameChoice.Own)?.value?.takeIf { it in roms }
 
@@ -85,10 +93,10 @@ internal class StartsOn(
             return romPicked?.let { "${on.fullName} · ROM ${it.label}" } ?: on.fullName
         }
 
-    /** AUTO's pills: what each comes to while it's in use. */
-    val familyAuto: String get() = autoPill(family, familyNow?.title ?: UNKNOWN)
-    val modelAuto: String get() = autoPill(model, startsOn?.label ?: UNKNOWN)
-    val romAuto: String get() = autoPill(rom, romNote?.rom?.label ?: "NONE THERE")
+    /** AUTO's pills: what each comes to, lit or not, so a pill's words never change as another is tapped. */
+    val familyAuto: String get() = "$AUTO · ${autoFamily?.title ?: UNKNOWN}"
+    val modelAuto: String get() = "$AUTO · ${autoModel?.label ?: UNKNOWN}"
+    val romAuto: String get() = "$AUTO · ${autoRom?.label ?: "NONE THERE"}"
 
     /** The rows' fixed values, when they have no pills. */
     val fixedFamily: String get() = familyNow?.title ?: UNKNOWN
@@ -105,9 +113,6 @@ internal class StartsOn(
                 else -> "This game only runs on ${note.rom.title}, which isn't in your ROM folder ($files). Add it in SYS → ROMS."
             }
         }
-
-    private fun autoPill(choice: GameChoice<*>, comesTo: String): String =
-        if (choice is GameChoice.Default) "$AUTO · $comesTo" else AUTO
 }
 
 /** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
@@ -126,7 +131,7 @@ private const val FIXED = "FIXED"
 /**
  * The page's line under ▶ BOOT, saying what it starts the game on:
  *
- *     ▶ BOOT starts it on: Apple IIe Enhanced ›
+ *     ▶ BOOT uses Apple IIe Enhanced ›
  *
  * One control, a finger tall; it opens [StartsOnDialog] when anything can
  * be chosen.
@@ -142,7 +147,7 @@ internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
             .then(if (starts.canChooseAny) Modifier.phosphorClickable(onClick = onOpen) else Modifier)
             .padding(end = 4.dp)
     ) {
-        Text("▶ BOOT starts it on: ", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
+        Text("▶ BOOT uses ", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
             fontSize = 11.sp, maxLines = 1)
         Text(starts.summary, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -155,7 +160,7 @@ internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
 
 /**
  * ▶ BOOT STARTS IT ON: a row each for FAMILY, MODEL and ROM, their choices
- * as pills, the one in use lit, AUTO's saying what it comes to. A tap keeps
+ * as pills, the one in use lit, AUTO's always saying what it comes to. A tap keeps
  * the choice at once; a new model brings its own ROM row. A row with
  * nothing to choose shows its value, dimmed. DONE (or outside) closes it.
  */

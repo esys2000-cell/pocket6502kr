@@ -20,8 +20,15 @@ sealed interface CardMachine {
         override val group: ModelGroup
     }
 
-    /** Chosen under MACHINE on its page, or answered when BOOT asked: the page names it without AUTO. */
-    data class Chosen(override val group: ModelGroup, override val candidates: List<ModelGroup>) : Decided
+    /**
+     * Its family told (FAMILY, or the answer when BOOT asked): [group]'s.
+     * [auto] is what its files and catalog say, as FAMILY's AUTO shows it.
+     */
+    data class Chosen(
+        override val group: ModelGroup,
+        override val candidates: List<ModelGroup>,
+        val auto: CardMachine
+    ) : Decided
 
     /** The catalog names its machine. */
     data class Named(override val group: ModelGroup, override val candidates: List<ModelGroup>) : Decided
@@ -53,8 +60,15 @@ sealed interface CardMachine {
     /** The families its disks could be for ([candidates]'), in their order. */
     val families: List<ModelFamily> get() = candidates.map { it.family }.distinct()
 
-    /** [on] first, then the other [candidates] of its family: the groups a game of [on] can start on. */
+    /** [on] first, then the other [candidates] of its family: the groups whose models MODEL offers a game of [on]. */
     fun groupsWith(on: ModelGroup): List<ModelGroup> = listOf(on) + candidates.filter { it != on && it.family == on.family }
+
+    /**
+     * [on] first, then the other [candidates] of its family that run [on]'s
+     * software ([ModelGroup.runs]): where AUTO may start a game of [on] (an
+     * Apple II game on the IIgs; never a IIgs game on a IIe).
+     */
+    fun autoGroupsWith(on: ModelGroup): List<ModelGroup> = listOf(on) + candidates.filter { it != on && it.family == on.family && on in it.runs }
 
     companion object {
         /**

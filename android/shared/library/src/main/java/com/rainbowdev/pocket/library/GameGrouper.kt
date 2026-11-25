@@ -96,6 +96,13 @@ data class LibraryGame(
     val bootGroups: List<ModelGroup> get() = group?.let(machine::groupsWith).orEmpty()
 
     /**
+     * The groups AUTO may start it on: its [group] first, then the others of
+     * [bootGroups] that run its software (an Apple II game's IIgs; a IIgs
+     * game's none). Empty while its machine is unknown.
+     */
+    val autoGroups: List<ModelGroup> get() = group?.let(machine::autoGroupsWith).orEmpty()
+
+    /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
      * chose, else the one that disk's release only runs on (the catalog's);
      * null: AUTO, the first of the choices that's there.
@@ -118,10 +125,16 @@ data class LibraryGame(
         return catalogModel?.let { models.catalogModel(it, last.forFamily(group.family)) }
     }
 
-    /** The model BOOT starts it on: its own, else its catalog's, else its family's last used ([LastModels.forGame]); null while its machine is unknown. */
+    /** The model BOOT starts it on: its own, else AUTO's ([autoModel]); null while its machine is unknown. */
     fun startsOn(models: ModelCatalog, last: LastModels): MachineModel? {
         if (group == null) return null
-        return last.forGame(bootGroups, model, catalogModelOf(models, last))
+        return last.forGame(autoGroups, model, catalogModelOf(models, last))
+    }
+
+    /** AUTO's model, whatever is chosen: its catalog's, else its family's last used ([LastModels.auto]); null while its machine is unknown. */
+    fun autoModel(models: ModelCatalog, last: LastModels): MachineModel? {
+        if (group == null) return null
+        return last.auto(autoGroups, catalogModelOf(models, last))
     }
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
@@ -549,9 +562,9 @@ object GameGrouper {
     private fun machineOf(id: String, files: List<String>, game: DiskCatalog.Game?, rules: GameRules, edits: LibraryEdits): CardMachine {
         val fromFiles = CardMachine.of(files.map(rules::machineOf))
         val candidates = fromFiles.candidates
-        edits.of(id).machine?.let(rules::group)?.takeIf { it in candidates }?.let { return CardMachine.Chosen(it, candidates) }
-        if (game != null) return CardMachine.Named(game.machine?.let(rules::groupNamed) ?: rules.gamesGroupFor(files.first()), candidates)
-        return fromFiles
+        val auto = if (game != null) CardMachine.Named(game.machine?.let(rules::groupNamed) ?: rules.gamesGroupFor(files.first()), candidates)
+            else fromFiles
+        return edits.of(id).machine?.let(rules::group)?.takeIf { it in candidates }?.let { CardMachine.Chosen(it, candidates, auto) } ?: auto
     }
 
     /** "Might and Magic: Secret of the Inner Sanctum" → name and subtitle. */

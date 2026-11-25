@@ -419,8 +419,8 @@ class GameGrouperTest {
         val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
         val id = buildWithGroups(listOf(apple2.fileName), emptyMap()).single().id
         val chosen = buildWithGroups(listOf(apple2.fileName), emptyMap(), LibraryEdits(choices = mapOf(id to CardChoices(machine = IIGS_GROUP.id)))).single()
-        assertEquals(CardMachine.Chosen(IIGS_GROUP, APPLES), chosen.machine)
-        assertEquals("its model is the chosen machine's: SYS's", GameChoice.Default, chosen.model)
+        assertEquals("and AUTO is still the catalog's", CardMachine.Chosen(IIGS_GROUP, APPLES, auto = CardMachine.Named(APPLE_II_GROUP, APPLES)), chosen.machine)
+        assertEquals("its model is AUTO", GameChoice.Default, chosen.model)
     }
 
     /** A chosen machine its disks can't be (a later version's, or a family since removed) is AUTO, and kept. */
@@ -438,7 +438,7 @@ class GameGrouperTest {
         val card = buildWithGroups(names, emptyMap()).single()
         val (pinned, cardId) = LibraryEdits(choices = mapOf(card.id to CardChoices(machine = IIGS_GROUP.id))).pin(card, ::id)
         assertEquals(mapOf(cardId to CardChoices(machine = IIGS_GROUP.id)), pinned.choices)
-        assertEquals(CardMachine.Chosen(IIGS_GROUP, APPLES), buildWithGroups(names, emptyMap(), pinned).single().machine)
+        assertEquals(IIGS_GROUP, buildWithGroups(names, emptyMap(), pinned).single().group)
     }
 
     @Test

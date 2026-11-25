@@ -134,9 +134,11 @@ fun GamePage(
         models = game.bootGroups.flatMap(library.models::modelsOf),
         model = game.model,
         startsOn = startsOn,
+        autoModel = game.autoModel(library.models, lastModels),
         roms = romChoices,
         rom = game.romChoice,
         romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = startsOn?.let(availableRoms).orEmpty()),
+        autoRom = RomNote.of(romChoices, GameChoice.Default, needs = bootRow?.rom, available = startsOn?.let(availableRoms).orEmpty())?.rom,
         romFiles = { rom -> startsOn?.let { library.roms.filesOf(rom, it) }.orEmpty() }
     )
     val startsPrograms = startsOn?.startsPrograms == true
@@ -399,7 +401,7 @@ fun GamePage(
             val machines = listOfNotNull(likely) + d.machine.tied.filter { it != likely }
             ChoiceDialog(
                 title = "Which machine is it for? BOOT will start it on that one from now on. " +
-                    "You can change it under ▶ BOOT starts it on.",
+                    "You can change it under ▶ BOOT uses.",
                 choices = machines.map { if (it == likely) "${it.title} · LIKELY" else it.title },
                 onChoice = { i ->
                     close()

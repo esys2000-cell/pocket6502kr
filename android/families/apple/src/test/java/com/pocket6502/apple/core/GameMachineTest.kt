@@ -62,6 +62,13 @@ class GameMachineTest {
     private val appleIIOnly = listOf(AppleModel.APPLE_II_GROUP)
     private val both = listOf(AppleModel.APPLE_II_GROUP, AppleModel.IIGS_GROUP)
 
+    /** The IIgs runs the II-to-IIe's software, so AUTO may start their games on it; they don't run the IIgs's. */
+    @Test
+    fun theIigsRunsAppleIISoftwareAndNotTheOtherWayRound() {
+        assertEquals(setOf(AppleModel.APPLE_II_GROUP), AppleModel.IIGS_GROUP.runs)
+        assertEquals(emptySet<Any>(), AppleModel.APPLE_II_GROUP.runs)
+    }
+
     @Test
     fun onlyTheIigsIsNotAnAppleII() {
         assertEquals(listOf(AppleModel.IIGS), AppleModel.entries.filter { !it.isAppleII })

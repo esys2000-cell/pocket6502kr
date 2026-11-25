@@ -163,7 +163,7 @@ grey while the box is empty. Your files aren't renamed.
 ## What a game starts on {#game-model}
 
 Under a game's buttons, a line says what **▶ BOOT** starts it on, for example
-*▶ BOOT starts it on: Apple IIe Enhanced*. It's only for BOOT: a disk you put
+*▶ BOOT uses Apple IIe Enhanced*. It's only for BOOT: a disk you put
 in a drive yourself runs on whatever machine is on.
 
 <div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
