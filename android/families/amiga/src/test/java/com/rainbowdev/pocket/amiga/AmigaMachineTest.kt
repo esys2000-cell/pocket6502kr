@@ -49,9 +49,19 @@ class AmigaMachineTest {
         assertEquals("the crop is VIEW → BORDER's, set by the engine at the start", null, game.options["puae_crop"])
         assertEquals("no drive clicks: 100 is PUAE's silent", "100", game.options["puae_floppy_sound"])
         assertEquals("one picture size whatever a screen asks", "hires" to "double", game.options["puae_video_resolution"] to game.options["puae_video_vresolution"])
-        val screen = machine.border.hiddenScreen
-        assertEquals("BORDER off's picture area: the standard screen, 320 × 256 in hires lines doubled", FrameSize(640, 512), screen)
-        assertEquals("the standard screen at 4:3, as a TV showed it", 4f / 3f, screen.width * machine.pixelAspect(AmigaModel.A500) / screen.height, 1e-4f)
+    }
+
+    @Test
+    fun eachTvsAmigaHasItsOwnStandardFrameAndScreen() {
+        for ((model, lines) in listOf(AmigaModel.A500 to 256, AmigaModel.A500_NTSC to 200)) {
+            val tv = model.tv.coreValue
+            assertEquals("the $tv Amiga", tv, ready(mapOf(DF0.id to DISK), model).options["puae_video_standard"])
+            val screen = machine.border.hiddenScreen(model)
+            assertEquals("BORDER off's picture area: the $tv standard screen, 320 × $lines in hires lines doubled", FrameSize(640, lines * 2), screen)
+            assertEquals("the $tv standard screen at 4:3, as its TV showed it", 4f / 3f, screen.width * machine.pixelAspect(model) / screen.height, 1e-4f)
+        }
+        assertEquals("PUAE's whole PAL frame", FrameSize(720, 574), machine.frameSize(AmigaModel.A1200))
+        assertEquals("PUAE's whole NTSC frame", FrameSize(720, 484), machine.frameSize(AmigaModel.A1200_NTSC))
     }
 
     @Test
@@ -71,6 +81,16 @@ class AmigaMachineTest {
         val a1200 = File(ready(mapOf(DF0.id to DISK), AmigaModel.A1200).systemFolder)
         assertEquals("3.1", File(a1200, "kick40068.A1200").readText())
         assertEquals("A1200", ready(emptyMap(), AmigaModel.A1200).options["puae_model"])
+    }
+
+    @Test
+    fun anNtscAmigaIsItsMachineAndTakesTheSameKickstart() {
+        for ((ntsc, pal) in listOf(AmigaModel.A500_NTSC to AmigaModel.A500, AmigaModel.A1200_NTSC to AmigaModel.A1200)) {
+            val game = ready(mapOf(DF0.id to DISK), ntsc)
+            assertEquals("PUAE builds the same machine", pal.core.value, game.options["puae_model"])
+            val kickstart = File(game.systemFolder, pal.core.kickstart)
+            assertTrue("the video chip set the TV, not the ROM: ${ntsc.label} takes ${pal.label}'s Kickstart", kickstart.isFile)
+        }
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.amiga
 
-import com.rainbowdev.pocket.amiga.AmigaOnPc.Companion.FPS
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertEquals
@@ -34,10 +33,10 @@ class AmigaPacingTest {
         assertAtItsOwnSpeed(amiga.framesIn(SECONDS * 1000), "after a ${PAUSE_MS / 1000} s pause")
     }
 
-    /** About FPS a second: well above, the core would be running unpaced. */
+    /** About the model's frames a second: well above, the core would be running unpaced. */
     private fun assertAtItsOwnSpeed(frames: Long, doing: String) {
         val perSecond = frames.toDouble() / SECONDS
-        assertTrue("$perSecond frames a second $doing: not the Amiga's $FPS", perSecond in FPS * 0.8..FPS * 1.2)
+        assertTrue("$perSecond frames a second $doing: not the Amiga's ${amiga.fps}", perSecond in amiga.fps * 0.8..amiga.fps * 1.2)
     }
 
     private companion object {

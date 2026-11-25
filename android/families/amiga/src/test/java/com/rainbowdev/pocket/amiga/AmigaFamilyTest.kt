@@ -34,5 +34,15 @@ class AmigaFamilyTest {
         assertTrue("required, no stand-in (AM-b)", roms.specs.all { it.need == RomNeed.Required })
         assertEquals(listOf(AmigaRoms.KICKSTART_13), roms.requiredFor(AmigaModel.A500, withMedia = emptySet()))
         assertEquals(listOf(AmigaRoms.KICKSTART_31_A1200), roms.requiredFor(AmigaModel.A1200, withMedia = emptySet()))
+        assertEquals("an NTSC A500's is the A500's", listOf(AmigaRoms.KICKSTART_13), roms.requiredFor(AmigaModel.A500_NTSC, withMedia = emptySet()))
+        assertEquals(listOf(AmigaRoms.KICKSTART_31_A1200), roms.requiredFor(AmigaModel.A1200_NTSC, withMedia = emptySet()))
+    }
+
+    @Test
+    fun aGameNamingItsMachineStartsItOnThePlayersTv() {
+        val models = AmigaModel.CATALOG
+        assertEquals(AmigaModel.A1200, models.catalogModel("A1200", AmigaModel.A500))
+        assertEquals("an NTSC player's A1200 is NTSC", AmigaModel.A1200_NTSC, models.catalogModel("A1200", AmigaModel.A500_NTSC))
+        assertEquals(AmigaModel.A500_NTSC, models.catalogModel("A500", AmigaModel.A1200_NTSC))
     }
 }

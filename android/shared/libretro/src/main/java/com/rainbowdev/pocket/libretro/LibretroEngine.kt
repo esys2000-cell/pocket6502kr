@@ -171,7 +171,7 @@ class LibretroEngine(
     override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
 
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when (val border = machine.border) {
-        is CoreCropsBorder -> if (showBorder) machine.frameSize(model) else border.hiddenScreen
+        is CoreCropsBorder -> if (showBorder) machine.frameSize(model) else border.hiddenScreen(model)
         is ScreenBorder, null -> cropFor(model, showBorder).of(machine.frameSize(model))
     }
 

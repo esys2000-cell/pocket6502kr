@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.amiga
 
-import com.rainbowdev.pocket.amiga.AmigaOnPc.Companion.FPS
 import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.eventually
@@ -35,6 +34,6 @@ class AmigaFastLoadingTest {
         val reading = frames - booted
         assertTrue("$reading frames from the boot block's start to the whole disk read: a turning drive takes ${ReadingDisk.REAL_DRIVE_FRAMES}+", reading < ReadingDisk.REAL_DRIVE_FRAMES / 2)
         val perSecond = frames / seconds
-        assertTrue("$perSecond frames a second: not the Amiga's own $FPS", perSecond < FPS * 1.2)
+        assertTrue("$perSecond frames a second: not the Amiga's own ${amiga.fps}", perSecond < amiga.fps * 1.2)
     }
 }

@@ -20,7 +20,7 @@ import java.io.File
 /**
  * PUAE's core (built for the PC by buildPcCore) in pcTest's JVM, as a
  * test's rule: a game of the test's own, the one its test class may have
- * ([PcHostTest]), with the family's own options ([AmigaMachine.OPTIONS]),
+ * ([PcHostTest]), with the family's own options for its model ([AmigaMachine.options]),
  * paced by the host as the family's is. The Amiga's memory is read at its own addresses
  * through the core's memory map. Without the core (tools/fetch-engines.sh)
  * the test is skipped, saying so; [kickstart] and [disk] skip it without
@@ -30,6 +30,7 @@ class AmigaOnPc : ExternalResource() {
     private val folders = TemporaryFolder()
     private val core = File(System.getProperty(CORE_PROPERTY).orEmpty())
     private var launched: EngineProcess? = null
+    private var started: AmigaModel? = null
     val process: EngineProcess get() = checkNotNull(launched) { "start the game before using its process" }
     private val system: File get() = File(folders.root, "system").apply { mkdirs() }
 
@@ -48,7 +49,7 @@ class AmigaOnPc : ExternalResource() {
     fun kickstart(name: String, model: AmigaModel) {
         val rom = File(System.getProperty(ROMS_PROPERTY).orEmpty(), name)
         assumeTrue("no Kickstart $rom (the user's own; roms/amiga)", rom.isFile)
-        rom.copyTo(File(system, model.coreKickstart))
+        rom.copyTo(File(system, model.core.kickstart))
     }
 
     /** A disk of the test's own, [bytes] in a file named [name]: its working copy, as the app's. */
@@ -64,9 +65,9 @@ class AmigaOnPc : ExternalResource() {
     /** Starts [model] with [content] in DF0:, on the family's options, FAST LOADING and VIEW → BORDER as [fastLoading] and [showBorder] say. */
     fun start(model: AmigaModel, content: File, fastLoading: Boolean = false, showBorder: Boolean = true) {
         val machine = AmigaMachine()
-        val options = AmigaMachine.OPTIONS + machine.fastLoading.options(fastLoading) + machine.border.options(showBorder) +
-            ("puae_model" to model.coreModel)
+        val options = machine.options(model) + machine.fastLoading.options(fastLoading) + machine.border.options(showBorder)
         val game = LibretroGame(content.path, options, system.path, null)
+        started = model
         val process = PcProcessLauncher().launch {}.also { launched = it }
         val load = GameLoad(core.path, game, saves.path, TypingTable.of(emptyMap()))
         assertEquals(LoadResult.Loaded, process.load(load))
@@ -98,6 +99,13 @@ class AmigaOnPc : ExternalResource() {
         long(EXEC_BASE_POINTER)?.takeIf { it != 0L }?.let { base -> word(base + LIB_VERSION)?.takeIf { it != 0 } }
     }
 
+    /** The started model's own frames a second: its TV's. */
+    val fps: Int
+        get() = when (checkNotNull(started) { "start the game first" }.tv) {
+            AmigaTv.PAL -> 50
+            AmigaTv.NTSC -> 60
+        }
+
     /** The frames the core runs in [ms] of the PC's time. */
     fun framesIn(ms: Long): Long {
         val first = PcHost.framesRun()
@@ -106,8 +114,6 @@ class AmigaOnPc : ExternalResource() {
     }
 
     companion object {
-        /** A PAL Amiga's frames a second. */
-        const val FPS = 50
         private const val CORE_PROPERTY = "pocket.puae.core"
         private const val ROMS_PROPERTY = "pocket.amiga.roms"
         private const val DISKS_PROPERTY = "pocket.amiga.disks"

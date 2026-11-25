@@ -14,21 +14,24 @@ import com.rainbowdev.pocket.core.VideoModes
 
 /**
  * The Amigas PUAE runs for Pocket6502 (SHARED_MODULES_DESIGN.md 17.2,
- * AM-a): the A500 (Kickstart 1.3, OCS) and the A1200 (Kickstart 3.1, AGA),
- * European (PAL) machines, as most Amiga games were made for. Their stored
- * ids start at 90, clear of the Apple's, the C64's and the Atari's.
+ * AM-a, AM-i): the A500 (Kickstart 1.3, OCS) and the A1200 (Kickstart 3.1,
+ * AGA), each a European (PAL) machine, as most Amiga games were made for,
+ * and an American (NTSC) one. Their stored ids start at 90, clear of the
+ * Apple's, the C64's and the Atari's.
  */
 enum class AmigaModel(
     override val storedId: Int,
     override val label: String,
     override val fullName: String,
-    /** The machine as the core's `puae_model` names it. */
-    val coreModel: String,
-    /** The file PUAE looks for in its system folder as this model's Kickstart. */
-    val coreKickstart: String
+    /** The machine PUAE builds for it. */
+    val core: AmigaCoreModel,
+    /** The TV it was made for. */
+    val tv: AmigaTv
 ) : MachineModel {
-    A500(90, "A500", "Amiga 500", "A500", "kick34005.A500"),
-    A1200(91, "A1200", "Amiga 1200", "A1200", "kick40068.A1200");
+    A500(90, "A500", "Amiga 500", AmigaCoreModel.A500, AmigaTv.PAL),
+    A1200(91, "A1200", "Amiga 1200", AmigaCoreModel.A1200, AmigaTv.PAL),
+    A500_NTSC(92, "A500 NTSC", "Amiga 500 NTSC", AmigaCoreModel.A500, AmigaTv.NTSC),
+    A1200_NTSC(93, "A1200 NTSC", "Amiga 1200 NTSC", AmigaCoreModel.A1200, AmigaTv.NTSC);
 
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
@@ -50,6 +53,12 @@ enum class AmigaModel(
     /** It draws its text as graphics: WORDS can't read a word off its screen, so the picture's taps stay its mouse's. */
     override val textOnScreen: Boolean get() = false
 
+    /** A catalog names the machine, not its TV, as PUAE does: "A500" for both A500s. */
+    override val catalogName: String get() = core.value
+
+    /** The TV standard: a catalog's model keeps the player's. */
+    override val variant: String get() = tv.name
+
     companion object {
         val TERMS = MachineTerms(machine = "Amiga", machineInFull = "Commodore Amiga")
 
@@ -61,6 +70,9 @@ enum class AmigaModel(
 
         /** The first model: the A500, the Amiga most games were made for. */
         val DEFAULT = A500
+
+        /** The models PUAE builds as [core], one for each TV. */
+        fun on(core: AmigaCoreModel): Set<AmigaModel> = entries.filterTo(mutableSetOf()) { it.core == core }
 
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")

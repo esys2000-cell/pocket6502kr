@@ -21,10 +21,12 @@ import java.io.File
  * PUAE's Amiga for the libretro engine (SHARED_MODULES_DESIGN.md 17.2).
  *
  * The core loads an `.m3u` of DF0's disk, then DF1's: PUAE puts each in
- * its drive, and swaps DF0's during play. Each model gets its own Kickstart, copied into the core's system
- * folder under the name PUAE looks for ([AmigaModel.coreKickstart]); a
- * model is never started without it. The host keeps the time, as for the
- * other cores; FAST LOADING runs flat out while the drive light is on.
+ * its drive, and swaps DF0's during play. Each model gets its own
+ * Kickstart, copied into the core's system folder under the name PUAE
+ * looks for ([AmigaCoreModel.kickstart]); a model is never started without
+ * it. The host keeps the time, as for the other cores, at the model's TV's
+ * frames a second ([AmigaTv]); FAST LOADING is PUAE's turbo floppy
+ * ([fastLoading]).
  */
 class AmigaMachine(
     /** The core: the library packed in the app, or the PC tests' build of it. */
@@ -55,14 +57,14 @@ class AmigaMachine(
      * VIEW → BORDER on: PUAE's whole frame, the screen where a TV showed it
      * (its automatic positions off). Off: PUAE crops each screen to the
      * game's own display window (Speedball 2's intro: 688 × 440), centred,
-     * which the app fits in a picture area of the standard screen's shape
-     * ([STANDARD_SCREEN]), so the area never changes size. PUAE takes the
-     * change during play, the Amiga running on (AmigaBorderTest).
+     * which the app fits in a picture area of the model's standard screen's
+     * shape ([AmigaTv.standardScreen]), so the area never changes size. PUAE
+     * takes the change during play, the Amiga running on (AmigaBorderTest).
      */
     override val border = CoreCropsBorder(
         shown = mapOf(CROP to "disabled", VERTICAL_POSITION to "0", HORIZONTAL_POSITION to "0"),
         hidden = mapOf(CROP to "auto", VERTICAL_POSITION to "auto", HORIZONTAL_POSITION to "auto"),
-        hiddenScreen = STANDARD_SCREEN
+        screen = { model -> amiga(model).tv.standardScreen }
     )
 
     /** Each drive's light (PUAE's RETRO_LED_DRIVE0 and 1): on while its motor runs. */
@@ -94,11 +96,12 @@ class AmigaMachine(
 
     override fun speedLimits(model: MachineModel): IntRange = model.speeds.presets.let { it.first()..it.last() }
 
-    /** PUAE's whole PAL frame in hires, lines doubled, overscan and all: always this size. */
-    override fun frameSize(model: MachineModel): FrameSize = FRAME
+    /** PUAE's whole frame for the model's TV, overscan and all: always this size. */
+    override fun frameSize(model: MachineModel): FrameSize = amiga(model).tv.frame
 
-    /** The standard screen filled a TV's 4:3. */
-    override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * STANDARD_SCREEN.height / STANDARD_SCREEN.width
+    /** The standard screen filled a TV's 4:3, PAL's or NTSC's. */
+    override fun pixelAspect(model: MachineModel): Float =
+        amiga(model).tv.standardScreen.let { DISPLAY_ASPECT * it.height / it.width }
 
     override fun game(start: EngineStart, folder: File): GamePlan {
         val model = amiga(start.model)
@@ -110,22 +113,25 @@ class AmigaMachine(
         val df1 = start.media[AmigaSlots.DF1.id]
         if (df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
         val list = File(folder, GAME_FILE).apply { writeText(listOfNotNull(df0, df1).joinToString("") { "$it\n" }) }
-        val options = OPTIONS + (MODEL to model.coreModel)
-        return GamePlan.Ready(LibretroGame(list.path, options, system.path, MediaSwap(AmigaSlots.DF0.id, AmigaSlots.DISKS)), AmigaStartKeyboard)
+        return GamePlan.Ready(LibretroGame(list.path, options(model), system.path, MediaSwap(AmigaSlots.DF0.id, AmigaSlots.DISKS)), AmigaStartKeyboard)
     }
 
     /**
      * [model]'s own Kickstart, the ROM folder's copy (checked on import), into
      * the core's [system] folder under the name PUAE looks for with the model
-     * ([AmigaModel.coreKickstart]); false when there's none. Only the model's
+     * ([AmigaCoreModel.kickstart]); false when there's none. Only the model's
      * own: a Kickstart for another CPU stops the machine.
      */
     private fun copyKickstart(model: AmigaModel, roms: String?, system: File): Boolean {
         val rom = AmigaRoms.catalog.specs.single { model in it.models }
         val copy = roms?.let { File(it, rom.canonicalName) }?.takeIf { it.isFile } ?: return false
-        copy.copyTo(File(system, model.coreKickstart), overwrite = true)
+        copy.copyTo(File(system, model.core.kickstart), overwrite = true)
         return true
     }
+
+    /** Every start's options ([OPTIONS]), and [model]'s: the machine PUAE builds and the TV it was made for. */
+    internal fun options(model: AmigaModel): Map<String, String> =
+        OPTIONS + mapOf(MODEL to model.core.value, VIDEO_STANDARD to model.tv.coreValue)
 
     private fun amiga(model: MachineModel): AmigaModel =
         model as? AmigaModel ?: error("${model.fullName} isn't an Amiga")
@@ -158,28 +164,24 @@ class AmigaMachine(
         /** PUAE's turbo: no rotation, every read at once. */
         private const val TURBO_FLOPPY = "0"
 
-        /** PUAE's whole PAL frame in hires, lines doubled (`puae_crop` disabled): the overscan a TV could show. */
-        internal val FRAME = FrameSize(720, 574)
-
-        /** The standard PAL screen (DIWSTRT $2C81 to DIWSTOP $2CC1, 320 × 256 in low resolution) in hires, lines doubled. */
-        internal val STANDARD_SCREEN = FrameSize(640, 512)
         private const val CROP = "puae_crop"
         private const val VERTICAL_POSITION = "puae_vertical_pos"
         private const val HORIZONTAL_POSITION = "puae_horizontal_pos"
         private const val DISPLAY_ASPECT = 4f / 3f
 
         private const val MODEL = "puae_model"
+        private const val VIDEO_STANDARD = "puae_video_standard"
         /** PUAE's floppy volume is 100 less the percent: 100 is silent. */
         private const val FLOPPY_SILENT = "100"
         /** PUAE's "no key" for a hotkey. */
         private const val NO_HOTKEY = "---"
 
         /**
-         * Every start: PAL (AM-a); the model's own Kickstart, by the name PUAE
-         * gives the model (`auto`: unset, it looks for none and starts AROS);
-         * hires with lines doubled, whatever a screen asks (VIEW → BORDER's
-         * crop is [border]'s); no
-         * drive clicks (PUAE's emulated floppy noise, 20% by default:
+         * Every start, whatever the model ([options] adds its own): its
+         * Kickstart, by the name PUAE gives the model (`auto`: unset, it looks
+         * for none and starts AROS); hires with lines doubled, whatever a
+         * screen asks (VIEW → BORDER's crop is [border]'s); no drive clicks
+         * (PUAE's emulated floppy noise, 20% by default:
          * `puae_floppy_sound` 100 is silent, the user's choice); each disk of
          * the list in its own drive (DF0's, then DF1's); no status bar drawn
          * into the picture; and none of the core's hotkeys on a physical
@@ -188,8 +190,7 @@ class AmigaMachine(
          * only the stick and fire, so its buttons' own jobs (SELECT's
          * keyboard) never come up.
          */
-        val OPTIONS = mapOf(
-            "puae_video_standard" to "PAL",
+        private val OPTIONS = mapOf(
             "puae_kickstart" to "auto",
             "puae_video_resolution" to "hires",
             "puae_video_vresolution" to "double",

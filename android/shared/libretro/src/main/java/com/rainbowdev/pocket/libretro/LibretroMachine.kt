@@ -189,15 +189,22 @@ fun interface ScreenBorder : CoreBorder {
  * The core crops it, by its options, taken during play: [shown] the whole
  * frame ([LibretroMachine.frameSize]), [hidden] each screen cropped to what
  * the game shows, so its frames change size from screen to screen. The
- * picture area keeps [hiddenScreen]'s shape whatever they are, each frame
- * fitting inside it by its own.
+ * picture area keeps the model's [hiddenScreen] shape whatever they are,
+ * each frame fitting inside it by its own.
  */
-data class CoreCropsBorder(val shown: Map<String, String>, val hidden: Map<String, String>, val hiddenScreen: FrameSize) : CoreBorder {
+class CoreCropsBorder(
+    val shown: Map<String, String>,
+    val hidden: Map<String, String>,
+    private val screen: (MachineModel) -> FrameSize
+) : CoreBorder {
     init {
         require(shown.keys == hidden.keys) { "shown and hidden set the same options" }
     }
 
     fun options(show: Boolean): Map<String, String> = if (show) shown else hidden
+
+    /** [model]'s standard screen: the picture area's size with the border hidden. */
+    fun hiddenScreen(model: MachineModel): FrameSize = screen(model)
 }
 
 /** Where a drive's head is: its [track], in its machine's numbering, and its [side] on a two-sided drive (0 or 1), else null. */

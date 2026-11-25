@@ -406,7 +406,7 @@ class LibretroEngineTest {
 
     @Test
     fun aCoreThatCropsItsBorderItselfIsToldByItsOptionsAndNothingIsCropped() {
-        machine.border = CoreCropsBorder(mapOf(ORB_CROP to "none"), mapOf(ORB_CROP to "screen"), hiddenScreen = FrameSize(320, 200))
+        machine.border = CoreCropsBorder(mapOf(ORB_CROP to "none"), mapOf(ORB_CROP to "screen"), screen = { FrameSize(320, 200) })
         val start = engineStart(showBorder = false)
         assertEquals(EngineStartResult.Started, engine.start(start))
         val process = launcher.launched.last()
