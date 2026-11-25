@@ -656,9 +656,10 @@ class TourDriver(val shotsDir: File) {
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
             val codec = EditsCodec(app.machines.programs)
             val edits = codec.decode(file.readText())
-            if (edits.boots.isNotEmpty()) {
-                file.writeText(codec.encode(edits.copy(boots = emptyMap())))
-                Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
+            val picked = edits.choices.filterValues { it.boot != null }.keys
+            if (picked.isNotEmpty()) {
+                file.writeText(codec.encode(picked.fold(edits) { e, id -> e.withCard(id) { it.copy(boot = null) } }))
+                Log.i(TAG, "forgot ${picked.size} boot pick(s) in ${file.name}")
             }
         }
     }
