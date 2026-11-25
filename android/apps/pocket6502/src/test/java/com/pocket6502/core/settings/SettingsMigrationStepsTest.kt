@@ -237,6 +237,39 @@ class SettingsMigrationStepsTest {
         assertEquals(mapOf<String, Any>("machine_model" to 1), input.values)
     }
 
+    // --- Step 7: apple_ii_model → apple_ii_family_model ---
+
+    /** A II Plus (stored 1) last used on the II-to-IIe is the Apple II family's, which now takes the IIgs too. */
+    @Test
+    fun step7CarriesTheAppleIIModelOver() {
+        input.putInt("apple_ii_model", 1)
+
+        runStep(7)
+
+        assertEquals(mapOf<String, Any>("apple_ii_family_model" to 1), input.values)
+    }
+
+    @Test
+    fun step7KeepsAFamilyModelAlreadyThere() {
+        input.putInt("apple_ii_model", 1)
+        input.putInt("apple_ii_family_model", 4)
+
+        runStep(7)
+
+        assertEquals(mapOf<String, Any>("apple_ii_family_model" to 4), input.values)
+    }
+
+    @Test
+    fun step7DoesNothingOnEmptySettingsAndIsSafeTwice() {
+        runStep(7)
+        assertTrue(input.values.isEmpty())
+
+        input.putInt("apple_ii_model", 3)
+        runStep(7)
+        runStep(7)
+        assertEquals(mapOf<String, Any>("apple_ii_family_model" to 3), input.values)
+    }
+
     /** Catches two branches both adding the same step number. */
     @Test
     fun theRealStepListIsNumberedOneTwoThree() {

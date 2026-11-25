@@ -120,7 +120,7 @@ its disks in the drives.
 <li><strong>The picture</strong> - the card's picture. Without one, it says <strong>▣ NO PICTURE YET</strong> and how to set one. When the card has a picture, <strong>CLEAR PICTURE</strong> under it removes the picture</li>
 <li><strong>Name</strong> - the game's name, subtitle and tags, and how many files it has</li>
 <li><strong>Buttons</strong> - start the game, load a save, and see the game's programs</li>
-<li><strong>MACHINE, MODEL and ROM</strong> - what BOOT starts the game on (see <a href="#game-model">What a game starts on</a>)</li>
+<li><strong>What BOOT starts it on</strong> - the line under the buttons (see <a href="#game-model">What a game starts on</a>)</li>
 <li><strong>Disk rows</strong> - one row for each disk, in order</li>
 <li><strong>★ BOOT</strong> - lit on the disk that BOOT starts</li>
 <li><strong>RENAME</strong> - changes the name on the card</li>
@@ -162,75 +162,55 @@ grey while the box is empty. Your files aren't renamed.
 
 ## What a game starts on {#game-model}
 
-Each game's page shows what **▶ BOOT** will start the game on, in three lines
-above the buttons.
+Under a game's buttons, a line says what **▶ BOOT** starts it on, for example
+*▶ BOOT starts it on: Apple IIe Enhanced*. It's only for BOOT: a disk you put
+in a drive yourself runs on whatever machine is on.
 
 <div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of <strong>Tass Times in Tonetown</strong>.</p>
 
 <ul class="callout-list">
-<li><strong>MACHINE, MODEL and ROM</strong> - what BOOT starts this game on</li>
+<li><strong>What BOOT starts it on</strong> - tap it to change it for this game</li>
 </ul>
-
-They are always the same three lines, above the buttons. A line you can
-change ends in **›**. A line you can't change is dimmed.
-
-- **MACHINE** is the computer the game is for. It says **AUTO** and the
-    machine the app found, or just the machine you chose. When
-    the game's files are for one machine only, it just names that machine,
-    dimmed.
-- **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
-    starts on the model chosen in SYS → MODEL, which is the 130XE. A machine
-    with one model, like the Apple IIgs, shows that model, dimmed.
-- **ROM** is the computer's operating system. Here it says **AUTO · Atari's
-    own OS**: the app chooses, and it chose Atari's own OS. On a machine
-    whose ROM always comes with the model, like the Commodore 64, it says
-    **FIXED**, dimmed.
 
 ### Changing what a game starts on
 
-1. Tap a line that ends in **›**. A list of its settings opens. The one in
-    use has a **●**.
-2. Tap the setting you want. The list closes.
+1. Tap the line. The **▶ BOOT STARTS IT ON** window opens.
+2. Tap a setting in a row. It's lit, and saved straight away.
+3. Tap **DONE**.
 
-The change is saved straight away. It only affects this game. Changing
-MACHINE can change the other two lines, as each machine has its own models
-and ROMs.
+It only affects this game. A row with nothing to choose shows its one setting,
+dimmed.
 
 ### The settings
 
-**MACHINE** (when the game's files could be for more than one machine):
+**FAMILY** is the line of computers: APPLE II, COMMODORE 64, ATARI 8-BIT or
+AMIGA. You can only choose it when the game's files could be for more than
+one, such as a *.nib* file (see [Which machine a game is for](#which-machine)).
 
-- **AUTO** - the app works out the machine from the game's files. While
-    AUTO is in use, the list shows which machine it found under it.
-- **A machine's name** - the game always starts on that machine. MODEL and
-    ROM then show that machine's settings.
+**MODEL** is the computer model. It lists the models of the family that can
+read the game's disks. An Apple II game on a 5.25" disk lists every Apple II
+model, the IIgs too. One on a 3.5" disk lists only the IIgs.
 
-**MODEL** (on machines that have more than one model):
-
-- **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
-    This is how every game starts until you change it.
+- **AUTO** - the model the game needs, if the app's game list knows it, for
+    example the 130XE for an Atari game that needs its extra memory.
+    Otherwise, the model you last chose in [SYS → MODEL](system.md) for that
+    family. AUTO's button says which model it is.
 - **A model's name** - the game always starts on that model. Your other games
     don't change.
-- **AUTO** - shown instead of SYS when the game doesn't run on every model.
-    Pocket6502 picks a model that every version of the game runs on, for
-    example the 130XE for an Atari game that needs its extra memory. If you
-    chose PAL or NTSC in SYS → MODEL, it keeps your choice.
 
-While SYS or AUTO is in use, the list shows the model under it.
+**ROM** is the computer's operating system. It has choices only on the IIgs
+and the Atari. Otherwise it says **FIXED**.
 
-**ROM** (on machines whose games can need different ROMs):
-
-- **AUTO** - the app chooses the ROM. While AUTO is in use, the list shows
-    which one under it.
+- **AUTO** - the app chooses the ROM. AUTO's button says which.
 - **A ROM's name** - the game always starts on that ROM.
 
 More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
 Atari's ROMs](atari-8-bit.md#roms).
 
 If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
-the three lines.
+the line.
 
 ### Which machine a game is for {#which-machine}
 
@@ -247,8 +227,8 @@ Sometimes the files can't tell. Then:
     for. The machine most of the folder's other games are for is at the top.
 3. Tap one. The game starts on it, and BOOT uses it from now on.
 
-If a game doesn't start, it may be on the wrong machine. Tap the
-**MACHINE** line above the buttons and choose another one.
+If a game doesn't start, it may be on the wrong machine. Tap the line under
+the buttons and choose another **FAMILY**.
 
 ## Starting a game (BOOT) {#booting}
 

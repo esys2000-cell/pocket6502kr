@@ -42,9 +42,13 @@ data class GameBoot(
     val keepDrives: Set<SlotId>,
     val title: String?,
     val gameDisks: Set<String>,
-    /** The model group it starts on. */
-    val group: ModelGroup,
-    /** The model chosen on its page, one of [group]'s, else SYS: the group's ([com.rainbowdev.pocket.core.LastModels.forGame]). */
+    /**
+     * The model groups it can start on: its card's first, then the others
+     * of its family whose drives take its disks (an Apple II 5.25" game's
+     * II-to-IIe and IIgs).
+     */
+    val groups: List<ModelGroup>,
+    /** The model chosen on its card, one of [groups]', else AUTO ([com.rainbowdev.pocket.core.LastModels.forGame]). */
     val model: GameChoice<MachineModel> = GameChoice.Default,
     /** The model its catalog says it needs, of SYS's variant; started on unless [model] is its own. */
     val catalogModel: MachineModel? = null,
@@ -330,10 +334,10 @@ class MachineBoot(
      */
     suspend fun bootGame(request: GameBoot) {
         // The machine follows the game ([LastModels.forGame]): its own model,
-        // which stays the game's, else its group's. Switching engines stops
+        // else its catalog's, else its family's last used. Switching engines stops
         // the old machine first, so the new disk isn't put in a drive that
         // can't take it (an 800K disk in AppleWin's Disk II).
-        val model = machineUi.current.lastModels.forGame(request.group, request.model, request.catalogModel)
+        val model = machineUi.current.lastModels.forGame(request.groups, request.model, request.catalogModel)
         val slot = request.disk?.let(model.slots::bootSlotFor)
             ?: return ui.report("${request.name} can't be started: this machine has no drive for it.")
         val drive = slot.id

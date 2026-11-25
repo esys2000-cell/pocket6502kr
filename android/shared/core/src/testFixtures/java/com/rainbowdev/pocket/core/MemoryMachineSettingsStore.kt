@@ -23,6 +23,6 @@ class MemoryMachineSettingsStore : MachineSettingsStore {
     override fun setModel(model: MachineModel) { modelId = model.storedId }
     /** The models kept as their group's last used, in order. */
     val keptModels = mutableListOf<MachineModel>()
-    override fun lastModelId(group: ModelGroup): Int? = keptModels.lastOrNull { it.group == group }?.storedId
+    override fun lastModelId(family: ModelFamily): Int? = keptModels.lastOrNull { it.group.family == family }?.storedId
     override fun setLastModel(model: MachineModel) { keptModels += model }
 }

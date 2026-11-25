@@ -46,7 +46,7 @@ class MachineBootTest {
 
     private fun game(name: String, keep: Set<SlotId> = emptySet(), grand: Boolean = false, rom: OrbRom? = null) =
         GameBoot(rig.userFile(name), name, "Games/$name", keep, name.substringBefore('.'), setOf(name),
-            group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP, romChoice = rom)
+            groups = listOf(if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP), romChoice = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {
@@ -165,7 +165,7 @@ class MachineBootTest {
             twoFamilies.boot.bootDrives(null, romChoice = null)
             val name = "Karateka.dsk"
             twoFamilies.boot.bootGame(
-                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), group = OrbModel.MARK_GROUP)
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), groups = listOf(OrbModel.MARK_GROUP))
             )
             assertEquals("Karateka.dsk", twoFamilies.drives.fileName(D1))
             assertEquals("the Kit's cartridge is kept for the Kit's next start", "Lode Runner.kit", twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
@@ -184,7 +184,7 @@ class MachineBootTest {
         MachineRig(ui, slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
             val name = "Blocks.crt"
             twoFamilies.boot.bootGame(
-                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Blocks", setOf(name), group = KitModel.GROUP)
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Blocks", setOf(name), groups = listOf(KitModel.GROUP))
             )
             assertEquals("the Kit's port, not the Orb's", name, twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
             assertFalse("the Orb's port stays empty", twoFamilies.drives.hasDisk(OrbSlots.CARTRIDGE.id))
@@ -276,22 +276,32 @@ class MachineBootTest {
     }
 
     @Test
-    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheGroups() = runBlocking {
+    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheFamilys() = runBlocking {
         boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
         assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
-        assertEquals("the game's own: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
-        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals("the game's own: its family's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
 
         boot.bootGame(game("Ultima.dsk"))
-        assertEquals("a game on SYS starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+        assertEquals("a game on AUTO starts on the family's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+    }
+
+    /** The Grand chosen in SYS → MODEL is the family's: a game its drives take starts on it too. */
+    @Test
+    fun aGameTheFamilysLastModelTakesStartsOnIt() = runBlocking {
+        machineUi.update { it.copy(lastModels = it.lastModels.using(OrbModel.GRAND)) }
+        boot.bootGame(game("Karateka.dsk").copy(groups = listOf(OrbModel.MARK_GROUP, OrbModel.GRAND_GROUP)))
+        assertEquals(listOf<MachineModel>(OrbModel.GRAND), models)
+        boot.bootGame(game("Ultima.dsk"))
+        assertEquals("one only the Marks take starts on their default", listOf(OrbModel.GRAND, OrbModel.DEFAULT), models)
     }
 
     @Test
     fun aGameStartsOnItsCatalogsModelWhichLeavesSysAsItWas() = runBlocking {
         boot.bootGame(game("Karateka.dsk").copy(catalogModel = OrbModel.MARK_I))
         assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
-        assertEquals("the catalog's is the game's: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
-        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals("the catalog's is the game's: its family's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
     }
 
     @Test

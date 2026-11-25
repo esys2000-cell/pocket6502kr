@@ -134,7 +134,9 @@ class HintKeysTest {
             "page_starts_on_sys_auto",
             // 2026-11-24 (feat/amiga-family): the Amiga's texts for the shared hints, and its unplugged joystick
             "words_layer_key.amiga", "words_lists.amiga", "strip_touchpad.amiga", "mouse_on_picture.amiga",
-            "dialog_paste_long_line.amiga", "amiga_joystick_unplugged"
+            "dialog_paste_long_line.amiga", "amiga_joystick_unplugged",
+            // 2026-11-25 (feat/next-release): the line under ▶ BOOT, AUTO explained without SYS
+            "page_boot_starts_on"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
@@ -152,7 +154,9 @@ class HintKeysTest {
             // 2026-11-24 (feat/apple-catalog-models): the box's two hints are one, which explains SYS and AUTO
             "page_starts_on", "page_rom_choice",
             // 2026-11-25: MORE THAN ONE MACHINE (on test builds only): the STARTS ON box keeps one hint
-            "page_machine_choice"
+            "page_machine_choice",
+            // 2026-11-25 (feat/next-release): the box's SYS and AUTO hint, now the line under ▶ BOOT's
+            "page_starts_on_sys_auto"
         )
     }
 }

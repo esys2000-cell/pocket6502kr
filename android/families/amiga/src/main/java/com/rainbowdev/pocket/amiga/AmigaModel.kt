@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SoundCard
@@ -68,7 +69,8 @@ enum class AmigaModel(
         val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_amiga", MachineSpeeds::multiple)
 
         /** One group: every Amiga game runs on the model last used. */
-        val GROUP = ModelGroup("amiga", "AMIGA", settingKey = "amiga_model", tag = "AMIGA")
+        val FAMILY = ModelFamily("amiga", "AMIGA", settingKey = "amiga_model")
+        val GROUP = ModelGroup("amiga", "AMIGA", tag = "AMIGA", family = FAMILY)
 
         /** The first model: the A500, the Amiga most games were made for. */
         val DEFAULT = A500

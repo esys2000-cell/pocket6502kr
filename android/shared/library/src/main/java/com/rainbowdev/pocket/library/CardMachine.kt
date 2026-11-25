@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 
 /**
@@ -49,8 +50,11 @@ sealed interface CardMachine {
         val likely: ModelGroup?
     ) : CardMachine
 
-    /** True when MACHINE has a choice to offer: its disks could be more than one machine's. */
-    val canChoose: Boolean get() = candidates.size > 1
+    /** The families its disks could be for ([candidates]'), in their order. */
+    val families: List<ModelFamily> get() = candidates.map { it.family }.distinct()
+
+    /** [on] first, then the other [candidates] of its family: the groups a game of [on] can start on. */
+    fun groupsWith(on: ModelGroup): List<ModelGroup> = listOf(on) + candidates.filter { it != on && it.family == on.family }
 
     companion object {
         /**

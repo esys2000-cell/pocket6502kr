@@ -62,8 +62,8 @@ private sealed interface PageDialog {
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
-    /** The list for one of MACHINE, MODEL and ROM. */
-    data class StartsOn(val part: StartsOnPart) : PageDialog
+    /** ▶ BOOT STARTS IT ON: FAMILY, MODEL and ROM. */
+    data object StartsOn : PageDialog
     /** ▶ BOOT on a card whose machine is unknown (MR-c): which machine, then [target] starts on it. */
     data class ChooseMachine(val target: Reachable, val machine: CardMachine.Unknown) : PageDialog
 }
@@ -128,12 +128,11 @@ fun GamePage(
     // disks in this folder (those a disk reader reads) when the page opens.
     val lastModels = actions.lastModels()
     val startsOn = game.startsOn(library.models, lastModels)
-    val romChoices = game.group?.let(library.roms::choicesFor).orEmpty()
+    val romChoices = startsOn?.group?.let(library.roms::choicesFor).orEmpty()
     val starts = StartsOn(
         card = game.machine,
-        models = game.group?.let(library.models::modelsOf).orEmpty(),
+        models = game.bootGroups.flatMap(library.models::modelsOf),
         model = game.model,
-        catalogModel = game.catalogModelOf(library.models, lastModels),
         startsOn = startsOn,
         roms = romChoices,
         rom = game.romChoice,
@@ -248,15 +247,12 @@ fun GamePage(
                         inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
                         else -> ""
                     }
-                    // The game's details: subtitle and files on one line, its tags,
-                    // and what BOOT starts it on, all above the buttons.
+                    // The game's details: subtitle and files on one line, and its tags.
                     Text(listOfNotNull(game.subtitle, count + status).joinToString(" · "), color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
                     if (game.tags.isNotEmpty()) {
                         Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
                     }
-                    StartsOnLines(starts) { dialog = PageDialog.StartsOn(it) }
-                    starts.romProblem?.let { problem -> Notice(problem) }
 
                     when {
                         bootTarget?.elsewhere != null -> Notice("The boot file (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
@@ -289,6 +285,9 @@ fun GamePage(
                         }
                         Cta("PROGRAMS", filled = false) { actions.onEditPrograms(game) }
                     }
+                    // What ▶ BOOT starts it on, under BOOT: the card only matters to BOOT.
+                    StartsOnLine(starts) { dialog = PageDialog.StartsOn }
+                    starts.romProblem?.let { problem -> Notice(problem) }
                     // The lit ★ BOOT on a row says which disk BOOT starts; when it's
                     // a guess, BOOT asks (its hint says so).
                     bootProblem?.let { problem ->
@@ -387,10 +386,9 @@ fun GamePage(
             }
         )
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
-        is PageDialog.StartsOn -> StartsOnChoice(
+        PageDialog.StartsOn -> StartsOnDialog(
             starts = starts,
-            part = d.part,
-            onMachine = { library.setMachine(game, it) },
+            onFamily = { library.setFamily(game, it) },
             onModel = { library.setModel(game, it) },
             onRom = { library.setRomChoice(game, it) },
             onDismiss = ::close
@@ -401,12 +399,12 @@ fun GamePage(
             val machines = listOfNotNull(likely) + d.machine.tied.filter { it != likely }
             ChoiceDialog(
                 title = "Which machine is it for? BOOT will start it on that one from now on. " +
-                    "You can change it under STARTS ON.",
+                    "You can change it under ▶ BOOT starts it on.",
                 choices = machines.map { if (it == likely) "${it.title} · LIKELY" else it.title },
                 onChoice = { i ->
                     close()
                     val machine = machines[i]
-                    library.setMachine(game, GameChoice.Own(machine))
+                    library.setMachine(game, machine)
                     actions.onBoot(game, machine, d.target.uri, d.target.name, d.target.path)
                 },
                 onCancel = ::close

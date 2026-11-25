@@ -367,16 +367,21 @@ class GameGrouperTest {
         assertEquals("not looked at yet: the games group, until it is", CardMachine.Assumed(APPLE_II_GROUP, APPLES), homebrew.machine)
     }
 
-    /** ROM on a IIgs game's page shows on its card; an Apple II card never has one. */
+    /**
+     * ROM chosen on a IIgs game's card is kept; so is one on an Apple II
+     * 5.25" game's, which can start on the IIgs too (its family's).
+     */
     @Test
-    fun aIigsCardShowsItsChosenRom() {
+    fun aCardKeepsTheRomChosenForItsIigs() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
         val groups = mapOf("Mystery GS Game.po" to IIGS_GROUP)
         val ids = buildWithGroups(names, groups).map { it.id }
         val edits = LibraryEdits(choices = ids.associateWith { CardChoices(rom = "01") })
         val games = buildWithGroups(names, groups, edits)
         assertEquals(GameChoice.Own(IigsRom.ROM_01), games.single { it.group == IIGS_GROUP }.romChoice)
-        assertEquals(GameChoice.Default, games.single { it.group == APPLE_II_GROUP }.romChoice)
+        val appleII = games.single { it.group == APPLE_II_GROUP }
+        assertEquals("a 5.25\" disk starts on the IIgs too", listOf(APPLE_II_GROUP, IIGS_GROUP), appleII.bootGroups)
+        assertEquals(GameChoice.Own(IigsRom.ROM_01), appleII.romChoice)
     }
 
     /** A ROM chosen before the card had a saved id moves to the saved id. */

@@ -10,16 +10,17 @@ Pocket6502 emulates these Apple II models:
 To choose a model, tap <span class="kbd">SYS</span> → **MODEL**.
 
 Some games only run on some models. If a game is in the app's built-in list,
-**▶ BOOT** starts it on a model it runs on, and its page shows **AUTO** for
-the model:
+**▶ BOOT** starts it on a model it runs on. That's its **AUTO** model:
 
 - **Prince of Persia** needs a 128K Apple IIe. It starts on the IIe Enhanced,
     even if SYS → MODEL is the II Plus.
 - A few early games, such as **Choplifter**, start on the II Plus or the IIe
     Original. Some of their versions don't run on the IIe Enhanced.
 
-Games that run on every model start on the one in SYS → MODEL. To change
-what a game starts on, see [What a game starts on](library.md#game-model).
+Games that run on every model start on the one you last chose in SYS →
+MODEL. That can be the IIgs too: it's one of the Apple II's models. To start
+one game on another model, such as an Apple II game on the IIgs, see [What a
+game starts on](library.md#game-model).
 
 ## ROMs {#roms}
 
@@ -139,9 +140,10 @@ badges in the picture under [The IIgs System disk](#iigs-system-disk).
 You don't need to change the model yourself:
 
 - **▶ BOOT** on a IIgs game switches to the IIgs.
-- **▶ BOOT** on an Apple II game switches back to your Apple II model.
+- **▶ BOOT** on an Apple II game switches to the model it starts on.
 
-The game's page has a **ROM** box (1). It shows which IIgs ROM BOOT starts the
+The game's page says what BOOT starts it on, under the buttons (1). Tap it:
+the **ROM** row of the window that opens shows which IIgs ROM BOOT starts the
 game on.
 
 <div class="screenshot"><img alt="The page of the Apple IIgs game Alien Mind. Callout 1 is just right of the box under the buttons, which reads ROM AUTO · IIgs ROM 01 with a › at its right end. Below the box are the game's four disks: Disk 1 with a lit ★ BOOT, then Disk 2, Disk 3 and Save" src="screenshots/42-iigs-title-page-annotated.jpg"/></div>
@@ -149,10 +151,10 @@ game on.
 <p class="caption">Above: The page of <strong>Alien Mind</strong>, an Apple IIgs game.</p>
 
 <ul class="callout-list">
-<li><strong>The ROM line</strong> - which ROM BOOT starts this game on. Here it says AUTO, and AUTO chose ROM 01. Tap it to choose another ROM</li>
+<li><strong>What BOOT starts it on</strong> - tap it to choose another ROM</li>
 </ul>
 
-The ROM box has three settings:
+**ROM** has three settings:
 
 - **AUTO** - the app chooses. It uses ROM 03 if it's in your ROM folder.
     Otherwise it uses ROM 01. This is the setting every game starts with.

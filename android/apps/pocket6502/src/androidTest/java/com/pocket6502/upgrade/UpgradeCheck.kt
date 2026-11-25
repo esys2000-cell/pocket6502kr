@@ -105,7 +105,7 @@ class UpgradeCheck {
     private fun TourDriver.settings() {
         val wrong = listOfNotNull(
             mismatch("model", AppleModel.IIGS.storedId, settings.machine.modelId),
-            mismatch("II / IIe model", AppleModel.II_PLUS.storedId, settings.machine.lastModelId(AppleModel.II_PLUS.group)),
+            mismatch("Apple II family model (settings step 7)", AppleModel.II_PLUS.storedId, settings.machine.lastModelId(AppleModel.FAMILY)),
             mismatch("II / IIe video mode", VideoMode.AMBER, settings.machine.videoMode(VideoMode.MODES)),
             mismatch("II / IIe speed", Seeded.Settings.SPEED_II, settings.machine.speedPercent(AppleSpeeds.II)),
             mismatch("IIgs speed", Seeded.Settings.SPEED_IIGS, settings.machine.speedPercent(AppleSpeeds.IIGS)),

@@ -2,12 +2,14 @@ package com.rainbowdev.pocket.library
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -15,14 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
-import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.RomChoice
-import com.rainbowdev.pocket.design.components.DialogChoice
-import com.rainbowdev.pocket.design.components.DialogFrame
+import com.rainbowdev.pocket.design.components.ChoicePill
+import com.rainbowdev.pocket.design.components.PopupButton
+import com.rainbowdev.pocket.design.components.PopupButtons
+import com.rainbowdev.pocket.design.components.PopupFrame
+import com.rainbowdev.pocket.design.components.PopupTitle
 import com.rainbowdev.pocket.design.components.widestOf
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -30,69 +36,64 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
- * What a game starts on, as its page shows it: MACHINE, MODEL and ROM, always
- * all three, each a choice or fixed. MACHINE is a choice when its files could
- * be more than one machine's; [models] is empty for a group of one model, or
- * while the machine is unknown; [roms] is empty for a game with no ROM choices.
+ * What ▶ BOOT starts a game on (BOOT_STARTS_ON_DESIGN.md): its FAMILY, MODEL
+ * and ROM, each AUTO or the card's pick, or fixed when there's nothing to
+ * choose. The card only matters to BOOT: a disk put in by hand starts on
+ * whatever is running.
  */
 internal class StartsOn(
-    /** The card's machine, and why ([CardMachine]): MACHINE's choices are its candidates. */
+    /** The card's machine, and why ([CardMachine]): FAMILY's choices are its families. */
     val card: CardMachine,
-    /** The group's models, in SYS → MODEL's order. */
+    /** The models BOOT can start it on ([LibraryGame.bootGroups]'), in SYS → MODEL's order: MODEL's choices. */
     val models: List<MachineModel>,
-    /** The one chosen on the page, else the default: the catalog's ([catalogModel]), else SYS → MODEL's. */
+    /** The model chosen on the card, else AUTO. */
     val model: GameChoice<MachineModel>,
-    /** The model its catalog says it needs (of SYS's TV standard); null when it names none. */
-    val catalogModel: MachineModel? = null,
     /** The model BOOT starts it on now; null while its machine is unknown. */
     val startsOn: MachineModel?,
-    /** The ROMs it can start on, in AUTO's order. */
+    /** [startsOn]'s ROMs, in AUTO's order: ROM's choices; empty when it has none. */
     val roms: List<RomChoice>,
-    /** The one chosen on the page, else AUTO. */
+    /** The ROM chosen on the card, else AUTO. */
     val rom: GameChoice<RomChoice>,
     /** What the ROM choice comes to; null with nothing to say. */
     val romNote: RomNote?,
     /** The files in the ROM folder that give a ROM on [startsOn], any one enough. */
     private val romFiles: (RomChoice) -> List<String>
 ) {
-    /** Whether its line opens a list; one that can't shows its one value, dimmed. */
-    val canChooseMachine: Boolean get() = card.canChoose
+    /** FAMILY's choices: the families its files could be for. */
+    val families: List<ModelFamily> get() = card.families
+
+    /** Whether each row has pills; a row that hasn't shows its one value, dimmed. */
+    val canChooseFamily: Boolean get() = families.size > 1
     val canChooseModel: Boolean get() = models.size > 1 && startsOn != null
     val canChooseRom: Boolean get() = roms.isNotEmpty()
+    val canChooseAny: Boolean get() = canChooseFamily || canChooseModel || canChooseRom
 
-    /** The machine its files are for, shown when MACHINE can't be chosen; null while it's unknown. */
-    val machineNow: ModelGroup? get() = (card as? CardMachine.Decided)?.group
+    /** The family BOOT starts it on; null while its machine is unknown. */
+    val familyNow: ModelFamily? get() = card.group?.family
 
-    /** MODEL when it can't be chosen: the machine's one model, unknown with the machine. */
-    val fixedModel: String get() = startsOn?.label ?: UNKNOWN
+    /** FAMILY's pick: the family chosen for files of several families, else AUTO. */
+    val family: GameChoice<ModelFamily>
+        get() = if (card is CardMachine.Chosen && canChooseFamily) GameChoice.Own(card.group.family) else GameChoice.Default
 
-    /** ROM when it can't be chosen: the model's own, unknown with the machine. */
-    val fixedRom: String get() = if (startsOn == null) UNKNOWN else FIXED
+    /** [rom] when it's one of [startsOn]'s: a ROM chosen for the IIgs says nothing on a II Plus. */
+    private val romPicked: RomChoice? get() = (rom as? GameChoice.Own)?.value?.takeIf { it in roms }
 
-    /** MACHINE's choices after AUTO: the machines its files could be for. */
-    val machines: List<ModelGroup> get() = card.candidates
-
-    /** The machine chosen on the page, else AUTO. */
-    val machine: GameChoice<ModelGroup>
-        get() = if (card is CardMachine.Chosen) GameChoice.Own(card.group) else GameChoice.Default
-
-    /** MODEL's default: AUTO when the catalog names the game's model (Pocket6502 picks it), else SYS. */
-    val modelDefault: String get() = if (catalogModel != null) AUTO else SYS
-
-    /** What MACHINE's AUTO comes to, under it in the list while it's in use; null once a machine is chosen. */
-    val machineAutoIs: String?
-        get() = when (card) {
-            is CardMachine.Chosen -> null
-            is CardMachine.Unknown -> "BOOT asks which"
-            is CardMachine.Decided -> card.group.title
+    /** The page's line: the model BOOT starts it on, and a ROM chosen for it; or that BOOT asks. */
+    val summary: String
+        get() {
+            val on = startsOn ?: return "asks which machine"
+            return romPicked?.let { "${on.fullName} · ROM ${it.label}" } ?: on.fullName
         }
 
-    /** What MODEL's default ([modelDefault]) comes to while it's in use; null once a model is chosen. */
-    val modelDefaultIs: String? get() = startsOn?.label?.takeIf { model is GameChoice.Default }
+    /** AUTO's pills: what each comes to while it's in use. */
+    val familyAuto: String get() = autoPill(family, familyNow?.title ?: UNKNOWN)
+    val modelAuto: String get() = autoPill(model, startsOn?.label ?: UNKNOWN)
+    val romAuto: String get() = autoPill(rom, romNote?.rom?.label ?: "NONE THERE")
 
-    /** What ROM's AUTO comes to while it's in use; null once a ROM is chosen. */
-    val romAutoIs: String?
-        get() = if (rom is GameChoice.Own) null else romNote?.rom?.title ?: "None in your ROM folder"
+    /** The rows' fixed values, when they have no pills. */
+    val fixedFamily: String get() = familyNow?.title ?: UNKNOWN
+    val fixedModel: String get() = startsOn?.label ?: UNKNOWN
+    val fixedRom: String get() = if (startsOn == null) UNKNOWN else FIXED
 
     /** Why BOOT can't start it: the ROM it starts on isn't in the ROM folder. Null when it can. */
     val romProblem: String?
@@ -105,23 +106,15 @@ internal class StartsOn(
             }
         }
 
-    /** Whether [part]'s line opens its list. */
-    fun canChoose(part: StartsOnPart): Boolean = when (part) {
-        StartsOnPart.MACHINE -> canChooseMachine
-        StartsOnPart.MODEL -> canChooseModel
-        StartsOnPart.ROM -> canChooseRom
-    }
+    private fun autoPill(choice: GameChoice<*>, comesTo: String): String =
+        if (choice is GameChoice.Default) "$AUTO · $comesTo" else AUTO
 }
-
-/** The three things a game starts on, each a line on its page and a list of its own. */
-internal enum class StartsOnPart(val title: String) { MACHINE("MACHINE"), MODEL("MODEL"), ROM("ROM") }
 
 /** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
 private fun either(files: List<String>): String =
     if (files.size < 2) files.joinToString() else files.dropLast(1).joinToString() + " or " + files.last()
 
-/** The default choices: SYS follows SYS → MODEL; AUTO is Pocket6502's pick, the model the game's catalog names or the ROM it chooses. */
-private const val SYS = "SYS"
+/** Each row's first choice: what the game's files, its catalog and SYS → MODEL come to. */
 private const val AUTO = "AUTO"
 
 /** A card's machine when nothing told it apart (MR-c), on its tag and its page. */
@@ -131,113 +124,117 @@ internal const val UNKNOWN = "UNKNOWN"
 private const val FIXED = "FIXED"
 
 /**
- * What BOOT starts a game on, among its page's details: always the same
- * three lines, their values lined up, a fixed one dimmed:
+ * The page's line under ▶ BOOT, saying what it starts the game on:
  *
- *     MACHINE  ATARI 8-BIT
- *     MODEL    SYS · 130XE             ›
- *     ROM      AUTO · Atari's own OS   ›
+ *     ▶ BOOT starts it on: Apple IIe Enhanced ›
  *
- * A line that can be chosen ends in › and opens its list ([StartsOnChoice]).
- * A value too long for the screen is cut short with "…".
+ * One control, a finger tall; it opens [StartsOnDialog] when anything can
+ * be chosen.
  */
 @Composable
-internal fun StartsOnLines(starts: StartsOn, onOpen: (StartsOnPart) -> Unit) {
-    val titleWidth = widestOf(StartsOnPart.entries.map { it.title }, titleStyle()) + TITLE_GAP
-    Column(Modifier.hintTarget(HintTarget.PAGE_STARTS_ON)) {
-        choiceRows(starts).forEach { row ->
-            val opens = starts.canChoose(row.part)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .then(if (opens) Modifier.phosphorClickable { onOpen(row.part) } else Modifier)
-                    .padding(vertical = 2.dp)
-            ) {
-                Text(row.part.title, style = titleStyle(), color = PocketTheme.colors.PhosphorMuted, maxLines = 1,
-                    modifier = Modifier.width(titleWidth))
-                Text(row.value, color = if (opens) PocketTheme.colors.Phosphor else PocketTheme.colors.PhosphorMuted,
-                    fontFamily = PocketTheme.fontFamily, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false))
-                if (opens) {
-                    Text("›", color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp,
-                        modifier = Modifier.padding(start = 10.dp))
-                }
-            }
+internal fun StartsOnLine(starts: StartsOn, onOpen: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .heightIn(min = LINE_HEIGHT)
+            .hintTarget(HintTarget.PAGE_STARTS_ON)
+            .clip(RoundedCornerShape(5.dp))
+            .then(if (starts.canChooseAny) Modifier.phosphorClickable(onClick = onOpen) else Modifier)
+            .padding(end = 4.dp)
+    ) {
+        Text("▶ BOOT starts it on: ", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
+            fontSize = 11.sp, maxLines = 1)
+        Text(starts.summary, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (starts.canChooseAny) {
+            Text("›", color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 14.sp,
+                modifier = Modifier.padding(start = 10.dp))
         }
     }
 }
 
-/** One of the three lines: [value] as it reads now. */
-private class LineValue(val part: StartsOnPart, val value: String)
-
-/** The three lines' values: a choice with what it comes to, or the one fixed value. */
-private fun choiceRows(starts: StartsOn): List<LineValue> = listOf(
-    LineValue(StartsOnPart.MACHINE, if (!starts.canChooseMachine) starts.machineNow?.title ?: UNKNOWN else when (val card = starts.card) {
-        is CardMachine.Chosen -> card.group.title
-        is CardMachine.Unknown -> "$AUTO · $UNKNOWN"
-        is CardMachine.Decided -> "$AUTO · ${card.group.title}"
-    }),
-    LineValue(StartsOnPart.MODEL, starts.startsOn?.takeIf { starts.canChooseModel }?.let { on ->
-        when (starts.model) {
-            GameChoice.Default -> "${starts.modelDefault} · ${on.label}"
-            is GameChoice.Own -> on.label
-        }
-    } ?: starts.fixedModel),
-    LineValue(StartsOnPart.ROM, if (!starts.canChooseRom) starts.fixedRom else starts.romNote.let { note ->
-        when {
-            note == null -> AUTO
-            note.auto -> "$AUTO · ${note.rom.title}"
-            else -> note.rom.title
-        }
-    })
-)
-
 /**
- * [part]'s list: its default (AUTO, or SYS for a model), with what it comes
- * to under it while it's in use, then its choices, the one in use marked.
- * A tap keeps the choice and closes the list; the page's lines then show
- * what it changed (a machine brings its own models and ROMs).
+ * ▶ BOOT STARTS IT ON: a row each for FAMILY, MODEL and ROM, their choices
+ * as pills, the one in use lit, AUTO's saying what it comes to. A tap keeps
+ * the choice at once; a new model brings its own ROM row. A row with
+ * nothing to choose shows its value, dimmed. DONE (or outside) closes it.
  */
 @Composable
-internal fun StartsOnChoice(
+internal fun StartsOnDialog(
     starts: StartsOn,
-    part: StartsOnPart,
-    onMachine: (GameChoice<ModelGroup>) -> Unit,
+    onFamily: (GameChoice<ModelFamily>) -> Unit,
     onModel: (GameChoice<MachineModel>) -> Unit,
     onRom: (GameChoice<RomChoice>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    DialogFrame(part.title, onDismiss = onDismiss) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            when (part) {
-                StartsOnPart.MACHINE -> Choices(starts.machine, starts.machines, AUTO, starts.machineAutoIs, ModelGroup::title, onMachine, onDismiss)
-                StartsOnPart.MODEL -> Choices(starts.model, starts.models, starts.modelDefault, starts.modelDefaultIs, MachineModel::label, onModel, onDismiss)
-                StartsOnPart.ROM -> Choices(starts.rom, starts.roms, AUTO, starts.romAutoIs, RomChoice::label, onRom, onDismiss)
+    PopupFrame(onDismiss = onDismiss) {
+        PopupTitle("▶ BOOT STARTS IT ON")
+        val titleWidth = widestOf(ROW_TITLES, titleStyle()) + TITLE_GAP
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+            SettingRow(FAMILY, titleWidth) {
+                if (starts.canChooseFamily) Pills(starts.family, starts.families, starts.familyAuto, ModelFamily::title, onFamily)
+                else Fixed(starts.fixedFamily)
             }
+            SettingRow(MODEL, titleWidth) {
+                if (starts.canChooseModel) Pills(starts.model, starts.models, starts.modelAuto, MachineModel::label, onModel)
+                else Fixed(starts.fixedModel)
+            }
+            SettingRow(ROM, titleWidth) {
+                if (starts.canChooseRom) Pills(starts.rom, starts.roms, starts.romAuto, RomChoice::label, onRom)
+                else Fixed(starts.fixedRom)
+            }
+        }
+        starts.romProblem?.let { problem ->
+            Text(problem, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
+                lineHeight = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        PopupButtons {
+            PopupButton("DONE", onClick = onDismiss)
         }
     }
 }
 
-/** The default ([default], [defaultIs] under it) and each of [choices]; [chosen] marked. */
+/** A row: its [title] in a column [titleWidth] wide, its choices wrapping beside it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Choices(
-    chosen: GameChoice<T>,
-    choices: List<T>,
-    default: String,
-    defaultIs: String?,
-    name: (T) -> String,
-    onPick: (GameChoice<T>) -> Unit,
-    onDone: () -> Unit
-) {
-    DialogChoice(default, sub = defaultIs, chosen = chosen is GameChoice.Default) { onPick(GameChoice.Default); onDone() }
-    choices.forEach { choice ->
-        DialogChoice(name(choice), chosen = chosen == GameChoice.Own(choice)) { onPick(GameChoice.Own(choice)); onDone() }
+private fun SettingRow(title: String, titleWidth: Dp, content: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        Text(title, style = titleStyle(), color = PocketTheme.colors.PhosphorMuted, maxLines = 1,
+            modifier = Modifier.width(titleWidth).padding(top = 10.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f)) {
+            content()
+        }
     }
 }
 
+/** AUTO ([auto], what it comes to) and each of [choices], [chosen] lit; a tap is [onPick]. */
 @Composable
-private fun titleStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+private fun <T> Pills(chosen: GameChoice<T>, choices: List<T>, auto: String, name: (T) -> String, onPick: (GameChoice<T>) -> Unit) {
+    ChoicePill(auto, chosen = chosen is GameChoice.Default) { onPick(GameChoice.Default) }
+    choices.forEach { choice ->
+        ChoicePill(name(choice), chosen = chosen == GameChoice.Own(choice)) { onPick(GameChoice.Own(choice)) }
+    }
+}
 
-/** Between a line's title and its value. */
-private val TITLE_GAP = 6.dp
+/** A row's one value, dimmed: there's nothing to choose. */
+@Composable
+private fun Fixed(value: String) {
+    Text(value, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp,
+        modifier = Modifier.padding(top = 10.dp))
+}
+
+@Composable
+private fun titleStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
+
+/** The rows' names, in the dialog's order. */
+private const val FAMILY = "FAMILY"
+private const val MODEL = "MODEL"
+private const val ROM = "ROM"
+private val ROW_TITLES = listOf(FAMILY, MODEL, ROM)
+
+/** Between a row's name and its pills. */
+private val TITLE_GAP = 8.dp
+
+/** The page's line: a finger tall. */
+private val LINE_HEIGHT = 40.dp

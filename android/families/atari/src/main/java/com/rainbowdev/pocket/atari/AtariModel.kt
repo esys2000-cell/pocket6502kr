@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.SoundCard
@@ -71,7 +72,8 @@ enum class AtariModel(
         val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_atari", MachineSpeeds::multiple)
 
         /** One group: every Atari game runs on the model last used. */
-        val GROUP = ModelGroup("atari", "ATARI 8-BIT", settingKey = "atari_model", tag = "ATARI")
+        val FAMILY = ModelFamily("atari", "ATARI 8-BIT", settingKey = "atari_model")
+        val GROUP = ModelGroup("atari", "ATARI 8-BIT", tag = "ATARI", family = FAMILY)
 
         /** The first model: the 130XE runs every 800XL game and the 128K ones too (A-b). */
         val DEFAULT = XE_130

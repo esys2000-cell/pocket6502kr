@@ -77,6 +77,16 @@ object SettingsMigrationSteps {
                 if (!input.contains("machine_model")) input.putInt("machine_model", input.getInt("apple_model", 0))
                 input.remove("apple_model")
             }
+        },
+        SettingsMigration(
+            version = 7,
+            description = "The Apple II's last model is its family's, the IIgs included: apple_ii_model → apple_ii_family_model"
+        ) { stores ->
+            val input = stores.file("input_system")
+            if (input.contains("apple_ii_model")) {
+                if (!input.contains("apple_ii_family_model")) input.putInt("apple_ii_family_model", input.getInt("apple_ii_model", 0))
+                input.remove("apple_ii_model")
+            }
         }
     )
 }

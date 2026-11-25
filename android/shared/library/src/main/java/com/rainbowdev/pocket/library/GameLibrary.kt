@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
@@ -398,32 +399,32 @@ class GameLibrary(
         editCard(game) { it.copy(boot = pick) }
     }
 
-    /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
+    /** ROM in BOOT STARTS IT ON: the ROM BOOT starts [game] on from now on ([StartsOnPicks.rom]). */
     fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
-        val choices = game.group?.let(roms::choicesFor).orEmpty()
-        if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
-        editCard(game) { it.copy(rom = (rom as? GameChoice.Own)?.value?.label) }
+        editCard(game, StartsOnPicks.rom(game, rom, roms) ?: return)
     }
 
-    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
+    /** MODEL in BOOT STARTS IT ON: the model BOOT starts [game] on from now on ([StartsOnPicks.model]). */
     fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
-        val group = game.group ?: return
-        if (model is GameChoice.Own && model.value !in models.modelsOf(group)) return
-        editCard(game) { it.copy(model = (model as? GameChoice.Own)?.value?.storedId) }
+        editCard(game, StartsOnPicks.model(game, model) ?: return)
+    }
+
+    /** FAMILY in BOOT STARTS IT ON, for files of more than one family ([StartsOnPicks.family]). */
+    fun setFamily(game: LibraryGame, family: GameChoice<ModelFamily>) {
+        editCard(game, StartsOnPicks.family(game, family) ?: return)
     }
 
     /**
-     * MACHINE on a game's page, or the answer when BOOT asked (MR-c): the
-     * machine BOOT starts [game] on from now on, one its disks could be, or
-     * AUTO (no edit kept).
+     * The answer when BOOT asked (MR-c): the machine BOOT starts [game] on
+     * from now on, one its disks could be.
      */
-    fun setMachine(game: LibraryGame, machine: GameChoice<ModelGroup>) {
-        if (machine is GameChoice.Own && machine.value !in game.machine.candidates) return
-        editCard(game) { it.copy(machine = (machine as? GameChoice.Own)?.value?.id) }
+    fun setMachine(game: LibraryGame, machine: ModelGroup) {
+        if (machine !in game.machine.candidates) return
+        editCard(game) { it.copy(machine = machine.id) }
     }
 
     /** Changes [game]'s choices, its card given a saved id first ([pinned]) so they stay its own. */
-    private fun editCard(game: LibraryGame, change: (CardChoices) -> CardChoices) {
+    private fun editCard(game: LibraryGame, change: CardChange) {
         val key = settledFolder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)

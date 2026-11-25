@@ -78,15 +78,22 @@ data class LibraryGame(
     val usualBootDisk: String? = bootDisk,
     /** Whether BOOT would ask without the user's pick. */
     val usualBootAsks: Boolean = false,
-    /** The ROM chosen on its page ([RomChoices]), else AUTO; always AUTO when there's no choice. */
+    /** The ROM chosen on its page ([RomChoices]), one of its [bootGroups]', else AUTO; always AUTO when there's no choice. */
     val romChoice: GameChoice<RomChoice> = GameChoice.Default,
-    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else its catalog's, else SYS: the group's (SYS → MODEL). Default while its machine is unknown. */
+    /** The model chosen on its page, one of its [bootGroups]', else AUTO: its catalog's, else its family's last used (SYS → MODEL). Default while its machine is unknown. */
     val model: GameChoice<MachineModel> = GameChoice.Default,
     /** The model its catalog says it needs, by the catalog's name for it ([DiskCatalog.Game.model]); null: any. */
     val catalogModel: String? = null
 ) {
     /** The model group BOOT starts it on; null while its machine is [unknown][CardMachine.Unknown]. */
     val group: ModelGroup? get() = machine.group
+
+    /**
+     * The groups whose models BOOT can start it on: its [group] first, then
+     * the others of that family whose drives take its disks (an Apple II
+     * 5.25" game's II-to-IIe and IIgs). Empty while its machine is unknown.
+     */
+    val bootGroups: List<ModelGroup> get() = group?.let(machine::groupsWith).orEmpty()
 
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
@@ -108,13 +115,13 @@ data class LibraryGame(
      */
     fun catalogModelOf(models: ModelCatalog, last: LastModels): MachineModel? {
         val group = group ?: return null
-        return catalogModel?.let { models.catalogModel(it, last.forGame(group)) }
+        return catalogModel?.let { models.catalogModel(it, last.forFamily(group.family)) }
     }
 
-    /** The model BOOT starts it on: its own, else its catalog's, else SYS's ([LastModels.forGame]); null while its machine is unknown. */
+    /** The model BOOT starts it on: its own, else its catalog's, else its family's last used ([LastModels.forGame]); null while its machine is unknown. */
     fun startsOn(models: ModelCatalog, last: LastModels): MachineModel? {
-        val group = group ?: return null
-        return last.forGame(group, model, catalogModelOf(models, last))
+        if (group == null) return null
+        return last.forGame(bootGroups, model, catalogModelOf(models, last))
     }
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
@@ -437,6 +444,7 @@ object GameGrouper {
         val game = catalog.game(id)
         val machine = machineOf(id, files, game, rules, edits)
         val group = machine.group
+        val bootGroups = group?.let(machine::groupsWith).orEmpty()
 
         val present = files.map { name ->
             val standIn = edits.asDisk[name.lowercase()]?.let(catalog::disk)?.takeIf { it.gameId == id }
@@ -525,8 +533,8 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = GameChoice.of(group?.let { roms.choice(it, edits.of(id).rom) }),
-            model = GameChoice.of(edits.of(id).model?.let(models::byStoredId)?.takeIf { it.group == group }),
+            romChoice = GameChoice.of(bootGroups.firstNotNullOfOrNull { roms.choice(it, edits.of(id).rom) }),
+            model = GameChoice.of(edits.of(id).model?.let(models::byStoredId)?.takeIf { it.group in bootGroups }),
             catalogModel = game?.model
         )
     }

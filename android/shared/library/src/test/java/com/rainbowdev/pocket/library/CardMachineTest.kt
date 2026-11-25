@@ -42,13 +42,16 @@ class CardMachineTest {
         assertEquals(CardMachine.Assumed(mark, orbs), CardMachine.of(listOf(FileMachine.NotLooked(mark, orbs))))
     }
 
-    /** MACHINE offers the machines that take all its files. */
+    /** Its candidates are the machines that take all its files; FAMILY offers their families, MODEL their models. */
     @Test
     fun itsCandidatesAreTheMachinesThatTakeAllItsFiles() {
         val machine = CardMachine.of(listOf(FileMachine.NotLooked(mark, crt), FileMachine.NotLooked(mark, orbs)))
         assertEquals(orbs, machine.candidates)
-        assertTrue(machine.canChoose)
-        assertFalse("the Kit's alone: nothing to choose", CardMachine.of(listOf(FileMachine.Known(kit, Certainty.BY_EXTENSION, listOf(kit)))).canChoose)
+        assertEquals("the Mark and the Grand are one family", listOf(OrbModel.FAMILY), machine.families)
+        assertEquals("a Mark game can start on the Grand too", listOf(mark, OrbModel.GRAND_GROUP), machine.groupsWith(mark))
+        val both = CardMachine.of(listOf(FileMachine.NotLooked(mark, listOf(mark, kit))))
+        assertEquals("files the Kit takes too: two families", listOf(OrbModel.FAMILY, KitModel.FAMILY), both.families)
+        assertEquals("but a Mark game starts only on its own family's", listOf(mark), both.groupsWith(mark))
     }
 
     @Test

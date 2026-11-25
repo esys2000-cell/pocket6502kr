@@ -107,7 +107,8 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
             id = "kit", title = "KIT PORTS", portNames = listOf("KIT PORT 1", "KIT PORT 2"), sticks = 1,
             devices = KitPortDevice.entries, startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
         )
-        val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")
+        val FAMILY = ModelFamily("kit", "KIT", settingKey = "kit_model")
+        val GROUP = ModelGroup("kit", "KIT", tag = "Kit", family = FAMILY)
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
         val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile")
     }

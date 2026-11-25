@@ -106,7 +106,14 @@ class AppMachines(val families: List<MachineFamily>) {
         requireUnique("keyboard", models.all.map { it.keyboard }.distinct().map { it.id })
         requireUnique("video mode setting", models.all.mapNotNull { it.videoModes }.distinct().map { it.settingKey })
         requireUnique("speed setting", models.all.map { it.speeds }.distinct().map { it.settingKey })
-        requireUnique("model setting", models.groups.mapNotNull { it.settingKey })
+        requireUnique("model setting", models.families.mapNotNull { it.settingKey })
+        // A machine family's models are one line: SYS → MODEL remembers one of them.
+        families.forEach { family ->
+            require(family.machines.models.families.size == 1) {
+                "A family's models are one line (one ModelFamily): ${family.machines.models.families.map { it.id }}"
+            }
+        }
+        requireUnique("model family", families.map { it.machines.models.families.single().id })
     }
 
     /** The family [model] is one of. */

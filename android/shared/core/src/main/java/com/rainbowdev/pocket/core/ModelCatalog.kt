@@ -39,6 +39,9 @@ class ModelCatalog(
     /** Their groups, in menu order. */
     val groups: List<ModelGroup> = all.map { it.group }.distinct()
 
+    /** Their groups' families, in menu order. */
+    val families: List<ModelFamily> = groups.map { it.family }.distinct()
+
     /** The group of a game nothing says otherwise about: [default]'s. */
     val gamesGroup: ModelGroup get() = default.group
 
@@ -46,16 +49,20 @@ class ModelCatalog(
     fun defaultOf(group: ModelGroup): MachineModel =
         default.takeIf { it.group == group } ?: all.first { it.group == group }
 
+    /** The model [family] (one of [families]) starts on when none was used: [default] if it's of it, else its first group's. */
+    fun defaultOf(family: ModelFamily): MachineModel =
+        default.takeIf { it.group.family == family } ?: defaultOf(groups.first { it.family == family })
+
     /** [group]'s models (one of [groups]), in menu order: what a game of it can choose to start on. */
     fun modelsOf(group: ModelGroup): List<MachineModel> = all.filter { it.group == group }
 
     /**
      * The model a game catalog names [name] ([MachineModel.catalogName]), of
-     * [like]'s group and, among those of that name, of [like]'s variant (SYS
-     * → MODEL's TV standard); null when the group has none of that name.
+     * [like]'s family and, among those of that name, of [like]'s variant (SYS
+     * → MODEL's TV standard); null when the family has none of that name.
      */
     fun catalogModel(name: String, like: MachineModel): MachineModel? {
-        val named = all.filter { it.group == like.group && it.catalogName == name }
+        val named = all.filter { it.group.family == like.group.family && it.catalogName == name }
         return named.firstOrNull { it.variant == like.variant } ?: named.firstOrNull()
     }
 

@@ -143,8 +143,8 @@ class MachineSettingsUi(
 
 /** What making a model current ([MachineSettingsUi.useModel]) does to the model its group's games start on ([LastModels]). */
 enum class ModelUse {
-    /** It becomes the group's: SYS → MODEL, a game on SYS, a save. */
+    /** It becomes its family's last used ([LastModels.forFamily]): SYS → MODEL, a game on AUTO, a save. */
     GROUPS_FROM_NOW_ON,
-    /** The group's stays: a game started on its own model, or the app coming back to the model it was left on. */
+    /** The family's stays: a game started on its own or its catalog's model, or the app coming back to the model it was left on. */
     GROUPS_UNCHANGED
 }

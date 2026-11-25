@@ -32,18 +32,18 @@ class MachineSettingsUiTest {
         assertEquals(listOf<MachineModel>(OrbModel.GRAND), store.keptModels)
         assertEquals(OrbModel.GRAND.speeds.presets.last(), machineUi.current.speedPercent)
         settings.useModel(mark, ModelUse.GROUPS_FROM_NOW_ON)
-        assertEquals(mark.storedId, store.lastModelId(OrbModel.MARK_GROUP))
-        assertEquals(mark, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals(mark.storedId, store.lastModelId(OrbModel.FAMILY))
+        assertEquals(mark, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
     }
 
     @Test
-    fun aGameOnItsOwnModelLeavesItsGroupsModelAsItWas() {
+    fun aGameOnItsOwnModelLeavesItsFamilysModelAsItWas() {
         settings.useModel(OrbModel.DEFAULT, ModelUse.GROUPS_FROM_NOW_ON)
         settings.useModel(mark, ModelUse.GROUPS_UNCHANGED)
         assertEquals("the machine is on the game's model", mark, machineUi.current.model)
         assertEquals("and keeps it, to come back to", mark.storedId, store.modelId)
-        assertEquals("games on SYS still start on the group's", OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
-        assertEquals(OrbModel.DEFAULT.storedId, store.lastModelId(OrbModel.MARK_GROUP))
+        assertEquals("games on AUTO still start on the family's", OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
+        assertEquals(OrbModel.DEFAULT.storedId, store.lastModelId(OrbModel.FAMILY))
     }
 
     @Test

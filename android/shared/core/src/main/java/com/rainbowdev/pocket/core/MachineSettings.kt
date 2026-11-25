@@ -22,9 +22,9 @@ interface MachineSettingsStore {
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
-    /** [group]'s model last used ([MachineModel.storedId]); null before one was kept. */
-    fun lastModelId(group: ModelGroup): Int?
-    /** Keeps [model] as its group's last used (a group of one keeps nothing). */
+    /** [family]'s model last used ([MachineModel.storedId]); null before one was kept. */
+    fun lastModelId(family: ModelFamily): Int?
+    /** Keeps [model] as its family's last used (a family of one model keeps nothing). */
     fun setLastModel(model: MachineModel)
 }
 

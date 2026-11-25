@@ -24,10 +24,11 @@ class StartsOnHintTest {
     }
 
     @Test
-    fun theBoxHasOneHintThatExplainsSysAndAuto() {
-        val onBox = FakeHints.SHARED.filter { HintTarget.PAGE_STARTS_ON in it.targets }
-        assertEquals("two bubbles in a row on one box confused players", listOf(HintId.PAGE_STARTS_ON), onBox.map { it.id })
-        val text = onBox.single().text
-        assertTrue("it says what the box's two defaults mean: $text", "SYS is" in text && "AUTO means" in text)
+    fun theLineHasOneHintThatExplainsAuto() {
+        val onLine = FakeHints.SHARED.filter { HintTarget.PAGE_STARTS_ON in it.targets }
+        assertEquals("two bubbles in a row on one line confused players", listOf(HintId.PAGE_STARTS_ON), onLine.map { it.id })
+        val text = onLine.single().text
+        assertTrue("it says what AUTO picks, the game's model before SYS → MODEL's: $text", "AUTO picks the model this game needs" in text)
+        assertTrue("SYS is no choice on the page any more: $text", "SYS is" !in text)
     }
 }

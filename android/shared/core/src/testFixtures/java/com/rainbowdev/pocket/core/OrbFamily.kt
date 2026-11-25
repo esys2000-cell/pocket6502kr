@@ -123,8 +123,10 @@ enum class OrbModel(
     override val controlPorts: ControlPortHardware? get() = if (this == GRAND) GRAND_PORTS else null
 
     companion object {
-        val MARK_GROUP = ModelGroup("orb_mark", "ORB MARK", settingKey = "orb_mark_model", tag = "Mark")
-        val GRAND_GROUP = ModelGroup("orb_grand", "ORB GRAND", settingKey = null, tag = "Grand")
+        /** The Marks and the Grand: one line, two engines, as the Apple II's II-to-IIe and IIgs are. */
+        val FAMILY = ModelFamily("orb", "ORB", settingKey = "orb_model")
+        val MARK_GROUP = ModelGroup("orb_mark", "ORB MARK", tag = "Mark", family = FAMILY)
+        val GRAND_GROUP = ModelGroup("orb_grand", "ORB GRAND", tag = "Grand", family = FAMILY)
         val DEFAULT = MARK_III_PLUS
         /** The Grand's two ports, for the stick alone: in the second to begin with. */
         val GRAND_PORTS = ControlPortHardware(
