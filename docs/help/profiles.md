@@ -25,8 +25,9 @@ Profiles are kept separately for each keyboard. Each keyboard has its own tab
 them.
 
 You can only use the profiles on the tab that matches the model you're
-running. On any other tab, the line under the tabs (2) tells you to change the
-model in <span class="kbd">SYS</span> → **MODEL** first.
+running. On any other tab, the line under the tabs (2) turns amber. It says
+the model selected in <span class="kbd">SYS</span> → **MODEL** isn't
+compatible, and that you need to select a compatible one to use them.
 
 ### The list
 

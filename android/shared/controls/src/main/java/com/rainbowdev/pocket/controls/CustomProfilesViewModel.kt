@@ -326,7 +326,7 @@ class CustomProfilesViewModel(
         if (current.family != current.emulatorFamily) {
             showError(
                 "This profile requires ${current.family.title}. " +
-                    "Select a compatible model in SYS > MODEL before using it."
+                    "Select a compatible model in SYS → MODEL before using it."
             )
             return
         }
