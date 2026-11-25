@@ -192,6 +192,8 @@ The box always has the same three lines. A line you can't change is dimmed.
 2. Drag a drum up or down until the setting you want is in the middle. You
     can also tap the setting just above or below the middle. A dimmed drum
     doesn't turn: there's nothing else to choose there.
+    Under the drums, a line for each, headed by its name, says what it
+    comes to.
 3. Tap **DONE**.
 
 The change is saved straight away. It only affects this game.

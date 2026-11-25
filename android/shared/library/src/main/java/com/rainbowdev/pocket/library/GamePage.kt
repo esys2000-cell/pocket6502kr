@@ -394,6 +394,7 @@ fun GamePage(
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
         PageDialog.StartsOn -> StartsOnDialog(
             starts = starts,
+            names = remember(library.models, library.roms) { DrumNames.of(library.models, library.roms) },
             onMachine = { library.setMachine(game, it) },
             onModel = { library.setModel(game, it) },
             onRom = { library.setRomChoice(game, it) },

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,18 +17,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
+import com.rainbowdev.pocket.core.RomChoices
 import com.rainbowdev.pocket.design.components.FixedDrum
 import com.rainbowdev.pocket.design.components.PocketDrum
 import com.rainbowdev.pocket.design.components.PopupButton
 import com.rainbowdev.pocket.design.components.PopupButtons
 import com.rainbowdev.pocket.design.components.PopupFrame
 import com.rainbowdev.pocket.design.components.PopupTitle
+import com.rainbowdev.pocket.design.components.widestOf
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -81,10 +86,10 @@ internal class StartsOn(
     val machine: GameChoice<ModelGroup>
         get() = if (card is CardMachine.Chosen) GameChoice.Own(card.group) else GameChoice.Default
 
-    /** What AUTO starts it on and why; a chosen or fixed machine needs no words. */
-    val machineCaption: String?
-        get() = if (!canChooseMachine) null else when (card) {
-            is CardMachine.Chosen -> null
+    /** What MACHINE comes to and why, under the drums. */
+    val machineCaption: String
+        get() = if (!canChooseMachine) "The only machine its files are for" else when (card) {
+            is CardMachine.Chosen -> PICKED
             is CardMachine.Named -> "AUTO starts it on the ${card.group.title}, which its catalog names"
             is CardMachine.Recognized -> "AUTO starts it on the ${card.group.title}, as its files say"
             is CardMachine.Assumed -> "AUTO starts it on the ${card.group.title}"
@@ -105,23 +110,45 @@ internal class StartsOn(
             }
         }
 
-    /** Which model the default starts it on, and why; a chosen or fixed model needs no words. */
-    val modelCaption: String?
-        get() = if (!canChooseModel) null else when (model) {
-            GameChoice.Default -> startsOn?.let { on ->
-                if (catalogModel != null) "AUTO starts it on the ${on.label}, which every version of this game runs on"
-                else "Starts on the ${on.label}, the model chosen in SYS → MODEL"
+    /** What MODEL comes to and why, under the drums. */
+    val modelCaption: String
+        get() {
+            val on = startsOn ?: return WITH_THE_MACHINE
+            return when {
+                !canChooseModel -> "The ${on.group.title} has one model"
+                model is GameChoice.Own -> PICKED
+                catalogModel != null -> "AUTO starts it on the ${on.label}, which every version of this game runs on"
+                else -> "Starts on the ${on.label}, the model chosen in SYS → MODEL"
             }
-            is GameChoice.Own -> null
         }
 
-    /** What AUTO picks and why, when it can start; a chosen ROM needs no words. */
-    val romCaption: String?
-        get() = when (val note = romNote) {
-            is RomNote.Needed -> if (note.missing) null else "AUTO starts it on ${note.rom.title}, the only ROM it runs on"
-            is RomNote.First -> "AUTO starts it on ${note.rom.title}"
-            is RomNote.Chosen, null -> null
+    /** What ROM comes to and why, under the drums; [romProblem] says it instead when BOOT can't start. */
+    val romCaption: String
+        get() = when {
+            startsOn == null -> WITH_THE_MACHINE
+            !canChooseRom -> "Comes with the model"
+            else -> when (val note = romNote) {
+                is RomNote.Needed -> "AUTO starts it on ${note.rom.title}, the only ROM it runs on"
+                is RomNote.First -> "AUTO starts it on ${note.rom.title}"
+                is RomNote.Chosen -> PICKED
+                null -> "None of its ROMs is in your ROM folder"
+            }
         }
+}
+
+/**
+ * Every name each STARTS ON drum could show in this app, for any game: the
+ * drums are sized for them, so each keeps one width for every game and as
+ * the others turn.
+ */
+internal class DrumNames(val machines: List<String>, val models: List<String>, val roms: List<String>) {
+    companion object {
+        fun of(catalog: ModelCatalog, roms: RomChoices) = DrumNames(
+            machines = listOf(AUTO, UNKNOWN) + catalog.groups.map { it.tag },
+            models = listOf(AUTO, SYS, UNKNOWN) + catalog.all.map { it.label },
+            roms = listOf(AUTO, FIXED, UNKNOWN) + catalog.groups.flatMap(roms::choicesFor).map { it.label }
+        )
+    }
 }
 
 /** [files] as a notice names them: "A.ROM", "A.ROM or B.ROM", "A.ROM, B.ROM or C.ROM". */
@@ -137,6 +164,12 @@ internal const val UNKNOWN = "UNKNOWN"
 
 /** A ROM that comes with its model, with nothing to choose. */
 private const val FIXED = "FIXED"
+
+/** A choice made on the game's page, under its drum. */
+private const val PICKED = "Your pick for this game"
+
+/** MODEL and ROM while the machine is unknown, under their drums. */
+private const val WITH_THE_MACHINE = "Comes with the machine, once it's known"
 
 /**
  * The box on a game's page that says what BOOT starts it on, always the
@@ -188,20 +221,20 @@ private class BoxRow(val title: String, val value: String, val fixed: Boolean)
 
 /** The box's three lines, each as its drum in the popup shows it. */
 private fun choiceRows(starts: StartsOn): List<BoxRow> = listOf(
-    if (!starts.canChooseMachine) BoxRow("MACHINE", starts.machineNow?.title ?: UNKNOWN, fixed = true)
-    else BoxRow("MACHINE", when (val card = starts.card) {
+    if (!starts.canChooseMachine) BoxRow(MACHINE, starts.machineNow?.title ?: UNKNOWN, fixed = true)
+    else BoxRow(MACHINE, when (val card = starts.card) {
         is CardMachine.Chosen -> "${card.group.title} · YOUR PICK"
         is CardMachine.Unknown -> "$AUTO · $UNKNOWN"
         is CardMachine.Decided -> "$AUTO · ${card.group.title}"
     }, fixed = false),
     starts.startsOn?.takeIf { starts.canChooseModel }?.let { on ->
-        BoxRow("MODEL", when (starts.model) {
+        BoxRow(MODEL, when (starts.model) {
             GameChoice.Default -> "${starts.modelDefault} · ${on.label}"
             is GameChoice.Own -> on.label
         }, fixed = false)
-    } ?: BoxRow("MODEL", starts.fixedModel, fixed = true),
-    if (!starts.canChooseRom) BoxRow("ROM", starts.fixedRom, fixed = true)
-    else BoxRow("ROM", starts.romNote.let { note ->
+    } ?: BoxRow(MODEL, starts.fixedModel, fixed = true),
+    if (!starts.canChooseRom) BoxRow(ROM, starts.fixedRom, fixed = true)
+    else BoxRow(ROM, starts.romNote.let { note ->
         when {
             note == null -> AUTO
             note.auto -> "$AUTO · ${note.rom.title}"
@@ -222,12 +255,14 @@ private val ROW_GAP = 2.dp
  * fixed one dimmed ([FixedDrum]): MACHINE (AUTO, then the machines its files
  * could be for, by their tags), MODEL (SYS, or AUTO for a model its catalog
  * names, then the group's models) and ROM (AUTO, then its ROMs), each with
- * what it comes to under it. A choice is kept as soon as its drum comes to
+ * what it comes to under it, by its name. Each drum keeps one width, sized
+ * for [names]. A choice is kept as soon as its drum comes to
  * rest; DONE (or outside the popup) closes it. [onStep] is each stop's click.
  */
 @Composable
 internal fun StartsOnDialog(
     starts: StartsOn,
+    names: DrumNames,
     onMachine: (GameChoice<ModelGroup>) -> Unit,
     onModel: (GameChoice<MachineModel>) -> Unit,
     onRom: (GameChoice<RomChoice>) -> Unit,
@@ -236,52 +271,56 @@ internal fun StartsOnDialog(
 ) {
     PopupFrame(onDismiss = onDismiss) {
         PopupTitle("BOOT STARTS IT ON")
-        // Each drum as wide as its names, the three centred in the popup's full width.
+        // Each drum as wide as any name it could hold, the three centred in the popup's full width.
         Row(horizontalArrangement = Arrangement.spacedBy(DRUM_GAP, Alignment.CenterHorizontally),
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
             if (starts.canChooseMachine) {
                 PocketDrum(
-                    title = "MACHINE",
+                    title = MACHINE,
                     stops = listOf(GameChoice.Default) + starts.machines.map { GameChoice.Own(it) },
                     selected = starts.machine,
                     label = { it.label(AUTO, ModelGroup::tag) },
                     onStep = onStep,
-                    onSettle = onMachine
+                    onSettle = onMachine,
+                    sizedFor = names.machines
                 )
             } else {
-                FixedDrum("MACHINE", starts.machineNow?.tag ?: UNKNOWN)
+                FixedDrum(MACHINE, starts.machineNow?.tag ?: UNKNOWN, sizedFor = names.machines)
             }
             if (starts.canChooseModel) {
                 PocketDrum(
-                    title = "MODEL",
+                    title = MODEL,
                     stops = listOf(GameChoice.Default) + starts.models.map { GameChoice.Own(it) },
                     selected = starts.model,
                     label = { it.label(starts.modelDefault, MachineModel::label) },
                     onStep = onStep,
-                    onSettle = onModel
+                    onSettle = onModel,
+                    sizedFor = names.models
                 )
             } else {
-                FixedDrum("MODEL", starts.fixedModel)
+                FixedDrum(MODEL, starts.fixedModel, sizedFor = names.models)
             }
             if (starts.canChooseRom) {
                 PocketDrum(
-                    title = "ROM",
+                    title = ROM,
                     stops = listOf(GameChoice.Default) + starts.roms.map { GameChoice.Own(it) },
                     selected = starts.rom,
                     label = { it.label(AUTO, RomChoice::label) },
                     onStep = onStep,
-                    onSettle = onRom
+                    onSettle = onRom,
+                    sizedFor = names.roms
                 )
             } else {
-                FixedDrum("ROM", starts.fixedRom)
+                FixedDrum(ROM, starts.fixedRom, sizedFor = names.roms)
             }
         }
-        // Each drum's caption keeps its room, said or not, so the popup is
-        // one size for every game and as the drums turn.
-        Caption(starts.machineCaption.orEmpty(), lines = MACHINE_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
-        Caption(starts.modelCaption.orEmpty(), lines = MODEL_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
+        // What each drum comes to, by its name. Each keeps its room, so the
+        // popup is one size for every game and as the drums turn.
+        val titleWidth = widestOf(DRUM_TITLES, captionStyle()) + CAPTION_TITLE_GAP
+        Caption(MACHINE, titleWidth, starts.machineCaption, lines = MACHINE_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
+        Caption(MODEL, titleWidth, starts.modelCaption, lines = MODEL_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
         val problem = starts.romProblem
-        Caption(problem ?: starts.romCaption.orEmpty(), lines = ROM_CAPTION_LINES,
+        Caption(ROM, titleWidth, problem ?: starts.romCaption, lines = ROM_CAPTION_LINES,
             color = if (problem != null) PocketTheme.colors.Amber else PocketTheme.colors.PhosphorMuted)
         PopupButtons {
             PopupButton("DONE", onClick = onDismiss)
@@ -295,19 +334,37 @@ private fun <T> GameChoice<T>.label(default: String, name: (T) -> String): Strin
     is GameChoice.Own -> name(value)
 }
 
-/** A drum's caption, at least [lines] tall and the popup's full width, so the popup never resizes for it. */
+/**
+ * A drum's caption after its [title] (in a column [titleWidth] wide, so the
+ * three line up), at least [lines] tall and the popup's full width, so the
+ * popup never resizes for it.
+ */
 @Composable
-private fun Caption(text: String, lines: Int, color: Color) {
-    Text(text, color = color, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
-        lineHeight = 12.sp, minLines = lines, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
+private fun Caption(title: String, titleWidth: Dp, text: String, lines: Int, color: Color) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+        Text(title, style = captionStyle(), color = PocketTheme.colors.PhosphorMuted, maxLines = 1,
+            modifier = Modifier.width(titleWidth))
+        Text(text, style = captionStyle(), color = color, minLines = lines, modifier = Modifier.weight(1f))
+    }
 }
 
-/** Room under MACHINE for its caption, wrapped on a narrow screen. */
-private const val MACHINE_CAPTION_LINES = 2
-/** Room under MODEL for its caption, wrapped on a narrow screen. */
-private const val MODEL_CAPTION_LINES = 2
-/** Room under ROM for its longest words, a missing ROM's notice with its files. */
-private const val ROM_CAPTION_LINES = 3
 
-/** Between drums: three of the widest ("APPLE II", "400/800 NTSC", "ALTIRRAOS") fit a 360 dp phone. */
+@Composable
+private fun captionStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp)
+
+/** The three parts' names, on the box's lines, the drums and their captions. */
+private const val MACHINE = "MACHINE"
+private const val MODEL = "MODEL"
+private const val ROM = "ROM"
+private val DRUM_TITLES = listOf(MACHINE, MODEL, ROM)
+private val CAPTION_TITLE_GAP = 8.dp
+
+/** Room for MACHINE's caption beside its name, wrapped on a narrow screen. */
+private const val MACHINE_CAPTION_LINES = 2
+/** Room for MODEL's longest caption ("AUTO starts it on …, which every version of this game runs on") on a narrow screen. */
+private const val MODEL_CAPTION_LINES = 3
+/** Room for ROM's longest words, a missing ROM's notice with its files, on a narrow screen. */
+private const val ROM_CAPTION_LINES = 4
+
+/** Between drums: sized for the widest names ("APPLE II", "400/800 NTSC", "ALTIRRAOS"), the three need about 270 dp, inside a 360 dp phone's popup. */
 private val DRUM_GAP = 8.dp

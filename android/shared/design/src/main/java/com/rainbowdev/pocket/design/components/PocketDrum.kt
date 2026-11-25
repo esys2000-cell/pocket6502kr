@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,8 +62,9 @@ import kotlin.math.roundToInt
  * [selected] to catch up with what it settled on. The stops are short lists
  * (a handful of choices), so all of them can be read by scrolling.
  *
- * It's as wide as its widest stop or title, so drums side by side each take
- * only the room their names need.
+ * It's as wide as the widest of [sizedFor] (by default its stops) or its
+ * title: drums that should keep one width whatever they hold are sized for
+ * every name they could show.
  */
 @Composable
 fun <T> PocketDrum(
@@ -74,7 +74,8 @@ fun <T> PocketDrum(
     label: (T) -> String,
     onStep: () -> Unit,
     onSettle: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sizedFor: List<String> = stops.map(label)
 ) {
     val selectedIndex = stops.indexOf(selected).coerceAtLeast(0)
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
@@ -99,7 +100,7 @@ fun <T> PocketDrum(
         }
     }
 
-    Column(modifier.width(drumWidth(title, stops.map(label)))) {
+    Column(modifier.width(drumWidth(title, sizedFor))) {
         DrumTitle(title)
         Box(Modifier.fillMaxWidth().height(STOP_HEIGHT * VISIBLE_STOPS)) {
             LazyColumn(
@@ -140,10 +141,11 @@ fun <T> PocketDrum(
  * A drum that can't turn, beside ones that can: [title] over its one stop,
  * [value], dimmed in a dimmed window, the same size and place as a
  * [PocketDrum]'s, so a row of drums keeps its shape whichever can turn.
+ * Sized as a [PocketDrum] is, for [sizedFor].
  */
 @Composable
-fun FixedDrum(title: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.width(drumWidth(title, listOf(value))).semantics(mergeDescendants = true) {}) {
+fun FixedDrum(title: String, value: String, modifier: Modifier = Modifier, sizedFor: List<String> = listOf(value)) {
+    Column(modifier.width(drumWidth(title, sizedFor)).semantics(mergeDescendants = true) {}) {
         DrumTitle(title)
         Box(Modifier.fillMaxWidth().height(STOP_HEIGHT * VISIBLE_STOPS)) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(STOP_HEIGHT)) {
@@ -185,17 +187,8 @@ private fun stopStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSiz
 
 /** Room for the widest of [title] and [stops], each stop with its padding. */
 @Composable
-private fun drumWidth(title: String, stops: List<String>): Dp {
-    val measurer = rememberTextMeasurer()
-    val titleStyle = titleStyle()
-    val stopStyle = stopStyle()
-    val density = LocalDensity.current
-    val px = remember(title, stops, titleStyle, stopStyle, density) {
-        val widest = stops.maxOfOrNull { measurer.measure(it, stopStyle, maxLines = 1).size.width } ?: 0
-        maxOf(measurer.measure(title, titleStyle, maxLines = 1).size.width, widest + with(density) { (STOP_PADDING * 2).roundToPx() })
-    }
-    return with(density) { px.toDp() }
-}
+private fun drumWidth(title: String, stops: List<String>): Dp =
+    maxOf(widthOf(title, titleStyle()), widestOf(stops, stopStyle()) + STOP_PADDING * 2)
 
 /**
  * Which rests of a drum are new choices: one on a stop other than the last
@@ -246,7 +239,7 @@ internal fun roundShift(fromWindow: Float, stopPx: Float): Float {
 private const val VISIBLE_STOPS = 3
 private val STOP_HEIGHT = 36.dp
 /** Room each side of a stop's name. */
-private val STOP_PADDING = 6.dp
+private val STOP_PADDING = 4.dp
 /** How far round the drum each stop is (about 46°): the next one shows at seven tenths, the one after is out of sight. */
 internal const val STOP_ANGLE = 0.8
 /** The faintest a stop gets, so a neighbour's name can still be read. */
