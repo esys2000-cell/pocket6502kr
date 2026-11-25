@@ -174,7 +174,7 @@ private class LineValue(val part: StartsOnPart, val value: String)
 /** The three lines' values: a choice with what it comes to, or the one fixed value. */
 private fun choiceRows(starts: StartsOn): List<LineValue> = listOf(
     LineValue(StartsOnPart.MACHINE, if (!starts.canChooseMachine) starts.machineNow?.title ?: UNKNOWN else when (val card = starts.card) {
-        is CardMachine.Chosen -> "${card.group.title} · YOUR PICK"
+        is CardMachine.Chosen -> card.group.title
         is CardMachine.Unknown -> "$AUTO · $UNKNOWN"
         is CardMachine.Decided -> "$AUTO · ${card.group.title}"
     }),

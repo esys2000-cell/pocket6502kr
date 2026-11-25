@@ -19,7 +19,7 @@ sealed interface CardMachine {
         override val group: ModelGroup
     }
 
-    /** Chosen under MACHINE on its page, or answered when BOOT asked: YOUR PICK. */
+    /** Chosen under MACHINE on its page, or answered when BOOT asked: the page names it without AUTO. */
     data class Chosen(override val group: ModelGroup, override val candidates: List<ModelGroup>) : Decided
 
     /** The catalog names its machine. */

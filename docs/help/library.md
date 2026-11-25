@@ -177,7 +177,7 @@ They are always the same three lines, above the buttons. A line you can
 change ends in **›**. A line you can't change is dimmed.
 
 - **MACHINE** is the computer the game is for. It says **AUTO** and the
-    machine the app found, or the machine you chose and **YOUR PICK**. When
+    machine the app found, or just the machine you chose. When
     the game's files are for one machine only, it just names that machine,
     dimmed.
 - **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
