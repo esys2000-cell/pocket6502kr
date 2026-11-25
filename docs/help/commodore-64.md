@@ -48,6 +48,7 @@ the same contents, under the name shown here. Sizes are in bytes.
 <table class="gesture-table">
 <tr><th>Files</th><th>What they are</th></tr>
 <tr><td><em>.d64</em>, <em>.g64</em></td><td>Floppy disks, for drive 8</td></tr>
+<tr><td><em>.nib</em></td><td>Floppy disks copied track by track from the original. They play in drive 8, but are always write-protected, so a game can't save to them. To save, use a <em>.d64</em> or <em>.g64</em> of the disk</td></tr>
 <tr><td><em>.tap</em></td><td>Tapes, recorded from a real tape. They play on the tape deck, and its light comes on</td></tr>
 <tr><td><em>.t64</em></td><td>Tape archives. These are the programs from a tape, without the recording. They load at once, with no tape playing and no light. Their cards in the library say <strong>T64</strong></td></tr>
 <tr><td><em>.prg</em>, <em>.p00</em></td><td>Programs on their own, not on a disk</td></tr>

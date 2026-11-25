@@ -10,8 +10,12 @@ import com.rainbowdev.pocket.core.SlotId
  * own device numbers where it has one, so drive 9 can come later as slot 9.
  */
 object C64Slots {
-    /** The 1541's disks, which the core can swap during play. `.d71` and `.d81` need the 1571's and 1581's ROMs. */
-    val DISKS = setOf("d64", "g64")
+    /**
+     * The 1541's disks, which the core can swap during play: a nibtools dump
+     * ([C64NibblerDump]) too, which VICE runs from a G64 it converts it to.
+     * `.d71` and `.d81` need the 1571's and 1581's ROMs.
+     */
+    val DISKS = setOf("d64", "g64", C64NibblerDump.EXTENSION)
 
     /** Programs, which VICE puts straight into memory: only ever at the start ([C64Machine]). */
     val PROGRAMS = setOf("prg", "p00")

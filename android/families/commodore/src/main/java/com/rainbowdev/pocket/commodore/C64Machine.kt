@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFile
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
@@ -147,10 +148,13 @@ class C64Machine(
     /**
      * A zip's disk, unpacked: VICE opens a zip with an `unzip` it runs, which
      * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
-     * saves would have nowhere to go. VICE opens a `.gz` itself.
+     * saves would have nowhere to go. VICE opens a `.gz` itself. A `.nib`
+     * as it is: VICE runs it from a read-only copy, so it stays
+     * write-protected too ([C64NibblerDump.STAYS_PROTECTED]).
      */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
-        ZIPPED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
+        if (fileExtension(path) == C64NibblerDump.EXTENSION) CoreFile(path, staysProtected = C64NibblerDump.STAYS_PROTECTED)
+        else ZIPPED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
 
     private fun c64(model: MachineModel): C64Model =
         model as? C64Model ?: error("${model.fullName} isn't a C64")

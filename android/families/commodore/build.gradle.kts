@@ -42,6 +42,7 @@ dependencies {
     testImplementation(project(":shared:input"))
     testImplementation(project(":shared:ui"))
     testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:library")))
     testImplementation(testFixtures(project(":shared:libretro")))
 }
 
