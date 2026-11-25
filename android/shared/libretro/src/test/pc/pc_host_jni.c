@@ -34,6 +34,17 @@ JNIEXPORT jbyteArray JNICALL Java_com_rainbowdev_pocket_libretro_PcHost_nativeSy
     return result;
 }
 
+static void read_frames_run(void *context) { *(uint64_t *)context = lr_frames_run(); }
+
+// The frames the core has run since the game loaded (lr_frames_run).
+JNIEXPORT jlong JNICALL Java_com_rainbowdev_pocket_libretro_PcHost_nativeFramesRun(JNIEnv *env, jclass type) {
+    (void)env;
+    (void)type;
+    uint64_t frames = 0;
+    runner_call(read_frames_run, &frames);
+    return (jlong)frames;
+}
+
 static void read_pixel_aspect(void *context) { *(double *)context = lr_pixel_aspect(); }
 
 // The core's pixels' shape, as its geometry says (lr_pixel_aspect).

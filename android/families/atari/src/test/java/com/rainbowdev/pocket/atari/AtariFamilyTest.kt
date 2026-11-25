@@ -28,6 +28,23 @@ class AtariFamilyTest {
     }
 
     @Test
+    fun eachModelIsItsMachineOnItsTvNamedAsSysModelShowsIt() {
+        assertEquals(
+            "SYS → MODEL's names: the machine, NTSC after the American one's",
+            listOf("800XL", "130XE", "400/800", "800XL NTSC", "130XE NTSC", "400/800 NTSC"),
+            AtariModel.entries.map { it.label }
+        )
+        assertEquals("Atari 400/800 NTSC", AtariModel.ORIGINAL_800_NTSC.fullName)
+        assertEquals("a catalog names the machine, not its TV", "130XE", AtariModel.XE_130_NTSC.catalogName)
+        assertEquals("four ports on the 400/800 on either TV", AtariPorts.ORIGINAL, AtariModel.ORIGINAL_800_NTSC.controlPorts)
+        assertEquals(setOf(AtariModel.ORIGINAL_800, AtariModel.ORIGINAL_800_NTSC), AtariRoms.OS_B.models)
+        assertEquals(
+            "the XL OS on both TVs' 800XLs and 130XEs",
+            setOf(AtariModel.XL_800, AtariModel.XL_800_NTSC, AtariModel.XE_130, AtariModel.XE_130_NTSC), AtariRoms.XL_OS.models
+        )
+    }
+
+    @Test
     fun everyGameStartsInTheOneGroupAndNeedsNoRom() {
         val rules = family.library.games
         assertEquals(AtariModel.GROUP, rules.gamesGroupFor("Winter Games.atr"))

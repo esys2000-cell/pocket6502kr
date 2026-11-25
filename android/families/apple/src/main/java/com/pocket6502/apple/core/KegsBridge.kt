@@ -3,6 +3,7 @@ package com.pocket6502.apple.core
 import android.graphics.Bitmap
 import com.rainbowdev.pocket.core.AnalogueJoystick
 import com.rainbowdev.pocket.core.BorderPort
+import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.Capabilities
 import com.rainbowdev.pocket.core.DriveActivity
 import com.rainbowdev.pocket.core.DriveStatus
@@ -116,7 +117,7 @@ internal object KegsDriveLights {
                 AppleSlots.D2.id to SlotActivity(d2?.light ?: DriveStatus.OFF, d2Protected)
             ),
             active = if (d2Active) AppleSlots.D2.id else AppleSlots.D1.id,
-            track = head?.track ?: 0,
+            track = head?.track,
             side = head?.side
         )
     }
@@ -398,9 +399,10 @@ class KegsBridge(
     @Volatile
     private var showBorder = true
 
-    private fun setShowBorder(show: Boolean) {
+    private fun setShowBorder(show: Boolean): SettingResult {
         showBorder = show
         KegsNative.nativeSetShowBorder(show)
+        return SettingResult.Set
     }
 
     override val capabilities = Capabilities(

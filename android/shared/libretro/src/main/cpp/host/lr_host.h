@@ -69,6 +69,8 @@ double lr_sample_rate(void);
 // screen, as the core's geometry says; 1 when it says nothing of its shape.
 double lr_pixel_aspect(void);
 void lr_run_frame(void);
+// How many frames the core has run (lr_run_frame) since the game loaded.
+uint64_t lr_frames_run(void);
 // Runs the game's first frame if it hasn't run yet. A core may finish
 // starting its game there (vice-libretro resets the machine to autostart
 // it), undoing a state loaded before.
@@ -94,6 +96,11 @@ void lr_set_frame_region(fb_region *region);
 // The core's lights now, bit n its LED n (RETRO_ENVIRONMENT_GET_LED_INTERFACE),
 // as they're also kept beside each frame.
 uint32_t lr_lights(void);
+// What the host answers a core that asks whether the frontend is
+// fast-forwarding (RETRO_ENVIRONMENT_GET_FASTFORWARDING): true while frames
+// run back to back, as they do for a load (runner.h), so a core that keeps
+// time of its own stops waiting. Emulator thread; false until set.
+void lr_set_fast_forwarding(bool on);
 
 // ---- media: the core's disk control (one tray, a list of images) ----
 

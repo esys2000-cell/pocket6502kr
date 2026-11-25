@@ -195,8 +195,8 @@ class MachineController(
             capabilities.soundCard?.setVolume(settings.soundCardVolumePercent)?.let { if (it < 0) failed += "sound card $it" }
             engine.setAudioMuted(settings.audioMuted)
             capabilities.keyboard?.setCapsLock(settings.capsLock)
-            capabilities.border?.show(settings.showBorder)
-            capabilities.fastLoading?.set(settings.fastLoading)
+            (capabilities.border?.show(settings.showBorder) as? SettingResult.Failed)?.let { failed += "border ${it.code}" }
+            (capabilities.fastLoading?.set(settings.fastLoading) as? SettingResult.Failed)?.let { failed += "fast loading ${it.code}" }
             if (failed.isNotEmpty()) messages += "Settings failed: ${failed.joinToString()}"
 
             afterInit?.invoke(engine)?.let(messages::addAll)

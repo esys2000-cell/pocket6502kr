@@ -1,6 +1,7 @@
 package com.pocket6502
 
 import com.pocket6502.apple.AppleFamily
+import com.rainbowdev.pocket.amiga.AmigaFamily
 import com.rainbowdev.pocket.atari.AtariFamily
 import com.rainbowdev.pocket.commodore.CommodoreFamily
 import com.rainbowdev.pocket.libretro.EngineProcesses
@@ -15,5 +16,10 @@ object Pocket6502Families {
      * [processes]: its one [EngineProcesses].
      */
     fun create(filesDir: File, processes: EngineProcesses): List<MachineFamily> =
-        listOf(AppleFamily.create(filesDir), CommodoreFamily.create(filesDir, processes), AtariFamily.create(filesDir, processes))
+        listOf(
+            AppleFamily.create(filesDir),
+            CommodoreFamily.create(filesDir, processes),
+            AtariFamily.create(filesDir, processes),
+            AmigaFamily.create(filesDir, processes)
+        )
 }

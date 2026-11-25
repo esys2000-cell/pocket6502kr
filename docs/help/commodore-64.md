@@ -19,8 +19,9 @@ model. Every C64 game starts on the model you used last.
 ## ROMs {#roms}
 
 The C64 needs your own copies of its ROM chips. [ROM Setup](system.md#roms)
-looks for the files in this table. Each file is the same chip MAME has, with
-the same contents, under the name shown here. Sizes are in bytes.
+looks for the ROMs in this table. Each is the same chip MAME has, with the
+same contents. Your files can have any names: each ROM is recognized by its
+size and SHA-256. Sizes are in bytes.
 
 <table class="gesture-table rom-table">
 <tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>

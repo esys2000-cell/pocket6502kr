@@ -39,10 +39,9 @@ them. With no ROMs of your own, <span class="kbd">SYS</span> → **ROMS** says
 **BUILT IN**.
 
 You can use Atari's own OS and BASIC instead, if you have them from a machine
-you own:
-
-1. Give each file the name in the table below.
-2. Put the files in your ROM folder (see [ROM SETUP](system.md#roms)).
+you own. Put the files in your ROM folder (see [ROM SETUP](system.md#roms)).
+Any names will do: each ROM is recognized by its size and SHA-256, as in the
+table below.
 
 The Atari then uses them. Each model looks for its own OS file first. If it
 isn't there, the model uses one of the other OS files.

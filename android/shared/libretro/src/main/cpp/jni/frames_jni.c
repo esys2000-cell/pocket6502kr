@@ -54,12 +54,12 @@ static void rest_a_millisecond(void) {
 // The newest frame, cropped, as [width, height, ARGB pixels...], or NULL
 // if there's none yet (or the writer stayed in it).
 JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeSnapshot(JNIEnv *env, jclass type,
-                                                                                         jlong handle, jint left,
+                                                                                         jlong handle, jboolean toScreen, jint left,
                                                                                          jint top, jint right,
                                                                                          jint bottom) {
     (void)type;
     frame_memory *frames = (frame_memory *)(intptr_t)handle;
-    fb_crop crop = {(unsigned)left, (unsigned)top, (unsigned)right, (unsigned)bottom};
+    fb_crop crop = {toScreen ? FB_CROP_TO_SCREEN : FB_CROP_EDGES, (unsigned)left, (unsigned)top, (unsigned)right, (unsigned)bottom};
     unsigned width = 0, height = 0;
     uint32_t *pixels = NULL;
     fb_read_result read = FB_BUSY;
@@ -101,6 +101,21 @@ JNIEXPORT jint JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeLig
     (void)env;
     (void)type;
     return (jint)fb_lights(((frame_memory *)(intptr_t)handle)->screen);
+}
+
+// Where `drive`'s head is: its track and side (-1, one-sided); null when not known.
+JNIEXPORT jintArray JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeHead(JNIEnv *env, jclass type,
+                                                                                       jlong handle, jint drive) {
+    (void)type;
+    if (drive < 1) return NULL;
+    fb_head head = fb_head_of(((frame_memory *)(intptr_t)handle)->screen, (unsigned)drive);
+    if (!head.known) return NULL;
+    jintArray result = (*env)->NewIntArray(env, 2);
+    if (result) {
+        const jint values[2] = {(jint)head.track, (jint)head.side};
+        (*env)->SetIntArrayRegion(env, result, 0, 2, values);
+    }
+    return result;
 }
 
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_FrameMemory_nativeDetach(JNIEnv *env, jclass type,

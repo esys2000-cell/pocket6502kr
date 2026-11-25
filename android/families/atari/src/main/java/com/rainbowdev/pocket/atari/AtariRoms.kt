@@ -16,8 +16,8 @@ import com.rainbowdev.pocket.roms.RomSpec
  * choice) or the AltirraOS built in (their stand-in).
  */
 object AtariRoms {
-    private val ORIGINALS = setOf(AtariModel.ORIGINAL_800, AtariModel.ORIGINAL_800_NTSC)
-    private val XL_XE = setOf(AtariModel.XL_800, AtariModel.XL_800_NTSC, AtariModel.XE_130, AtariModel.XE_130_NTSC)
+    private val ORIGINALS = AtariModel.on(AtariCoreModel.ORIGINAL_800)
+    private val XL_XE = AtariModel.on(AtariCoreModel.XL_800) + AtariModel.on(AtariCoreModel.XE_130)
     private val OS = RomNeed.Optional(AtariOs.ALTIRRA)
 
     val OS_B = RomSpec(

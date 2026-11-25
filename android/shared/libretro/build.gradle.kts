@@ -21,7 +21,7 @@ android {
 
 dependencies {
     api(project(":shared:core"))
-    // Zipped disks for cores that open no zips (ZippedDisks).
+    // Packed disks, unpacked for the cores (PackedDisks).
     implementation(project(":shared:media"))
     // The phone's sound stream, for the native code (prefab: sound::pocketsound).
     implementation(project(":shared:sound"))

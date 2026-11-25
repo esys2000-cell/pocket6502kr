@@ -8,6 +8,12 @@ import com.rainbowdev.pocket.core.SlotId
 import java.io.File
 import java.security.MessageDigest
 
+/**
+ * A ROM a model starts from. It's found in the player's ROM folder by its
+ * contents, whatever the file is called: its [size] and [sha256], or one of
+ * its [otherImages]. It's kept in the app under [canonicalName], the name
+ * its engine reads.
+ */
 data class RomSpec(
     val canonicalName: String,
     val size: Long,
@@ -32,15 +38,32 @@ data class RomSpec(
     /** Built into bundled builds (AppleWin's own copy). */
     val bundled: Boolean = false,
     /** Whether its models start without it. */
-    val need: RomNeed = RomNeed.Required
+    val need: RomNeed = RomNeed.Required,
+    /**
+     * The same ROM dumped another way, taken as it is: Kickstart 1.3's
+     * 256 KB stored twice over in 512 KB, as many copies are.
+     */
+    val otherImages: List<RomImage> = emptyList()
 ) {
     init {
         require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
     }
 
+    /** Every file that is this ROM: [size] and [sha256], then [otherImages]. */
+    val images: List<RomImage> get() = listOf(RomImage(size, sha256)) + otherImages
+
+    /** The most bytes a file of it has: an import reads no more. */
+    val largestSize: Long get() = images.maxOf { it.size }
+
+    /** A file of [bytes] whose SHA-256 is [hash] is this ROM. */
+    fun isImage(bytes: Long, hash: String): Boolean = images.any { it.size == bytes && it.sha256 == hash }
+
     /** The group whose models need it: the system the ROM screen lists it under. */
     val group: ModelGroup get() = models.first().group
 }
+
+/** One file a ROM can be: its bytes' count and its SHA-256, in lower-case hex. */
+data class RomImage(val size: Long, val sha256: String)
 
 /** Whether a ROM's models need it ([RomSpec.need]). */
 sealed interface RomNeed {
@@ -107,17 +130,27 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
 
     /**
      * This catalogue's ROMs among [top] (a ROM folder's entries) and in its
-     * subfolders, by canonical name. Read level by level, each folder's
-     * entries in name order, so the copy nearest the top wins, the same one
-     * every time. A subfolder that can't be read is skipped, and said so.
+     * subfolders, by their contents, whatever the files are called: a file
+     * of one of a ROM's sizes is read for its SHA-256 ([RomSpec.isImage]).
+     * Read level by level, each folder's entries in name order, so the copy
+     * nearest the top wins, the same one every time. A subfolder or a file
+     * that can't be read is skipped, and said so.
      */
     fun <E : RomFolderEntry<E>> findIn(top: List<E>): RomSearch<E> {
         val found = mutableMapOf<String, E>()
+        val sizes = specs.flatMapTo(HashSet()) { spec -> spec.images.map { it.size } }
         var complete = true
         var level = top.sortedBy { it.name?.lowercase() }
         while (level.isNotEmpty()) {
             val (files, folders) = level.partition { it.isFile }
-            for (file in files) find(file.name)?.let { found.putIfAbsent(it.canonicalName, file) }
+            for (file in files.filter { it.size in sizes }) {
+                val hash = file.sha256()
+                if (hash == null) {
+                    complete = false
+                    continue
+                }
+                specs.firstOrNull { it.isImage(file.size, hash) }?.let { found.putIfAbsent(it.canonicalName, file) }
+            }
             level = folders.flatMap { folder ->
                 val entries = folder.entries()
                 if (entries == null) complete = false
@@ -244,23 +277,24 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
 
         fun validate(file: File, spec: RomSpec): RomValidationState {
             if (!file.isFile) return RomValidationState.MISSING
-            if (file.length() != spec.size) return RomValidationState.INVALID_SIZE
-            return if (sha256(file) == spec.sha256) {
+            if (spec.images.none { it.size == file.length() }) return RomValidationState.INVALID_SIZE
+            return if (spec.isImage(file.length(), sha256(file))) {
                 RomValidationState.VALID
             } else {
                 RomValidationState.INVALID_HASH
             }
         }
 
-        fun sha256(file: File): String {
+        fun sha256(file: File): String = file.inputStream().use(::sha256)
+
+        /** [input]'s SHA-256 in lower-case hex, read to its end. */
+        fun sha256(input: java.io.InputStream): String {
             val digest = MessageDigest.getInstance("SHA-256")
-            file.inputStream().buffered().use { input ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    digest.update(buffer, 0, read)
-                }
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
             }
             return digest.digest().joinToString("") { "%02x".format(it) }
         }

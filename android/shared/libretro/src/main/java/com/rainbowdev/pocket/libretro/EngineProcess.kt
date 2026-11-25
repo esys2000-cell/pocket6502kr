@@ -61,12 +61,14 @@ interface EngineProcess {
     fun cancelTyping()
     fun typingRemaining(): Int
 
-    /** The newest frame, less [crop], into [bitmap]. */
-    fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy
-    /** The newest frame, less [crop], as [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
-    fun snapshotFrame(crop: FrameCrop): IntArray?
+    /** The newest frame, cut to [cut], into [bitmap]. */
+    fun copyFrame(bitmap: Bitmap, cut: FrameCut, force: Boolean): FrameCopy
+    /** The newest frame, cut to [cut], as [com.rainbowdev.pocket.core.Engine.snapshotFrame]. */
+    fun snapshotFrame(cut: FrameCut): IntArray?
     /** The machine's lights now, bit n the core's LED n; from the frames' memory, as [copyFrame]. */
     fun lights(): Int
+    /** Where the head of the core's [drive] (from 1) is now, from the frames' memory as [lights]; null when the core doesn't say. */
+    fun head(drive: Int): DriveHead?
 
     /** Stops the game; the process ends by itself after. */
     fun close()

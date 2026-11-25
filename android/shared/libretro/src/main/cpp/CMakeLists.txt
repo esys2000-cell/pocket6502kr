@@ -9,6 +9,7 @@ project(pocket-libretro C)
 # The engine process's library: the host, its emulator thread and sound.
 add_library(pocketlibretro SHARED
     host/lr_host.c
+    host/screen_settle.c
     frames/frame_buffer.c
     typing/typing.c
     strokes/strokes.c

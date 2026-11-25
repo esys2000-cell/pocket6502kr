@@ -90,7 +90,7 @@ Each machine's page lists the files it needs:
 <li><strong>The title and HELP ›</strong> - under the title, the screen says what it needs from you and shows your ROM folder. HELP › opens this part of the help</li>
 <li><strong>The models</strong> - each model of the machine, with READY or MISSING. A model is MISSING while any ROM it needs is missing</li>
 <li><strong>The buttons</strong> - SELECT FOLDER (CHANGE FOLDER once you have chosen one), RESCAN and CLOSE. The Back button also closes the screen</li>
-<li><strong>A ROM file</strong> - its file name, its size and the models it is for</li>
+<li><strong>A ROM</strong> - its name, its size and the models it is for</li>
 <li><strong>Its status</strong> - whether the file was found and is correct</li>
 </ul>
 
@@ -100,18 +100,18 @@ Each machine's page lists the files it needs:
 2. Tap **SELECT FOLDER** (3).
 3. Choose that folder.
 
-Pocket6502 looks in the folder for the file names your machine's page lists.
-Upper or lower case doesn't matter. Each file must be exactly the right size,
-and its contents must match the known ROM exactly. Dates and other file
-details don't matter.
+Pocket6502 looks through the folder, and the folders inside it, for the ROMs
+your machine's page lists. It recognizes each ROM by its contents: the file
+must be exactly the right size, and its SHA-256 must match the known ROM. The
+file's name doesn't matter. Call it anything.
 
 Each ROM file in the list shows one status (5):
 
-- **PRESENT** - the file is there and correct.
-- **MISSING** - there is no file with that name.
-- **WRONG SIZE** - the file is too long or too short.
-- **WRONG HASH** - the file is the right size, but its contents are different.
-    It is a different ROM, or a different version of it.
+- **PRESENT** - the ROM is in your folder.
+- **MISSING** - no file in your folder has this ROM's contents. A different
+    version of the ROM doesn't count: its contents are different.
+- **WRONG SIZE** or **WRONG HASH** - the copy Pocket6502 keeps of the ROM is
+    damaged. Tap **RESCAN** to copy it again from your folder.
 - **ALTIRRAOS** or **ALTIRRA BASIC** - only on the Atari. You don't have
     Atari's own ROM, so the built-in replacement is used instead.
 
@@ -130,8 +130,8 @@ You need the ROMs for at least one model to start.
 
 ### Good to know
 
-- A ROM with the right contents but a different name isn't recognized. Rename
-    it to the name your machine's page gives.
+- The name in the list is how Pocket6502 refers to the ROM. Your file can be
+    called anything.
 - You can check a file yourself. Run <span class="kbd">sha256sum</span> on
     Linux, <span class="kbd">shasum -a 256</span> on macOS, or
     <span class="kbd">certutil -hashfile &lt;file&gt; SHA256</span> on Windows.

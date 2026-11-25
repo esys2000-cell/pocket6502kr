@@ -204,7 +204,7 @@ class AtariMachineTest {
     @Test
     fun itsTapeAndDriveLightsAreItsLoadingLights() {
         assertTrue(AtariModel.entries.all { it.loadsFast })
-        assertEquals(setOf(TAPE.id, D1.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+        assertEquals(setOf(TAPE.id, D1.id), machine.fastLoading.lights.flatMap { machine.lights.getValue(it) }.toSet())
         assertTrue("D1 has a light on the pill", D1.hasLight)
     }
 

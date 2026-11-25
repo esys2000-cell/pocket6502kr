@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "frame_buffer.h"
+#include "screen_settle.h"
 #include "libretro.h"
 
 // ---- the core's entry points ----
@@ -62,6 +63,7 @@ static struct retro_disk_control_ext_callback disk_cb;
 static struct pocket_tape_control tape_cb;
 // The core's sectors read as given (pocket_libretro.h); NULL when it has none.
 static struct pocket_disk_reads disk_reads_cb;
+static struct pocket_drive_heads heads_cb;
 
 static void logf_(lr_log_level level, const char *fmt, ...) {
     char buf[1024];
@@ -181,6 +183,7 @@ static void declare_variables(const struct retro_variable *vars) {
 static fb_region *frames;
 static bool told_frame_too_big;
 static uint32_t lights;
+static bool fast_forwarding;
 
 static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     switch (pixel_format) {
@@ -220,6 +223,18 @@ static void to_rgba(uint8_t *out, const void *row, unsigned width) {
     }
 }
 
+// Where the core reports its screen in each frame (POCKET_ENVIRONMENT_SET_SCREEN_WINDOW),
+// settled (screen_settle); nothing for a core that doesn't. Emulation thread.
+static struct pocket_screen_window screen_cb;
+static screen_settle screen;
+
+// The screen of the frame the core is handing over, settled.
+static fb_screen frame_screen(void) {
+    fb_screen seen = FB_SCREEN_UNKNOWN;
+    if (screen_cb.window) seen.known = screen_cb.window(&seen.x, &seen.y, &seen.width, &seen.height);
+    return screen_settle_next(&screen, seen);
+}
+
 static void video_refresh(const void *data, unsigned width, unsigned height, size_t pitch) {
     if (!data || !frames) return;  // the same frame again, or nowhere to put it
     uint8_t *out = fb_begin_write(frames, width, height);
@@ -230,7 +245,7 @@ static void video_refresh(const void *data, unsigned width, unsigned height, siz
     }
     for (unsigned y = 0; y < height; y++)
         to_rgba(out + (size_t)y * width * 4, (const uint8_t *)data + y * pitch, width);
-    fb_end_write(frames);
+    fb_end_write(frames, frame_screen());
 }
 
 size_t lr_frame_region_size(void) {
@@ -246,6 +261,8 @@ void lr_set_frame_region(fb_region *region) {
 // The core's LEDs, kept beside the frame for the app's process to read.
 
 uint32_t lr_lights(void) { return lights; }
+
+void lr_set_fast_forwarding(bool on) { fast_forwarding = on; }
 
 static void set_led_state(int led, int state) {
     if (led < 0 || led >= 32) return;
@@ -513,6 +530,9 @@ static bool environment(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_GET_LANGUAGE:
         *(unsigned *)data = RETRO_LANGUAGE_ENGLISH;
         return true;
+    case RETRO_ENVIRONMENT_GET_FASTFORWARDING:
+        *(bool *)data = fast_forwarding;
+        return true;
     case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK:
         keyboard_cb = *(const struct retro_keyboard_callback *)data;
         return true;
@@ -540,6 +560,12 @@ static bool environment(unsigned cmd, void *data) {
         return true;
     case POCKET_ENVIRONMENT_SET_DISK_READS:
         disk_reads_cb = *(const struct pocket_disk_reads *)data;
+        return true;
+    case POCKET_ENVIRONMENT_SET_DRIVE_HEADS:
+        heads_cb = *(const struct pocket_drive_heads *)data;
+        return true;
+    case POCKET_ENVIRONMENT_SET_SCREEN_WINDOW:
+        screen_cb = *(const struct pocket_screen_window *)data;
         return true;
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         logf_(LR_LOG_INFO, "core message: %s", ((const struct retro_message *)data)->msg);
@@ -706,11 +732,29 @@ double lr_pixel_aspect(void) {
     return picture->aspect_ratio * picture->base_height / picture->base_width;
 }
 
+static uint64_t frames_run;
+
+// Where each drive's head is after the frame, beside its lights, for a
+// core that reports it (POCKET_ENVIRONMENT_SET_DRIVE_HEADS).
+static void note_heads(void) {
+    if (!heads_cb.head || !frames) return;
+    for (unsigned drive = 1; drive <= FB_DRIVES; drive++) {
+        unsigned track = 0;
+        int side = -1;
+        bool known = heads_cb.head(drive, &track, &side);
+        fb_set_head(frames, drive, (fb_head){.known = known, .track = track, .side = side});
+    }
+}
+
 void lr_run_frame(void) {
     deliver_keys();
     core.run();
+    note_heads();
+    frames_run++;
     game_ran = true;
 }
+
+uint64_t lr_frames_run(void) { return frames_run; }
 
 void lr_finish_start(void) {
     if (!game_ran) lr_run_frame();
@@ -883,9 +927,12 @@ void lr_close(void) {
     dlclose(core.lib);
     core.lib = NULL;
     keyboard_cb = (struct retro_keyboard_callback){0};
+    screen_cb = (struct pocket_screen_window){0};
+    screen = (screen_settle){0};
     disk_cb = (struct retro_disk_control_ext_callback){0};
     tape_cb = (struct pocket_tape_control){0};
     disk_reads_cb = (struct pocket_disk_reads){0};
+    heads_cb = (struct pocket_drive_heads){0};
     free_options(defaults, &n_defaults);
     free_options(overrides, &n_overrides);
     free_retired();
@@ -903,5 +950,7 @@ void lr_close(void) {
     frames = NULL;
     told_frame_too_big = false;
     lights = 0;
+    fast_forwarding = false;
+    frames_run = 0;
     n_regions = 0;
 }

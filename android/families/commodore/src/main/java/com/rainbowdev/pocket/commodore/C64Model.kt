@@ -41,7 +41,7 @@ enum class C64Model(
     /** Its palettes ([C64Palette]): COLODORE until one is picked. */
     override val videoModes: VideoModes? get() = C64Palette.MODES
     override val hasBorder: Boolean get() = true
-    /** Its tapes and disks ([C64Machine.loadingLights]). */
+    /** Its tapes and disks ([C64Machine.fastLoading]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val controlPorts: ControlPortHardware get() = PORTS

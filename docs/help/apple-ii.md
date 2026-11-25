@@ -29,10 +29,8 @@ Apple II. Sizes are in bytes.
 <div class="tip">Pocket6502 is built on
 <a href="https://github.com/audetto/AppleWin">audetto's AppleWin port</a>. This
 is not the Windows AppleWin. Pocket6502 needs the same ROM files as audetto's
-port, with the same file names and the same contents.<br/>
-A ROM with the right contents but a different name is not recognized. For
-example, <span class="kbd">Apple IIe.rom</span> won't work. Rename it to the
-name in the table.<br/>
+port, with the same contents. Your files can have any names: Pocket6502
+recognizes each ROM by its size and SHA-256.<br/>
 audetto's port also has ROMs for other machines and cards. Pocket6502 doesn't
 use them.<br/>
 The Apple IIgs runs on <a href="https://kegs.sourceforge.net/">KEGS</a>

@@ -58,7 +58,7 @@ class MachineSettingsUi(
     fun setFastLoading(on: Boolean) {
         if (on == shown.current.fastLoading) return
         shown.update { it.copy(fastLoading = on) }
-        settings.fastLoading(on)
+        report(settings.fastLoading(on))
     }
 
     fun setAudioMuted(muted: Boolean) {
@@ -69,7 +69,7 @@ class MachineSettingsUi(
     fun setShowBorder(show: Boolean) {
         if (show == shown.current.showBorder) return
         shown.update { it.copy(showBorder = show) }
-        settings.showBorder(show)
+        report(settings.showBorder(show))
     }
 
     /**

@@ -21,9 +21,11 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     var typingRemaining = -1
     /** What [lights] answers. */
     @Volatile var lightsOn = 0
+    /** What [head] answers, by the core's drive number. */
+    val heads = ConcurrentHashMap<Int, DriveHead>()
     var lastLoad: GameLoad? = null
     /** The crop the last frame was read with. */
-    @Volatile var lastCrop: FrameCrop? = null
+    @Volatile var lastCrop: FrameCut? = null
     /** What [snapshotFrame] answers: width, height, then the pixels. */
     @Volatile var frame: IntArray? = null
     /** The core's memory map: each address space's bytes from address 0. */
@@ -83,15 +85,16 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     override fun type(keys: ByteArray): Int = keys.size.also { note("type ${String(keys, Charsets.ISO_8859_1)}") }
     override fun cancelTyping() = note("cancel typing")
     override fun typingRemaining(): Int = typingRemaining
-    override fun copyFrame(bitmap: Bitmap, crop: FrameCrop, force: Boolean): FrameCopy {
-        lastCrop = crop
+    override fun copyFrame(bitmap: Bitmap, cut: FrameCut, force: Boolean): FrameCopy {
+        lastCrop = cut
         return FrameCopy.NONE
     }
-    override fun snapshotFrame(crop: FrameCrop): IntArray? {
-        lastCrop = crop
+    override fun snapshotFrame(cut: FrameCut): IntArray? {
+        lastCrop = cut
         return frame
     }
     override fun lights(): Int = lightsOn
+    override fun head(drive: Int): DriveHead? = heads[drive]
     override fun close() {
         note("close")
         if (diesWhenClosed) die()

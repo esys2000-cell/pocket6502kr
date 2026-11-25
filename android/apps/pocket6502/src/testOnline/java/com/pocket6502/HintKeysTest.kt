@@ -131,7 +131,10 @@ class HintKeysTest {
             // 2026-11 (feat/atarimania-library): a strip joystick's ⚙
             "editor_joystick_gear",
             // 2026-11-24 (feat/apple-catalog-models): the game page's box, SYS and AUTO explained, ROM in it
-            "page_starts_on_sys_auto"
+            "page_starts_on_sys_auto",
+            // 2026-11-24 (feat/amiga-family): the Amiga's texts for the shared hints, and its unplugged joystick
+            "words_layer_key.amiga", "words_lists.amiga", "strip_touchpad.amiga", "mouse_on_picture.amiga",
+            "dialog_paste_long_line.amiga", "amiga_joystick_unplugged"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */

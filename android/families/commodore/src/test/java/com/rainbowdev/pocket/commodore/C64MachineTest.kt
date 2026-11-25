@@ -67,7 +67,7 @@ class C64MachineTest {
     @Test
     fun itsModelsLoadFastByTheTapeAndDriveLights() {
         assertTrue(C64Model.entries.all { it.loadsFast })
-        assertEquals(setOf(TAPE.id, DRIVE_8.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+        assertEquals(setOf(TAPE.id, DRIVE_8.id), machine.fastLoading.lights.flatMap { machine.lights.getValue(it) }.toSet())
     }
 
     @Test
