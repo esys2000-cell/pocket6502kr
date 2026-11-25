@@ -47,7 +47,7 @@ class GameLibrary(
     val models: ModelCatalog,
     /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
     private val slots: List<MediaSlot>,
-    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS ON DISK, START A PROGRAM). */
+    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS, START A PROGRAM). */
     val programs: MachineReaders,
     private val store: LibraryStore
 ) {
@@ -376,7 +376,7 @@ class GameLibrary(
         editCard(game) { it.copy(name = title?.trim()?.ifEmpty { null }) }
 
     /**
-     * PROGRAMS ON DISK: [programs] is the user's list (one program or none makes
+     * PROGRAMS: [programs] is the user's list (one program or none makes
      * it a single title); null brings back the catalog's list.
      */
     fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
@@ -435,7 +435,7 @@ class GameLibrary(
     fun catalogPrograms(game: LibraryGame): List<String> =
         catalog?.games?.get(game.id)?.contains.orEmpty()
 
-    /** The folder's file [fileName], for reading the disk (PROGRAMS ON DISK). */
+    /** The folder's file [fileName], for reading the disk (PROGRAMS). */
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**

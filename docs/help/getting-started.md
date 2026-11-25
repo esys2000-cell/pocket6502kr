@@ -240,7 +240,7 @@ Where you'll see hints:
     - downloading from an online library
 - **The file list** - holding a folder or disk to select it, and what you
     can do with the files you selected
-- **Programs on this disk** - moving programs onto the game's card, the
+- **Programs** - moving programs onto the game's card, the
     ✓ / ! / ? buttons, the file picker they open, and SAVE
 - **Save states** - SELECT to delete several saves at once, and EXPORT
     FILES

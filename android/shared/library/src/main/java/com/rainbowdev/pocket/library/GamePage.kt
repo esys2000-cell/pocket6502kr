@@ -232,13 +232,9 @@ fun GamePage(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                     // At most 2 lines: a compilation's name can list every title;
-                    // PROGRAMS ON DISK shows them all.
+                    // PROGRAMS shows them all.
                     Text(game.title, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 20.sp,
                         lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    game.subtitle?.let { Text(it, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp) }
-                    if (game.tags.isNotEmpty()) {
-                        Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-                    }
                     // Extras (work disks, docs, spares) aren't needed to play,
                     // so they don't count; several releases say how many.
                     val needed = game.disks.filter { !it.extra }
@@ -252,8 +248,15 @@ fun GamePage(
                         inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
                         else -> ""
                     }
-                    Text(count + status, color = PocketTheme.colors.PhosphorMuted,
+                    // The game's details: subtitle and files on one line, its tags,
+                    // and what BOOT starts it on, all above the buttons.
+                    Text(listOfNotNull(game.subtitle, count + status).joinToString(" · "), color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
+                    if (game.tags.isNotEmpty()) {
+                        Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+                    }
+                    StartsOnLines(starts) { dialog = PageDialog.StartsOn }
+                    starts.romProblem?.let { problem -> Notice(problem) }
 
                     when {
                         bootTarget?.elsewhere != null -> Notice("The boot file (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
@@ -284,21 +287,13 @@ fun GamePage(
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
+                        Cta("PROGRAMS", filled = false) { actions.onEditPrograms(game) }
                     }
-                    // The lit ★ BOOT on a row says which disk BOOT starts; only a
-                    // guess needs saying here, as BOOT will ask.
-                    if (game.bootAsks && bootRow != null && bootTarget != null) {
-                        Text("BOOT asks which one · or tap ☆ BOOT on one to choose",
-                            color = PocketTheme.colors.Amber,
-                            fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp,
-                            modifier = Modifier.padding(top = 2.dp))
-                    }
+                    // The lit ★ BOOT on a row says which disk BOOT starts; when it's
+                    // a guess, BOOT asks (its hint says so).
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    StartsOnBox(starts) { dialog = PageDialog.StartsOn }
-                    starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                 }
                 }
             }

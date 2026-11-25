@@ -32,7 +32,7 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
- * What a program's file icon shows in PROGRAMS ON DISK (decided 2026-10-27):
+ * What a program's file icon shows in PROGRAMS (decided 2026-10-27):
  * ✓ (it has a file), ! (several files match, or its file is gone) or ? (no
  * file). The mark, not only the colour, tells them apart, so they read without
  * colour too. A page around them was tried and dropped: too busy at 16 dp.

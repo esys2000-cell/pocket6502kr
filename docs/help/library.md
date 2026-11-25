@@ -119,8 +119,8 @@ its disks in the drives.
 <ul class="callout-list">
 <li><strong>The picture</strong> - the card's picture. Without one, it says <strong>▣ NO PICTURE YET</strong> and how to set one. When the card has a picture, <strong>CLEAR PICTURE</strong> under it removes the picture</li>
 <li><strong>Name</strong> - the game's name, subtitle and tags, and how many files it has</li>
-<li><strong>Buttons</strong> - start the game, load a save, and see the programs on the disk</li>
-<li><strong>The box</strong> - what BOOT starts the game on (see <a href="#game-model">What a game starts on</a>)</li>
+<li><strong>Buttons</strong> - start the game, load a save, and see the game's programs</li>
+<li><strong>MACHINE, MODEL and ROM</strong> - what BOOT starts the game on (see <a href="#game-model">What a game starts on</a>)</li>
 <li><strong>Disk rows</strong> - one row for each disk, in order</li>
 <li><strong>★ BOOT</strong> - lit on the disk that BOOT starts</li>
 <li><strong>RENAME</strong> - changes the name on the card</li>
@@ -139,8 +139,8 @@ its disks in the drives.
 - **▶ BOOT** starts the game.
 - **★ LOAD SAVE** shows this game's save states only. When you load one, you
     go straight to the game.
-- **PROGRAMS ON DISK** lists the programs on the disk (see [PROGRAMS ON
-    DISK](#programs-on-disk)).
+- **PROGRAMS** lists the game's programs (see
+    [PROGRAMS](#programs-on-disk)).
 - **▶ START A PROGRAM** is only on a disk with several programs (see [START A
     PROGRAM](#start-a-program)).
 
@@ -162,17 +162,19 @@ grey while the box is empty. Your files aren't renamed.
 
 ## What a game starts on {#game-model}
 
-Each game's page has a box that shows what **▶ BOOT** will start the game on.
+Each game's page shows what **▶ BOOT** will start the game on, in three lines
+above the buttons.
 
 <div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of <strong>Tass Times in Tonetown</strong>.</p>
 
 <ul class="callout-list">
-<li><strong>The box</strong> - what BOOT starts this game on</li>
+<li><strong>MACHINE, MODEL and ROM</strong> - what BOOT starts this game on</li>
 </ul>
 
-The box always has the same three lines. A line you can't change is dimmed.
+They are always the same three lines, above the buttons. A line you can't
+change is dimmed.
 
 - **MACHINE** is the computer the game is for. It says **AUTO** and the
     machine the app found, or the machine you chose and **YOUR PICK**. When
@@ -188,7 +190,7 @@ The box always has the same three lines. A line you can't change is dimmed.
 
 ### Changing what a game starts on
 
-1. Tap the box. The **BOOT STARTS IT ON** window opens.
+1. Tap the three lines. The **BOOT STARTS IT ON** window opens.
 2. Drag a drum up or down until the setting you want is in the middle. You
     can also tap the setting just above or below the middle. A dimmed drum
     doesn't turn: there's nothing else to choose there.
@@ -240,7 +242,7 @@ More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
 Atari's ROMs](atari-8-bit.md#roms).
 
 If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
-the box.
+the three lines.
 
 ### Which machine a game is for {#which-machine}
 
@@ -257,7 +259,7 @@ Sometimes the files can't tell. Then:
     for. The machine most of the folder's other games are for is at the top.
 3. Tap one. The game starts on it, and BOOT uses it from now on.
 
-If a game doesn't start, it may be on the wrong machine. Tap the box under
+If a game doesn't start, it may be on the wrong machine. Tap the MACHINE, MODEL and ROM lines above
 the buttons and choose another one under **MACHINE**.
 
 ## Starting a game (BOOT) {#booting}
@@ -454,7 +456,7 @@ are still one Ultima V card, with its own BOOT.
 
 <div class="tip">Sort your games into folders first, then play. Your changes
 to a card are kept for each folder, so they don't follow a disk to a new
-folder. This goes for pictures, RENAME, MOVE TO TITLE and PROGRAMS ON DISK. A
+folder. This goes for pictures, RENAME, MOVE TO TITLE and PROGRAMS. A
 save state made before the move still loads, because it has its own copy of the
 disk. But what the game then writes to disk doesn't reach the file you
 moved.</div>
@@ -522,21 +524,21 @@ card says *6 PROGRAMS*.
 <p class="caption">Above: The page of a compilation disk with six driving games.</p>
 
 <ul class="callout-list">
-<li><strong>The name</strong> - it lists all the games, so it's cut off after two lines with "…". PROGRAMS ON DISK shows them all</li>
+<li><strong>The name</strong> - it lists all the games, so it's cut off after two lines with "…". PROGRAMS shows them all</li>
 <li><strong>▶ START A PROGRAM</strong> - starts one program and skips the disk's menu</li>
-<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs</li>
+<li><strong>PROGRAMS</strong> - opens the card's list of programs</li>
 </ul>
 
-## PROGRAMS ON DISK {#programs-on-disk}
+## PROGRAMS {#programs-on-disk}
 
-Tap **PROGRAMS ON DISK** on a title page to see the card's list of programs and
-change it. The **Programs on this disk** screen opens. It has two sides. The
+Tap **PROGRAMS** on a title page to see the card's list of programs and
+change it. The **Programs** screen opens. It has two sides. The
 left side shows files on the disk. The right side shows the programs on the
 card.
 
 <div class="screenshot"><img alt="The Programs on this disk screen. On the left, ON THE DISK (6) lists one file, Gran Prix; callout 1 is beside that heading, and callout 2 beside the ADD ALL FROM DISK button at the bottom left. On the right, callout 3 is beside the heading ON THE CARD (6), and callout 4 beside the line under it: ✓ linked, ! fix, ? no file · tap to pick file. Six numbered programs follow, each with an icon, a name box and the buttons ▲, ▼ and ✕: Autobahn, Burnout and Formula 1 Racer with a tick, Intlgranprix with a question mark, then Night Driver+ and Spy Hunter with a tick. Callout 5 is just below the icon of the last program. Callout 6 is on the Add a program… box, with an ADD button at its right. Callout 7 is beside the SAVE and CANCEL buttons" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
 
-<p class="caption">Above: <strong>Programs on this disk</strong> for the same compilation disk. Five programs have a ✓. <em>Intlgranprix</em> has a <strong>?</strong>, because no file on the disk has that name. The file <em>Gran Prix</em> is still on the left.</p>
+<p class="caption">Above: <strong>Programs</strong> for the same compilation disk. Five programs have a ✓. <em>Intlgranprix</em> has a <strong>?</strong>, because no file on the disk has that name. The file <em>Gran Prix</em> is still on the left.</p>
 
 <ul class="callout-list">
 <li><strong>ON THE DISK</strong> - the files on the disk that aren't on the card yet</li>
@@ -611,7 +613,7 @@ straight away. It skips the disk's own menu.
 <li><strong>A program</strong> - its name, and under it the file it starts and the file's type</li>
 <li><strong>▶ START</strong> - starts that program</li>
 <li><strong>The amber line</strong> - how many of the card's programs have no file to start. These programs aren't in the list</li>
-<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs, so you can link those programs to their files</li>
+<li><strong>PROGRAMS</strong> - opens the card's list of programs, so you can link those programs to their files</li>
 </ul>
 
 **Good to know:**
@@ -635,7 +637,7 @@ A program that can't be started this way is marked *won't start directly*.
 ## Linking a program to its file {#linking}
 
 START A PROGRAM needs to know which file on the disk each program is. In
-PROGRAMS ON DISK, the icon before each program shows whether it knows. The line
+PROGRAMS, the icon before each program shows whether it knows. The line
 under **ON THE CARD** explains the three icons.
 
 <table class="gesture-table">
@@ -652,7 +654,7 @@ To pick a program's file:
     program's name are at the top. The file in use has a **●**.
 2. Tap a file. On a game with several disks, each file also says which disk
     it's on.
-3. Tap **SAVE** on the Programs on this disk screen to keep your choice.
+3. Tap **SAVE** on the Programs screen to keep your choice.
 
 <div class="screenshot"><img alt='The window Start "Autobahn" from which file? It lists AUTOBAHN with a filled dot, then GRAN PRIX, FORMULA 1 RACER, SPY HUNTER and BURNOUT with empty dots, each marked Binary, with more below, and a CANCEL button. Callout 1 is just right of AUTOBAHN' src="screenshots/29-link-file-annotated.jpg"/></div>
 
@@ -788,7 +790,7 @@ After the download:
     files into your folder. The game's notes aren't kept.
 - All the files from one download share one card. BOOT starts the first side.
 - A game that needs a particular Atari model starts on that model. Its title
-    page shows **AUTO** on the MODEL line of the box (see [What a game starts
+    page shows **AUTO** on its MODEL line (see [What a game starts
     on](#game-model)).
 
 While a game downloads, its ⬇ shows the progress, in the same way as in

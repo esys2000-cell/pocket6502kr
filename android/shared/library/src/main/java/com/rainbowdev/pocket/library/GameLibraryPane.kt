@@ -66,7 +66,7 @@ class LibraryActions(
     val onStartProgram: (game: LibraryGame, machine: ModelGroup, uri: android.net.Uri, name: String, path: List<String>,
                         target: FamilyStart) -> Unit,
     val onShowSaves: (LibraryGame) -> Unit,
-    /** PROGRAMS ON DISK: the full-screen programs editor for this card. */
+    /** PROGRAMS: the full-screen programs editor for this card. */
     val onEditPrograms: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
     val onDismiss: () -> Unit,

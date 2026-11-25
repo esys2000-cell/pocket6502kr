@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Atari's disk reader: what PROGRAMS ON DISK lists and START A PROGRAM starts ([AtariDosPrograms]). */
+/** The Atari's disk reader: what PROGRAMS lists and START A PROGRAM starts ([AtariDosPrograms]). */
 class AtariDosProgramsTest {
     private val disk = AtariPrograms.dosDisk(listOf(
         "DOS.SYS" to AtariPrograms.xex("DOS"),

@@ -4,7 +4,7 @@ package com.rainbowdev.pocket.library
  * Which programs START A PROGRAM offers (DISK_BROWSER_DESIGN.md, "START A
  * TITLE DIRECTLY"), from the card's programs and its disks' directories:
  *
- * 1. a program moved across from the file list in PROGRAMS ON DISK, or linked
+ * 1. a program moved across from the file list in PROGRAMS, or linked
  *    to a file there: its saved file;
  * 2. otherwise a program whose name is exactly a file's, letters and digits only,
  *    any case (*Spy's Demise* and `SPYS DEMISE`). Only when exactly one file
@@ -23,7 +23,7 @@ object StartPrograms {
         }
     }
 
-    /** How a program finds its file: what PROGRAMS ON DISK shows under it, and what START A PROGRAM uses. */
+    /** How a program finds its file: what PROGRAMS shows under it, and what START A PROGRAM uses. */
     sealed interface Link {
         /** Saved for the program (moved across from the disk, or linked): kept when the program is renamed. */
         data class Saved(val file: StartFile) : Link

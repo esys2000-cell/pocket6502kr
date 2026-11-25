@@ -25,7 +25,7 @@ import com.rainbowdev.pocket.library.GameLibraryPane
 import com.rainbowdev.pocket.library.LibraryActions
 import com.rainbowdev.pocket.library.LibraryGame
 import com.rainbowdev.pocket.library.ListEditing
-import com.rainbowdev.pocket.library.ProgramsOnDiskScreen
+import com.rainbowdev.pocket.library.ProgramsScreen
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.target
 import com.rainbowdev.pocket.roms.RomCatalog
@@ -50,7 +50,7 @@ fun DiskBrowserContent(
     // The list shows every machine's files; a tap on one this model can't use says why (FileTap).
     var refused by remember { mutableStateOf<FileTap.Refused?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
-    // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
+    // PROGRAMS covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
     val scope = rememberCoroutineScope()
@@ -173,7 +173,7 @@ fun DiskBrowserContent(
         key(game.id) {
             // Covers the title page, whose buttons stay tagged under it.
             HintCover {
-                ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
+                ProgramsScreen(game, browser.library, onDone = { editingPrograms = null })
             }
         }
     }

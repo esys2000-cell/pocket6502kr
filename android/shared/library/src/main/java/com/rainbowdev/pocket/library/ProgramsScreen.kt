@@ -38,14 +38,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * PROGRAMS ON DISK (DISK_BROWSER_DESIGN.md section 5), full screen: two panes,
+ * PROGRAMS (DISK_BROWSER_DESIGN.md section 5), full screen: two panes,
  * the disk's files on the left and the card's programs on the right; tap to
  * move a file across, ✕ to remove a program (a disk file shows on the left
  * again). The right pane always works, even when the disk can't be read.
  * Nothing is decided from the files. The list's rules are in [ProgramsEditor].
  */
 @Composable
-fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
+fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) {
     // The game's own machine's readers: no other machine's disk system is asked or named.
     val readers = library.programs.of(game.group)
     var editor by remember { mutableStateOf(ProgramsEditor.open(game.contains, library.starts(game))) }
@@ -77,7 +77,7 @@ fun ProgramsOnDiskScreen(game: LibraryGame, library: GameLibrary, onDone: () -> 
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Programs on this disk", color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily,
+            Text("Programs", color = PocketTheme.colors.PhosphorBright, fontFamily = PocketTheme.fontFamily,
                 fontSize = 13.sp)
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.

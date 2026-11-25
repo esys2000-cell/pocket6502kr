@@ -299,7 +299,7 @@ internal object HintCatalogScreens {
             id = HintId.DIALOG_START_PROGRAM,
             target = HintTarget.DIALOG_PROGRAMS_ON_DISK,
             title = "PROGRAMS NOT LISTED",
-            text = "Some programs can't be started yet. PROGRAMS ON DISK links each one to its file."
+            text = "Some programs can't be started yet. PROGRAMS links each one to its file."
         ),
         HintSpec(
             id = HintId.DIALOG_PASTE_LONG_LINE,
@@ -316,7 +316,7 @@ internal object HintCatalogScreens {
             text = "● is the file START A PROGRAM runs for this program. Tap another file to use that one instead.",
             gesture = HintGesture.TAP
         ),
-        // PROGRAMS ON DISK
+        // PROGRAMS
         HintSpec(
             id = HintId.PROGRAMS_ADD_FROM_DISK,
             target = HintTarget.PROGRAMS_DISK_ROW,

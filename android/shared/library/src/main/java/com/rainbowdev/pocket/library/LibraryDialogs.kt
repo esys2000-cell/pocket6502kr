@@ -58,7 +58,7 @@ fun StartProgramDialog(
     programs: ProgramReaders,
     unlinked: List<String> = emptyList(),
     onStart: (StartPrograms.Row) -> Unit,
-    /** PROGRAMS ON DISK, shown with the amber line: closes this and opens the card's programs. */
+    /** PROGRAMS, shown with the amber line: closes this and opens the card's programs. */
     onOpenPrograms: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -67,7 +67,7 @@ fun StartProgramDialog(
         onDismiss = onDismiss,
         // Wherever the amber line is, the way to fix it is one tap away.
         actions = {
-            if (unlinked.isNotEmpty()) PopupButton("PROGRAMS ON DISK", hint = HintTarget.DIALOG_PROGRAMS_ON_DISK, onClick = onOpenPrograms)
+            if (unlinked.isNotEmpty()) PopupButton("PROGRAMS", hint = HintTarget.DIALOG_PROGRAMS_ON_DISK, onClick = onOpenPrograms)
         }
     ) {
         // The list takes only the room the notes and CANCEL leave, and scrolls.
@@ -98,12 +98,12 @@ fun StartProgramDialog(
         for (note in rows.mapNotNull { programs.startNote(it.start) }.distinct()) {
             Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
-        // Where to fix the programs that aren't here; fixing happens only in PROGRAMS ON DISK,
+        // Where to fix the programs that aren't here; fixing happens only in PROGRAMS,
         // which marks each one. A count only, however long the names are; wraps to a
-        // second line so "PROGRAMS ON DISK" is never cut off.
+        // second line so "PROGRAMS" is never cut off.
         if (unlinked.isNotEmpty()) {
-            val text = if (unlinked.size == 1) "1 program has no file. Link it in PROGRAMS ON DISK."
-                else "${unlinked.size} programs have no file. Link them in PROGRAMS ON DISK."
+            val text = if (unlinked.size == 1) "1 program has no file. Link it in PROGRAMS."
+                else "${unlinked.size} programs have no file. Link them in PROGRAMS."
             Text(text, color = PocketTheme.colors.Amber, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp,
                 lineHeight = 13.sp, maxLines = 2)
         }

@@ -65,7 +65,7 @@ fun PopupHintHost(content: @Composable () -> Unit) {
 }
 
 /**
- * A screen that slides over another in the same window (PROGRAMS ON DISK
+ * A screen that slides over another in the same window (PROGRAMS
  * over a title page, a control's settings over the editor): the screen
  * under it is still there, its targets still tagged, so without this a
  * hint would point through it at a button you can't see. Works like a

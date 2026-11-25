@@ -449,7 +449,7 @@ class GameGrouperTest {
         assertEquals(2, split.size)
     }
 
-    /** PROGRAMS ON DISK: the user's list wins over the catalog's; an empty list means one program. */
+    /** PROGRAMS: the user's list wins over the catalog's; an empty list means one program. */
     @Test
     fun programsOnDisk() {
         val name = "Choplifter, Star Blazer, Robot Battle, Night Crawler.dsk"

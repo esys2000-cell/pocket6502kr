@@ -94,7 +94,7 @@ value class HintId(val key: String) {
         val ROM_CHOICES = HintId("rom_choices")
         val ROM_RESCAN = HintId("rom_rescan")
 
-        // PROGRAMS ON DISK
+        // PROGRAMS
         val PROGRAMS_ADD_FROM_DISK = HintId("programs_add_from_disk")
         val PROGRAMS_FILE_ICONS = HintId("programs_file_icons")
         val PROGRAMS_SAVE = HintId("programs_save")
@@ -254,7 +254,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** "Start … from which file?": the ● file, or the first when none is picked. */
         val DIALOG_START_FILE = HintTarget("DIALOG_START_FILE", HintLayer.DIALOG)
 
-        // PROGRAMS ON DISK (it covers the title page, so it counts as a popup)
+        // PROGRAMS (it covers the title page, so it counts as a popup)
         /** The first program in the disk's list (left pane). */
         val PROGRAMS_DISK_ROW = HintTarget("PROGRAMS_DISK_ROW", HintLayer.DIALOG)
         /** The first ? or ! file icon on the card's list. */

@@ -175,11 +175,11 @@ data class StartFile(val disk: String, val file: String, val type: FileType)
 data class CardChoices(
     /** The title the user gave it (RENAME). */
     val name: String? = null,
-    /** The programs on its disk (PROGRAMS ON DISK); an empty list means "one program"; null: the catalog's. */
+    /** The programs on its disk (PROGRAMS); an empty list means "one program"; null: the catalog's. */
     val programs: List<String>? = null,
     /**
      * Program → the file START A PROGRAM starts for it: programs moved
-     * across from a disk's file list, or linked, in PROGRAMS ON DISK (schema 2).
+     * across from a disk's file list, or linked, in PROGRAMS (schema 2).
      */
     val starts: Map<String, StartFile> = emptyMap(),
     /** The disk (file name, lower case) the user picked when BOOT asked which; BOOT starts it from then on without asking. */
@@ -218,7 +218,7 @@ data class CardChoices(
 /**
  * What one folder's cards keep across UPDATE, which re-reads only its files:
  * what the user changed by hand, each card's in its [CardChoices] (RENAME,
- * PROGRAMS ON DISK, the disk BOOT starts, ROM, MODEL, MACHINE), MOVE TO
+ * PROGRAMS, the disk BOOT starts, ROM, MODEL, MACHINE), MOVE TO
  * TITLE…, the saved ids of home-made cards, and which download each file
  * came in.
  */
@@ -257,7 +257,7 @@ data class LibraryEdits(
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
     companion object {
-        /** At most this many programs on one card (PROGRAMS ON DISK). */
+        /** At most this many programs on one card (PROGRAMS). */
         const val MAX_PROGRAMS = 64
         /** The longest a program or a card's name can be: RENAME's limit. */
         const val MAX_TITLE_CHARS = 80

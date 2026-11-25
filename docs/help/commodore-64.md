@@ -199,7 +199,7 @@ drive 8.
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists what's on a *.d64*
+[PROGRAMS](library.md#programs-on-disk) lists what's on a *.d64*
 disk. It also works on a *.zip* or *.gz* file with a *.d64* inside.
 
 - Files shown as **Program** can be started with **START A PROGRAM**.

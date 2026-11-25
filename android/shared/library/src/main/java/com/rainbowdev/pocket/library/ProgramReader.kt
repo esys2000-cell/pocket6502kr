@@ -10,18 +10,18 @@ import com.rainbowdev.pocket.core.FamilyStart
 value class FileType(val token: String)
 
 /**
- * One file on a disk, as PROGRAMS ON DISK lists it: [name] as the disk's
+ * One file on a disk, as PROGRAMS lists it: [name] as the disk's
  * directory has it (subdirectories as "DIR/FILE"); [startType] its type
  * when START A PROGRAM can start it ([ProgramReader.canStart]), else null.
  */
 data class DiskFile(val name: String, val startType: FileType?)
 
-/** A program PROGRAMS ON DISK offers: [title] ("Star Blazer"), from the disk's [file] ("STAR.BLAZER"). */
+/** A program PROGRAMS offers: [title] ("Star Blazer"), from the disk's [file] ("STAR.BLAZER"). */
 data class ProgramSuggestion(val title: String, val file: String)
 
 /**
  * One disk system's way into its disks' programs (SHARED_MODULES_DESIGN.md
- * 4.8): PROGRAMS ON DISK's suggestions, and the files START A PROGRAM
+ * 4.8): the PROGRAMS screen's suggestions, and the files START A PROGRAM
  * starts. Its [FileType]s are its own; a family has one per disk system
  * ([ProgramReaders]), each reading the disks with its [extensions].
  */

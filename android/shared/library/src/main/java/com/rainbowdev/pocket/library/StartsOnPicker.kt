@@ -1,6 +1,5 @@
 package com.rainbowdev.pocket.library
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -172,29 +171,27 @@ private const val PICKED = "Your pick for this game"
 private const val WITH_THE_MACHINE = "Comes with the machine, once it's known"
 
 /**
- * The box on a game's page that says what BOOT starts it on, always the
- * same three lines, their values lined up, a fixed one dimmed:
+ * What BOOT starts a game on, among its page's details: always the same
+ * three lines, their values lined up, a fixed one dimmed:
  *
  *     MACHINE  ATARI 8-BIT            ›
  *     MODEL    SYS · 130XE
  *     ROM      AUTO · Atari's own OS
  *
  * A value too long for the screen is cut short with "…" (the drums' popup
- * shows it whole). Tapping it anywhere opens the drums ([StartsOnDialog]),
- * when any can turn; the › is the whole box's, centred at its right.
+ * shows it whole). Tapping them anywhere opens the drums ([StartsOnDialog]),
+ * when any can turn; the › is the three lines', centred at their right.
  */
 @Composable
-internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
+internal fun StartsOnLines(starts: StartsOn, onOpen: () -> Unit) {
     val rows = choiceRows(starts)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .padding(top = 4.dp)
             .hintTarget(HintTarget.PAGE_STARTS_ON)
             .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
             .then(if (starts.canChooseAny) Modifier.phosphorClickable(onClick = onOpen) else Modifier)
-            .padding(horizontal = 8.dp, vertical = 5.dp)
+            .padding(vertical = 2.dp)
     ) {
         // Two columns, each line the same height, so a title stays beside its value.
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
@@ -205,7 +202,8 @@ internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP), modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp)) {
             rows.forEach { row ->
-                Text(row.value, color = if (row.fixed) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
+                Text(row.value, color = if (row.fixed) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Phosphor,
+                    fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, style = ROW_STYLE)
             }
         }
@@ -216,10 +214,10 @@ internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
     }
 }
 
-/** A line of the box: [value] dimmed when [fixed], nothing to choose. */
+/** One of the three lines: [value] dimmed when [fixed], nothing to choose. */
 private class BoxRow(val title: String, val value: String, val fixed: Boolean)
 
-/** The box's three lines, each as its drum in the popup shows it. */
+/** The three lines, each as its drum in the popup shows it. */
 private fun choiceRows(starts: StartsOn): List<BoxRow> = listOf(
     if (!starts.canChooseMachine) BoxRow(MACHINE, starts.machineNow?.title ?: UNKNOWN, fixed = true)
     else BoxRow(MACHINE, when (val card = starts.card) {
@@ -352,7 +350,7 @@ private fun Caption(title: String, titleWidth: Dp, text: String, lines: Int, col
 @Composable
 private fun captionStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp)
 
-/** The three parts' names, on the box's lines, the drums and their captions. */
+/** The three parts' names, on the page's lines, the drums and their captions. */
 private const val MACHINE = "MACHINE"
 private const val MODEL = "MODEL"
 private const val ROM = "ROM"

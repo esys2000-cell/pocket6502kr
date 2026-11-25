@@ -96,13 +96,13 @@ To save games on one of these disks:
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists the files on a 5.25"
+[PROGRAMS](library.md#programs-on-disk) lists the files on a 5.25"
 disk. It reads these disk files:
 
 - *.dsk*, *.do*, *.po*, *.2mg*, *.nib* and *.woz*
 - *.zip* and *.gz* holding one of the above
 
-The disk must have DOS 3.3 or ProDOS on it. PROGRAMS ON DISK can't read a hard
+The disk must have DOS 3.3 or ProDOS on it. PROGRAMS can't read a hard
 disk.
 
 [START A PROGRAM](library.md#start-a-program) starts one file straight from
@@ -118,7 +118,7 @@ the list. You can use it when all of these are true:
 
 Good to know:
 
-- ProDOS disks show their files in PROGRAMS ON DISK. You can't start them
+- ProDOS disks show their files in PROGRAMS. You can't start them
     from there.
 - Some disks have their own menu instead of DOS, for example *Beautiful Boot*.
     Their binary programs start without DOS. Their BASIC programs need DOS, so
@@ -149,7 +149,7 @@ game on.
 <p class="caption">Above: The page of <strong>Alien Mind</strong>, an Apple IIgs game.</p>
 
 <ul class="callout-list">
-<li><strong>The ROM box</strong> - which ROM BOOT starts this game on. Here it says AUTO, and AUTO chose ROM 01. Tap the box to choose another ROM</li>
+<li><strong>The ROM line</strong> - which ROM BOOT starts this game on. Here it says AUTO, and AUTO chose ROM 01. Tap it to choose another ROM</li>
 </ul>
 
 The ROM box has three settings:

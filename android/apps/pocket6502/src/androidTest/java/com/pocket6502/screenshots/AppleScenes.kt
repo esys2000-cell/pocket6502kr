@@ -227,7 +227,7 @@ internal object AppleScenes {
             boot("Autobahn", waitMs = 10_000)
             openTitle("Autobahn")
             shot("26-compilation-page")
-            tap("PROGRAMS ON DISK")
+            tap("PROGRAMS")
             waitFor("ON THE CARD")
             shot("27-programs-on-disk")
             val link = find(By.descContains("Tap to")) ?: throw TourError("no file icons")

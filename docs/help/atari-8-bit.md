@@ -178,7 +178,7 @@ To save games on a disk:
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists the programs on an
+[PROGRAMS](library.md#programs-on-disk) lists the programs on an
 Atari DOS 2 disk (*.atr*, *.xfd* or *.dcm*). It shows each program as
 **Machine code**.
 
