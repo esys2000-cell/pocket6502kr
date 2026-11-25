@@ -156,7 +156,7 @@ class AtariMachine(
         model as? AtariModel ?: error("${model.fullName} isn't an Atari")
 
     /** The model's machine and its TV. */
-    private fun AtariModel.options() = mapOf(SYSTEM to system, TV to if (ntsc) NTSC else PAL)
+    private fun AtariModel.options() = mapOf(SYSTEM to core.system, TV to tv.coreValue)
 
     /**
      * What a start put in D1, the program slot, the tape recorder and the
@@ -243,8 +243,6 @@ class AtariMachine(
 
         private const val SYSTEM = "atari800_system"
         private const val TV = "atari800_ntscpal"
-        private const val NTSC = "NTSC"
-        private const val PAL = "PAL"
         private const val INTERNAL_BASIC = "atari800_internalbasic"
         private const val CASSETTE_BOOT = "atari800_cassboot"
         private const val SIO_ACCELERATION = "atari800_sioaccel"

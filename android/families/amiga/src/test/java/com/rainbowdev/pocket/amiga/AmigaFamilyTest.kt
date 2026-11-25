@@ -39,6 +39,16 @@ class AmigaFamilyTest {
     }
 
     @Test
+    fun eachModelIsItsMachineOnItsTvNamedAsSysModelShowsIt() {
+        assertEquals(
+            "SYS → MODEL's names: the machine, NTSC after the American one's",
+            listOf("A500", "A1200", "A500 NTSC", "A1200 NTSC"), AmigaModel.entries.map { it.label }
+        )
+        assertEquals("Amiga 1200 NTSC", AmigaModel.A1200_NTSC.fullName)
+        assertEquals("the Kickstart on both TVs' A500s", setOf(AmigaModel.A500, AmigaModel.A500_NTSC), AmigaRoms.KICKSTART_13.models)
+    }
+
+    @Test
     fun aGameNamingItsMachineStartsItOnThePlayersTv() {
         val models = AmigaModel.CATALOG
         assertEquals(AmigaModel.A1200, models.catalogModel("A1200", AmigaModel.A500))

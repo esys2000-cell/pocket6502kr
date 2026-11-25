@@ -20,21 +20,22 @@ import com.rainbowdev.pocket.core.VideoModes
  */
 enum class AtariModel(
     override val storedId: Int,
-    override val label: String,
-    override val fullName: String,
-    /** The machine as the core's `atari800_system` names it. */
-    val system: String,
-    /** An American machine: 60 fields a second. */
-    val ntsc: Boolean,
-    /** Its controller ports: two on the XL and XE, four on the 400/800. */
-    override val controlPorts: ControlPortHardware
+    /** The machine atari800 builds for it. */
+    val core: AtariCoreModel,
+    /** The TV it was made for. */
+    val tv: AtariTv
 ) : MachineModel {
-    XL_800(80, "800XL", "Atari 800XL", "800XL (64K)", ntsc = false, AtariPorts.XL),
-    XE_130(81, "130XE", "Atari 130XE", "130XE (128K)", ntsc = false, AtariPorts.XL),
-    ORIGINAL_800(82, "400/800", "Atari 400/800", "400/800 (OS B)", ntsc = false, AtariPorts.ORIGINAL),
-    XL_800_NTSC(83, "800XL NTSC", "Atari 800XL NTSC", "800XL (64K)", ntsc = true, AtariPorts.XL),
-    XE_130_NTSC(84, "130XE NTSC", "Atari 130XE NTSC", "130XE (128K)", ntsc = true, AtariPorts.XL),
-    ORIGINAL_800_NTSC(85, "400/800 NTSC", "Atari 400/800 NTSC", "400/800 (OS B)", ntsc = true, AtariPorts.ORIGINAL);
+    XL_800(80, AtariCoreModel.XL_800, AtariTv.PAL),
+    XE_130(81, AtariCoreModel.XE_130, AtariTv.PAL),
+    ORIGINAL_800(82, AtariCoreModel.ORIGINAL_800, AtariTv.PAL),
+    XL_800_NTSC(83, AtariCoreModel.XL_800, AtariTv.NTSC),
+    XE_130_NTSC(84, AtariCoreModel.XE_130, AtariTv.NTSC),
+    ORIGINAL_800_NTSC(85, AtariCoreModel.ORIGINAL_800, AtariTv.NTSC);
+
+    /** "800XL", "800XL NTSC". */
+    override val label: String get() = core.label + tv.labelSuffix
+    override val fullName: String get() = core.fullName + tv.labelSuffix
+    override val controlPorts: ControlPortHardware get() = core.ports
 
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
@@ -58,10 +59,10 @@ enum class AtariModel(
     override val startsPrograms: Boolean get() = true
 
     /** A catalog names the machine, not its TV: "130XE" for both 130XEs. */
-    override val catalogName: String get() = label.removeSuffix(NTSC_SUFFIX)
+    override val catalogName: String get() = core.label
 
     /** The TV standard: a catalog's model keeps the player's. */
-    override val variant: String get() = if (ntsc) "NTSC" else "PAL"
+    override val variant: String get() = tv.name
 
     companion object {
         val TERMS = MachineTerms(machine = "Atari", machineInFull = "Atari 8-bit")
@@ -77,10 +78,10 @@ enum class AtariModel(
 
         private val BOOT_ORDER = listOf(AtariSlots.CARTRIDGE, AtariSlots.PROGRAM, AtariSlots.D1, AtariSlots.TAPE)
 
+        /** The models atari800 builds as [core], one for each TV. */
+        fun on(core: AtariCoreModel): Set<AtariModel> = entries.filterTo(mutableSetOf()) { it.core == core }
+
         /** SYS → MODEL's models. Profiles keep Pocket6502's one format name (SHARED_MODULES_DESIGN.md 6). */
         val CATALOG = ModelCatalog(entries, DEFAULT, profileFormat = "pocket6502-custom-profile")
-
-        /** The NTSC models' labels end with it ("130XE NTSC"). */
-        private const val NTSC_SUFFIX = " NTSC"
     }
 }

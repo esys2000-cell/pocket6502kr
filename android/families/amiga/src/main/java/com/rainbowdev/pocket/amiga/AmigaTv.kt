@@ -11,14 +11,16 @@ import com.rainbowdev.pocket.core.FrameSize
 enum class AmigaTv(
     /** The standard as PUAE's `puae_video_standard` names it. */
     val coreValue: String,
+    /** After the machine's name in SYS → MODEL: the PAL machine's is the plain one. */
+    val labelSuffix: String,
     /** PUAE's whole frame (`puae_crop` disabled): the overscan a TV could show, 287 lines on PAL and 242 on NTSC (measured, AmigaBorderTest). */
     val frame: FrameSize,
     /** The standard screen, the display window Kickstart opens (320 wide in low resolution), which filled a TV's 4:3. */
     val standardScreen: FrameSize
 ) {
     /** 256 lines: DIWSTRT $2C81 to DIWSTOP $2CC1. */
-    PAL("PAL", FrameSize(720, 574), FrameSize(640, 512)),
+    PAL("PAL", "", FrameSize(720, 574), FrameSize(640, 512)),
 
     /** 200 lines: DIWSTRT $2C81 to DIWSTOP $F4C1. */
-    NTSC("NTSC", FrameSize(720, 484), FrameSize(640, 400))
+    NTSC("NTSC", " NTSC", FrameSize(720, 484), FrameSize(640, 400))
 }
