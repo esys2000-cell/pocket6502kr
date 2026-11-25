@@ -72,6 +72,20 @@ class ModelCatalogTest {
     private val marks = listOf(OrbModel.MARK_GROUP)
     private val both = listOf(OrbModel.MARK_GROUP, OrbModel.GRAND_GROUP)
 
+    /** The app's catalog keeps each family's own default, not only the first family's (the Atari's 130XE, not its first model). */
+    @Test
+    fun aCombinedCatalogKeepsEachFamilysOwnDefault() {
+        val orbsDefaultNotFirst = ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_III, OrbModel.GRAND), OrbModel.MARK_III,
+            OrbModel.CATALOG.keyboards.profileFormat)
+        val app = ModelCatalog.combined(listOf(KitModel.CATALOG, orbsDefaultNotFirst), KitModel.CATALOG.keyboards.profileFormat)
+        assertEquals("the first family's is the app's", KitModel.ONE, app.default)
+        assertEquals("the Orbs' own, though not their first", OrbModel.MARK_III, app.defaultOf(OrbModel.FAMILY))
+        assertEquals(OrbModel.MARK_III, app.defaultOf(OrbModel.MARK_GROUP))
+        assertEquals("a group without it: its first", OrbModel.GRAND, app.defaultOf(OrbModel.GRAND_GROUP))
+        assertEquals("AUTO falls back to it", OrbModel.MARK_III,
+            LastModels.of(app, kept = { null }, current = KitModel.ONE.storedId).forFamily(OrbModel.FAMILY))
+    }
+
     @Test
     fun theDefaultMustBeOneOfTheModels() {
         assertThrows(IllegalArgumentException::class.java) {

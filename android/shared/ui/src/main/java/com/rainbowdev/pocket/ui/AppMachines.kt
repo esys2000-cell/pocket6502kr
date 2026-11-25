@@ -53,11 +53,8 @@ class AppMachines(val families: List<MachineFamily>) {
 
     private val first = families.first()
 
-    val models = ModelCatalog(
-        families.flatMap { it.machines.models.all },
-        first.machines.models.default,
-        first.machines.models.keyboards.profileFormat
-    )
+    /** Every family's models, each family keeping its own default (the Atari's 130XE). */
+    val models = ModelCatalog.combined(families.map { it.machines.models }, first.machines.models.keyboards.profileFormat)
 
     /** SYS → MODEL's models, each family's under its maker, in the families' order. */
     val makers: List<MakerModels> = families.map { MakerModels(it.maker, it.machines.models.all) }
