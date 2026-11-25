@@ -12,6 +12,8 @@ val kegsSource: File = repositoryRoot.resolve("KEGS/src")
 
 android {
     namespace = "com.pocket6502.apple"
+    // The native code finds :shared:sound's library (sound::pocketsound).
+    buildFeatures.prefab = true
 
     defaultConfig {
         externalNativeBuild {
@@ -62,6 +64,8 @@ dependencies {
     api(project(":shared:media"))
     api(project(":shared:roms"))
     api(project(":shared:words"))
+    // The phone's sound stream, for the native code (prefab: sound::pocketsound).
+    implementation(project(":shared:sound"))
     implementation(project(":shared:saves"))
     testImplementation(libs.junit)
     testImplementation(project(":shared:input"))

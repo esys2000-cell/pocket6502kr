@@ -9,7 +9,6 @@
 #include <jni.h>
 #include <android/log.h>
 #include <android/bitmap.h>
-#include <aaudio/AAudio.h>
 #include <string>
 #include <memory>
 #include <vector>
@@ -82,7 +81,7 @@ int userVolumeToPercent(uint32_t userVolume, uint32_t volumeMax);
 uint32_t percentToUserVolume(int percent, uint32_t volumeMax);
 void startAudio();
 void stopAudio();
-/** A DirectSound-style buffer for AppleWin, mixed into the AAudio stream (started if needed). */
+/** A DirectSound-style buffer for AppleWin, mixed into the phone's sound stream (started if needed). */
 std::shared_ptr<SoundBuffer> createAndroidSoundBuffer(
     uint32_t bufferSize, uint32_t sampleRate, int channels, const char *voiceName);
 

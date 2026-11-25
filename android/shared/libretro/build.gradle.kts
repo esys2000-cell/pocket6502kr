@@ -9,6 +9,8 @@ android {
     namespace = "com.rainbowdev.pocket.libretro"
     testFixtures.enable = true
     buildFeatures.aidl = true
+    // The native code finds :shared:sound's library (sound::pocketsound).
+    buildFeatures.prefab = true
 
     externalNativeBuild {
         cmake {
@@ -21,6 +23,8 @@ dependencies {
     api(project(":shared:core"))
     // Zipped disks for cores that open no zips (ZippedDisks).
     implementation(project(":shared:media"))
+    // The phone's sound stream, for the native code (prefab: sound::pocketsound).
+    implementation(project(":shared:sound"))
     testFixturesApi(project(":shared:core"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))

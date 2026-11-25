@@ -1,8 +1,8 @@
 // The engine process's sound: the core's samples go into a sound ring on
-// the emulator thread, and the device's audio callback (AAudio) plays them
-// at the volume and mute set from any thread (sound_out.c). When the
-// phone's output changes, a new stream takes over. The PC tests
-// have no device, and drop them (sound_out_silent.c).
+// the emulator thread, and the phone's sound stream (sound_stream.h, which
+// goes on through the phone's output changing) plays them at the volume and
+// mute set from any thread (sound_out.c). The PC tests have no phone, and
+// drop them (sound_out_silent.c).
 #pragma once
 
 #include <stdbool.h>
