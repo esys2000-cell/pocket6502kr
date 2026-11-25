@@ -236,9 +236,10 @@ the box.
 ### Which machine a game is for {#which-machine}
 
 Some file types are used by more than one machine. For example, a *.nib*
-file can be an Apple II disk or a Commodore 64 disk. When you tap
-**UPDATE**, the app looks inside these files to see which machine each one
-is for. It only opens the files it has to.
+file can be an Apple II disk or a Commodore 64 disk. The app looks inside
+these files to see which machine each one is for: when you open a folder,
+and when you tap **UPDATE** or **REFRESH**. It only opens the files it has
+to.
 
 Sometimes the files can't tell. Then:
 

@@ -67,10 +67,8 @@ private data class StoredEdits(
     @Serializable
     data class Start(val disk: String = "", val file: String = "", val type: String = "")
 
-    fun toEdits(programs: MachineReaders) = LibraryEdits(
-        moves = moves, asDisk = asDisk, renames = renames, cards = cards, downloads = downloads,
-        programs = titles.mapValues { (_, list) -> LibraryEdits.cleanPrograms(list) },
-        starts = starts.mapValues { (_, byTitle) ->
+    fun toEdits(programs: MachineReaders): LibraryEdits {
+        val kept = starts.mapValues { (_, byTitle) ->
             byTitle.mapNotNull { (title, s) ->
                 val type = s.type.ifEmpty { null }?.let(::FileType) ?: return@mapNotNull null
                 val disk = s.disk.lowercase()
@@ -78,20 +76,37 @@ private data class StoredEdits(
                 val file = s.file.take(reader.maxNameLength)
                 if (file.isEmpty()) null else title to StartFile(disk, file, type)
             }.toMap()
-        }.filterValues { it.isNotEmpty() },
-        boots = boots.mapValues { it.value.lowercase() }.filterValues { it.isNotEmpty() },
-        roms = roms,
-        models = models,
-        machines = machines
-    )
+        }
+        val ids = renames.keys + titles.keys + kept.keys + boots.keys + roms.keys + models.keys + machines.keys
+        val choices = ids.associateWith { id ->
+            CardChoices(
+                name = renames[id],
+                programs = titles[id]?.let(LibraryEdits::cleanPrograms),
+                starts = kept[id].orEmpty(),
+                boot = boots[id]?.lowercase()?.ifEmpty { null },
+                rom = roms[id],
+                model = models[id],
+                machine = machines[id]
+            )
+        }.filterValues { !it.isEmpty }
+        return LibraryEdits(moves = moves, asDisk = asDisk, cards = cards, downloads = downloads, choices = choices)
+    }
 
     companion object {
-        fun of(e: LibraryEdits) = StoredEdits(
-            moves = e.moves, asDisk = e.asDisk, renames = e.renames, cards = e.cards, downloads = e.downloads,
-            boots = e.boots, roms = e.roms, models = e.models, machines = e.machines, titles = e.programs,
-            starts = e.starts.mapValues { (_, byTitle) ->
-                byTitle.mapValues { (_, f) -> Start(f.disk, f.file, f.type.token) }
-            }
-        )
+        /** [e] as the file keeps it: each choice in its own map by card, as every version has written them. */
+        fun of(e: LibraryEdits): StoredEdits {
+            fun <T> byCard(choice: (CardChoices) -> T?): Map<String, T> =
+                e.choices.mapNotNull { (id, c) -> choice(c)?.let { id to it } }.toMap()
+            return StoredEdits(
+                moves = e.moves, asDisk = e.asDisk, cards = e.cards, downloads = e.downloads,
+                renames = byCard { it.name },
+                titles = byCard { it.programs },
+                starts = byCard { c -> c.starts.takeIf { it.isNotEmpty() }?.mapValues { (_, f) -> Start(f.disk, f.file, f.type.token) } },
+                boots = byCard { it.boot },
+                roms = byCard { it.rom },
+                models = byCard { it.model },
+                machines = byCard { it.machine }
+            )
+        }
     }
 }

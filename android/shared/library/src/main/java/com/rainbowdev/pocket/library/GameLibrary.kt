@@ -371,78 +371,45 @@ class GameLibrary(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { editFolder(saved.folder.libraryKey) { it.withDownload(saved, card) } }
     }
 
-    fun rename(game: LibraryGame, title: String?) {
-        val key = settledFolder?.libraryKey ?: return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            val renames = e.renames.toMutableMap()
-            if (title.isNullOrBlank()) renames.remove(id) else renames[id] = title.trim()
-            e.copy(renames = renames)
-        }
-    }
+    /** RENAME: [game]'s title from now on, or the catalog's or its files' again (blank). */
+    fun rename(game: LibraryGame, title: String?) =
+        editCard(game) { it.copy(name = title?.trim()?.ifEmpty { null }) }
 
     /**
      * PROGRAMS ON DISK: [programs] is the user's list (one program or none makes
      * it a single title); null brings back the catalog's list.
      */
     fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
-        val key = settledFolder?.libraryKey ?: return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            val clean = programs?.let(LibraryEdits::cleanPrograms)
-            // A start belongs to a title on the card: the user's list, else the catalog's.
-            val kept = (clean ?: catalogPrograms(game)).toSet()
-            val keptStarts = starts.filterKeys { it in kept }
-            e.copy(
-                programs = if (clean == null) e.programs - id else e.programs + (id to clean),
-                starts = if (keptStarts.isEmpty()) e.starts - id else e.starts + (id to keptStarts)
-            )
-        }
+        val clean = programs?.let(LibraryEdits::cleanPrograms)
+        // A start belongs to a title on the card: the user's list, else the catalog's.
+        val kept = (clean ?: catalogPrograms(game)).toSet()
+        editCard(game) { it.copy(programs = clean, starts = starts.filterKeys { title -> title in kept }) }
     }
 
     /** START A PROGRAM: the files saved for [game]'s programs (program → file). */
-    fun starts(game: LibraryGame): Map<String, StartFile> = edits.starts[game.id].orEmpty()
+    fun starts(game: LibraryGame): Map<String, StartFile> = edits.of(game.id).starts
 
     /**
      * Makes [fileName] the disk BOOT starts for [game] (★ BOOT on its row, or
      * the answer when BOOT asked). The disk BOOT starts anyway keeps no edit.
      */
     fun setBoot(game: LibraryGame, fileName: String) {
-        val key = settledFolder?.libraryKey ?: return
-        val pick = game.bootPick(fileName)
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            if (pick == null) e.copy(boots = e.boots - id)
-            else e.copy(boots = e.boots + (id to pick.lowercase()))
-        }
+        val pick = game.bootPick(fileName)?.lowercase()
+        editCard(game) { it.copy(boot = pick) }
     }
 
     /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
     fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
-        val key = settledFolder?.libraryKey ?: return
         val choices = game.group?.let(roms::choicesFor).orEmpty()
         if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            e.copy(roms = when (rom) {
-                GameChoice.Default -> e.roms - id
-                is GameChoice.Own -> e.roms + (id to rom.value.label)
-            })
-        }
+        editCard(game) { it.copy(rom = (rom as? GameChoice.Own)?.value?.label) }
     }
 
     /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
     fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
-        val key = settledFolder?.libraryKey ?: return
         val group = game.group ?: return
         if (model is GameChoice.Own && model.value !in models.modelsOf(group)) return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            e.copy(models = when (model) {
-                GameChoice.Default -> e.models - id
-                is GameChoice.Own -> e.models + (id to model.value.storedId)
-            })
-        }
+        editCard(game) { it.copy(model = (model as? GameChoice.Own)?.value?.storedId) }
     }
 
     /**
@@ -451,14 +418,16 @@ class GameLibrary(
      * AUTO (no edit kept).
      */
     fun setMachine(game: LibraryGame, machine: GameChoice<ModelGroup>) {
-        val key = settledFolder?.libraryKey ?: return
         if (machine is GameChoice.Own && machine.value !in game.machine.candidates) return
+        editCard(game) { it.copy(machine = (machine as? GameChoice.Own)?.value?.id) }
+    }
+
+    /** Changes [game]'s choices, its card given a saved id first ([pinned]) so they stay its own. */
+    private fun editCard(game: LibraryGame, change: (CardChoices) -> CardChoices) {
+        val key = settledFolder?.libraryKey ?: return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(machines = when (machine) {
-                GameChoice.Default -> e.machines - id
-                is GameChoice.Own -> e.machines + (id to machine.value.id)
-            })
+            e.withCard(id, change)
         }
     }
 
