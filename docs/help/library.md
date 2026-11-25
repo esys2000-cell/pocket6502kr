@@ -173,8 +173,8 @@ above the buttons.
 <li><strong>MACHINE, MODEL and ROM</strong> - what BOOT starts this game on</li>
 </ul>
 
-They are always the same three lines, above the buttons. A line you can't
-change is dimmed.
+They are always the same three lines, above the buttons. A line you can
+change ends in **›**. A line you can't change is dimmed.
 
 - **MACHINE** is the computer the game is for. It says **AUTO** and the
     machine the app found, or the machine you chose and **YOUR PICK**. When
@@ -190,38 +190,24 @@ change is dimmed.
 
 ### Changing what a game starts on
 
-1. Tap the three lines. The **BOOT STARTS IT ON** window opens.
-2. Drag a drum up or down until the setting you want is in the middle. You
-    can also tap the setting just above or below the middle. A dimmed drum
-    doesn't turn: there's nothing else to choose there.
-    Under the drums, a line for each, headed by its name, says what it
-    comes to.
-3. Tap **DONE**.
+1. Tap a line that ends in **›**. A list of its settings opens. The one in
+    use has a **●**.
+2. Tap the setting you want. The list closes.
 
-The change is saved straight away. It only affects this game.
-
-<div class="screenshot"><img alt="The BOOT STARTS IT ON window for the IIgs game Alien Mind. Callout 1 is on the drum's middle, which shows AUTO; 2 on the setting below it, 03; 3 on the line AUTO starts it on IIgs ROM 01, the only ROM it runs on; 4 on DONE" src="screenshots/46-starts-on-drums-annotated.jpg"/></div>
-
-<p class="caption">Above: The BOOT STARTS IT ON window for <strong>Alien Mind</strong>, an Apple IIgs game.</p>
-
-<ul class="callout-list">
-<li><strong>The drum</strong> - the setting in the middle is the one in use. Here it's AUTO</li>
-<li><strong>The next setting</strong> - tap it to move the drum to it</li>
-<li><strong>What it means</strong> - here, that AUTO starts the game on ROM 01, because the game only runs on that ROM</li>
-<li><strong>DONE</strong> - closes the window</li>
-</ul>
+The change is saved straight away. It only affects this game. Changing
+MACHINE can change the other two lines, as each machine has its own models
+and ROMs.
 
 ### The settings
 
-**MACHINE** (it turns when the game's files could be for more than one
-machine; the drum shows each machine's short name, such as **IIgs**):
+**MACHINE** (when the game's files could be for more than one machine):
 
-- **AUTO** - the app works out the machine from the game's files. The window
-    tells you which one it found, and how.
+- **AUTO** - the app works out the machine from the game's files. While
+    AUTO is in use, the list shows which machine it found under it.
 - **A machine's name** - the game always starts on that machine. MODEL and
     ROM then show that machine's settings.
 
-**MODEL** (it turns on machines that have more than one model):
+**MODEL** (on machines that have more than one model):
 
 - **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
     This is how every game starts until you change it.
@@ -229,13 +215,15 @@ machine; the drum shows each machine's short name, such as **IIgs**):
     don't change.
 - **AUTO** - shown instead of SYS when the game doesn't run on every model.
     Pocket6502 picks a model that every version of the game runs on, for
-    example the 130XE for an Atari game that needs its extra memory. The
-    window says which model. If you chose PAL or NTSC in SYS → MODEL, it
-    keeps your choice.
+    example the 130XE for an Atari game that needs its extra memory. If you
+    chose PAL or NTSC in SYS → MODEL, it keeps your choice.
 
-**ROM** (it turns on machines whose games can need different ROMs):
+While SYS or AUTO is in use, the list shows the model under it.
 
-- **AUTO** - the app chooses the ROM. The window tells you which one.
+**ROM** (on machines whose games can need different ROMs):
+
+- **AUTO** - the app chooses the ROM. While AUTO is in use, the list shows
+    which one under it.
 - **A ROM's name** - the game always starts on that ROM.
 
 More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
@@ -259,8 +247,8 @@ Sometimes the files can't tell. Then:
     for. The machine most of the folder's other games are for is at the top.
 3. Tap one. The game starts on it, and BOOT uses it from now on.
 
-If a game doesn't start, it may be on the wrong machine. Tap the MACHINE, MODEL and ROM lines above
-the buttons and choose another one under **MACHINE**.
+If a game doesn't start, it may be on the wrong machine. Tap the
+**MACHINE** line above the buttons and choose another one.
 
 ## Starting a game (BOOT) {#booting}
 

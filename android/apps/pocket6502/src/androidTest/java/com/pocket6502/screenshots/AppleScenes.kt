@@ -321,15 +321,16 @@ internal object AppleScenes {
             openTitle("Alien Mind", folder = IIGS_FOLDER)
             shot("42-iigs-title-page")
         },
-        // That line tapped: the ROM drum (AUTO, 03, 01), on AUTO, saying which ROM it picks.
-        scene("46-starts-on-drums") {
+        // The ROM line tapped: its list (AUTO, 01, 03), on AUTO, saying which ROM AUTO picks.
+        scene("46-starts-on-list") {
             launch()
             ejectAll()
             openTitle("Alien Mind", folder = IIGS_FOLDER)
             tap("ROM")
-            waitFor("BOOT STARTS IT ON")
-            turnDrum("ROM", "AUTO")
-            shot("46-starts-on-drums")
+            choose("AUTO")
+            tap("ROM")
+            waitFor("● AUTO")
+            shot("46-starts-on-list")
         },
         // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
         scene("43-iigs-keyboard") {

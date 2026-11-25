@@ -15,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,5 +65,27 @@ fun DialogItem(label: String, sub: String? = null, color: Color = PocketTheme.co
     ) {
         Text(label, color = color, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (sub != null) Text(sub, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 9.sp, maxLines = 1)
+    }
+}
+
+/**
+ * One of a list of choices in a [DialogFrame], one of which is in use:
+ * [label] after ● when [chosen], ○ when not, and a line under it ([sub]).
+ */
+@Composable
+fun DialogChoice(label: String, sub: String? = null, chosen: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(5.dp))
+            .background(PocketTheme.colors.Panel)
+            .phosphorClickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { role = Role.RadioButton; selected = chosen }
+            .padding(horizontal = 10.dp, vertical = 7.dp)
+    ) {
+        Text((if (chosen) "● " else "○ ") + label, color = if (chosen) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor,
+            fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (sub != null) Text(sub, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 9.sp,
+            maxLines = 1, modifier = Modifier.padding(start = 16.dp))
     }
 }

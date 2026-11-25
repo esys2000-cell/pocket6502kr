@@ -19,7 +19,3 @@ fun widestOf(texts: List<String>, style: TextStyle): Dp {
         with(density) { (texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width } ?: 0).toDp() }
     }
 }
-
-/** [widestOf] for one text. */
-@Composable
-fun widthOf(text: String, style: TextStyle): Dp = widestOf(listOf(text), style)

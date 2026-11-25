@@ -62,8 +62,8 @@ private sealed interface PageDialog {
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
-    /** The MACHINE, MODEL and ROM drums. */
-    data object StartsOn : PageDialog
+    /** The list for one of MACHINE, MODEL and ROM. */
+    data class StartsOn(val part: StartsOnPart) : PageDialog
     /** ▶ BOOT on a card whose machine is unknown (MR-c): which machine, then [target] starts on it. */
     data class ChooseMachine(val target: Reachable, val machine: CardMachine.Unknown) : PageDialog
 }
@@ -255,7 +255,7 @@ fun GamePage(
                     if (game.tags.isNotEmpty()) {
                         Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
                     }
-                    StartsOnLines(starts) { dialog = PageDialog.StartsOn }
+                    StartsOnLines(starts) { dialog = PageDialog.StartsOn(it) }
                     starts.romProblem?.let { problem -> Notice(problem) }
 
                     when {
@@ -387,13 +387,12 @@ fun GamePage(
             }
         )
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
-        PageDialog.StartsOn -> StartsOnDialog(
+        is PageDialog.StartsOn -> StartsOnChoice(
             starts = starts,
-            names = remember(library.models, library.roms) { DrumNames.of(library.models, library.roms) },
+            part = d.part,
             onMachine = { library.setMachine(game, it) },
             onModel = { library.setModel(game, it) },
             onRom = { library.setRomChoice(game, it) },
-            onStep = actions.onDrumStep,
             onDismiss = ::close
         )
         is PageDialog.ChooseMachine -> {

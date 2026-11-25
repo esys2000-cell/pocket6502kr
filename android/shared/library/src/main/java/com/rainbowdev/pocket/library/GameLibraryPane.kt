@@ -69,9 +69,7 @@ class LibraryActions(
     /** PROGRAMS: the full-screen programs editor for this card. */
     val onEditPrograms: (LibraryGame) -> Unit,
     val onShowList: () -> Unit,
-    val onDismiss: () -> Unit,
-    /** A drum on a game's page (MODEL, ROM) turned past a stop: its click, if haptics are on. */
-    val onDrumStep: () -> Unit
+    val onDismiss: () -> Unit
 )
 
 /**

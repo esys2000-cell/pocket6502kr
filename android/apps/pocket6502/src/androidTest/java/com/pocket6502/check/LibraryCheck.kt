@@ -46,7 +46,7 @@ class LibraryCheck {
     @get:Rule
     val app = AppCheck.AppRule()
 
-    /** A IIgs game's card has the IIgs tag, and its page's ROM drum says what AUTO starts and keeps a ROM chosen there. */
+    /** A IIgs game's card has the IIgs tag, and its page's ROM line says what AUTO starts and keeps a ROM chosen from its list. */
     @Test
     fun aIigsGamesCardHasItsTagAndItsPageTheRomRow() = app.check {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
@@ -56,19 +56,19 @@ class LibraryCheck {
         if (!card.hasObject(By.text(IIGS_TAG))) throw TourError("$IIGS_GAME's card has no $IIGS_TAG tag")
         card.click()
         waitFor("< ALL TITLES")
-        // The line saying what BOOT starts it on opens the drums.
+        // The ROM line opens its list. From AUTO, whatever this phone had chosen.
         tap("ROM")
-        waitFor(STARTS_ON_TITLE)
-        // From AUTO, whatever this phone had chosen.
-        turnDrum("ROM", "AUTO")
+        choose("AUTO")
         waitFor(AUTO_ROM_01)
         val before = romChoices()
-        turnDrum("ROM", IigsRom.ROM_03.label)
+        tap("ROM")
+        choose(IigsRom.ROM_03.label)
         waitUntilGone(AUTO_ROM_01)
         waitForRomChoices("ROM ${IigsRom.ROM_03.label} kept for $IIGS_GAME") { now ->
             (now - before).map { it.label } == listOf(IigsRom.ROM_03.label)
         }
-        turnDrum("ROM", "AUTO")
+        tap("ROM")
+        choose("AUTO")
         waitFor(AUTO_ROM_01)
         waitForRomChoices("AUTO kept for $IIGS_GAME") { it == before }
     }
@@ -445,8 +445,8 @@ class LibraryCheck {
         const val COMPILATION = "Autobahn"
 
         val IIGS_TAG = AppleModel.IIGS_GROUP.tag
-        val AUTO_ROM_01 = "AUTO starts it on ${IigsRom.ROM_01.title}, the only ROM it runs on"
-        const val STARTS_ON_TITLE = "BOOT STARTS IT ON"
+        /** The page's ROM line on AUTO, which picks ROM 01 for this game. */
+        val AUTO_ROM_01 = "AUTO · ${IigsRom.ROM_01.title}"
         const val DAMAGED_NOTE = "its .2mg header is written backwards"
         val ON_THE_DISK: Pattern = Pattern.compile("ON THE DISK \\((\\d+)\\)")
         const val ON_THE_CARD_PREFIX = "ON THE CARD"
