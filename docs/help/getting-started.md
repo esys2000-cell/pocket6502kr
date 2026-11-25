@@ -234,7 +234,8 @@ Where you'll see hints:
 - **The library**
     - making your game cards, FIND, the A-Z strip, a folder that has
         changed, and ☰ LIST
-    - a game's page: BOOT, what BOOT starts the game on, the drive buttons,
+    - a game's page: BOOT, what BOOT starts the game on, a game whose files
+        could be for more than one machine, the drive buttons,
         MOVE TO TITLE, a picture, the game's saves, and disks with several
         games on them
     - downloading from an online library

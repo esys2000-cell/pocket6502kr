@@ -62,7 +62,9 @@ this page.
     PICTURE](#pictures). Until you choose one, the card shows the game's name
     on a coloured background. The same game always gets the same colour.
 - **The tab (7)** at the picture's top-left corner. It names the machine the
-    game runs on.
+    game runs on. It says **UNKNOWN** when the game's files could be for more
+    than one machine and the app can't tell which (see [Which machine a game
+    is for](#which-machine)).
 - **The strip under the picture.** On its left, it says **IN** and a drive's
     name, in amber, when one of the game's disks is in that drive. On its
     right, it shows one of these:
@@ -172,6 +174,9 @@ Each game's page has a box that shows what **▶ BOOT** will start the game on.
 
 The box has one line for each setting:
 
+- **MACHINE** is the computer the game is for. It's only there when the
+    game's files could be for more than one machine. It says **AUTO** and the
+    machine the app found, or the machine you chose and **YOUR PICK**.
 - **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
     starts on the model chosen in SYS → MODEL, which is the 130XE.
 - **ROM** is the computer's operating system. Here it says **AUTO · Atari's
@@ -199,6 +204,13 @@ The change is saved straight away. It only affects this game.
 
 ### The settings
 
+**MACHINE** (when the game's files could be for more than one machine):
+
+- **AUTO** - the app works out the machine from the game's files. The window
+    tells you which one it found, and how.
+- **A machine's name** - the game always starts on that machine. MODEL and
+    ROM then show that machine's settings.
+
 **MODEL** (on machines that have more than one model):
 
 - **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
@@ -220,6 +232,23 @@ Atari's ROMs](atari-8-bit.md#roms).
 
 If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
 the box.
+
+### Which machine a game is for {#which-machine}
+
+Some file types are used by more than one machine. For example, a *.nib*
+file can be an Apple II disk or a Commodore 64 disk. When you tap
+**UPDATE**, the app looks inside these files to see which machine each one
+is for. It only opens the files it has to.
+
+Sometimes the files can't tell. Then:
+
+1. The card's tab says **UNKNOWN**.
+2. The first time you tap **▶ BOOT**, the app asks which machine the game is
+    for. The machine most of the folder's other games are for is at the top.
+3. Tap one. The game starts on it, and BOOT uses it from now on.
+
+If a game doesn't start, it may be on the wrong machine. Tap the box under
+the buttons and choose another one under **MACHINE**.
 
 ## Starting a game (BOOT) {#booting}
 

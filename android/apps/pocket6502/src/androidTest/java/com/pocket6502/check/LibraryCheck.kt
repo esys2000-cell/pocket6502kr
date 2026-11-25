@@ -74,7 +74,7 @@ class LibraryCheck {
     }
 
     /**
-     * A IIgs disk the catalog doesn't know gets its tag once its page has
+     * A IIgs disk the catalog doesn't know gets its tag once UPDATE has
      * looked at what's on it, and keeps it when the folder's file says so the
      * way 0.9.0 wrote it.
      */

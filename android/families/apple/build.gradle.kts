@@ -68,6 +68,7 @@ dependencies {
     // With its sample profiles, which the tests read as resources.
     testImplementation(testFixtures(project(":shared:controls")))
     testImplementation(testFixtures(project(":shared:core")))
+    testImplementation(testFixtures(project(":shared:library")))
     testImplementation(testFixtures(project(":shared:media")))
     testImplementation(testFixtures(project(":shared:saves")))
 }

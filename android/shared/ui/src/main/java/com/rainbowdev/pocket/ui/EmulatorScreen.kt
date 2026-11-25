@@ -93,7 +93,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     val diskBrowser: DiskBrowserViewModel = viewModel(
         factory = DiskBrowserViewModel.factory(
             context.applicationContext as Application, settings.diskFolder,
-            emulator.machines.games, emulator.machines.roms, emulator.machines.models, emulator.machines.slots, emulator.machines.programs, emulator.machines.librarySnapshots
+            emulator.machines.games, emulator.machines.files, emulator.machines.roms, emulator.machines.models, emulator.machines.slots, emulator.machines.programs, emulator.machines.librarySnapshots
         )
     )
     val saveStates = rememberSaveStatesState(emulator, scope) { bookmark, allowRollback, missing ->

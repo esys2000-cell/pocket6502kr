@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.library
 import android.content.Context
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.sync.Mutex
@@ -51,11 +52,13 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
         /** Disk file name → its size in bytes, when the listing gave one. */
         val sizes: Map<String, Long> = emptyMap(),
         /**
-         * Disk file name → the model group it's for, found by opening it
-         * ([GameLibrary.groupOf]: by its size, else by what's on it) when its
-         * card was opened or booted; kept while the file's size stays the same.
+         * Disk file name → what the families it could be for said of it
+         * ([FileMachines.recognize]), for a file more than one machine's
+         * drives take whose name and size didn't settle it, so it was opened
+         * ([FileMachines.recognizeUnread] works the others out each time);
+         * kept while the file's size stays the same.
          */
-        val groupChecks: Map<String, GroupCheck> = emptyMap(),
+        val recognitions: Map<String, Recognized> = emptyMap(),
         /**
          * Zip file name → the disk inside it, read by the listing that found
          * the zip; kept while the zip's size stays the same. A zip holding no
@@ -66,34 +69,55 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
         /** -1 when the listing gave no size (a disk added by a download). */
         fun sizeOf(name: String): Long = sizes[name] ?: -1L
 
+        /** The size of the disk [name] holds: its own, or -1 for a packed file's, which isn't known without unpacking it. */
+        fun diskSizeOf(name: String): Long = if (Packing.isPacked(name)) -1L else sizeOf(name)
+
         /** The disk each of [files] holds. */
         val diskNames: DiskNames get() = DiskNames(zipDisks)
-
-        /** [base] (the library's rules) for this folder's files: a zip is the family's of its disk. */
-        fun rules(base: GameRules): GameRules = base.forDisks(diskNames)
 
         /** The disk read in the zip [name] by this listing, if the zip is still [size] bytes. */
         fun zipDiskAt(name: String, size: Long): String? = zipDisks[name]?.takeIf { size > 0 && sizes[name] == size }
 
-        /** File name (lower case) → the group its disk is for: by size, or by the check. */
-        fun diskGroups(library: GameRules): Map<String, ModelGroup> = buildMap {
-            val rules = rules(library)
-            for ((name, _) in files) {
-                val size = sizeOf(name)
-                val byCheck = groupChecks[name]?.takeIf { it.size == size }?.groupId?.let(rules::group)
-                (rules.groupBySize(name, size) ?: byCheck)?.let { put(name.lowercase(), it) }
-            }
+        /**
+         * What this folder's files are, for [machines]' families: the disk
+         * each holds, and the machine each is for, from its recognition
+         * ([claimsOf]). [library] names the groups kept by id.
+         */
+        fun folderFiles(machines: FileMachines, library: GameRules): FolderFiles {
+            val looked = files.map { (name, _) -> FileMachines.Looked(name, diskNames.of(name), claimsOf(name, machines, library)) }
+            return FolderFiles(diskNames, machines.machines(looked))
         }
 
-        /** True when [name] needs the check: its size doesn't say, and it isn't checked at this size. */
-        fun needsGroupCheck(name: String, library: GameRules): Boolean {
-            val size = sizeOf(name)
-            return rules(library).groupBySize(name, size) == null && groupChecks[name]?.size != size
+        /** [base] (the library's rules) for this folder's files: each the family's of its machine. */
+        fun rules(base: GameRules, machines: FileMachines): GameRules = base.forFolder(folderFiles(machines, base))
+
+        /**
+         * True when [name] is to be recognised: more than one machine's
+         * drives take its disk, and it has no recognition that still holds
+         * ([claimsOf]).
+         */
+        fun needsLook(name: String, machines: FileMachines, library: GameRules): Boolean {
+            val disk = diskNames.of(name) ?: return false
+            return machines.needsLook(disk) && claimsOf(name, machines, library) == null
         }
 
-        /** The checks still true of [newSizes] (an UPDATE): a file's check goes when its size changes. */
-        fun checksStillValid(newSizes: Map<String, Long>): Map<String, GroupCheck> =
-            groupChecks.filter { (name, c) -> (newSizes[name] ?: -1L) == c.size }
+        /**
+         * [name]'s claims: from its name and size when they settle it
+         * ([FileMachines.recognizeUnread]); else as it was recognised, while
+         * its size is the same and [library] knows every group they name;
+         * null otherwise, so it's opened and recognised (again): a newer
+         * version's machine isn't this one's to weigh.
+         */
+        private fun claimsOf(name: String, machines: FileMachines, library: GameRules): List<Claim>? {
+            val disk = diskNames.of(name) ?: return null
+            machines.recognizeUnread(name, disk, diskSizeOf(name))?.let { return it }
+            val recognized = recognitions[name]?.takeIf { it.size == sizeOf(name) } ?: return null
+            return recognized.claims.map { kept -> Claim(library.group(kept.groupId) ?: return null, kept.certainty) }
+        }
+
+        /** The recognitions still true of [newSizes] (an UPDATE): a file's goes when its size changes. */
+        fun recognitionsStillValid(newSizes: Map<String, Long>): Map<String, Recognized> =
+            recognitions.filter { (name, r) -> (newSizes[name] ?: -1L) == r.size }
 
         /** True when a disk has no size: a folder built before sizes were kept, or a download. */
         val missesSizes: Boolean get() = files.any { (name, _) -> name !in sizes }
@@ -124,14 +148,17 @@ class LibraryStore(private val dir: File, private val snapshots: SnapshotCodec, 
                 files = kept,
                 folders = listed.filter { it.isDirectory }.map { it.name to it.documentId },
                 sizes = sizes.filterKeys { it in names },
-                groupChecks = groupChecks.filterKeys { it in names },
+                recognitions = recognitions.filterKeys { it in names },
                 zipDisks = zipDisks.filterKeys { it in names }
             )
         }
     }
 
-    /** One disk's check: its size when checked, and the [ModelGroup.id] it's for (null: none in particular). */
-    data class GroupCheck(val size: Long, val groupId: String?)
+    /** One file's recognition: its size when recognised, and each family's claims, by [ModelGroup.id]. */
+    data class Recognized(val size: Long, val claims: List<KeptClaim>)
+
+    /** A [Claim] as it's kept: the group by its id, which a later version may not know. */
+    data class KeptClaim(val groupId: String, val certainty: Certainty)
 
     private fun key(folderKey: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(folderKey.toByteArray())

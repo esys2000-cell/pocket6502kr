@@ -53,6 +53,7 @@ value class HintId(val key: String) {
         val PAGE_START_PROGRAM = HintId("page_start_program")
         val PAGE_LOAD_SAVE = HintId("page_load_save")
         val PAGE_STARTS_ON = HintId("page_starts_on")
+        val PAGE_MACHINE_CHOICE = HintId("page_machine_choice")
         val PAGE_ROM_CHOICE = HintId("page_rom_choice")
 
         // Save states
@@ -211,8 +212,14 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PAGE_PICTURE = HintTarget("PAGE_PICTURE", HintLayer.LIBRARY)
         val PAGE_START_PROGRAM = HintTarget("PAGE_START_PROGRAM", HintLayer.LIBRARY)
         val PAGE_LOAD_SAVE = HintTarget("PAGE_LOAD_SAVE", HintLayer.LIBRARY)
-        /** The box on a game's page saying what BOOT starts it on (MODEL, ROM), which opens its drums. */
+        /** The box on a game's page saying what BOOT starts it on (MACHINE, MODEL, ROM), which opens its drums. */
         val PAGE_STARTS_ON = HintTarget("PAGE_STARTS_ON", HintLayer.LIBRARY)
+        /**
+         * The same box, only for a game whose files could be another machine's
+         * and were recognised by less than a signature (not the user's choice,
+         * nor its catalog's, nor unknown).
+         */
+        val PAGE_MACHINE_CHOICE = HintTarget("PAGE_MACHINE_CHOICE", HintLayer.LIBRARY)
         /** The same box, only for a game that has a ROM drum. */
         val PAGE_ROM_CHOICE = HintTarget("PAGE_ROM_CHOICE", HintLayer.LIBRARY)
 

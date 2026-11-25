@@ -3,7 +3,13 @@ package com.pocket6502.apple.core
 import com.pocket6502.apple.core.AppleModel.Companion.APPLE_II_GROUP
 import com.pocket6502.apple.core.AppleModel.Companion.IIGS_GROUP
 import com.rainbowdev.pocket.library.FileType
-import com.rainbowdev.pocket.library.LibraryStore.GroupCheck
+import com.rainbowdev.pocket.library.Certainty
+import com.rainbowdev.pocket.library.Claim
+import com.rainbowdev.pocket.library.FakeMediaFile
+import com.rainbowdev.pocket.library.FileMachine
+import com.rainbowdev.pocket.library.FileMachines
+import com.rainbowdev.pocket.library.LibraryStore.KeptClaim
+import com.rainbowdev.pocket.library.LibraryStore.Recognized
 import com.rainbowdev.pocket.library.SnapshotCodec
 import com.rainbowdev.pocket.library.StartFile
 import kotlinx.serialization.json.Json
@@ -44,11 +50,11 @@ class AppleLibraryTest {
         assertEquals("AppleIIgs_ROM01.rom", AppleRoms.catalog.filesOf(IigsRom.ROM_01, AppleModel.IIGS).single())
     }
 
+    /** Every Apple disk is recognised as the II's or the IIgs's ([IigsDisk.claim]). */
     @Test
-    fun a35InchDiskIsAIigsDiskBySize() {
-        assertEquals(IIGS_GROUP, rules.groupBySize("Arkanoid.po", 819_200L))
-        assertNull(rules.groupBySize("Karateka.dsk", 143_360L))
-        assertNull("a hard disk's size says nothing", rules.groupBySize("Total Replay.hdv", 819_200L))
+    fun aDiskIsRecognisedAsTheIIsOrTheIigss() {
+        assertEquals(listOf(Claim(IIGS_GROUP, Certainty.BY_SHAPE)), rules.recognize(FakeMediaFile("Arkanoid.po", size = 819_200L)))
+        assertEquals(listOf(Claim(APPLE_II_GROUP, Certainty.BY_SHAPE)), rules.recognize(FakeMediaFile("Karateka.dsk", size = 143_360L)))
     }
 
     @Test
@@ -77,10 +83,13 @@ class AppleLibraryTest {
             "iigsChecks":{"GS Disk.hdv":{"s":33553920,"iigs":true},"Total Replay.hdv":{"s":33553920,"iigs":false}}}"""
         val snapshot = snapshots.decode(old).snapshot
         assertEquals(
-            mapOf("GS Disk.hdv" to GroupCheck(33_553_920L, IIGS_GROUP.id), "Total Replay.hdv" to GroupCheck(33_553_920L, null)),
-            snapshot.groupChecks
+            "its IIgs check is the IIgs's claim; Total Replay's found nothing, so it's looked at again",
+            mapOf("GS Disk.hdv" to Recognized(33_553_920L, listOf(KeptClaim(IIGS_GROUP.id, Certainty.BY_SIGNATURE)))),
+            snapshot.recognitions
         )
-        assertEquals(mapOf("gs disk.hdv" to IIGS_GROUP), snapshot.diskGroups(rules))
+        val apples = listOf(APPLE_II_GROUP, IIGS_GROUP)
+        val machines = FileMachines(listOf(FileMachines.Family(rules, AppleModel.CATALOG)))
+        assertEquals(FileMachine.Known(IIGS_GROUP, Certainty.BY_SIGNATURE, apples), snapshot.folderFiles(machines, rules).machines["GS Disk.hdv"])
 
         val written = snapshots.encode("key", snapshot)
         assertFalse("iigsChecks" in Json.parseToJsonElement(written).jsonObject)
@@ -91,6 +100,6 @@ class AppleLibraryTest {
     fun aCheckKeptTheNewWayWinsOverAnOldOne() {
         val both = """{"files":[{"n":"A.hdv","id":"1","s":10}],"folders":[],
             "iigsChecks":{"A.hdv":{"s":10,"iigs":true}},"groupChecks":{"A.hdv":{"s":10}}}"""
-        assertEquals(mapOf("A.hdv" to GroupCheck(10L, null)), snapshots.decode(both).snapshot.groupChecks)
+        assertEquals("the new way's found nothing: looked at again", emptyMap<String, Recognized>(), snapshots.decode(both).snapshot.recognitions)
     }
 }

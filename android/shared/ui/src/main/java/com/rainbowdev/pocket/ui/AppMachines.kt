@@ -11,7 +11,6 @@ import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.PowerOnFronts
 import com.rainbowdev.pocket.core.StartStep
-import com.rainbowdev.pocket.core.requireOneBootSlotPerFormat
 import com.rainbowdev.pocket.core.settings.FamilySettings
 import com.rainbowdev.pocket.core.storage.FormatUpgrade
 import com.rainbowdev.pocket.family.FamilyOwners
@@ -20,6 +19,7 @@ import com.rainbowdev.pocket.family.FamilyScreens
 import com.rainbowdev.pocket.family.FamilyWiring
 import com.rainbowdev.pocket.family.MachineFamily
 import com.rainbowdev.pocket.library.CombinedGameRules
+import com.rainbowdev.pocket.library.FileMachines
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.library.MachineReaders
 import com.rainbowdev.pocket.library.ProgramReaders
@@ -78,7 +78,10 @@ class AppMachines(val families: List<MachineFamily>) {
 
     val saves = BookmarkCodec(FormatUpgrade.combined(families.map { it.saveUpgrades }))
 
-    val games: GameRules = CombinedGameRules(families.map { CombinedGameRules.Family(it.library.games, it.machines.slots, it.machines.models.groups) })
+    /** Which machine each file is for: the families' rules and models (MEDIA_RECOGNITION_DESIGN.md). */
+    val files = FileMachines(families.map { FileMachines.Family(it.library.games, it.machines.models) })
+
+    val games: GameRules = CombinedGameRules(files)
 
     val programs = MachineReaders(families.map { MachineReaders.Family(it.machines.models.groups, ProgramReaders(it.library.programs)) })
 
@@ -98,7 +101,6 @@ class AppMachines(val families: List<MachineFamily>) {
     init {
         requireUnique("drive", slots.map { it.id })
         requireUnique("drive file prefix", slots.map { it.filePrefix })
-        requireOneBootSlotPerFormat(slots)
         requireUnique("ROM", roms.specs.map { it.canonicalName.lowercase() })
         requireUnique("word list", wordLists.map { it.key })
         requireUnique("keyboard", models.all.map { it.keyboard }.distinct().map { it.id })

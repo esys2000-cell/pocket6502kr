@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.FamilyStart
 import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.design.FindState
@@ -48,10 +49,12 @@ class LibraryActions(
     /** Take the disk out of a drive. */
     val onEject: (drive: SlotId) -> Unit,
     /**
-     * BOOT: start this disk now. No "a game is running" question, decided
-     * 2026-10-23: tapping BOOT means you want to play that game now.
+     * BOOT: start this disk now, on [machine] (the card's, settled by its
+     * page: [GameLibrary.machineOf], or asked). No "a game is running"
+     * question, decided 2026-10-23: tapping BOOT means you want to play that
+     * game now.
      */
-    val onBoot: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
+    val onBoot: (game: LibraryGame, machine: ModelGroup, uri: android.net.Uri, name: String, path: List<String>) -> Unit,
     /**
      * SYS → MODEL's model for each group now: with a game's own and its
      * catalog's ([LibraryGame.startsOn]), the model BOOT starts it on, whether
@@ -59,8 +62,8 @@ class LibraryActions(
      * and which ROM files its ROM choices need.
      */
     val lastModels: () -> LastModels,
-    /** START A PROGRAM: boot this disk and start [target] instead of its menu. */
-    val onStartProgram: (game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>,
+    /** START A PROGRAM: boot this disk on [machine] and start [target] instead of its menu. */
+    val onStartProgram: (game: LibraryGame, machine: ModelGroup, uri: android.net.Uri, name: String, path: List<String>,
                         target: FamilyStart) -> Unit,
     val onShowSaves: (LibraryGame) -> Unit,
     /** PROGRAMS ON DISK: the full-screen programs editor for this card. */

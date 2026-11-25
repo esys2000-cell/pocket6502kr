@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
@@ -53,21 +54,18 @@ fun DiskBrowserContent(
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
     val scope = rememberCoroutineScope()
-    fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: FamilyStart?) {
+    fun boot(game: LibraryGame, machine: ModelGroup, uri: android.net.Uri, name: String, path: List<String>, start: FamilyStart?) {
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {
             emulator.slots.forEach { if (emuState.drives.diskIn(it.id) in names) add(it.id) }
         }
         scope.launch {
-            // A card the catalog doesn't know may be for another machine (a
-            // IIgs game): usually already checked when its page opened.
-            val group = browser.library.groupOf(game)
             emulator.bootActions.bootGame(GameBoot(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                group = group, model = game.model,
+                group = machine, model = game.model,
                 catalogModel = game.catalogModelOf(browser.library.models, emuState.machine.lastModels),
                 familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))
@@ -151,9 +149,9 @@ fun DiskBrowserContent(
                         emulator.loadDiskFromUri(uri, name, drive, path.joinToString("/"))
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
-                    onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
+                    onBoot = { game, machine, uri, name, path -> boot(game, machine, uri, name, path, null) },
                     lastModels = { emuState.machine.lastModels },
-                    onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
+                    onStartProgram = { game, machine, uri, name, path, target -> boot(game, machine, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,

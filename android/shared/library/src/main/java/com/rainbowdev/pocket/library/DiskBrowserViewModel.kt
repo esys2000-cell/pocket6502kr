@@ -40,6 +40,8 @@ class DiskBrowserViewModel(
     private val folderStore: AppDiskFolderStore,
     /** The families': which machine a game starts on. */
     rules: GameRules,
+    /** The families': which machine each file is for. */
+    machines: FileMachines,
     /** The app's ROMs: which ones a game can be started on. */
     roms: RomChoices,
     /** The app's models: which ones a game can be started on. */
@@ -85,7 +87,7 @@ class DiskBrowserViewModel(
     private val store = LibraryStore(application, snapshots, programs)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope, rules, roms, models, slots, programs, store)
+    val library = GameLibrary(application, viewModelScope, rules, machines, roms, models, slots, programs, store)
 
     /** The plain list's RENAME and DELETE. */
     private val editor = DiskFolderEditor(store, library::cardIds)
@@ -305,6 +307,7 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
+            machines: FileMachines,
             roms: RomChoices,
             models: ModelCatalog,
             slots: List<MediaSlot>,
@@ -315,7 +318,7 @@ class DiskBrowserViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, roms, models, slots, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, machines, roms, models, slots, programs, snapshots) as T
                 }
             }
     }

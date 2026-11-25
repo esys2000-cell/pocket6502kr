@@ -12,7 +12,13 @@ import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.MediaKind
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.library.CardMachine
+import com.rainbowdev.pocket.library.Certainty
+import com.rainbowdev.pocket.library.CombinedGameRules
 import com.rainbowdev.pocket.library.DiskCatalog
+import com.rainbowdev.pocket.library.FileMachine
+import com.rainbowdev.pocket.library.FileMachines
+import com.rainbowdev.pocket.library.FolderFiles
 import com.rainbowdev.pocket.library.GameGrouper
 import com.rainbowdev.pocket.library.LibraryDisk
 import com.rainbowdev.pocket.library.LibraryEdits
@@ -25,6 +31,11 @@ import org.junit.Test
 
 /** The library's cards on Pocket6502's catalogs and disk names: Asimov's Apple II and IIgs games as players have them. */
 class GameGrouperTest {
+    private companion object {
+        /** Every Apple disk's machines: the II / IIe and the IIgs take them all. */
+        val APPLES = listOf(APPLE_II_GROUP, IIGS_GROUP)
+    }
+
     private val titleRules = AsimovNaming.NAMING.titles
     private val nameRules = AsimovNaming.NAMING.names
 
@@ -37,8 +48,13 @@ class GameGrouperTest {
     private fun build(vararg names: String, edits: LibraryEdits = LibraryEdits()) =
         GameGrouper.build(names.toList(), catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, edits)
 
-    private fun buildWithGroups(names: List<String>, diskGroups: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
-        GameGrouper.build(names, catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, edits, diskGroups)
+    /** The Apple as the app has it: its files recognised ([FileMachines]), a II's or a IIgs's. */
+    private val appleRules = CombinedGameRules(FileMachines(listOf(FileMachines.Family(rules, AppleModel.CATALOG))))
+
+    /** Cards of [names], each of [recognised] (file name → group) recognised as that group's by its files; the rest not looked at yet. */
+    private fun buildWithGroups(names: List<String>, recognised: Map<String, ModelGroup>, edits: LibraryEdits = LibraryEdits()) =
+        GameGrouper.build(names, catalog, appleRules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, edits, FolderFiles(DiskNames.BY_NAME,
+            recognised.mapValues { (_, group) -> FileMachine.Known(group, Certainty.BY_SIGNATURE, APPLES) }))
 
     @Test
     fun catalogLoads() {
@@ -75,7 +91,8 @@ class GameGrouperTest {
     @Test
     fun aZipsKindIsItsDisks() {
         val disks = DiskNames(mapOf("Total Replay.zip" to "Total Replay.hdv"))
-        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL, disks = disks).single()
+        val card = GameGrouper.build(listOf("Total Replay.zip"), catalog, rules, AppleRoms.catalog, AppleModel.CATALOG, AppleSlots.ALL,
+            folder = FolderFiles(disks, emptyMap())).single()
         assertEquals(MediaKind.HARD_DISK, card.bootKind)
         assertEquals("Total Replay.hdv", card.disks.single().holds)
         assertNull(build("Karateka.zip").single().bootKind)
@@ -342,20 +359,18 @@ class GameGrouperTest {
     @Test
     fun anUnknownIigsDiskMakesAIigsCard() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
-        val games = buildWithGroups(names, mapOf("mystery gs game.po" to IIGS_GROUP))
+        val games = buildWithGroups(names, mapOf("Mystery GS Game.po" to IIGS_GROUP))
         val mystery = games.single { it.title.startsWith("Mystery") }
         val homebrew = games.single { it.title.startsWith("Homebrew") }
-        assertEquals(IIGS_GROUP, mystery.group)
-        assertTrue(mystery.groupSure)
-        assertEquals("nothing says: the games group", APPLE_II_GROUP, homebrew.group)
-        assertFalse("a disk check may still say otherwise", homebrew.groupSure)
+        assertEquals(CardMachine.Recognized(IIGS_GROUP, Certainty.BY_SIGNATURE, APPLES), mystery.machine)
+        assertEquals("not looked at yet: the games group, until it is", CardMachine.Assumed(APPLE_II_GROUP, APPLES), homebrew.machine)
     }
 
     /** ROM on a IIgs game's page shows on its card; an Apple II card never has one. */
     @Test
     fun aIigsCardShowsItsChosenRom() {
         val names = listOf("Mystery GS Game.po", "Homebrew.dsk")
-        val groups = mapOf("mystery gs game.po" to IIGS_GROUP)
+        val groups = mapOf("Mystery GS Game.po" to IIGS_GROUP)
         val ids = buildWithGroups(names, groups).map { it.id }
         val edits = LibraryEdits(roms = ids.associateWith { "01" })
         val games = buildWithGroups(names, groups, edits)
@@ -367,7 +382,7 @@ class GameGrouperTest {
     @Test
     fun pinCarriesTheRomChoice() {
         val names = listOf("Mystery GS Game.po")
-        val groups = mapOf("mystery gs game.po" to IIGS_GROUP)
+        val groups = mapOf("Mystery GS Game.po" to IIGS_GROUP)
         val card = buildWithGroups(names, groups).single()
         val (pinned, cardId) = LibraryEdits(roms = mapOf(card.id to "01")).pin(card, ::id)
         assertEquals(mapOf(cardId to "01"), pinned.roms)
@@ -388,9 +403,36 @@ class GameGrouperTest {
     @Test
     fun theCatalogWinsOverTheDisk() {
         val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
-        val game = buildWithGroups(listOf(apple2.fileName), mapOf(apple2.fileName.lowercase() to IIGS_GROUP)).single()
-        assertEquals(APPLE_II_GROUP, game.group)
-        assertTrue(game.groupSure)
+        val game = buildWithGroups(listOf(apple2.fileName), mapOf(apple2.fileName to IIGS_GROUP)).single()
+        assertEquals(CardMachine.Named(APPLE_II_GROUP, APPLES), game.machine)
+    }
+
+    /** MACHINE on the page beats the catalog: the user's word is last (MR-b). */
+    @Test
+    fun theUsersMachineBeatsTheCatalog() {
+        val apple2 = catalog.disk("ULTIMA_V_PROGRAM.DSK")!!
+        val id = buildWithGroups(listOf(apple2.fileName), emptyMap()).single().id
+        val chosen = buildWithGroups(listOf(apple2.fileName), emptyMap(), LibraryEdits(machines = mapOf(id to IIGS_GROUP.id))).single()
+        assertEquals(CardMachine.Chosen(IIGS_GROUP, APPLES), chosen.machine)
+        assertEquals("its model is the chosen machine's: SYS's", GameChoice.Default, chosen.model)
+    }
+
+    /** A chosen machine its disks can't be (a later version's, or a family since removed) is AUTO, and kept. */
+    @Test
+    fun aMachineItsDisksCantBeIsAuto() {
+        val id = buildWithGroups(listOf("My Quest.dsk"), emptyMap()).single().id
+        val card = buildWithGroups(listOf("My Quest.dsk"), emptyMap(), LibraryEdits(machines = mapOf(id to "a_later_machine"))).single()
+        assertEquals(CardMachine.Assumed(APPLE_II_GROUP, APPLES), card.machine)
+    }
+
+    /** A machine chosen before the card had a saved id moves to the saved id, as its ROM and model do. */
+    @Test
+    fun pinCarriesTheMachineChoice() {
+        val names = listOf("My Quest.po")
+        val card = buildWithGroups(names, emptyMap()).single()
+        val (pinned, cardId) = LibraryEdits(machines = mapOf(card.id to IIGS_GROUP.id)).pin(card, ::id)
+        assertEquals(mapOf(cardId to IIGS_GROUP.id), pinned.machines)
+        assertEquals(CardMachine.Chosen(IIGS_GROUP, APPLES), buildWithGroups(names, emptyMap(), pinned).single().machine)
     }
 
     @Test

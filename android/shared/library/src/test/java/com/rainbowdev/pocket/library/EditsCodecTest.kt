@@ -24,11 +24,11 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to listOf("A", "B")), read(text).programs)
     }
 
-    /** As LibraryStore writes it (as org.json did, plus `models` and `downloads`): read, and written back key for key. */
+    /** As LibraryStore writes it (as org.json did, plus `models`, `downloads` and `machines`): read, and written back key for key. */
     @Test
     fun aFileIsWrittenBackAsItWasWritten() {
         val before = """{"schemaVersion":2,"moves":{"x.dsk":"g"},"asDisk":{},"renames":{"g":"G"},"cards":{},"downloads":{"a.dsk":"local:/d","b.dsk":"local:/d"},
-            "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"models":{"g":84},"titles":{"g":["Oil Baron","Joust"]},
+            "boots":{"g":"atom.dsk"},"roms":{"g":"01"},"models":{"g":84},"machines":{},"titles":{"g":["Oil Baron","Joust"]},
             "starts":{"g":{"Oil Baron":{"disk":"atom.dsk","file":"OIL BARON","type":"A"}}}}"""
         assertEquals(Json.parseToJsonElement(before), Json.parseToJsonElement(codec.encode(read(before))))
     }
@@ -132,6 +132,15 @@ class EditsCodecTest {
         assertEquals(mapOf("g" to 84), read(text).models)
         assertEquals("the same version: older apps ignore the key", 2, versionOf(text))
         assertEquals(emptyMap<String, Int>(), read("""{"schemaVersion":2,"roms":{"g":"03"}}""").models)
+    }
+
+    /** A game's MACHINE: saved as its group's id, with no new version; an older file has none. */
+    @Test
+    fun machinesRoundTripAndAnOlderFileHasNone() {
+        val text = codec.encode(LibraryEdits(machines = mapOf("g" to "orb_grand")))
+        assertEquals(mapOf("g" to "orb_grand"), read(text).machines)
+        assertEquals("the same version: older apps ignore the key", 2, versionOf(text))
+        assertEquals(emptyMap<String, String>(), read("""{"schemaVersion":2,"models":{"g":84}}""").machines)
     }
 
     /** A game's ROM: saved as its label, and one this version doesn't know is kept (it's AUTO on the card). */

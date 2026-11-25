@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
@@ -26,6 +27,7 @@ import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.taking
 import com.rainbowdev.pocket.saves.RunningGame
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A disk the page can put in a drive: in this folder, or found in another built one. */
@@ -60,8 +62,10 @@ private sealed interface PageDialog {
     data object StartProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
-    /** The MODEL and ROM drums. */
+    /** The MACHINE, MODEL and ROM drums. */
     data object StartsOn : PageDialog
+    /** ▶ BOOT on a card whose machine is unknown (MR-c): which machine, then [target] starts on it. */
+    data class ChooseMachine(val target: Reachable, val machine: CardMachine.Unknown) : PageDialog
 }
 
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
@@ -97,13 +101,21 @@ fun GamePage(
     val playing = machineRunning && runningGame != null && runningGame.bootDisk in diskNames
     val inDrives = if (playing) emptyList() else drives.filter { it.diskName in diskNames }.map { it.slot.label }
 
+    // BOOT starts it on its machine, its files looked at first if nothing
+    // has yet; a card whose machine is unknown asks which, once.
+    val pageScope = rememberCoroutineScope()
     fun boot(target: Reachable) {
-        actions.onBoot(game, target.uri, target.name, target.path)
+        pageScope.launch {
+            when (val machine = library.machineOf(game)) {
+                is CardMachine.Decided -> actions.onBoot(game, machine.group, target.uri, target.name, target.path)
+                is CardMachine.Unknown -> dialog = PageDialog.ChooseMachine(target, machine)
+            }
+        }
     }
 
-    // A card the catalog doesn't know: which machine is it for? (GameRules;
-    // the answer is remembered, and the cards rebuilt when it has one.)
-    LaunchedEffect(game.id) { library.groupOf(game) }
+    // A card nothing has looked at yet: which machine is it for? (The
+    // answer is kept, and the cards rebuilt when it changes them.)
+    LaunchedEffect(game.id) { library.machineOf(game) }
 
     // ★ BOOT on a row: the disk BOOT starts from now on. The ★ moving to
     // that row is the confirmation.
@@ -116,18 +128,19 @@ fun GamePage(
     // disks in this folder (those a disk reader reads) when the page opens.
     val lastModels = actions.lastModels()
     val startsOn = game.startsOn(library.models, lastModels)
-    val romChoices = library.roms.choicesFor(game.group)
+    val romChoices = game.group?.let(library.roms::choicesFor).orEmpty()
     val starts = StartsOn(
-        models = library.models.modelsOf(game.group),
+        card = game.machine,
+        models = game.group?.let(library.models::modelsOf).orEmpty(),
         model = game.model,
         catalogModel = game.catalogModelOf(library.models, lastModels),
         startsOn = startsOn,
         roms = romChoices,
         rom = game.romChoice,
-        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn)),
-        romFiles = { library.roms.filesOf(it, startsOn) }
+        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = startsOn?.let(availableRoms).orEmpty()),
+        romFiles = { rom -> startsOn?.let { library.roms.filesOf(rom, it) }.orEmpty() }
     )
-    val startsPrograms = startsOn.startsPrograms
+    val startsPrograms = startsOn?.startsPrograms == true
     val startSaved = library.starts(game)
     val readers = library.programs.of(game.group)
     val readable = game.presentDisks.any { readers.forDisk(it.fileName) != null }
@@ -152,9 +165,11 @@ fun GamePage(
     }
     val startRows = startState.first
     fun startRow(row: StartPrograms.Row) {
+        // Programs are read only on a card whose machine is decided: its readers are that machine's.
+        val group = game.group ?: return
         val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
-        actions.onStartProgram(game, target.uri, target.name, target.path,
+        actions.onStartProgram(game, group, target.uri, target.name, target.path,
             readers.start(row.start, row.program))
     }
 
@@ -282,7 +297,7 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    if (starts.hasModels || starts.hasRoms) {
+                    if (starts.hasMachines || starts.hasModels || starts.hasRoms) {
                         StartsOnBox(starts) { dialog = PageDialog.StartsOn }
                         starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                     }
@@ -381,11 +396,29 @@ fun GamePage(
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
         PageDialog.StartsOn -> StartsOnDialog(
             starts = starts,
+            onMachine = { library.setMachine(game, it) },
             onModel = { library.setModel(game, it) },
             onRom = { library.setRomChoice(game, it) },
             onStep = actions.onDrumStep,
             onDismiss = ::close
         )
+        is PageDialog.ChooseMachine -> {
+            // The likely one (most of the folder's other files are for it) first.
+            val likely = d.machine.likely
+            val machines = listOfNotNull(likely) + d.machine.tied.filter { it != likely }
+            ChoiceDialog(
+                title = "Which machine is it for? BOOT will start it on that one from now on. " +
+                    "You can change it under STARTS ON.",
+                choices = machines.map { if (it == likely) "${it.title} · LIKELY" else it.title },
+                onChoice = { i ->
+                    close()
+                    val machine = machines[i]
+                    library.setMachine(game, GameChoice.Own(machine))
+                    actions.onBoot(game, machine, d.target.uri, d.target.name, d.target.path)
+                },
+                onCancel = ::close
+            )
+        }
     }
 }
 

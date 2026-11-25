@@ -28,6 +28,7 @@ class LibraryEditsTest {
             boots = mapOf("local:/gold" to "gold.dsk"),
             roms = mapOf("local:/gold" to "01"),
             models = mapOf("local:/gold" to 4),
+            machines = mapOf("local:/gold" to "orb_grand"),
             programs = mapOf("local:/gold" to listOf("A", "B"))
         )
         val after = edits.withoutFiles(listOf("Gold.dsk"))

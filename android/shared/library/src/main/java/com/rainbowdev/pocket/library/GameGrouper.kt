@@ -59,10 +59,8 @@ data class LibraryGame(
     val disks: List<LibraryDisk>,
     /** The games on a compilation disk; empty for one game. */
     val contains: List<String>,
-    /** The model group BOOT starts it on ([GameRules.gamesGroupFor] when nothing says otherwise). */
-    val group: ModelGroup,
-    /** The catalog or one of its disks says [group]; false: nothing has yet, so a disk check may still ([GameLibrary.groupOf]). */
-    val groupSure: Boolean,
+    /** The machine BOOT starts it on, and why ([CardMachine]). */
+    val machine: CardMachine,
     val inCatalog: Boolean,
     /** The file BOOT uses, or null when it isn't known or isn't in the folder. */
     val bootDisk: String?,
@@ -82,11 +80,14 @@ data class LibraryGame(
     val usualBootAsks: Boolean = false,
     /** The ROM chosen on its page ([RomChoices]), else AUTO; always AUTO when there's no choice. */
     val romChoice: GameChoice<RomChoice> = GameChoice.Default,
-    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else its catalog's, else SYS: the group's (SYS → MODEL). */
+    /** The model chosen on its page, one of [group]'s ([ModelCatalog.modelsOf]), else its catalog's, else SYS: the group's (SYS → MODEL). Default while its machine is unknown. */
     val model: GameChoice<MachineModel> = GameChoice.Default,
     /** The model its catalog says it needs, by the catalog's name for it ([DiskCatalog.Game.model]); null: any. */
     val catalogModel: String? = null
 ) {
+    /** The model group BOOT starts it on; null while its machine is [unknown][CardMachine.Unknown]. */
+    val group: ModelGroup? get() = machine.group
+
     /**
      * The ROM BOOT starts [fileName] (one of its disks) on: the one the user
      * chose, else the one that disk's release only runs on (the catalog's);
@@ -103,14 +104,18 @@ data class LibraryGame(
     /**
      * The model its catalog names ([catalogModel]), as one of [models] of
      * SYS's variant ([last]: the TV standard SYS → MODEL has); null when it
-     * names none, or none its group has.
+     * names none, none its group has, or its machine is unknown.
      */
-    fun catalogModelOf(models: ModelCatalog, last: LastModels): MachineModel? =
-        catalogModel?.let { models.catalogModel(it, last.forGame(group)) }
+    fun catalogModelOf(models: ModelCatalog, last: LastModels): MachineModel? {
+        val group = group ?: return null
+        return catalogModel?.let { models.catalogModel(it, last.forGame(group)) }
+    }
 
-    /** The model BOOT starts it on: its own, else its catalog's, else SYS's ([LastModels.forGame]). */
-    fun startsOn(models: ModelCatalog, last: LastModels): MachineModel =
-        last.forGame(group, model, catalogModelOf(models, last))
+    /** The model BOOT starts it on: its own, else its catalog's, else SYS's ([LastModels.forGame]); null while its machine is unknown. */
+    fun startsOn(models: ModelCatalog, last: LastModels): MachineModel? {
+        val group = group ?: return null
+        return last.forGame(group, model, catalogModelOf(models, last))
+    }
 
     val presentDisks: List<LibraryDisk> get() = disks.filter { it.present }
     val missingDisks: List<LibraryDisk> get() = disks.filter { !it.present }
@@ -214,7 +219,13 @@ data class LibraryEdits(
      * its page); none: SYS (SYS → MODEL's). An id not of the game's group
      * reads as SYS here, and is kept.
      */
-    val models: Map<String, Int> = emptyMap()
+    val models: Map<String, Int> = emptyMap(),
+    /**
+     * Game id → the [ModelGroup.id] of the machine the user chose for it
+     * (MACHINE on its page, or the answer when BOOT asked); none: AUTO. One
+     * its disks can't be, or this version doesn't know, is AUTO here, and kept.
+     */
+    val machines: Map<String, String> = emptyMap()
 ) {
     fun isMoved(fileName: String): Boolean = fileName.lowercase() in moves
 
@@ -261,7 +272,8 @@ data class LibraryEdits(
         return WithoutFiles(
             kept.copy(
                 renames = kept.renames - goneCards, programs = kept.programs - goneCards, starts = kept.starts - goneCards,
-                boots = kept.boots - goneCards, roms = kept.roms - goneCards, models = kept.models - goneCards
+                boots = kept.boots - goneCards, roms = kept.roms - goneCards, models = kept.models - goneCards,
+                machines = kept.machines - goneCards
             ),
             goneCards
         )
@@ -289,6 +301,7 @@ data class LibraryEdits(
         val booted = boots[game.id]
         val rom = roms[game.id]
         val model = models[game.id]
+        val machine = machines[game.id]
         return copy(
             cards = cards + own.associateWith { id },
             moves = moves.mapValues { (_, to) -> if (to == game.id) id else to },
@@ -297,7 +310,8 @@ data class LibraryEdits(
             starts = if (started == null) starts else starts - game.id + (id to started),
             boots = if (booted == null) boots else boots - game.id + (id to booted),
             roms = if (rom == null) roms else roms - game.id + (id to rom),
-            models = if (model == null) models else models - game.id + (id to model)
+            models = if (model == null) models else models - game.id + (id to model),
+            machines = if (machine == null) machines else machines - game.id + (id to machine)
         ) to id
     }
 }
@@ -342,10 +356,10 @@ object GameGrouper {
         models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits = LibraryEdits(),
-        diskGroups: Map<String, ModelGroup> = emptyMap(),
-        disks: DiskNames = DiskNames.BY_NAME
+        folder: FolderFiles = FolderFiles.BY_NAME
     ): List<LibraryGame> {
-        val folderRules = rules.forDisks(disks)
+        val folderRules = rules.forFolder(folder)
+        val disks = folder.disks
         val names = fileNames.distinct()
         val gameOf = HashMap<String, String>(names.size * 2)
 
@@ -395,7 +409,7 @@ object GameGrouper {
         }
 
         return names.groupBy { gameOf.getValue(it) }
-            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, models, slots, edits, diskGroups, disks) }
+            .map { (id, files) -> gameFor(id, files, catalog, folderRules, roms, models, slots, edits, disks) }
             .sortedWith(compareBy({ sortKey(it.title) }, { it.id }))
     }
 
@@ -413,21 +427,18 @@ object GameGrouper {
         models: ModelCatalog,
         slots: List<MediaSlot>,
         edits: LibraryEdits,
-        diskGroups: Map<String, ModelGroup>,
         disks: DiskNames
     ): LibraryGame {
         val game = catalog.game(id)
-        // The catalog wins; else the disks say.
-        val found = if (game != null) game.machine?.let(rules::groupNamed)
-            else files.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
-        val group = found ?: rules.gamesGroupFor(files.first())
+        val machine = machineOf(id, files, game, rules, edits)
+        val group = machine.group
 
         val present = files.map { name ->
             val standIn = edits.asDisk[name.lowercase()]?.let(catalog::disk)?.takeIf { it.gameId == id }
             val entry = standIn ?: catalog.disk(name)?.takeIf { it.gameId == id }
             if (entry != null) {
                 LibraryDisk(name, entry.label, entry.set, entry.boot && !entry.extra, present = true,
-                    extra = entry.extra, release = game?.releaseName(entry.set), rom = roms.choice(group, entry.rom),
+                    extra = entry.extra, release = game?.releaseName(entry.set), rom = group?.let { roms.choice(it, entry.rom) },
                     holds = disks.of(name))
             } else {
                 LibraryDisk(name, rules.naming.diskLabel(name, files), null, boot = false, present = true, holds = disks.of(name))
@@ -447,7 +458,7 @@ object GameGrouper {
                 .filter { it.set in presentSets && it.fileName !in covered && !it.extra }
                 .map {
                     LibraryDisk(it.fileName, it.label, it.set, it.boot, present = false,
-                        release = game.releaseName(it.set), rom = roms.choice(group, it.rom), holds = disks.of(it.fileName))
+                        release = game.releaseName(it.set), rom = group?.let { g -> roms.choice(g, it.rom) }, holds = disks.of(it.fileName))
                 }
         }
 
@@ -485,7 +496,10 @@ object GameGrouper {
         val kindDisk = if (bootDisk != null) present.firstOrNull { it.fileName == bootDisk }
             else playable.firstOrNull() ?: present.firstOrNull()
         val kindFile = kindDisk?.holds
-        val bootSlot = kindFile?.let(slots::bootSlotFor)
+        // The machine's own drives: another machine's may take the same format.
+        val machineSlots = (machine.group ?: (machine as? CardMachine.Unknown)?.tied?.firstOrNull())
+            ?.let { models.modelsOf(it).firstOrNull()?.slots } ?: slots
+        val bootSlot = kindFile?.let(machineSlots::bootSlotFor)
 
         val rawTitle = edits.renames[id] ?: game?.title ?: bestTitle(files, rules.naming)
         val (title, subtitle) = splitSubtitle(rawTitle)
@@ -496,8 +510,7 @@ object GameGrouper {
             tags = files.flatMap(rules.naming::tags).distinct().take(3),
             disks = ordered,
             contains = edits.programs[id] ?: game?.contains.orEmpty(),
-            group = group,
-            groupSure = game != null || found != null,
+            machine = machine,
             inCatalog = game != null,
             bootDisk = bootDisk,
             bootSure = bootSure,
@@ -507,10 +520,25 @@ object GameGrouper {
             bootChosen = chosen != null,
             usualBootDisk = usualDisk,
             usualBootAsks = usualAsks,
-            romChoice = GameChoice.of(roms.choice(group, edits.roms[id])),
+            romChoice = GameChoice.of(group?.let { roms.choice(it, edits.roms[id]) }),
             model = GameChoice.of(edits.models[id]?.let(models::byStoredId)?.takeIf { it.group == group }),
             catalogModel = game?.model
         )
+    }
+
+    /**
+     * The machine a card of [files] starts on: the user's MACHINE, if its
+     * disks could be that machine's; else the catalog's (a catalog game
+     * naming none is its family's games' group, as its catalog is that
+     * family's); else what its disks were recognised as, in the card's
+     * order.
+     */
+    private fun machineOf(id: String, files: List<String>, game: DiskCatalog.Game?, rules: GameRules, edits: LibraryEdits): CardMachine {
+        val fromFiles = CardMachine.of(files.map(rules::machineOf))
+        val candidates = fromFiles.candidates
+        edits.machines[id]?.let(rules::group)?.takeIf { it in candidates }?.let { return CardMachine.Chosen(it, candidates) }
+        if (game != null) return CardMachine.Named(game.machine?.let(rules::groupNamed) ?: rules.gamesGroupFor(files.first()), candidates)
+        return fromFiles
     }
 
     /** "Might and Magic: Secret of the Inner Sanctum" → name and subtitle. */

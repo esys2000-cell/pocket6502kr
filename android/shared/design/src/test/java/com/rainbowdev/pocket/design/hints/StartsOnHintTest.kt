@@ -24,6 +24,16 @@ class StartsOnHintTest {
             next(FakeHints.SHARED, setOf(HintTarget.PAGE_STARTS_ON), HintSignals(front = HintLayer.DIALOG), setOf(HintId.PAGE_STARTS_ON)))
     }
 
+    /** A game that could be another machine's: the box says so first, and only on such a game. */
+    @Test
+    fun theMachineHintComesBeforeTheLinesOwnOnlyWhereTagged() {
+        val couldDiffer = setOf(HintTarget.PAGE_STARTS_ON, HintTarget.PAGE_MACHINE_CHOICE)
+        assertEquals(HintId.PAGE_MACHINE_CHOICE,
+            next(FakeHints.SHARED, couldDiffer, page, setOf(HintId.PAGE_STARTS_ON, HintId.PAGE_MACHINE_CHOICE)))
+        assertEquals("a game that's surely one machine's isn't tagged for it", HintId.PAGE_STARTS_ON,
+            next(FakeHints.SHARED, setOf(HintTarget.PAGE_STARTS_ON), page, setOf(HintId.PAGE_STARTS_ON, HintId.PAGE_MACHINE_CHOICE)))
+    }
+
     @Test
     fun aFamilysRomHintOnTheLineComesAfterTheLinesOwn() {
         val romHint = HintSpec(id = HintId("orb_rom"), target = HintTarget.PAGE_ROM_CHOICE, title = "ROM", text = "Turn ROM.")

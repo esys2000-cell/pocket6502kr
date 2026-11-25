@@ -103,11 +103,19 @@ internal object HintCatalogScreens {
             title = "THIS GAME'S SAVES",
             text = "★ LOAD SAVE lists only this game's save states; loading one goes straight to the game."
         ),
+        // Before the box's own hint: on a game that could be another machine, that's the more useful thing to say.
+        HintSpec(
+            id = HintId.PAGE_MACHINE_CHOICE,
+            target = HintTarget.PAGE_MACHINE_CHOICE,
+            title = "MORE THAN ONE MACHINE",
+            text = "This game's files fit more than one machine. If it won't start, tap here and choose another.",
+            gesture = HintGesture.TAP
+        ),
         HintSpec(
             id = HintId.PAGE_STARTS_ON,
             target = HintTarget.PAGE_STARTS_ON,
             title = "WHAT IT STARTS ON",
-            text = "BOOT starts this game on what this box says. Tap it to choose another model or ROM " +
+            text = "BOOT starts this game on what this box says. Tap it to choose another machine, model or ROM " +
                 "for this game alone.",
             gesture = HintGesture.TAP
         ),
