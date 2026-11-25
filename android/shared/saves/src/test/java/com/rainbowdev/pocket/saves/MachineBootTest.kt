@@ -384,6 +384,18 @@ class MachineBootTest {
         assertNull(machine.romChoice)
     }
 
+    /** SYS → MODEL on the model a game started on (its own): it keeps running, and is AUTO's from now on. */
+    @Test
+    fun choosingTheRunningModelMakesItAutosWithoutSwitchingOff() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
+        assertEquals("the game's own left AUTO's as it was", OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
+        var poweredOff = false
+        boot.chooseModel(OrbModel.MARK_I) { poweredOff = true }
+        assertFalse("it's running already: nothing to switch off", poweredOff)
+        assertTrue(machine.alive)
+        assertEquals("but it's the family's AUTO now", OrbModel.MARK_I, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
+    }
+
     @Test
     fun aModelWithoutItsRomsIsNotSwitchedToAndTheGameCarriesOn() = runBlocking {
         boot.bootDrives(null, romChoice = null)
@@ -418,10 +430,10 @@ class MachineBootTest {
         assertEquals(0, rig.starts)
         boot.bootDrives(null, romChoice = null)
         boot.chooseModel(OrbModel.MARK_I, powerOff)
-        assertEquals("already the model: nothing to do", 0, powerOffs)
+        assertEquals("already the model: nothing to switch off", 0, powerOffs)
         assertTrue(machine.alive)
         boot.chooseModel(OrbModel.GRAND, powerOff)
-        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
+        assertEquals("each choice is kept, the running one too", listOf(OrbModel.MARK_I, OrbModel.MARK_I, OrbModel.GRAND), models)
         assertEquals("the running game is switched off as POWER OFF does", 1, powerOffs)
         assertEquals("the new model isn't started", 1, rig.starts)
         assertFalse(machine.alive)

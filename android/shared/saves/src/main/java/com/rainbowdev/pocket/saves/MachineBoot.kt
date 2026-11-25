@@ -208,11 +208,13 @@ class MachineBoot(
      * SYS → MODEL: [model] becomes the current one, always switched off, as
      * a real one is when it's plugged in. A running machine is switched off
      * first by [powerOff] (as SYS → POWER OFF does), after [model]'s ROMs
-     * are checked. Nothing happens if it's already current, or its ROMs
-     * aren't there (ROM setup opens and the game carries on).
+     * are checked. Either way it's its family's games' AUTO from now on.
+     * Already current (a game started on its own model), it keeps running
+     * and only becomes AUTO's; with its ROMs missing nothing changes (ROM
+     * setup opens and the game carries on).
      */
     suspend fun chooseModel(model: MachineModel, powerOff: suspend () -> Unit) {
-        if (model == machineUi.current.model) return
+        if (model == machineUi.current.model) return useModel(model, ModelUse.GROUPS_FROM_NOW_ON)
         val switch = checkModel(model, slotsWithMedia(model), romChoice = null, ModelUse.GROUPS_FROM_NOW_ON) ?: return
         if (machine.alive) powerOff()
         use(switch)

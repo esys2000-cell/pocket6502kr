@@ -18,8 +18,8 @@ class MachineSettingsUi(
     /**
      * [model] is the machine from now on: kept, and SYS → SPEED and VIEW →
      * VIDEO show its choices with the picks it keeps (each machine has its
-     * own, [MachineSpeeds], [VideoModes]). [use] says whether its group's
-     * games on SYS (none chosen on their page) start on it from now on ([LastModels]).
+     * own, [MachineSpeeds], [VideoModes]). [use] says whether its family's
+     * games on AUTO start on it from now on ([LastModels]).
      * Every change of model goes through here.
      */
     fun useModel(model: MachineModel, use: ModelUse) {
