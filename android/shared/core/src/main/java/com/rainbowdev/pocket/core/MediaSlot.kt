@@ -94,7 +94,12 @@ fun List<MediaSlot>.slotFor(fileName: String, highlighted: MediaSlot): MediaSlot
  */
 fun List<MediaSlot>.bootSlotFor(fileName: String): MediaSlot? = firstOrNull { it.boots && it.takes(fileName) }
 
-/** No two booting slots take the same format, so [bootSlotFor] has one answer for every file. */
+/**
+ * No two of one family's booting slots take the same format, so
+ * [bootSlotFor] on a machine's drives has one answer for every file.
+ * Different families' machines may share a format (a `.nib`, a `.crt`):
+ * the library recognises which machine such a file is for.
+ */
 fun requireOneBootSlotPerFormat(slots: List<MediaSlot>) {
     val shared = slots.filter { it.boots }.flatMap { s -> s.formats.map { it to s.label } }
         .groupBy({ it.first }, { it.second }).filterValues { it.size > 1 }

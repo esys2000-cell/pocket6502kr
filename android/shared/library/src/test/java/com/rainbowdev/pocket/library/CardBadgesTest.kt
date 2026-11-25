@@ -11,8 +11,8 @@ class CardBadgesTest {
         LibraryGame(
             id = "g", title = "Game", subtitle = null, tags = emptyList(),
             disks = (1..disks).map { LibraryDisk("disk$it.po", null, null, boot = it == 1, present = true) },
-            contains = programs, group = OrbModel.GRAND_GROUP,
-            groupSure = true, inCatalog = true,
+            contains = programs, machine = CardMachine.Named(OrbModel.GRAND_GROUP, listOf(OrbModel.GRAND_GROUP)),
+            inCatalog = true,
             bootDisk = "disk1.po", bootSure = true, missingBootLabel = null, bootKind = kind,
             bootBadge = badge
         )

@@ -1,17 +1,15 @@
 package com.pocket6502.apple.core
 
+import com.rainbowdev.pocket.library.Certainty
+import com.rainbowdev.pocket.library.Claim
+import com.rainbowdev.pocket.library.FakeMediaFile
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.io.RandomAccessFile
 
+/** Which Apple a disk is for, the II / IIe or the IIgs ([IigsDisk.claim]): by size where it says, else by its files. */
 class IigsDiskTest {
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
-
     /** A file in a disk's directory: its name and ProDOS file type. */
     private data class F(val name: String, val type: Int = 0x06)
 
@@ -39,30 +37,49 @@ class IigsDiskTest {
         return d
     }
 
-    private fun hasIigsFiles(name: String, data: ByteArray): Boolean {
-        val file = File(temporaryFolder.root, name).apply { writeBytes(data) }
-        return RandomAccessFile(file, "r").channel.use { IigsDisk.hasIigsFiles(name, it) }
-    }
+    private val ii = AppleModel.APPLE_II_GROUP
+    private val iigs = AppleModel.IIGS_GROUP
+
+    /** Which Apple a disk of [data] named [name] is for; [size] as the listing gave it. */
+    private fun claim(name: String, data: ByteArray, size: Long = data.size.toLong()) = IigsDisk.claim(FakeMediaFile(name, data, size))
+
+    private fun hasIigsFiles(name: String, data: ByteArray): Boolean = claim(name, data, size = -1).group == iigs
 
     private val hardDisk = 65_535
 
+    /** A 5.25" disk is the II's by its size: never opened, so a big folder's first UPDATE opens none (MR-d). */
     @Test
-    fun a35InchDiskIsAIigsDiskByItsSize() {
-        assertTrue(IigsDisk.isThreeAndAHalf("Arkanoid.po", 819_200))
-        assertTrue(IigsDisk.isThreeAndAHalf("Arkanoid.2mg", 819_264))
-        assertTrue(IigsDisk.isThreeAndAHalf("Game 3.5.woz", 1_000_000))
+    fun aFiveAndAQuarterInchDiskIsTheIIsWithoutBeingRead() {
+        for ((name, size) in listOf("Karateka.dsk" to 143_360L, "Karateka.po" to 143_360L, "Karateka.nib" to IigsDisk.NIB_BYTES)) {
+            val file = FakeMediaFile(name, size = size)
+            assertEquals(name, Claim(ii, Certainty.BY_SHAPE), IigsDisk.claim(file))
+            assertEquals("$name isn't opened", 0, file.reads)
+        }
     }
 
     @Test
-    fun otherSizesAndNamesAreNotByTheirSize() {
-        assertFalse(IigsDisk.isThreeAndAHalf("Karateka.dsk", 143_360))
-        assertFalse(IigsDisk.isThreeAndAHalf("Total Replay.hdv", 33_553_920))
-        assertFalse(IigsDisk.isThreeAndAHalf("Big.po", 33_553_920))
-        // A .hdv is a hard disk at any size; a packed disk's size says nothing.
-        assertFalse(IigsDisk.isThreeAndAHalf("Small.hdv", 819_200))
-        assertFalse(IigsDisk.isThreeAndAHalf("Arkanoid.zip", 819_200))
-        // No size from the listing.
-        assertFalse(IigsDisk.isThreeAndAHalf("Arkanoid.po", -1))
+    fun a35InchDiskIsTheIigssByItsSize() {
+        for ((name, size) in listOf("Arkanoid.po" to 819_200L, "Arkanoid.2mg" to 819_264L, "Game 3.5.woz" to 1_000_000L)) {
+            val file = FakeMediaFile(name, size = size)
+            assertEquals(name, Claim(iigs, Certainty.BY_SHAPE), IigsDisk.claim(file))
+            assertEquals(0, file.reads)
+        }
+    }
+
+    /** A .nib of another size may be another machine's (a C64 nibbler dump): the II's by its name alone. */
+    @Test
+    fun aNibOfAnotherSizeIsTheIIsByItsNameAlone() {
+        assertEquals(Claim(ii, Certainty.BY_EXTENSION), IigsDisk.claim(FakeMediaFile("Ghosts.nib", size = 333_000)))
+    }
+
+    /** A hard disk at any size, a packed disk, or one without a size from the listing: its files say. */
+    @Test
+    fun aHardOrPackedDiskIsRead() {
+        val small = prodos(1_600, listOf(F("GAME", IigsDisk.TYPE_S16)))
+        assertEquals(Claim(iigs, Certainty.BY_SIGNATURE), claim("Small.hdv", small))
+        assertEquals("packed: its size says nothing", Claim(iigs, Certainty.BY_SIGNATURE), claim("Arkanoid.po", small, size = -1))
+        assertEquals("a ProDOS disk without IIgs files", Claim(ii, Certainty.BY_SHAPE),
+            claim("Big.po", prodos(hardDisk, listOf(F("PRODOS", 0xFF)))))
     }
 
     @Test
@@ -85,10 +102,10 @@ class IigsDiskTest {
             system = listOf(F("CLOCK", 0x06)))))
     }
 
+    /** A disk with no ProDOS volume to read: the II's by its name alone. */
     @Test
-    fun unreadableOrNonProdosDisksAreNot() {
-        assertFalse(hasIigsFiles("dos.dsk", ByteArray(143_360)))
-        assertFalse(hasIigsFiles("odd.nib", prodos(280, listOf(F("GAME", IigsDisk.TYPE_S16)))))
-        assertFalse(hasIigsFiles("short.po", ByteArray(100)))
+    fun unreadableOrNonProdosDisksAreTheIIsByName() {
+        assertEquals(Claim(ii, Certainty.BY_EXTENSION), claim("dos.dsk", ByteArray(143_360), size = -1))
+        assertEquals(Claim(ii, Certainty.BY_EXTENSION), claim("short.po", ByteArray(100), size = -1))
     }
 }

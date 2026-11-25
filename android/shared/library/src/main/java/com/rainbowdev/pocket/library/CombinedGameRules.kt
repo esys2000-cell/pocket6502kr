@@ -1,48 +1,49 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.DiskNames
-import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelGroup
-import com.rainbowdev.pocket.core.bootSlotFor
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
-import java.nio.channels.FileChannel
 
 /**
  * Several families' [GameRules] as one, for an app with them all. A file is
- * the family's whose booting drive takes its disk ([disks]; a zip's is only
- * known by reading it, see [forDisks]), else the first family's; a
- * model group or ROM is the family's that has it; a catalog's machine or a
- * kept group id is the first family's that knows it. One family's disks are
- * grouped, labelled and offered only among its own.
+ * the family's of the machine it's for ([FileMachines]: the folder's
+ * recognition, see [forFolder]; an unknown one's likely machine, else the
+ * first it's tied between); a model group or ROM is the family's that has it; a catalog's
+ * machine or a kept group id is the first family's that knows it. One
+ * family's disks are grouped, labelled and offered only among its own.
  */
 class CombinedGameRules(
-    private val families: List<Family>,
-    private val disks: DiskNames = DiskNames.BY_NAME
+    private val machines: FileMachines,
+    private val folder: FolderFiles = FolderFiles.BY_NAME
 ) : GameRules {
 
-    /** One family's rules, its drives (which say which files are its) and its model groups. */
-    class Family(val rules: GameRules, val slots: List<MediaSlot>, val groups: List<ModelGroup>)
+    private val families = machines.families
 
     init {
-        require(families.isNotEmpty()) { "No families" }
-        val ids = families.flatMap { family -> family.groups.map { it.id } }
+        val ids = families.flatMap { family -> family.models.groups.map { it.id } }
         require(ids.size == ids.toSet().size) { "Families share a model group id: $ids" }
     }
 
-    private fun ofFile(fileName: String): GameRules {
-        val disk = disks.of(fileName)
-        return (families.firstOrNull { disk != null && it.slots.bootSlotFor(disk) != null } ?: families.first()).rules
-    }
+    /** The machine [fileName] is for: the folder's answer, else what its name says. */
+    override fun machineOf(fileName: String): FileMachine = folder.machines[fileName]
+        ?: machines.machines(listOf(FileMachines.Looked(fileName, folder.disks.of(fileName), claims = null))).getValue(fileName)
+
+    private fun ofFile(fileName: String): GameRules = ofGroup(
+        when (val machine = machineOf(fileName)) {
+            is FileMachine.Known -> machine.group
+            is FileMachine.Unknown -> machine.likely ?: machine.tied.first()
+            is FileMachine.NotLooked -> machine.assumed
+        }
+    )
 
     private fun ofGroup(group: ModelGroup): GameRules =
-        families.firstOrNull { group in it.groups }?.rules ?: error("No family has the group ${group.id}")
+        families.firstOrNull { group in it.models.groups }?.rules ?: error("No family has the group ${group.id}")
 
     override val catalogAssets: List<String> = families.flatMap { it.rules.catalogAssets }
 
     override val naming: DiskNaming = Naming()
 
-    override fun forDisks(disks: DiskNames): GameRules = CombinedGameRules(families, disks)
+    override fun forFolder(folder: FolderFiles): GameRules = CombinedGameRules(machines, folder)
 
     override fun gamesGroupFor(fileName: String): ModelGroup = ofFile(fileName).gamesGroupFor(fileName)
 
@@ -50,11 +51,8 @@ class CombinedGameRules(
 
     override fun group(id: String): ModelGroup? = families.firstNotNullOfOrNull { it.rules.group(id) }
 
-    override fun groupBySize(fileName: String, size: Long): ModelGroup? = ofFile(fileName).groupBySize(fileName, size)
-
-    override fun groupByContents(fileName: String, channel: FileChannel): ModelGroup? =
-        ofFile(fileName).groupByContents(fileName, channel)
-
+    /** Each family [file] could be for, asked ([FileMachines.recognize]). */
+    override fun recognize(file: MediaFile): List<Claim> = machines.recognize(file)
 
     override fun startProblem(fileName: String, open: () -> InputStream): String? = ofFile(fileName).startProblem(fileName, open)
 

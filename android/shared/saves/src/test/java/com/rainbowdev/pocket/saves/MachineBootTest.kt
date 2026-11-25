@@ -3,11 +3,15 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
-import com.rainbowdev.pocket.core.HD
-import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.GameChoice
+import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelUse
+import com.rainbowdev.pocket.core.orbMachineUi
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
@@ -166,6 +170,24 @@ class MachineBootTest {
             assertEquals("Karateka.dsk", twoFamilies.drives.fileName(D1))
             assertEquals("the Kit's cartridge is kept for the Kit's next start", "Lode Runner.kit", twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
             assertTrue(twoFamilies.machine.alive)
+        }
+    }
+
+    /**
+     * A file two families' drives take (the Orb's and the Kit's `.crt`) goes in
+     * the drive of the machine its card is for, not the first family's.
+     */
+    @Test
+    fun aSharedFormatsGameGoesInItsOwnMachinesDrive() = runBlocking {
+        val both = ModelCatalog(OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, profileFormat = "orb-custom-profile")
+        val ui = orbMachineUi().copy(lastModels = LastModels.of(both, { null }, OrbModel.DEFAULT.storedId))
+        MachineRig(ui, slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            val name = "Blocks.crt"
+            twoFamilies.boot.bootGame(
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Blocks", setOf(name), group = KitModel.GROUP)
+            )
+            assertEquals("the Kit's port, not the Orb's", name, twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
+            assertFalse("the Orb's port stays empty", twoFamilies.drives.hasDisk(OrbSlots.CARTRIDGE.id))
         }
     }
 

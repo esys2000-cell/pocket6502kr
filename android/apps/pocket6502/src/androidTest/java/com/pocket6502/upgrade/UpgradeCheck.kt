@@ -175,8 +175,8 @@ class UpgradeCheck {
             ?: throw TourError("no card kept for ${seeded.picturedDisk}")
         if (!GamePictures.file(checkContext, rootKey, cardId).isFile) throw TourError("no picture for ${seeded.picturedDisk}'s card")
         val iigs = DocumentFile.fromTreeUri(checkContext, tree)?.findFile(IIGS_FOLDER) ?: throw TourError("no $IIGS_FOLDER folder")
-        val roms = store.edits(folderKey(tree, DocumentsContract.getDocumentId(iigs.uri))).roms
-        if (roms.values.toList() != listOf(seeded.romMark)) throw TourError("$IIGS_FOLDER's ROM choices are $roms, not ${seeded.romMarkTitle} on ${seeded.romMark}")
+        val roms = store.edits(folderKey(tree, DocumentsContract.getDocumentId(iigs.uri))).choices.values.mapNotNull { it.rom }
+        if (roms != listOf(seeded.romMark)) throw TourError("$IIGS_FOLDER's ROM choices are $roms, not ${seeded.romMarkTitle} on ${seeded.romMark}")
     }
 
     /** GameLibrary's key for a folder of the disk folder. */

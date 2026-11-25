@@ -18,8 +18,8 @@ class MachineReaders(private val families: List<Family>) {
         require(ids.size == ids.toSet().size) { "Families share a model group: $ids" }
     }
 
-    /** The readers of a game of [group]: its own machine's; none for a group no family has. */
-    fun of(group: ModelGroup): ProgramReaders = families.firstOrNull { group in it.groups }?.readers ?: NONE
+    /** The readers of a game of [group]: its own machine's; none for a group no family has, or a game whose machine is unknown (null). */
+    fun of(group: ModelGroup?): ProgramReaders = families.firstOrNull { group in it.groups }?.readers ?: NONE
 
     /**
      * For a saved START A PROGRAM, whose card's machine isn't known where

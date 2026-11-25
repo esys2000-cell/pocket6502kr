@@ -150,7 +150,9 @@ class HintKeysTest {
             // 2026-11-22: the ROM choice hints are shared, for any machine with ROMs to choose from
             "page_iigs_rom", "rom_iigs_two",
             // 2026-11-24 (feat/apple-catalog-models): the box's two hints are one, which explains SYS and AUTO
-            "page_starts_on", "page_rom_choice"
+            "page_starts_on", "page_rom_choice",
+            // 2026-11-25: MORE THAN ONE MACHINE (on test builds only): the STARTS ON box keeps one hint
+            "page_machine_choice"
         )
     }
 }

@@ -238,7 +238,7 @@ class C64MachineTest {
     @Test
     fun driveEightSwapsDisksAndTheOptionsAreTheMachines() {
         val ready = ready(mapOf(DRIVE_8.id to DISK))
-        assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64")), ready.swap)
+        assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64", "nib")), ready.swap)
         assertEquals(
             mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled", "vice_drive_sound_emulation" to "disabled"),
             ready.options

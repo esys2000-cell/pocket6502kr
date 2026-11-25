@@ -108,7 +108,7 @@ internal object HintCatalogScreens {
             target = HintTarget.PAGE_STARTS_ON,
             title = "WHAT IT STARTS ON",
             text = "SYS is the model in SYS → MODEL. AUTO means Pocket6502 uses pre-determined metadata to select " +
-                "the most compatible model. Tap to choose another model or ROM for this game.",
+                "the most compatible model. Tap to choose another machine, model or ROM for this game.",
             gesture = HintGesture.TAP
         ),
         HintSpec(

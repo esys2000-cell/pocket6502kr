@@ -107,6 +107,83 @@ object TestMedia {
 
     private fun sectorOffset(track: Int, sector: Int) = ((1 until track).sumOf(::sectorsIn) + sector) * 256
 
+    // ---- .nib: a 1541 disk as nibtools' nibread dumps it, raw GCR a track at a time ----
+
+    /**
+     * [d64]'s disk as a nibbler reads it off a real 1541 (nibtools' `.nib`,
+     * read by its `read_nib`): the header `MNIB-1541-RAW`, then each track's
+     * GCR as the drive writes it (sync, header block, gap, sync, data block,
+     * gap, for each sector), one turn of the disk repeated to fill the
+     * [NIB_TRACK] bytes a dump keeps of it.
+     */
+    fun nib(d64: ByteArray): ByteArray {
+        val bam = sectorOffset(DIRECTORY_TRACK, 0)
+        val id1 = d64[bam + 0xA2].toInt() and 0xFF
+        val id2 = d64[bam + 0xA3].toInt() and 0xFF
+        val out = ByteArrayOutputStream()
+        val header = ByteArray(0x100)
+        "MNIB-1541-RAW".toByteArray(Charsets.US_ASCII).copyInto(header)
+        header[13] = NIB_VERSION
+        for (track in 1..TRACKS) {
+            header[0x10 + (track - 1) * 2] = (track * 2).toByte()
+            header[0x11 + (track - 1) * 2] = densityOf(track).toByte()
+        }
+        out.write(header)
+        for (track in 1..TRACKS) {
+            val turn = ByteArrayOutputStream()
+            for (sector in 0 until sectorsIn(track)) {
+                turn.write(ByteArray(SYNC) { 0xFF.toByte() })
+                turn.write(gcr(byteArrayOf(0x08, (sector xor track xor id1 xor id2).toByte(), sector.toByte(), track.toByte(),
+                    id2.toByte(), id1.toByte(), 0x0F, 0x0F)))
+                turn.write(ByteArray(HEADER_GAP) { GCR_GAP })
+                turn.write(ByteArray(SYNC) { 0xFF.toByte() })
+                val data = d64.copyOfRange(sectorOffset(track, sector), sectorOffset(track, sector) + 256)
+                val sum = data.fold(0) { x, b -> x xor (b.toInt() and 0xFF) }
+                turn.write(gcr(byteArrayOf(0x07) + data + byteArrayOf(sum.toByte(), 0, 0)))
+                turn.write(ByteArray(SECTOR_GAP) { GCR_GAP })
+            }
+            // The rest of the turn is gap, as the drive leaves it.
+            val one = turn.toByteArray().let { it + ByteArray(TRACK_BYTES[densityOf(track)] - it.size) { GCR_GAP } }
+            out.write(ByteArray(NIB_TRACK) { one[it % one.size] })
+        }
+        return out.toByteArray()
+    }
+
+    /** Four bytes to five, each nibble its 5-bit GCR code, as the 1541 writes them. */
+    private fun gcr(bytes: ByteArray): ByteArray {
+        require(bytes.size % 4 == 0) { "GCR takes four bytes at a time" }
+        val out = ByteArrayOutputStream()
+        for (group in bytes.toList().chunked(4)) {
+            var bits = 0L
+            for (b in group) {
+                val v = b.toInt() and 0xFF
+                bits = (bits shl 10) or (GCR[v shr 4].toLong() shl 5) or GCR[v and 0x0F].toLong()
+            }
+            for (k in 4 downTo 0) out.write(((bits shr (8 * k)) and 0xFF).toInt())
+        }
+        return out.toByteArray()
+    }
+
+    /** The 1541's speed zone for [track]: 3 on the outer tracks, 0 on the inner ones. */
+    private fun densityOf(track: Int) = when {
+        track <= 17 -> 3
+        track <= 24 -> 2
+        track <= 30 -> 1
+        else -> 0
+    }
+
+    /** nibtools' NIB_TRACK_LENGTH: what a dump keeps of each track, more than one turn. */
+    private const val NIB_TRACK = 0x2000
+    private const val NIB_VERSION: Byte = 3
+    private const val SYNC = 5
+    private const val HEADER_GAP = 9
+    private const val SECTOR_GAP = 8
+    /** A gap's byte, as the 1541 writes it between blocks. */
+    private const val GCR_GAP: Byte = 0x55
+    /** One turn of a track at each speed zone, in bytes (zone 0 to 3). */
+    private val TRACK_BYTES = listOf(6_250, 6_666, 7_142, 7_692)
+    private val GCR = intArrayOf(0x0A, 0x0B, 0x12, 0x13, 0x0E, 0x0F, 0x16, 0x17, 0x09, 0x19, 0x1A, 0x1B, 0x0D, 0x1D, 0x1E, 0x15)
+
     // ---- .zip: media the app unpacks for VICE ----
 
     /** A zip of [media] as [name], after a file that isn't media. */

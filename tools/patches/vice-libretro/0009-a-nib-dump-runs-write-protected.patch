@@ -1,0 +1,50 @@
+Write-protect the G64 a .nib dump is run from.
+
+VICE runs a nibtools dump (a .nib, MNIB-1541-RAW) from a G64 that
+nib_convert writes into the core's temporary folder, at the start, on a
+disk swap, from an .m3u and from a zip. A game's writes to that disk
+(high scores, saved games) went into the copy and were lost with it,
+the game told they'd worked.
+
+nib_convert now leaves its G64 read-only, so VICE attaches it
+write-protected and the game is told so, as a real 1541 tells it of a
+write-protected disk. Pocket6502 says why WRITE PROTECT stays ON for a
+.nib, as it does for a zipped disk. Since the copy is read-only, the last
+conversion's is removed before the next is written.
+
+diff --git a/libretro/libretro-glue.c b/libretro/libretro-glue.c
+index 87acd532c..8d028cc9b 100644
+--- a/libretro/libretro-glue.c
++++ b/libretro/libretro-glue.c
+@@ -7,6 +7,10 @@ extern retro_log_printf_t log_cb;
+ 
+ #include "archdep.h"
+ 
++#ifndef _WIN32
++#include <sys/stat.h>
++#endif
++
+ /* Misc */
+ int sensible_strcmp(char *a, char *b)
+ {
+@@ -1172,6 +1176,9 @@ int nib_convert(char *in, char *out)
+ 	snprintf(inname, sizeof(inname), "%s", local_to_utf8_string_alloc(in));
+ 	snprintf(outname, sizeof(outname), "%s", local_to_utf8_string_alloc(out));
+ 
++	/* The last conversion's copy is read-only (below): gone first, so this one can be written. */
++	remove(outname);
++
+ 	/* convert */
+ 	if (compare_extension((unsigned char *)inname, (unsigned char *)"NIB"))
+ 	{
+@@ -1195,6 +1202,10 @@ int nib_convert(char *in, char *out)
+ 	{
+ 		if(skip_halftracks) track_inc = 2;
+ 		if(!(write_g64(outname, track_buffer, track_density, track_length))) return 0;
++#ifndef _WIN32
++		/* A game's writes to the copy would be lost with it: read-only, so the drive is write-protected. */
++		chmod(outname, S_IRUSR | S_IRGRP | S_IROTH);
++#endif
+ 	}
+ 
+ 	return 1;

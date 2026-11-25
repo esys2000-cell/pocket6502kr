@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.design.components.PocketDrum
 import com.rainbowdev.pocket.design.components.PopupButton
@@ -33,19 +34,23 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
- * What a game starts on, as its page shows it: the MODEL and ROM choices
- * with what each comes to. [models] is empty for a group of one model
- * (no MODEL drum); [roms] is empty for a game with no ROM choices.
+ * What a game starts on, as its page shows it: the MACHINE, MODEL and ROM
+ * choices with what each comes to. MACHINE is there when its files could be
+ * more than one machine's; [models] is empty for a group of one model, or
+ * while the machine is unknown (no MODEL drum); [roms] is empty for a game
+ * with no ROM choices.
  */
 internal class StartsOn(
+    /** The card's machine, and why ([CardMachine]): MACHINE's stops are its candidates. */
+    val card: CardMachine,
     /** The group's models, in SYS → MODEL's order. */
     val models: List<MachineModel>,
     /** The one chosen on the page, else the default: the catalog's ([catalogModel]), else SYS → MODEL's. */
     val model: GameChoice<MachineModel>,
     /** The model its catalog says it needs (of SYS's TV standard); null when it names none. */
     val catalogModel: MachineModel? = null,
-    /** The model BOOT starts it on now. */
-    val startsOn: MachineModel,
+    /** The model BOOT starts it on now; null while its machine is unknown. */
+    val startsOn: MachineModel?,
     /** The ROMs it can start on, in AUTO's order. */
     val roms: List<RomChoice>,
     /** The one chosen on the page, else AUTO. */
@@ -55,8 +60,26 @@ internal class StartsOn(
     /** The files in the ROM folder that give a ROM on [startsOn], any one enough. */
     private val romFiles: (RomChoice) -> List<String>
 ) {
-    val hasModels: Boolean get() = models.size > 1
+    val hasMachines: Boolean get() = card.canChoose
+    val hasModels: Boolean get() = models.size > 1 && startsOn != null
     val hasRoms: Boolean get() = roms.isNotEmpty()
+
+    /** MACHINE's stops after AUTO: the machines its files could be for. */
+    val machines: List<ModelGroup> get() = card.candidates
+
+    /** The machine chosen on the page, else AUTO. */
+    val machine: GameChoice<ModelGroup>
+        get() = if (card is CardMachine.Chosen) GameChoice.Own(card.group) else GameChoice.Default
+
+    /** What AUTO starts it on and why; a chosen machine needs no words. */
+    val machineCaption: String?
+        get() = when (card) {
+            is CardMachine.Chosen -> null
+            is CardMachine.Named -> "AUTO starts it on the ${card.group.title}, which its catalog names"
+            is CardMachine.Recognized -> "AUTO starts it on the ${card.group.title}, as its files say"
+            is CardMachine.Assumed -> "AUTO starts it on the ${card.group.title}"
+            is CardMachine.Unknown -> "Its files fit more than one machine, so BOOT asks which"
+        }
 
     /** The MODEL drum's default stop: AUTO when the catalog names the game's model (Pocket6502 picks it), else SYS. */
     val modelDefault: String get() = if (catalogModel != null) AUTO else SYS
@@ -75,9 +98,10 @@ internal class StartsOn(
     /** Which model the default starts it on, and why; a chosen model needs no words. */
     val modelCaption: String?
         get() = when (model) {
-            GameChoice.Default ->
-                if (catalogModel != null) "AUTO starts it on the ${startsOn.label}, which every version of this game runs on"
-                else "Starts on the ${startsOn.label}, the model chosen in SYS → MODEL"
+            GameChoice.Default -> startsOn?.let { on ->
+                if (catalogModel != null) "AUTO starts it on the ${on.label}, which every version of this game runs on"
+                else "Starts on the ${on.label}, the model chosen in SYS → MODEL"
+            }
             is GameChoice.Own -> null
         }
 
@@ -97,6 +121,9 @@ private fun either(files: List<String>): String =
 /** The drums' default stops: SYS follows SYS → MODEL; AUTO is Pocket6502's pick, the model the game's catalog names or the ROM it chooses. */
 private const val SYS = "SYS"
 private const val AUTO = "AUTO"
+
+/** A card's machine when nothing told it apart (MR-c), on its tag and its page. */
+internal const val UNKNOWN = "UNKNOWN"
 
 /**
  * The box on a game's page that says what BOOT starts it on, a line for
@@ -140,12 +167,22 @@ internal fun StartsOnBox(starts: StartsOn, onOpen: () -> Unit) {
     }
 }
 
-/** The box's lines, title and value: MODEL for a group of models, ROM for a game with ROM choices. */
+/**
+ * The box's lines, title and value: MACHINE for files more than one machine
+ * takes, MODEL for a group of models, ROM for a game with ROM choices.
+ */
 private fun choiceRows(starts: StartsOn): List<Pair<String, String>> = listOfNotNull(
-    ("MODEL" to when (starts.model) {
-        GameChoice.Default -> "${starts.modelDefault} · ${starts.startsOn.label}"
-        is GameChoice.Own -> starts.startsOn.label
-    }).takeIf { starts.hasModels },
+    ("MACHINE" to when (val card = starts.card) {
+        is CardMachine.Chosen -> "${card.group.title} · YOUR PICK"
+        is CardMachine.Unknown -> "$AUTO · $UNKNOWN"
+        is CardMachine.Decided -> "$AUTO · ${card.group.title}"
+    }).takeIf { starts.hasMachines },
+    starts.startsOn?.let { on ->
+        "MODEL" to when (starts.model) {
+            GameChoice.Default -> "${starts.modelDefault} · ${on.label}"
+            is GameChoice.Own -> on.label
+        }
+    }?.takeIf { starts.hasModels },
     starts.romNote.let { note ->
         "ROM" to when {
             note == null -> AUTO
@@ -163,7 +200,8 @@ private val ROW_STYLE = TextStyle(
 private val ROW_GAP = 2.dp
 
 /**
- * The drums for what a game starts on: MODEL (SYS, or AUTO for a model its catalog names, then the group's models)
+ * The drums for what a game starts on: MACHINE (AUTO, then the machines its
+ * files could be for), MODEL (SYS, or AUTO for a model its catalog names, then the group's models)
  * and ROM (AUTO, then its ROMs), each with what it comes to under it. A
  * choice is kept as soon as its drum comes to rest; DONE (or outside the
  * popup) closes it. [onStep] is each stop's click.
@@ -171,6 +209,7 @@ private val ROW_GAP = 2.dp
 @Composable
 internal fun StartsOnDialog(
     starts: StartsOn,
+    onMachine: (GameChoice<ModelGroup>) -> Unit,
     onModel: (GameChoice<MachineModel>) -> Unit,
     onRom: (GameChoice<RomChoice>) -> Unit,
     onStep: () -> Unit,
@@ -181,6 +220,17 @@ internal fun StartsOnDialog(
         // Centred as a pair in the popup's full width.
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            if (starts.hasMachines) {
+                PocketDrum(
+                    title = "MACHINE",
+                    stops = listOf(GameChoice.Default) + starts.machines.map { GameChoice.Own(it) },
+                    selected = starts.machine,
+                    label = { it.label(AUTO, ModelGroup::title) },
+                    onStep = onStep,
+                    onSettle = onMachine,
+                    modifier = Modifier.weight(1f, fill = false).widthIn(max = DRUM_WIDTH)
+                )
+            }
             if (starts.hasModels) {
                 PocketDrum(
                     title = "MODEL",
@@ -206,6 +256,9 @@ internal fun StartsOnDialog(
         }
         // Each drum's caption keeps its room, said or not, so the popup
         // stays one size as the drums turn.
+        if (starts.hasMachines) {
+            Caption(starts.machineCaption.orEmpty(), lines = MACHINE_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
+        }
         if (starts.hasModels) {
             Caption(starts.modelCaption.orEmpty(), lines = MODEL_CAPTION_LINES, color = PocketTheme.colors.PhosphorMuted)
         }
@@ -233,6 +286,8 @@ private fun Caption(text: String, lines: Int, color: Color) {
         lineHeight = 12.sp, minLines = lines, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
 }
 
+/** Room under MACHINE for its caption, wrapped on a narrow screen. */
+private const val MACHINE_CAPTION_LINES = 2
 /** Room under MODEL for its caption, wrapped on a narrow screen. */
 private const val MODEL_CAPTION_LINES = 2
 /** Room under ROM for its longest words, a missing ROM's notice with its files. */

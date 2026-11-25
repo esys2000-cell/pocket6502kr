@@ -2,9 +2,7 @@ package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.KitModel
-import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.OrbModel
-import com.rainbowdev.pocket.core.OrbSlots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -14,14 +12,7 @@ import java.io.InputStream
 /** The Orb's and the Kit's game rules in one app ([CombinedGameRules]). */
 class CombinedGameRulesTest {
 
-    private val orb = ORB_GAMES
-    private val kit = KIT_GAMES
-    private val rules = CombinedGameRules(
-        listOf(
-            CombinedGameRules.Family(orb, OrbSlots.ALL, OrbModel.CATALOG.groups),
-            CombinedGameRules.Family(kit, KitSlots.ALL, KitModel.CATALOG.groups)
-        )
-    )
+    private val rules = CombinedGameRules(ORB_AND_KIT_FILES)
 
     @Test
     fun aFileIsTheFamilysWhoseBootingDriveTakesItElseTheFirsts() {
@@ -36,12 +27,32 @@ class CombinedGameRulesTest {
     /** A zip is the family's of the disk read inside it; one not read is the first family's. */
     @Test
     fun aZipIsTheFamilysOfItsDisk() {
-        val folder = rules.forDisks(DiskNames(mapOf("Blocks.zip" to "Blocks.kit")))
+        val folder = rules.forFolder(FolderFiles(DiskNames(mapOf("Blocks.zip" to "Blocks.kit")), emptyMap()))
         assertEquals(KitModel.GROUP, folder.gamesGroupFor("Blocks.zip"))
         assertEquals(KitModel.GROUP, folder.gamesGroupFor("Blocks.kit.gz"))
         assertEquals(OrbModel.MARK_GROUP, rules.gamesGroupFor("Blocks.zip"))
         assertEquals(OrbModel.MARK_GROUP, folder.gamesGroupFor("Other.zip"))
         assertEquals(listOf(listOf(0, 2), listOf(1)), folder.naming.groups(listOf("Blocks.zip", "Lode.dsk", "Blocks 2.kit")))
+    }
+
+    /** A file two families' drives take follows the machine it was recognised as, not the first family. */
+    @Test
+    fun aSharedFormatsFileIsTheFamilysOfTheMachineItWasRecognisedAs() {
+        val kits = FileMachine.Known(KitModel.GROUP, Certainty.BY_SIGNATURE, CRT_CANDIDATES)
+        val folder = rules.forFolder(FolderFiles(DiskNames.BY_NAME, mapOf("Blocks.crt" to kits)))
+        assertEquals("kit title", folder.naming.displayTitle("Blocks.crt"))
+        assertEquals(kits, folder.machineOf("Blocks.crt"))
+        assertEquals("not looked at yet: the first family's, as before", "orb title", rules.naming.displayTitle("Blocks.crt"))
+        assertEquals(FileMachine.NotLooked(OrbModel.MARK_GROUP, CRT_CANDIDATES), rules.machineOf("Blocks.crt"))
+    }
+
+    /** An unknown file is named by its likely machine's family, else its first candidate's. */
+    @Test
+    fun anUnknownFileIsNamedByItsLikelyMachinesFamily() {
+        fun named(likely: com.rainbowdev.pocket.core.ModelGroup?) = rules.forFolder(FolderFiles(DiskNames.BY_NAME,
+            mapOf("Gems.crt" to FileMachine.Unknown(CRT_CANDIDATES, CRT_CANDIDATES, likely)))).naming.displayTitle("Gems.crt")
+        assertEquals("kit title", named(KitModel.GROUP))
+        assertEquals("orb title", named(null))
     }
 
     /** Each family groups only its own disks, and the groups point into the folder's whole list. */
@@ -58,7 +69,6 @@ class CombinedGameRulesTest {
         assertNull(rules.naming.guessBoot(emptyList()))
     }
 
-
     @Test
     fun aCatalogsMachineIsTheFamilysThatKnowsIt() {
         assertEquals(KitModel.GROUP, rules.groupNamed("Kit"))
@@ -69,9 +79,14 @@ class CombinedGameRulesTest {
 
     @Test
     fun familiesSharingAGroupIdAreRefused() {
-        val twice = CombinedGameRules.Family(kit, KitSlots.ALL, OrbModel.CATALOG.groups)
+        val twice = FileMachines.Family(KIT_GAMES, OrbModel.CATALOG)
         assertThrows(IllegalArgumentException::class.java) {
-            CombinedGameRules(listOf(CombinedGameRules.Family(orb, OrbSlots.ALL, OrbModel.CATALOG.groups), twice))
+            CombinedGameRules(FileMachines(listOf(FileMachines.Family(ORB_GAMES, OrbModel.CATALOG), twice)))
         }
+    }
+
+    private companion object {
+        /** A `.crt`'s machines: both the Orb's (its cartridge port) and the Kit. */
+        val CRT_CANDIDATES = listOf(OrbModel.MARK_GROUP, OrbModel.GRAND_GROUP, KitModel.GROUP)
     }
 }

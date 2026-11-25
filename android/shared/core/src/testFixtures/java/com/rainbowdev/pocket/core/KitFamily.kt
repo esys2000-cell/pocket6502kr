@@ -11,9 +11,12 @@ package com.rainbowdev.pocket.core
 val KIT_TERMS = MachineTerms(machine = "Kit", machineInFull = "Kit One")
 
 object KitSlots {
-    /** A cartridge port: the Kit's only drive. */
+    /**
+     * A cartridge port: the Kit's only drive. It takes the Orb's `.crt` too, as
+     * machines of one maker share a format: a file two families' drives take.
+     */
     val CARTRIDGE = MediaSlot(
-        SlotId(20), MediaKind.CARTRIDGE, "K", setOf("kit"), boots = true, onlyAtStart = true,
+        SlotId(20), MediaKind.CARTRIDGE, "K", setOf("kit", "crt"), boots = true, onlyAtStart = true,
         hasLight = false, takesWriteProtect = false, maxBytes = 1024L * 1024, filePrefix = "_k", unnamedFile = "cart.kit"
     )
 

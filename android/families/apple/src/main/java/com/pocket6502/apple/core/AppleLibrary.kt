@@ -6,6 +6,7 @@ import com.rainbowdev.pocket.core.storage.FormatUpgrade
 import com.rainbowdev.pocket.library.DiskFile
 import com.rainbowdev.pocket.library.FileType
 import com.rainbowdev.pocket.library.GameRules
+import com.rainbowdev.pocket.library.MediaFile
 import com.rainbowdev.pocket.library.ProgramReader
 import com.rainbowdev.pocket.library.ProgramReaders
 import com.rainbowdev.pocket.library.SnapshotCodec
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.InputStream
-import java.nio.channels.FileChannel
 
 /**
  * Pocket6502's library ([GameRules]): IIgs games start on the IIgs, and
@@ -35,11 +35,8 @@ object AppleLibrary {
 
         override fun group(id: String) = AppleModel.CATALOG.groups.firstOrNull { it.id == id }
 
-        override fun groupBySize(fileName: String, size: Long) =
-            AppleModel.IIGS_GROUP.takeIf { IigsDisk.isThreeAndAHalf(fileName, size) }
-
-        override fun groupByContents(fileName: String, channel: FileChannel) =
-            AppleModel.IIGS_GROUP.takeIf { IigsDisk.hasIigsFiles(fileName, channel) }
+        /** Which Apple, by its size, or a hard or packed disk's files ([IigsDisk.claim]). */
+        override fun recognize(file: MediaFile) = listOf(IigsDisk.claim(file))
 
         override fun gamesGroupFor(fileName: String): ModelGroup = AppleModel.CATALOG.gamesGroup
 

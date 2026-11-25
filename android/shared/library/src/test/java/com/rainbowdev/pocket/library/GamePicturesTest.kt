@@ -18,12 +18,7 @@ class GamePicturesTest {
     val temp = TemporaryFolder()
 
     private val slots = OrbSlots.ALL + KitSlots.ALL
-    private val rules = CombinedGameRules(
-        listOf(
-            CombinedGameRules.Family(ORB_GAMES, OrbSlots.ALL, OrbModel.CATALOG.groups),
-            CombinedGameRules.Family(KIT_GAMES, KitSlots.ALL, KitModel.CATALOG.groups)
-        )
-    )
+    private val rules = CombinedGameRules(ORB_AND_KIT_FILES)
     private val docs = FakeDiskFolder("Games/Lode.dsk", "Games/Blocks.kit", "Games/notes.txt", "Zips/Gems.zip")
     private val store by lazy {
         LibraryStore(
@@ -33,7 +28,7 @@ class GamePicturesTest {
         )
     }
 
-    private fun find(path: String) = GamePictures.find(docs, path, DiskCatalog(emptyMap(), emptyMap()), store, rules, TEST_ROM_CHOICES, OrbModel.CATALOG, slots)
+    private fun find(path: String) = GamePictures.find(docs, path, DiskCatalog(emptyMap(), emptyMap()), store, rules, ORB_AND_KIT_FILES, TEST_ROM_CHOICES, OrbModel.CATALOG, slots)
 
     private fun disksOf(lookup: GamePictures.Lookup) =
         (lookup as GamePictures.Lookup.Found).target.game.presentDisks.map { it.fileName }

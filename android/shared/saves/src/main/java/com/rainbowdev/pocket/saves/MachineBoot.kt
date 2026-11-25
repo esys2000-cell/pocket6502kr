@@ -318,8 +318,9 @@ class MachineBoot(
         roms.ensure(model, withMedia, romChoice, if (romChoice != null) "This game runs on ${romChoice.title}. Missing: " else prefix)
 
     /**
-     * BOOT a game: puts the disk in the booting slot that takes it
-     * ([bootSlotFor]: a floppy's, a hard disk's), takes out disks of
+     * BOOT a game: puts the disk in the booting slot of the game's machine
+     * that takes it ([bootSlotFor]: a floppy's, a hard disk's; another
+     * machine's drive may take the same format), takes out disks of
      * other games from the machine's other drives (those not in
      * [GameBoot.keepDrives]; another family's drives keep theirs),
      * then restarts the machine, or starts it if it isn't running. A hard
@@ -328,14 +329,14 @@ class MachineBoot(
      * are named after it whatever is swapped in.
      */
     suspend fun bootGame(request: GameBoot) {
-        val slot = request.disk?.let(drives.slots::bootSlotFor)
-            ?: return ui.report("${request.name} can't be started: this machine has no drive for it.")
-        val drive = slot.id
         // The machine follows the game ([LastModels.forGame]): its own model,
         // which stays the game's, else its group's. Switching engines stops
         // the old machine first, so the new disk isn't put in a drive that
         // can't take it (an 800K disk in AppleWin's Disk II).
         val model = machineUi.current.lastModels.forGame(request.group, request.model, request.catalogModel)
+        val slot = request.disk?.let(model.slots::bootSlotFor)
+            ?: return ui.report("${request.name} can't be started: this machine has no drive for it.")
+        val drive = slot.id
         // The game's own model, or its catalog's, is the game's: SYS → MODEL stays what other games start on.
         val gamesOwn = request.model == GameChoice.Own(model) || (request.model == GameChoice.Default && model == request.catalogModel)
         val use = if (gamesOwn) ModelUse.GROUPS_UNCHANGED else ModelUse.GROUPS_FROM_NOW_ON

@@ -74,7 +74,7 @@ class LibraryCheck {
     }
 
     /**
-     * A IIgs disk the catalog doesn't know gets its tag once its page has
+     * A IIgs disk the catalog doesn't know gets its tag once UPDATE has
      * looked at what's on it, and keeps it when the folder's file says so the
      * way 0.9.0 wrote it.
      */
@@ -408,8 +408,8 @@ class LibraryCheck {
     private fun romChoices(): Set<RomChoice> =
         File(checkContext.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
-                EditsCodec(appleReaders).decode(file.readText()).roms
-                    .map { (id, label) -> RomChoice(file.name, id, label) }
+                EditsCodec(appleReaders).decode(file.readText()).choices
+                    .mapNotNull { (id, chosen) -> chosen.rom?.let { label -> RomChoice(file.name, id, label) } }
             }
 
     /** The edits are saved in the background: waits until [ready] says the kept choices are [what]. */

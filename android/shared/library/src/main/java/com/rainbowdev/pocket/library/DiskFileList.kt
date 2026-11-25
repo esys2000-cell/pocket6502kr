@@ -54,7 +54,9 @@ import com.rainbowdev.pocket.media.holds
  */
 class DiskFileList(
     val subfolders: List<DiskDocument>,
+    /** Every file of the folder; those no machine in the app plays ([playable] false) show muted. */
     val files: List<DiskDocument>,
+    val playable: (DiskDocument) -> Boolean,
     val canGoBack: Boolean,
     /** A disk tapped: into the target drive, or to whatever it's being chosen for. */
     val onOpenFile: (DiskDocument) -> Unit,
@@ -187,6 +189,7 @@ internal fun DiskFileListPane(
                         val doc = list.files[index]
                         val isCurrent = !downloading && drives.holds(doc.name)
                         val isSelected = selection != null && doc.documentId in selection.selected
+                        val playable = list.playable(doc)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -196,11 +199,15 @@ internal fun DiskFileListPane(
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TypeBadge(doc.extension, badgeStyle, badgeWidth)
+                            TypeBadge(doc.extension, badgeStyle, badgeWidth, muted = !playable)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = doc.name.substringBeforeLast('.'),
-                                color = if (isCurrent) colors.Phosphor else colors.PhosphorBright,
+                                color = when {
+                                    !playable -> colors.PhosphorMuted
+                                    isCurrent -> colors.Phosphor
+                                    else -> colors.PhosphorBright
+                                },
                                 fontSize = 13.sp,
                                 fontFamily = PocketTheme.fontFamily,
                                 maxLines = 1,
@@ -221,7 +228,7 @@ internal fun DiskFileListPane(
             }
         } else if (hasDiskFolder) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No game files found", color = colors.PhosphorMuted, fontSize = 13.sp, fontFamily = PocketTheme.fontFamily)
+                Text("This folder is empty", color = colors.PhosphorMuted, fontSize = 13.sp, fontFamily = PocketTheme.fontFamily)
             }
         } else {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -323,13 +330,13 @@ private fun BackRow(onBack: () -> Unit) {
     }
 }
 
-/** A disk row's type badge, in [style], [width] wide. */
+/** A file row's type badge, in [style], [width] wide; [muted] for a file no machine in the app plays. */
 @Composable
-private fun TypeBadge(extension: String, style: TextStyle, width: Dp) {
+private fun TypeBadge(extension: String, style: TextStyle, width: Dp, muted: Boolean = false) {
     val colors = PocketTheme.colors
     Text(
         text = extension.uppercase(),
-        color = when (extension) {
+        color = if (muted) colors.PhosphorMuted else when (extension) {
             "hdv" -> colors.DiskHdv
             "woz" -> colors.DiskWoz
             "2mg", "2img" -> colors.Disk2mg

@@ -1,6 +1,7 @@
 package com.pocket6502.check
 
 import android.content.Context
+import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleSlots
 import com.pocket6502.apple.input.AppleKeyboardFamily
 import com.pocket6502.screenshots.TourError
@@ -55,10 +56,11 @@ object Saved090 {
     }
 
     /**
-     * Rewrites the library's check of [fileName] (which machine its contents
-     * are for) as 0.9.0 kept it: `"iigsChecks": {name: {"s": size, "iigs": true}}`
-     * in place of this build's `groupChecks`, and no format version, in each
-     * folder's file that has it.
+     * Rewrites the library's recognition of [fileName] (which machine its
+     * contents are for) as 0.9.0 kept it: `"iigsChecks": {name: {"s": size,
+     * "iigs": true}}` (true when the IIgs claimed it) in place of this
+     * build's `recognitions`, and no format version, in each folder's file
+     * that has it.
      */
     fun rewriteIigsCheck(context: Context, fileName: String) {
         val snapshots = File(context.filesDir, LIBRARY_DIR)
@@ -66,20 +68,22 @@ object Saved090 {
         var found = 0
         for (file in snapshots) {
             val json = Json.parseToJsonElement(file.readText()).jsonObject
-            val checks = json["groupChecks"] as? JsonObject ?: continue
-            val check = checks[fileName] as? JsonObject ?: continue
+            val recognitions = json["recognitions"] as? JsonObject ?: continue
+            val recognition = recognitions[fileName] as? JsonObject ?: continue
+            val claims = recognition["c"]?.jsonArray.orEmpty().map { it.jsonObject }
             val old = buildJsonObject {
-                put("s", check.getValue("s").jsonPrimitive.long)
-                put("iigs", "g" in check)
+                put("s", recognition.getValue("s").jsonPrimitive.long)
+                put("iigs", claims.any { it["g"]?.jsonPrimitive?.content == AppleModel.IIGS_GROUP.id })
             }
             val iigsChecks = (json["iigsChecks"] as? JsonObject ?: JsonObject(emptyMap())) + (fileName to old)
             val rewritten = JsonObject(
-                json - "schemaVersion" + ("groupChecks" to JsonObject(checks - fileName)) + ("iigsChecks" to JsonObject(iigsChecks))
+                json - "schemaVersion" - "recognitions" + ("groupChecks" to JsonObject(emptyMap())) +
+                    ("iigsChecks" to JsonObject(iigsChecks))
             )
             file.writeText(rewritten.toString())
             found++
         }
-        if (found == 0) throw TourError("no folder of the library has a check of $fileName")
+        if (found == 0) throw TourError("no folder of the library has a recognition of $fileName")
     }
 
     /**

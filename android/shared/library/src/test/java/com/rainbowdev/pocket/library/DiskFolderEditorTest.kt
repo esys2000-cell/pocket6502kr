@@ -74,7 +74,7 @@ class DiskFolderEditorTest {
         build("")
         val games = build("Games")
         val ultima = build("Games/Ultima")
-        store.saveEdits(ultima, LibraryEdits(renames = mapOf("card:u1.dsk" to "Ultima I")))
+        store.saveEdits(ultima, LibraryEdits(choices = mapOf("card:u1.dsk" to CardChoices(name = "Ultima I"))))
         givePicture(ultima, "card:u1.dsk")
         givePicture(games, "card:karateka.dsk")
 
@@ -89,7 +89,7 @@ class DiskFolderEditorTest {
         val moved = store.snapshot(newUltima)!!
         assertEquals(listOf("Old Games", "Ultima"), moved.path)
         assertEquals(listOf("u1.dsk" to docs.idOf("Old Games/Ultima/u1.dsk"), "u2.dsk" to docs.idOf("Old Games/Ultima/u2.dsk")), moved.files)
-        assertEquals("Ultima I", store.edits(newUltima).renames["card:u1.dsk"])
+        assertEquals("Ultima I", store.edits(newUltima).of("card:u1.dsk").name)
         assertTrue(picture(newUltima, "card:u1.dsk").exists())
         assertTrue(picture(key("Old Games"), "card:karateka.dsk").exists())
         assertEquals(listOf("Empty", "Ultima"), store.snapshot(key("Old Games"))!!.folders.map { it.first }.sorted())
@@ -172,7 +172,7 @@ class DiskFolderEditorTest {
         val ultima = build("Games/Ultima")
         val other = build("Other")
         givePicture(ultima, "card:u1.dsk")
-        store.saveEdits(ultima, LibraryEdits(renames = mapOf("card:u1.dsk" to "Ultima I")))
+        store.saveEdits(ultima, LibraryEdits(choices = mapOf("card:u1.dsk" to CardChoices(name = "Ultima I"))))
 
         assertNull(editor.delete(listOf(child("Games"), child("choplifter.dsk")), root, emptyList()))
 
@@ -194,14 +194,14 @@ class DiskFolderEditorTest {
         val games = build("Games")
         store.saveEdits(games, LibraryEdits(
             cards = mapOf("karateka.dsk" to "local:/k"),
-            renames = mapOf("local:/k" to "Karate", "lode" to "Lode Runner")
+            choices = mapOf("local:/k" to CardChoices(name = "Karate"), "lode" to CardChoices(name = "Lode Runner"))
         ))
         givePicture(games, "local:/k")
 
         assertNull(editor.delete(listOf(child("Games/karateka.dsk")), place("Games"), emptyList()))
 
         assertEquals("the card went with its only file; a catalog game's name stays",
-            LibraryEdits(renames = mapOf("lode" to "Lode Runner")), store.edits(games))
+            LibraryEdits(choices = mapOf("lode" to CardChoices(name = "Lode Runner"))), store.edits(games))
         assertFalse("its picture went too", picture(games, "local:/k").exists())
     }
 
