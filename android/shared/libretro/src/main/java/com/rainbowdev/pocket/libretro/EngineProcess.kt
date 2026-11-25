@@ -21,6 +21,13 @@ interface EngineProcess {
     /** Starts the process's emulator thread; returns at once. */
     fun run()
     fun setPaused(paused: Boolean)
+    /**
+     * While paused, draws one frame, its sound dropped, so a change to the
+     * picture the core draws itself ([setOptions]: a crop, a palette) shows
+     * under a menu; running, does nothing, as the next frame shows it. The
+     * machine moves on by that frame.
+     */
+    fun drawWhilePaused()
     fun reset()
     fun setSpeedPercent(percent: Int)
     /** Loads run flat out while a [GameLoad.loadingLights] is on, or at the speed; off until it's called. */

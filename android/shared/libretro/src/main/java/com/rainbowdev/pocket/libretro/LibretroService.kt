@@ -43,6 +43,7 @@ class LibretroService : Service() {
 
         override fun run() = LibretroHost.nativeRun()
         override fun setPaused(paused: Boolean) = LibretroHost.nativeSetPaused(paused)
+        override fun drawWhilePaused() = LibretroHost.nativeDrawWhilePaused()
         override fun reset() = LibretroHost.nativeReset()
         override fun setSpeedPercent(percent: Int) = LibretroHost.nativeSetSpeed(percent)
         override fun setFastLoading(on: Boolean) = LibretroHost.nativeSetFastLoading(on)

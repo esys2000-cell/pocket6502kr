@@ -27,6 +27,7 @@ internal object LibretroHost {
 
     external fun nativeRun()
     external fun nativeSetPaused(paused: Boolean)
+    external fun nativeDrawWhilePaused()
     external fun nativeSetSpeed(percent: Int)
     external fun nativeSetFastLoading(on: Boolean)
     external fun nativeSetVolume(percent: Int)

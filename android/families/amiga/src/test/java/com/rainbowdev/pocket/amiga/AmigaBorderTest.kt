@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.libretro.FrameCrop
+import com.rainbowdev.pocket.libretro.PcHost
 import com.rainbowdev.pocket.libretro.PcHostTest
 import com.rainbowdev.pocket.libretro.eventually
 import org.junit.Assert.assertEquals
@@ -14,7 +15,8 @@ import org.junit.experimental.categories.Category
  * its TV's standard screen, white on a black border ([StandardScreenDisk]):
  * on, the TV's whole frame, the screen in it; switched off during play,
  * PUAE's crop leaves the standard screen and nothing else. PUAE takes the
- * switch, and FAST LOADING's, during play: the Amiga runs on, never reset,
+ * switch, and FAST LOADING's, during play, the change shown even while
+ * paused (one frame drawn, as under VIEW's menu): the Amiga runs on, never reset,
  * at its TV's frames a second. One class for each TV, as the PC host takes
  * one game a JVM.
  */
@@ -36,9 +38,15 @@ abstract class AmigaBorderTest(private val model: AmigaModel) {
         assertTrue("$perSecond frames a second: not a $tv Amiga's ${amiga.fps}", perSecond in amiga.fps * 0.9..amiga.fps * 1.1)
         val before = counter()
 
+        // Under VIEW's menu the machine is paused: one frame is drawn so the change shows.
+        amiga.process.setPaused(true)
+        val pausedAt = PcHost.framesRun()
         assertTrue(amiga.process.setOptions(machine.border.options(false)))
         assertTrue(amiga.process.setOptions(machine.fastLoading.options(true)))
+        amiga.process.drawWhilePaused()
         val cropped = eventually(timeoutMs = 10_000) { frame()?.takeIf { it[0] == screen.width && it[1] == screen.height } }
+        assertEquals("one frame drawn while paused, no more", 1L, PcHost.framesRun() - pausedAt)
+        amiga.process.setPaused(false)
         assertEquals("BORDER off: the game's window, every pixel the screen's", screen.width * screen.height, cropped.pixels().count(::white))
         assertEquals("the picture area: the standard screen", screen, machine.border.hiddenScreen(model))
 

@@ -69,6 +69,9 @@ double lr_sample_rate(void);
 // screen, as the core's geometry says; 1 when it says nothing of its shape.
 double lr_pixel_aspect(void);
 void lr_run_frame(void);
+// One frame with its sound dropped: a paused machine redrawn to show a change
+// to its picture (a core option), without a blip of its sound.
+void lr_run_frame_silent(void);
 // How many frames the core has run (lr_run_frame) since the game loaded.
 uint64_t lr_frames_run(void);
 // Runs the game's first frame if it hasn't run yet. A core may finish

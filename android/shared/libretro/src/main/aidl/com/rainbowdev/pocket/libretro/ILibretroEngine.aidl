@@ -16,6 +16,7 @@ interface ILibretroEngine {
 
     void run();
     void setPaused(boolean paused);
+    void drawWhilePaused();
     void reset();
     void setSpeedPercent(int percent);
     void setFastLoading(boolean on);

@@ -418,6 +418,7 @@ class LibretroEngineTest {
         process.coreOptions = setOf(ORB_CROP)
         assertEquals(SettingResult.Set, engine.capabilities.border!!.show(true))
         assertEquals(listOf("options {$ORB_CROP=none}"), process.calls.filter { it.startsWith("options") })
+        assertEquals("then drawn, so it shows under VIEW's menu with the machine paused", "draw while paused", process.calls.last())
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
 
         process.coreOptions = emptySet()
@@ -701,7 +702,8 @@ class LibretroEngineTest {
     fun aColourModeIsShownByTheCoresOptionsForTheModelRunning() {
         val process = startedWithPalettes()
         assertEquals(OrbVideoMode.TV.index, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
-        assertEquals("options {$ORB_PALETTE=Mark I TV}", process.calls.last())
+        assertEquals("then drawn, so it shows under VIEW's menu with the machine paused",
+            listOf("options {$ORB_PALETTE=Mark I TV}", "draw while paused"), process.calls.takeLast(2))
     }
 
     @Test

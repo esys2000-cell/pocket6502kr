@@ -31,6 +31,10 @@ void runner_set_fast_loading(bool on);
 // Frames are running back to back for a loading light. Emulator thread:
 // the core's sound arrives on it, during the frame.
 bool runner_loading(void);
+// While the thread runs paused, runs one frame with its sound dropped, so a
+// change to the picture (a core option) shows; otherwise does nothing (the
+// next frame shows it). Any thread; waits for it.
+void runner_draw_while_paused(void);
 // Runs `job` on the emulator thread between frames and waits for it to
 // finish; runs it on the caller's thread when the emulator thread isn't
 // running. Any thread; one job at a time.

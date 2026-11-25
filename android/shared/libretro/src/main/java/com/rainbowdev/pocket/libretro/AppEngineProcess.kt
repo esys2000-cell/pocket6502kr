@@ -52,6 +52,7 @@ internal class AppEngineProcess(
 
     override fun run() = across(Unit) { engine.run() }
     override fun setPaused(paused: Boolean) = across(Unit) { engine.setPaused(paused) }
+    override fun drawWhilePaused() = across(Unit) { engine.drawWhilePaused() }
     override fun reset() = across(Unit) { engine.reset() }
     override fun setSpeedPercent(percent: Int) = across(Unit) { engine.setSpeedPercent(percent) }
     override fun setFastLoading(on: Boolean) = across(Unit) { engine.setFastLoading(on) }

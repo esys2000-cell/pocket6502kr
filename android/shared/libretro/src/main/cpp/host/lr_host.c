@@ -260,13 +260,16 @@ static void set_led_state(int led, int state) {
 
 // ---- sound ----
 
+// The frame running drops its sound (lr_run_frame_silent). Emulation thread.
+static bool silent;
+
 static void audio_sample(int16_t left, int16_t right) {
     int16_t s[2] = {left, right};
-    if (config.audio) config.audio(s, 1);
+    if (config.audio && !silent) config.audio(s, 1);
 }
 
 static size_t audio_sample_batch(const int16_t *data, size_t frames) {
-    if (config.audio) config.audio(data, frames);
+    if (config.audio && !silent) config.audio(data, frames);
     return frames;
 }
 
@@ -736,6 +739,12 @@ void lr_run_frame(void) {
     note_heads();
     frames_run++;
     game_ran = true;
+}
+
+void lr_run_frame_silent(void) {
+    silent = true;
+    lr_run_frame();
+    silent = false;
 }
 
 uint64_t lr_frames_run(void) { return frames_run; }
