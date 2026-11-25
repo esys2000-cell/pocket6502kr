@@ -69,16 +69,6 @@ double lr_sample_rate(void);
 // screen, as the core's geometry says; 1 when it says nothing of its shape.
 double lr_pixel_aspect(void);
 void lr_run_frame(void);
-// A paused machine's picture drawn again, to show a change to it (a core
-// option): one frame run with its sound dropped and no keys handed over,
-// from the state the machine paused in, which is put back after it, so the
-// machine doesn't move on; only the frame drawn stays. That state is saved
-// in memory at the pause's first redraw and kept until the machine runs
-// again (lr_run_frame), since a core may put a state back only as its next
-// frame starts (PUAE does: "Actual restore is deferred until m68k_go()").
-// A core that can't save its state moves on by the frame. Not counted in
-// lr_frames_run.
-void lr_redraw_in_place(void);
 // How many frames the core has run (lr_run_frame) since the game loaded.
 uint64_t lr_frames_run(void);
 // Runs the game's first frame if it hasn't run yet. A core may finish

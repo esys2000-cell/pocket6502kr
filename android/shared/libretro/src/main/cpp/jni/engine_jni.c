@@ -190,12 +190,6 @@ JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSe
     runner_set_paused(paused);
 }
 
-JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeDrawWhilePaused(JNIEnv *env, jobject self) {
-    (void)env;
-    (void)self;
-    runner_draw_while_paused();
-}
-
 JNIEXPORT void JNICALL Java_com_rainbowdev_pocket_libretro_LibretroHost_nativeSetSpeed(JNIEnv *env, jobject self,
                                                                                       jint percent) {
     (void)env;

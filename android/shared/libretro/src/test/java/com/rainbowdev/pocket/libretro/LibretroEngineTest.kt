@@ -417,7 +417,7 @@ class LibretroEngineTest {
 
         val before = process.calls.size
         assertEquals(SettingResult.Set, engine.capabilities.border!!.show(true))
-        assertEquals("the core is asked nothing, nor drawn again: the host's cut changes", emptyList<String>(), process.calls.drop(before))
+        assertEquals("the core is asked nothing: the host's cut changes", emptyList<String>(), process.calls.drop(before))
         engine.snapshotFrame()
         assertEquals("shown: the whole frame", FrameCrop.NONE, process.lastCrop)
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
@@ -700,8 +700,7 @@ class LibretroEngineTest {
     fun aColourModeIsShownByTheCoresOptionsForTheModelRunning() {
         val process = startedWithPalettes()
         assertEquals(OrbVideoMode.TV.index, engine.capabilities.videoModes!!.set(OrbVideoMode.TV.index))
-        assertEquals("then drawn, so it shows under VIEW's menu with the machine paused",
-            listOf("options {$ORB_PALETTE=Mark I TV}", "draw while paused"), process.calls.takeLast(2))
+        assertEquals("options {$ORB_PALETTE=Mark I TV}", process.calls.last())
     }
 
     @Test

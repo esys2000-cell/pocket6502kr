@@ -273,16 +273,13 @@ static void set_led_state(int led, int state) {
 
 // ---- sound ----
 
-// The frame running drops its sound (lr_redraw_in_place). Emulation thread.
-static bool silent;
-
 static void audio_sample(int16_t left, int16_t right) {
     int16_t s[2] = {left, right};
-    if (config.audio && !silent) config.audio(s, 1);
+    if (config.audio) config.audio(s, 1);
 }
 
 static size_t audio_sample_batch(const int16_t *data, size_t frames) {
-    if (config.audio && !silent) config.audio(data, frames);
+    if (config.audio) config.audio(data, frames);
     return frames;
 }
 
@@ -749,38 +746,7 @@ static void note_heads(void) {
     }
 }
 
-// The state the machine paused in, while a redraw has saved it
-// (lr_redraw_in_place); gone once the machine runs again. Emulation thread.
-static void *paused_state;
-static size_t paused_state_size;
-
-static void forget_paused_state(void) {
-    free(paused_state);
-    paused_state = NULL;
-    paused_state_size = 0;
-}
-
-void lr_redraw_in_place(void) {
-    if (!paused_state) {
-        size_t size = core.serialize_size();
-        void *state = size ? malloc(size) : NULL;
-        if (state && core.serialize(state, size)) {
-            paused_state = state;
-            paused_state_size = size;
-        } else {
-            free(state);
-        }
-    }
-    silent = true;
-    core.run();
-    silent = false;
-    if (paused_state) core.unserialize(paused_state, paused_state_size);
-}
-
 void lr_run_frame(void) {
-    // Running again: a core that puts the paused state back as this frame
-    // starts has it already; one that did at once, before.
-    forget_paused_state();
     deliver_keys();
     core.run();
     note_heads();
@@ -937,24 +903,14 @@ lr_result lr_read_sector_as(unsigned drive, unsigned sector, const uint8_t *byte
 }
 
 size_t lr_state_size(void) {
-    return paused_state ? paused_state_size : core.serialize_size();
+    return core.serialize_size();
 }
 
-// Paused after a redraw, the machine's state is the one it paused in
-// (lr_redraw_in_place), not the redrawn frame's, which a core may not have
-// put back yet.
 lr_result lr_save_state(void *data, size_t size) {
-    if (paused_state) {
-        if (size < paused_state_size) return LR_REFUSED;
-        memcpy(data, paused_state, paused_state_size);
-        return LR_OK;
-    }
     return core.serialize(data, size) ? LR_OK : LR_REFUSED;
 }
 
-// A state loaded is the machine's from now on: the paused one is gone.
 lr_result lr_load_state(const void *data, size_t size) {
-    forget_paused_state();
     return core.unserialize(data, size) ? LR_OK : LR_REFUSED;
 }
 
@@ -964,7 +920,6 @@ const uint8_t *lr_system_ram(size_t *size) {
 }
 
 void lr_close(void) {
-    forget_paused_state();
     if (!core.lib) return;
     if (game_loaded) core.unload_game();
     game_loaded = false;

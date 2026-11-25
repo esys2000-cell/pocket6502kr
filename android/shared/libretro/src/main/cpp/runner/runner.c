@@ -156,16 +156,6 @@ void runner_set_fast_loading(bool on) {
 
 bool runner_loading(void) { return loading; }
 
-// A job: on the emulator thread, under the lock; or, the thread gone, on the caller's, where `running` is false.
-static void draw_while_paused(void *context) {
-    (void)context;
-    if (running && paused) lr_redraw_in_place();
-}
-
-void runner_draw_while_paused(void) {
-    runner_call(draw_while_paused, NULL);
-}
-
 void runner_call(runner_job work, void *context) {
     pthread_once(&made, make_cond);
     pthread_mutex_lock(&calling);

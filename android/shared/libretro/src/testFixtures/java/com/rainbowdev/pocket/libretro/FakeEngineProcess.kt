@@ -58,7 +58,6 @@ class FakeEngineProcess(private val onGone: () -> Unit, private val diesWhenClos
     }
     override fun run() = note("run")
     override fun setPaused(paused: Boolean) = note("paused=$paused")
-    override fun drawWhilePaused() = note("draw while paused")
     override fun reset() = note("reset")
     override fun setSpeedPercent(percent: Int) = note("speed=$percent")
     override fun setFastLoading(on: Boolean) = note("fastLoading=$on")

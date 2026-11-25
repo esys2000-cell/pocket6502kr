@@ -480,19 +480,7 @@ class LibretroEngine(
         val running = live() ?: return NOT_RUNNING
         val shown = model ?: return NOT_RUNNING
         val mode = shown.videoModes?.of(index) ?: return refuse("${shown.label} has no video mode $index.")
-        return if (running.setPictureOptions(modes.options(shown, mode))) index else refuse(CANT_SHOW_MODE)
-    }
-
-    /**
-     * Changes core [options] the core draws the picture by (VIEW → VIDEO's
-     * colour modes: the C64's palettes), and shows the change at once, the
-     * machine paused under VIEW's menu or not ([EngineProcess.drawWhilePaused]),
-     * as VIEW → BORDER's crop does. False when the core lacks one.
-     */
-    private fun EngineProcess.setPictureOptions(options: Map<String, String>): Boolean {
-        if (!setOptions(options)) return false
-        drawWhilePaused()
-        return true
+        return if (running.setOptions(modes.options(shown, mode))) index else refuse(CANT_SHOW_MODE)
     }
 
     /** [pad]'s left stick across where the dial is turned ([dialTurn]), its Y in the middle. */

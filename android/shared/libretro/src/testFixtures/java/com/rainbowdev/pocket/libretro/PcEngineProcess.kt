@@ -46,7 +46,6 @@ class PcEngineProcess internal constructor(private val onGone: () -> Unit) : Eng
 
     override fun run() = whileRunning(Unit) { LibretroHost.nativeRun() }
     override fun setPaused(paused: Boolean) = whileRunning(Unit) { LibretroHost.nativeSetPaused(paused) }
-    override fun drawWhilePaused() = whileRunning(Unit) { LibretroHost.nativeDrawWhilePaused() }
     override fun reset() = whileRunning(Unit) { LibretroHost.nativeReset() }
     override fun setSpeedPercent(percent: Int) = whileRunning(Unit) { LibretroHost.nativeSetSpeed(percent) }
     override fun setFastLoading(on: Boolean) = whileRunning(Unit) { LibretroHost.nativeSetFastLoading(on) }
