@@ -297,10 +297,8 @@ fun GamePage(
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
                     }
-                    if (starts.hasMachines || starts.hasModels || starts.hasRoms) {
-                        StartsOnBox(starts) { dialog = PageDialog.StartsOn }
-                        starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
-                    }
+                    StartsOnBox(starts) { dialog = PageDialog.StartsOn }
+                    starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                 }
                 }
             }

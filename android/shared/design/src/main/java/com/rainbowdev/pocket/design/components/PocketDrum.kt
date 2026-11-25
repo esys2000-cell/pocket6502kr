@@ -3,11 +3,13 @@ package com.rainbowdev.pocket.design.components
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,12 +27,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.theme.PocketTheme
@@ -56,6 +62,9 @@ import kotlin.math.roundToInt
  * (nothing else changes it while the drum is shown), so it never waits for
  * [selected] to catch up with what it settled on. The stops are short lists
  * (a handful of choices), so all of them can be read by scrolling.
+ *
+ * It's as wide as its widest stop or title, so drums side by side each take
+ * only the room their names need.
  */
 @Composable
 fun <T> PocketDrum(
@@ -90,9 +99,8 @@ fun <T> PocketDrum(
         }
     }
 
-    Column(modifier) {
-        Text(title, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp,
-            modifier = Modifier.padding(bottom = 4.dp))
+    Column(modifier.width(drumWidth(title, stops.map(label)))) {
+        DrumTitle(title)
         Box(Modifier.fillMaxWidth().height(STOP_HEIGHT * VISIBLE_STOPS)) {
             LazyColumn(
                 state = state,
@@ -119,28 +127,74 @@ fun <T> PocketDrum(
                                 scope.launch { state.animateScrollToItem(index) }
                             }
                     ) {
-                        Text(
-                            label(stop),
-                            color = if (inWindow) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontSize = 14.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
+                        StopText(label(stop), if (inWindow) PocketTheme.colors.PhosphorBright else PocketTheme.colors.Phosphor)
                     }
                 }
             }
-            // The window the resting stop shows in.
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .height(STOP_HEIGHT)
-                    .border(1.dp, PocketTheme.colors.Amber.copy(alpha = 0.6f), RoundedCornerShape(5.dp))
-            )
+            Window(PocketTheme.colors.Amber.copy(alpha = 0.6f))
         }
     }
+}
+
+/**
+ * A drum that can't turn, beside ones that can: [title] over its one stop,
+ * [value], dimmed in a dimmed window, the same size and place as a
+ * [PocketDrum]'s, so a row of drums keeps its shape whichever can turn.
+ */
+@Composable
+fun FixedDrum(title: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.width(drumWidth(title, listOf(value))).semantics(mergeDescendants = true) {}) {
+        DrumTitle(title)
+        Box(Modifier.fillMaxWidth().height(STOP_HEIGHT * VISIBLE_STOPS)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.align(Alignment.Center).fillMaxWidth().height(STOP_HEIGHT)) {
+                StopText(value, PocketTheme.colors.PhosphorMuted)
+            }
+            Window(PocketTheme.colors.PhosphorMuted.copy(alpha = 0.6f))
+        }
+    }
+}
+
+@Composable
+private fun DrumTitle(title: String) {
+    Text(title, style = titleStyle(), maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+}
+
+@Composable
+private fun StopText(text: String, color: Color) {
+    Text(text, style = stopStyle(), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = STOP_PADDING))
+}
+
+/** The window the resting stop shows in, its frame [color]. */
+@Composable
+private fun BoxScope.Window(color: Color) {
+    Box(
+        Modifier
+            .align(Alignment.Center)
+            .fillMaxWidth()
+            .height(STOP_HEIGHT)
+            .border(1.dp, color, RoundedCornerShape(5.dp))
+    )
+}
+
+@Composable
+private fun titleStyle() = TextStyle(color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
+
+@Composable
+private fun stopStyle() = TextStyle(fontFamily = PocketTheme.fontFamily, fontSize = 12.sp)
+
+/** Room for the widest of [title] and [stops], each stop with its padding. */
+@Composable
+private fun drumWidth(title: String, stops: List<String>): Dp {
+    val measurer = rememberTextMeasurer()
+    val titleStyle = titleStyle()
+    val stopStyle = stopStyle()
+    val density = LocalDensity.current
+    val px = remember(title, stops, titleStyle, stopStyle, density) {
+        val widest = stops.maxOfOrNull { measurer.measure(it, stopStyle, maxLines = 1).size.width } ?: 0
+        maxOf(measurer.measure(title, titleStyle, maxLines = 1).size.width, widest + with(density) { (STOP_PADDING * 2).roundToPx() })
+    }
+    return with(density) { px.toDp() }
 }
 
 /**
@@ -191,6 +245,8 @@ internal fun roundShift(fromWindow: Float, stopPx: Float): Float {
 /** The stops showing: the one in the window, and one each side. */
 private const val VISIBLE_STOPS = 3
 private val STOP_HEIGHT = 36.dp
+/** Room each side of a stop's name. */
+private val STOP_PADDING = 6.dp
 /** How far round the drum each stop is (about 46°): the next one shows at seven tenths, the one after is out of sight. */
 internal const val STOP_ANGLE = 0.8
 /** The faintest a stop gets, so a neighbour's name can still be read. */

@@ -172,21 +172,26 @@ Each game's page has a box that shows what **▶ BOOT** will start the game on.
 <li><strong>The box</strong> - what BOOT starts this game on</li>
 </ul>
 
-The box has one line for each setting:
+The box always has the same three lines. A line you can't change is dimmed.
 
-- **MACHINE** is the computer the game is for. It's only there when the
-    game's files could be for more than one machine. It says **AUTO** and the
-    machine the app found, or the machine you chose and **YOUR PICK**.
+- **MACHINE** is the computer the game is for. It says **AUTO** and the
+    machine the app found, or the machine you chose and **YOUR PICK**. When
+    the game's files are for one machine only, it just names that machine,
+    dimmed.
 - **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
-    starts on the model chosen in SYS → MODEL, which is the 130XE.
+    starts on the model chosen in SYS → MODEL, which is the 130XE. A machine
+    with one model, like the Apple IIgs, shows that model, dimmed.
 - **ROM** is the computer's operating system. Here it says **AUTO · Atari's
-    own OS**: the app chooses, and it chose Atari's own OS.
+    own OS**: the app chooses, and it chose Atari's own OS. On a machine
+    whose ROM always comes with the model, like the Commodore 64, it says
+    **FIXED**, dimmed.
 
 ### Changing what a game starts on
 
 1. Tap the box. The **BOOT STARTS IT ON** window opens.
-2. Drag the drum up or down until the setting you want is in the middle. You
-    can also tap the setting just above or below the middle.
+2. Drag a drum up or down until the setting you want is in the middle. You
+    can also tap the setting just above or below the middle. A dimmed drum
+    doesn't turn: there's nothing else to choose there.
 3. Tap **DONE**.
 
 The change is saved straight away. It only affects this game.
@@ -204,14 +209,15 @@ The change is saved straight away. It only affects this game.
 
 ### The settings
 
-**MACHINE** (when the game's files could be for more than one machine):
+**MACHINE** (it turns when the game's files could be for more than one
+machine; the drum shows each machine's short name, such as **IIgs**):
 
 - **AUTO** - the app works out the machine from the game's files. The window
     tells you which one it found, and how.
 - **A machine's name** - the game always starts on that machine. MODEL and
     ROM then show that machine's settings.
 
-**MODEL** (on machines that have more than one model):
+**MODEL** (it turns on machines that have more than one model):
 
 - **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
     This is how every game starts until you change it.
@@ -223,7 +229,7 @@ The change is saved straight away. It only affects this game.
     window says which model. If you chose PAL or NTSC in SYS → MODEL, it
     keeps your choice.
 
-**ROM** (on machines whose games can need different ROMs):
+**ROM** (it turns on machines whose games can need different ROMs):
 
 - **AUTO** - the app chooses the ROM. The window tells you which one.
 - **A ROM's name** - the game always starts on that ROM.

@@ -39,12 +39,11 @@ class StartsOnTest {
         assertEquals("AUTO starts it on the ${OrbModel.MARK_III.label}, which every version of this game runs on", game.modelCaption)
     }
 
-    /** MACHINE shows only for files more than one machine takes, AUTO unless the user chose. */
+    /** MACHINE turns only for files more than one machine takes, AUTO unless the user chose. */
     @Test
-    fun machineShowsForFilesOfSeveralMachinesAndSaysWhatAutoIs() {
-        assertFalse("one machine takes them", starts(catalog = null).hasMachines)
+    fun machineTurnsForFilesOfSeveralMachinesAndSaysWhatAutoIs() {
         val recognised = starts(catalog = null, card = CardMachine.Recognized(OrbModel.MARK_GROUP, Certainty.BY_SHAPE, orbs))
-        assertTrue(recognised.hasMachines)
+        assertTrue(recognised.canChooseMachine)
         assertEquals(orbs, recognised.machines)
         assertEquals(GameChoice.Default, recognised.machine)
         assertEquals("AUTO starts it on the ORB MARK, as its files say", recognised.machineCaption)
@@ -59,13 +58,41 @@ class StartsOnTest {
         assertNull(chosen.machineCaption)
     }
 
-    /** Unknown: BOOT asks; there's no model to show or choose until it has a machine. */
+    /** Files only one machine takes: MACHINE is fixed on it, with no AUTO to explain. */
     @Test
-    fun anUnknownMachineHasNoModelAndSaysBootAsks() {
+    fun filesOfOneMachineFixMachineOnItWithNoWords() {
+        val one = starts(catalog = null)
+        assertFalse("one machine takes them", one.canChooseMachine)
+        assertEquals(OrbModel.MARK_GROUP, one.machineNow)
+        assertNull("no AUTO drum to explain", one.machineCaption)
+    }
+
+    /** Unknown: BOOT asks; MODEL and ROM are unknown with it, until it has a machine. */
+    @Test
+    fun anUnknownMachineLeavesModelAndRomUnknownAndSaysBootAsks() {
         val unknown = starts(catalog = null, card = CardMachine.Unknown(orbs, orbs, likely = null))
         assertEquals("Its files fit more than one machine, so BOOT asks which", unknown.machineCaption)
-        assertFalse(unknown.hasModels)
+        assertNull(unknown.machineNow)
+        assertFalse(unknown.canChooseModel)
+        assertEquals("UNKNOWN", unknown.fixedModel)
+        assertEquals("UNKNOWN", unknown.fixedRom)
         assertNull(unknown.modelCaption)
+    }
+
+    /** A machine of one model, with no ROM choices: both fixed, said plainly, with no SYS or AUTO caption. */
+    @Test
+    fun aSingleModelAndItsOwnRomAreFixed() {
+        val single = StartsOn(
+            card = CardMachine.Named(OrbModel.GRAND_GROUP, listOf(OrbModel.GRAND_GROUP)),
+            models = listOf(OrbModel.GRAND), model = GameChoice.Default, startsOn = OrbModel.GRAND,
+            roms = emptyList(), rom = GameChoice.Default, romNote = null, romFiles = { emptyList() }
+        )
+        assertFalse(single.canChooseModel)
+        assertFalse(single.canChooseRom)
+        assertFalse("nothing to choose, so the box doesn't open", single.canChooseAny)
+        assertEquals(OrbModel.GRAND.label, single.fixedModel)
+        assertNull("SYS → MODEL has no say in a one-model machine", single.modelCaption)
+        assertEquals("FIXED", single.fixedRom)
     }
 
     @Test
