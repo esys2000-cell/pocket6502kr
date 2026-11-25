@@ -704,8 +704,10 @@ goes to CART.
 - The disk in the highlighted drive is highlighted in the list too.
 - Each file has a coloured badge that shows its type, such as DSK or ZIP.
 - Long names scroll so you can read them.
-- The list shows the games in the folder for every machine, whatever model
-    is chosen in SYS → MODEL, and zip files. A zip file is checked when you
+- The list shows every file in the folder, for every machine, whatever
+    model is chosen in SYS → MODEL. A file no machine in the app plays, such
+    as a text file or a picture, is shown dimmer. Tap it and the app says
+    why. You can still rename or delete it. A zip file is checked when you
     put it in a drive.
 - If you tap a file the chosen model can't use, the app tells you which
     machine it's for. Choose one of that machine's models in SYS → MODEL to

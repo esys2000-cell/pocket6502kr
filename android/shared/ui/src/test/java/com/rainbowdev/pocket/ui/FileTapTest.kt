@@ -36,8 +36,12 @@ class FileTapTest {
         )
     }
 
+    /** The list shows it muted: no machine in the app plays it, and the notice says so, not that it's another model's. */
     @Test
-    fun aFileNoMachineTakesOnlySaysTheModelCantUseIt() {
-        assertEquals(FileTap.NotForThisModel(cant), tap("notes.txt"))
+    fun aFileNoMachineTakesSaysNoMachineHerePlaysIt() {
+        val refused = tap("notes.txt")
+        assertEquals(FileTap.NotPlayable("No machine in this app plays .txt files."), refused)
+        assertEquals(FileTap.NOT_PLAYABLE, (refused as FileTap.Refused).title)
+        assertEquals("No machine in this app plays this file.", FileTap.notPlayable("README").message)
     }
 }

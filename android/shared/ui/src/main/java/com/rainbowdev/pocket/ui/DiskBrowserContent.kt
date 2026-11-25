@@ -48,7 +48,7 @@ fun DiskBrowserContent(
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
     // The list shows every machine's files; a tap on one this model can't use says why (FileTap).
-    var notForThisModel by remember { mutableStateOf<String?>(null) }
+    var refused by remember { mutableStateOf<FileTap.Refused?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
     // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
@@ -83,17 +83,20 @@ fun DiskBrowserContent(
         list = DiskFileList(
             subfolders = listing?.subfolders.orEmpty(),
             files = listing?.files.orEmpty(),
+            playable = { doc -> listing?.playable(doc.name) != false },
             canGoBack = listing?.place?.hasParent == true,
             onOpenFile = { doc ->
                 // The row is the listing's: its folder gives the disk's path.
                 val path = listing?.pathOf(doc.name)
-                if (choosing != null) {
+                if (listing?.playable(doc.name) == false) {
+                    refused = FileTap.notPlayable(doc.name)
+                } else if (choosing != null) {
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, path)
                     browser.finishChoosing()
                 } else {
                     when (val tap = FileTap.of(doc.name, emuState.machine.model, emulator.slot(targetDrive), emulator.machines::makersTaking)) {
                         is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, path)
-                        is FileTap.NotForThisModel -> notForThisModel = tap.message
+                        is FileTap.Refused -> refused = tap
                     }
                 }
             },
@@ -174,8 +177,8 @@ fun DiskBrowserContent(
             }
         }
     }
-    notForThisModel?.let { message ->
-        NoticeDialog(title = FileTap.NOT_FOR_THIS_MODEL, message = message, onDismiss = { notForThisModel = null })
+    refused?.let { tap ->
+        NoticeDialog(title = tap.title, message = tap.message, onDismiss = { refused = null })
     }
     }
 }

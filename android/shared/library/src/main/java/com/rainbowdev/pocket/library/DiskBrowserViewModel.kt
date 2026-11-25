@@ -291,10 +291,13 @@ class DiskBrowserViewModel(
         listJob = viewModelScope.launch {
             val read = withContext(Dispatchers.IO) {
                 val entries = folder.disks.list(folder.documentId).orEmpty()
+                // Every file, but hidden ones (.nomedia): those no machine plays show muted.
+                val files = entries.filter { !it.isDirectory && !it.name.startsWith(".") }.sortedBy { it.name.lowercase() }
                 Listing(
                     folder,
                     subfolders = entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() },
-                    files = entries.filter { !it.isDirectory && slots.anyMayTake(it.name) }.sortedBy { it.name.lowercase() }
+                    files = files,
+                    unplayable = files.filterNot { slots.anyMayTake(it.name) }.mapTo(HashSet()) { it.name }
                 )
             }
             if (request != generation) return@launch
@@ -324,8 +327,18 @@ class DiskBrowserViewModel(
     }
 }
 
-/** One folder's plain list: its [subfolders] and the [files] any of the app's drives take, as read together. */
-data class Listing(val place: DiskPlace, val subfolders: List<DiskDocument>, val files: List<DiskDocument>) {
+/** One folder's plain list: its [subfolders] and its [files], those no machine plays among them, as read together. */
+data class Listing(
+    val place: DiskPlace,
+    val subfolders: List<DiskDocument>,
+    /** Every file of the folder, but hidden ones. */
+    val files: List<DiskDocument>,
+    /** The names of [files] no machine's drive takes (a zip may, until it's opened): the list shows them muted. */
+    val unplayable: Set<String> = emptySet()
+) {
+    /** True when a machine's drive may take [fileName]. */
+    fun playable(fileName: String): Boolean = fileName !in unplayable
+
     /** Where its [fileName] sits in the disk folder ("Games/x.dsk"), for EXPORT FILES. */
     fun pathOf(fileName: String): String? =
         (place.path + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")
