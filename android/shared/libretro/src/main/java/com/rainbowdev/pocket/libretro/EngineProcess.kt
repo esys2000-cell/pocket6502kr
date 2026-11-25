@@ -22,10 +22,10 @@ interface EngineProcess {
     fun run()
     fun setPaused(paused: Boolean)
     /**
-     * While paused, draws one frame, its sound dropped, so a change to the
-     * picture the core draws itself ([setOptions]: a crop, a palette) shows
-     * under a menu; running, does nothing, as the next frame shows it. The
-     * machine moves on by that frame.
+     * While paused, draws the picture again so a change to what the core
+     * draws itself ([setOptions]: a crop, a palette) shows under a menu,
+     * the machine put back as it was (lr_redraw_in_place): it doesn't move
+     * on. Running, does nothing, as the next frame shows it.
      */
     fun drawWhilePaused()
     fun reset()

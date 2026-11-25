@@ -159,7 +159,7 @@ bool runner_loading(void) { return loading; }
 // A job: on the emulator thread, under the lock; or, the thread gone, on the caller's, where `running` is false.
 static void draw_while_paused(void *context) {
     (void)context;
-    if (running && paused) lr_run_frame_silent();
+    if (running && paused) lr_redraw_in_place();
 }
 
 void runner_draw_while_paused(void) {
