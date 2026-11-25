@@ -1,1 +1,18 @@
-{"callouts": [{"on": "ACTIVE", "at": [635, 204]}, {"on": "the profile in use", "at": [550, 288]}]}
+{
+  "callouts": [
+    {
+      "on": "ACTIVE",
+      "at": [
+        635,
+        257
+      ]
+    },
+    {
+      "on": "the profile in use",
+      "at": [
+        550,
+        300
+      ]
+    }
+  ]
+}
