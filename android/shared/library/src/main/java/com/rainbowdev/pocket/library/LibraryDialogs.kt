@@ -157,7 +157,7 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
             LazyColumn(modifier = Modifier.weight(1f, fill = false).heightIn(max = 300.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (moved) {
                     item {
-                        DialogItem("Put back", sub = "Undo the move and put it back where the catalog had it", color = PocketTheme.colors.Amber) {
+                        DialogItem("Put back", sub = "Undo the move and put it back on the card it came from", color = PocketTheme.colors.Amber) {
                             library.putBack(disk.fileName)
                             onDone()
                         }
