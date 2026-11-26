@@ -126,7 +126,6 @@ fun DiskBrowserContent(
         downloadFolder = browser.place,
         onSetFolder = onSetFolder,
         onSaved = browser::downloadSaved,
-        runningFamily = emuState.machine.model.group.family,
         onDismiss = { browser.close() },
         // Choosing a disk for something else: the plain list, without the game grid.
         gameGrid = if (choosing != null) null else { modifier, onShowList ->

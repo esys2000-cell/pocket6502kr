@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.media.DiskChoice
@@ -42,8 +41,6 @@ fun DiskLibrary(
     downloadFolder: DiskPlace?,
     onSetFolder: () -> Unit,
     onSaved: (DownloadSaved) -> Unit,
-    /** The machine running: its online libraries come first in ONLINE LIBRARIES. */
-    runningFamily: ModelFamily?,
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list). */
     gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
@@ -149,7 +146,7 @@ fun DiskLibrary(
             val library = openLibrary
             if (library == null) {
                 if (showOnline) {
-                    OnlineLibraryList(onlineLibraries, runningFamily, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
+                    OnlineLibraryList(onlineLibraries, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
                 }
             } else {
                 // Keyed by library: each opens at its top, its own place and FIND, never another's.

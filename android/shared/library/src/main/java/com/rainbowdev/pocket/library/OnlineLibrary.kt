@@ -15,7 +15,7 @@ import com.rainbowdev.pocket.media.DiskPlace
  * machine; one without any has no network code.
  */
 interface OnlineLibrary {
-    /** The machine its files are for: its row's name ("APPLE II"), first while it's the one running. */
+    /** The machine its files are for: its row's name ("APPLE II"). */
     val family: ModelFamily
 
     /** The sites it downloads from, credited on its row: "Asimov". */
@@ -54,7 +54,3 @@ data class DownloadSaved(val folder: DiskPlace, val files: List<String>) {
 
 /** The app's [OnlineLibrary]s, in its order, none when it has no network code, given to every screen by the activity. */
 val LocalOnlineLibraries = staticCompositionLocalOf<List<OnlineLibrary>> { error("no online libraries provided") }
-
-/** ONLINE LIBRARIES' order: [libraries] for the [running] machine first, then the rest, each in the app's order. */
-fun onlineLibrariesInOrder(libraries: List<OnlineLibrary>, running: ModelFamily?): List<OnlineLibrary> =
-    libraries.sortedBy { it.family != running }

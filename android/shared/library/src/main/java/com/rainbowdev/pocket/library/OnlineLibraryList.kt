@@ -20,21 +20,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 
 /**
  * ONLINE LIBRARIES, where the pane's button leads: a row for each of the
- * app's online libraries, its machine's name over the sites it downloads
- * from ("APPLE II" / "Asimov"), the [running] machine's first and marked
- * YOU'RE ON ([onlineLibrariesInOrder]). A tap opens that library's browser
- * ([onOpen]); ✕ closes ([onClose]).
+ * app's online libraries, in its order, the same on every machine, its
+ * machine's name over the sites it downloads from ("APPLE II" / "Asimov").
+ * A tap opens that library's browser ([onOpen]); ✕ closes ([onClose]).
  */
 @Composable
 internal fun OnlineLibraryList(
     libraries: List<OnlineLibrary>,
-    running: ModelFamily?,
     onOpen: (OnlineLibrary) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier
@@ -54,7 +51,7 @@ internal fun OnlineLibraryList(
         }
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(onlineLibrariesInOrder(libraries, running)) { library ->
+            items(libraries) { library ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -65,7 +62,7 @@ internal fun OnlineLibraryList(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column {
                         Text(
                             text = library.family.title,
                             color = colors.PhosphorBright,
@@ -78,15 +75,6 @@ internal fun OnlineLibraryList(
                             color = colors.PhosphorMuted,
                             fontSize = 10.sp,
                             fontFamily = PocketTheme.fontFamily
-                        )
-                    }
-                    if (library.family == running) {
-                        Text(
-                            text = "YOU'RE ON",
-                            color = colors.Amber,
-                            fontSize = 9.sp,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

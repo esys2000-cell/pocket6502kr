@@ -336,12 +336,12 @@ internal object AppleScenes {
             waitFor("● AUTO")
             shot("46-starts-on-list")
         },
-        // ONLINE LIBRARIES on the Apple II: its library first, marked YOU'RE ON, then the others.
+        // ONLINE LIBRARIES: a row for each library, its machine over its sites.
         scene("47-online-libraries") {
             launch()
             openLibrary()
             tap(ONLINE_LIBRARIES)
-            waitFor("YOU'RE ON")
+            waitFor("ONLINE LIBRARIES")
             shot("47-online-libraries")
             back()
         },

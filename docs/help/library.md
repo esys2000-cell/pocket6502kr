@@ -730,10 +730,9 @@ disk that's in a drive, or the folder it's in. Eject the disk first.</div>
 ## Online libraries {#online-libraries}
 
 The version of the app from Google Play has an **Online Libraries** button,
-on every machine. It opens a list of the online libraries, one for each
-machine, with the sites it comes from. The machine you're using comes first,
-marked **YOU'RE ON**. Tap one to browse it. In a library, **..** at the top
-goes back to this list.
+on every machine. It opens a list of the online libraries: each machine's,
+with the sites it comes from. Tap one to browse it. In a library, **..** at
+the top goes back to this list.
 
 What you download goes into the folder you're looking at. Its card shows
 straight away, with the name the library gives it.
