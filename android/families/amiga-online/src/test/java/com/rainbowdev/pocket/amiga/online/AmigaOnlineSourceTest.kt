@@ -30,31 +30,40 @@ class AmigaOnlineSourceTest {
     }
 
     @Test
-    fun aGameWithOneDownloadIsItsFileShownByTitleAndMedium() {
+    fun aGameWithOneDownloadIsItsFileShownByTitleAndCredits() {
         val shelf = list(AmigaOnlinePlace.Shelf("A"))
         assertEquals(
-            OnlineEntry.File("Agony_v1.3.lha", AmigaOnlineSource.WHDOWNLOAD + "games/A/Agony_v1.3.lha", "Agony · WHDLOAD"),
+            OnlineEntry.File("Agony_v1.3.lha", AmigaOnlineSource.WHDOWNLOAD + "games/A/Agony_v1.3.lha", "Agony"),
             shelf.last()
         )
         assertEquals(
             OnlineEntry.File("Hyperion (Offence + Kompart).zip", AmigaOnlineSource.A500A_GAMES + "Hyperion%20%28Offence%20%2B%20Kompart%29.zip",
-                "Hyperion · FLOPPY · Offence + Kompart"),
+                "Hyperion · Offence + Kompart"),
             list(AmigaOnlinePlace.Shelf("H")).single()
         )
     }
 
     @Test
-    fun aGameOnBothSitesHasARowForEachMediumThenItsOtherVersions() {
+    fun aGameOnBothSitesHasARowForEachWayItComesThenItsOtherVersions() {
         val train = list(AmigaOnlinePlace.Shelf("A")).take(3)
         assertEquals(
-            listOf("A-Train · FLOPPY · Maxis + Artdink + Ocean", "A-Train · WHDLOAD"),
+            listOf("A-Train · Maxis + Artdink + Ocean", "A-Train"),
             train.take(2).map { (it as OnlineEntry.File).shown }
         )
         val others = train[2] as OnlineEntry.Place
         assertEquals("A-Train · other versions (1)", others.name)
         val german = list(others.place).single() as OnlineEntry.File
-        assertEquals("WHDLOAD · De", german.shown)
+        assertEquals("De", german.shown)
         assertEquals("saved under its own name", "ATrain_v1.2_De.lha", german.name)
+    }
+
+    @Test
+    fun anOtherVersionWithNothingToSetItApartIsShownByItsFilesName() {
+        val elite = AmigaOnlineIndex.Game("Elite", whdload = listOf(
+            AmigaOnlineIndex.Whdload("games/E/Elite_v1.3.lha"), AmigaOnlineIndex.Whdload("games/E/Elite_v1.4.lha")))
+        val source = AmigaOnlineSource { AmigaOnlineIndex(listOf(elite)) }
+        val others = runBlocking { source.list(AmigaOnlinePlace.OtherVersions(elite)) }
+        assertEquals(listOf("Elite_v1.4"), others.map { (it as OnlineEntry.File).shown })
     }
 
     @Test

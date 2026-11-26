@@ -785,19 +785,15 @@ it.
 
 1. Tap **WHDownload + A500A (Amiga)**.
 2. Tap the first letter of the game's name.
-3. Find the game. It has a row for each way it comes, such as
-    *A-Train · FLOPPY · Maxis + Artdink + Ocean* and *A-Train · WHDLOAD*.
-    Tap **⬇** on the one you want.
+3. Find the game. It has a row for each way it comes, told apart by the
+    file type at the right of the row. Tap **⬇** on the one you want.
 4. A game with more versions has one more row, such as *A-Train · other
     versions (2)*. Tap it to see them, then tap **⬇** on the one you want.
 
-Each download says what it is:
-
 <table class="gesture-table">
-<tr><th>Row</th><th>What you get</th></tr>
-<tr><td>FLOPPY · <em>names</em></td><td>The game's floppy disks, for the A500, from Amiga 500 Archive. The names are who made or cracked that copy</td></tr>
-<tr><td>WHDLOAD</td><td>The game as a WHDLoad game, for the A1200, from WHDownload (see <a href="amiga.md#whdload">WHDLoad games</a>)</td></tr>
-<tr><td>WHDLOAD · <em>version</em></td><td>Another version of it, such as <em>De</em> (in German), <em>512 KB</em> (for an Amiga with less memory) or <em>AGA</em> (for the A1200's chips)</td></tr>
+<tr><th>File type</th><th>What you get</th></tr>
+<tr><td>ZIP</td><td>The game's floppy disks, for the A500, from Amiga 500 Archive. The names after the title are who made or cracked that copy</td></tr>
+<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload (see <a href="amiga.md#whdload">WHDLoad games</a>). Its other versions are named such as <em>De</em> (in German), <em>512 KB</em> (for an Amiga with less memory) or <em>AGA</em> (for the A1200's chips)</td></tr>
 </table>
 
 After the download:
