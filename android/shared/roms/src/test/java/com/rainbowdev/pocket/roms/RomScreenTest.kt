@@ -65,7 +65,9 @@ class RomScreenTest {
     /** What the site sends as it comes in, and what the row showed at each step. */
     private var pieces: List<RomDownloadProgress> = emptyList()
     private val rowShowed = mutableListOf<RomFetching?>()
-    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { download, into, progress ->
+    /** A second support file, as a family may need two for one kind of game. */
+    private val table = RomSpec("table.arc", RomMatch.image(4, "u"), setOf(OrbModel.MARK_III), "TABLE", RomKind.SUPPORT, download = RomDownload("tables.example", "https://tables.example/table.arc"))
+    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool + table), exclusive = { queued += it }, downloads = { download, into, progress ->
         fetched += download.url
         rowShowed += romUi.current.fetching
         pieces.forEach { progress(it); rowShowed += romUi.current.fetching }
@@ -178,10 +180,10 @@ class RomScreenTest {
         getting.importFolder("content://tree/ROMs")
         runQueued()
         getting.get(tool)
-        assertEquals("the picker opens for it", "tool.arc", romUi.current.waitingForFolder)
+        assertEquals("the picker opens for it", listOf("tool.arc"), romUi.current.waitingForFolder)
         assertEquals(emptyList<String>(), fetched)
         getting.folderPicked("content://tree/ROMs")
-        assertNull(romUi.current.waitingForFolder)
+        assertEquals(emptyList<String>(), romUi.current.waitingForFolder)
         runQueued()
         assertEquals(listOf("content://tree/ROMs"), roms.kept)
         assertEquals(listOf("content://tree/ROMs" to "tool.arc: from https://tools.example/tool.arc"), roms.saved)
@@ -193,7 +195,7 @@ class RomScreenTest {
         runQueued()
         getting.get(tool)
         getting.folderPickCancelled()
-        assertNull(romUi.current.waitingForFolder)
+        assertEquals(emptyList<String>(), romUi.current.waitingForFolder)
         runQueued()
         assertEquals(emptyList<String>(), fetched)
     }
@@ -201,7 +203,7 @@ class RomScreenTest {
     @Test
     fun withoutARomFolderGetAsksForOneFirst() {
         getting.get(tool)
-        assertEquals("Choose your ROM folder first. tool.arc is saved there.", romUi.current.message)
+        assertEquals("Choose your ROM folder first. tool.arc will be saved there.", romUi.current.message)
         assertTrue(queued.isEmpty())
     }
 
@@ -234,4 +236,40 @@ class RomScreenTest {
         assertEquals("the row it's for", setOf("tool.arc"), rowShowed.map { it!!.name }.toSet())
         assertNull("gone once it's in", romUi.current.fetching)
     }
+
+    @Test
+    fun aStartsMissingFilesAreTheMessagesAndOneGetFetchesThemAllInTurn() {
+        roms.writable += "content://tree/ROMs"
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        getting.show("This game needs: tool.arc, table.arc", missing = listOf("tool.arc", "table.arc"))
+        assertEquals("the screen scrolls to these and pulses them", listOf("tool.arc", "table.arc"), romUi.current.missing)
+        getting.getMissing()
+        runQueued()
+        assertEquals("both, one after the other", listOf("https://tools.example/tool.arc", "https://tables.example/table.arc"), fetched)
+        assertEquals(listOf("tool.arc", "table.arc"), roms.saved.map { it.second.substringBefore(':') })
+        assertEquals("tool.arc and table.arc are in your ROM folder.", romUi.current.message)
+        assertNull(romUi.current.fetching)
+    }
+
+    @Test
+    fun oneGetStopsAtAFailureAndSaysWhich() {
+        roms.writable += "content://tree/ROMs"
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        getting.show("needs", missing = listOf("tool.arc", "table.arc"))
+        site = { url -> if ("tools" in url) RomDownloadResult.Failed("Tools.example stopped answering") else RomDownloadResult.Done }
+        getting.getMissing()
+        runQueued()
+        assertEquals("the second isn't tried", listOf("https://tools.example/tool.arc"), fetched)
+        assertEquals("Couldn't get tool.arc. Tools.example stopped answering.", romUi.current.message)
+    }
+
+    @Test
+    fun anyOtherMessageIsAboutNoMissingFiles() {
+        getting.show("missing", missing = listOf("tool.arc"))
+        getting.show("Something else")
+        assertEquals(emptyList<String>(), romUi.current.missing)
+    }
 }
+

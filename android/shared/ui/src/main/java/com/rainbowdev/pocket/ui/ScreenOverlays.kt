@@ -106,7 +106,7 @@ internal fun ScreenOverlays(
     }
     // GET needs leave to save in the ROM folder: the picker asks for it.
     LaunchedEffect(emuState.roms.waitingForFolder) {
-        if (emuState.roms.waitingForFolder != null) {
+        if (emuState.roms.waitingForFolder.isNotEmpty()) {
             activity?.markPickerOpening()
             romFolderPicker.launch(null)
         }
@@ -125,6 +125,8 @@ internal fun ScreenOverlays(
             canClose = true,
             canGet = emuState.roms.canGet,
             fetching = emuState.roms.fetching,
+            missing = emuState.roms.missing,
+            onGetMissing = emulator::getMissingRoms,
             onGet = emulator::getRom,
             onSelectFolder = {
                 activity?.markPickerOpening()

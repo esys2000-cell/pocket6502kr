@@ -436,6 +436,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     /** ROM SETUP's GET for [spec]: fetched into the ROM folder. */
     fun getRom(spec: RomSpec) = roms.get(spec)
 
+    /** ROM SETUP's GET under a start's message: every file it lacks that can be fetched. */
+    fun getMissingRoms() = roms.getMissing()
+
     fun dismissError() = ui.dismissReport()
 
     /** The families' rows and dialogs in the shared screens. */

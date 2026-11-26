@@ -34,6 +34,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.lerp
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
@@ -58,7 +64,10 @@ fun RomSetupOverlay(
     canGet: Boolean,
     /** The file GET is fetching: its row shows how far it's come. */
     fetching: RomFetching?,
+    /** What [message] says a start lacks: the list scrolls to them and pulses them, and GET under the message fetches them. */
+    missing: List<String>,
     onGet: (RomSpec) -> Unit,
+    onGetMissing: () -> Unit,
     onSelectFolder: () -> Unit,
     onRescan: () -> Unit,
     onClose: () -> Unit
@@ -165,6 +174,11 @@ fun RomSetupOverlay(
                             fontSize = 10.sp
                         )
                     }
+                    // What a start lacks that GET can fetch: all of it, in one tap.
+                    val toGet = statuses.filter { it.spec.canonicalName in missing && it.spec.download != null && it.state != RomValidationState.VALID }
+                    if (canGet && toGet.isNotEmpty()) {
+                        RomSetupButton("GET", !busy, onGetMissing, modifier = Modifier.fillMaxWidth())
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -191,43 +205,51 @@ fun RomSetupOverlay(
                 }
             }
 
+            // A start's missing ROMs: scrolled to, then pulsed twice so the eye finds them.
+            val listItems = romListItems(sections)
+            val listState = rememberLazyListState()
+            val pulse = remember { Animatable(0f) }
+            LaunchedEffect(missing) {
+                val first = listItems.firstRowOf(missing) ?: return@LaunchedEffect
+                listState.animateScrollToItem(first)
+                repeat(PULSES) {
+                    pulse.animateTo(1f, tween(PULSE_MS))
+                    pulse.animateTo(0f, tween(PULSE_MS))
+                }
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                sections.forEach { section ->
-                    item(key = section.group.id) {
-                        Text(
-                            section.group.title,
+                items(listItems, key = { it.key }) { item ->
+                    when (item) {
+                        is RomListItem.Heading -> Text(
+                            item.group.title,
                             color = PocketTheme.colors.PhosphorBright,
                             fontFamily = PocketTheme.fontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(top = 8.dp)
                         )
-                    }
-                    item(key = "${section.group.id}/models") {
-                        FlowRow(
+                        is RomListItem.Models -> FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            models.filter { it.group == section.group }.forEach { ModelTag(it.label, modelIsReady(it)) }
+                            models.filter { it.group == item.group }.forEach { ModelTag(it.label, modelIsReady(it)) }
                         }
-                    }
-                    section.kinds.forEach { kindSection ->
-                        item(key = "${section.group.id}/${kindSection.kind.name}") {
-                            Text(
-                                kindSection.kind.section,
-                                color = PocketTheme.colors.PhosphorMuted,
-                                fontFamily = PocketTheme.fontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.sp,
-                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
-                            )
-                        }
-                        items(kindSection.statuses, key = { it.spec.canonicalName }) { status ->
+                        is RomListItem.Kind -> Text(
+                            item.kind.section,
+                            color = PocketTheme.colors.PhosphorMuted,
+                            fontFamily = PocketTheme.fontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 9.sp,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                        )
+                        is RomListItem.Row -> {
+                            val status = item.status
                             RomRow(
                                 status,
                                 source = when {
@@ -245,7 +267,8 @@ fun RomSetupOverlay(
                                         canGet -> null
                                         else -> RomFetch.From(download.site)
                                     }
-                                }
+                                },
+                                pulse = if (status.spec.canonicalName in missing) pulse.value else 0f
                             )
                         }
                     }
@@ -268,17 +291,25 @@ private sealed interface RomFetch {
 }
 
 @Composable
-private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableHint: Boolean, choiceHint: Boolean, fetch: RomFetch? = null) {
+private fun RomRow(
+    status: RomStatus,
+    source: String,
+    usable: Boolean,
+    unusableHint: Boolean,
+    choiceHint: Boolean,
+    fetch: RomFetch? = null,
+    /** 0 to 1: how lit its pulse is, when it's one a start lacks. */
+    pulse: Float = 0f
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = unusableHint)
             .hintTarget(HintTarget.ROM_CHOICE_ROW, enabled = choiceHint)
-            .background(PocketTheme.colors.Panel, RoundedCornerShape(5.dp))
+            .background(lerp(PocketTheme.colors.Panel, PocketTheme.colors.PanelRaised, pulse), RoundedCornerShape(5.dp))
             .border(
                 1.dp,
-                if (!usable) PocketTheme.colors.RomErrorDeep
-                else PocketTheme.colors.Divider,
+                lerp(if (!usable) PocketTheme.colors.RomErrorDeep else PocketTheme.colors.Divider, PocketTheme.colors.PhosphorBright, pulse),
                 RoundedCornerShape(5.dp)
             )
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -430,3 +461,8 @@ private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.INVALID_CONTENTS -> "WRONG FILE"
     RomValidationState.VALID -> "PRESENT"
 }
+
+/** A missing row's pulse: lit and dimmed this many times, each way this long. */
+private const val PULSES = 2
+private const val PULSE_MS = 280
+

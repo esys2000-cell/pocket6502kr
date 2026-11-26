@@ -55,4 +55,17 @@ class RomSectionsTest {
             RomSpec("None.rom", RomMatch.image(1, ""), emptySet(), "NONE", RomKind.MACHINE)
         }
     }
+
+    @Test
+    fun theListIsEachSystemsHeadingModelsThenEachKindsHeadingAndRows() {
+        val grand = OrbModel.GRAND_GROUP
+        val items = romListItems(romSections(listOf(grand), statuses.filter { it.spec.group == grand }))
+        assertEquals(
+            listOf(grand.id, "${grand.id}/models", "${grand.id}/MACHINE", "Grand_B.rom", "Grand_A.rom"),
+            items.map { it.key }
+        )
+        assertEquals("a ROM's row, where the list scrolls to it", 3, items.firstRowOf(setOf("Grand_B.rom", "Grand_A.rom")))
+        assertEquals(null, items.firstRowOf(setOf("Mark1.rom")))
+    }
 }
+
