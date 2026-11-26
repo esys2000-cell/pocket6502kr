@@ -393,7 +393,7 @@ How each control works:
 <tr><th>Control</th><th>How it works</th></tr>
 <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
 <tr><td>D-pad</td><td>It has eight directions and a centre. Slide your finger to change direction. As on a digital joystick, up, down, left and right have wider areas than the diagonals, so they're easier to hold. A direction stays on until you clearly move off it. The centre can have a key: then lifting your finger off a direction taps that key once. For example, the key a game uses to stop your character walking (see <a href="profiles.md#custom-input-editor">Keys on a D-pad</a>). You can change this for each D-pad (see <a href="profiles.md#dpad-settings">D-pad settings</a>)</td></tr>
-<tr><td>Joystick</td><td>Works like the machine's joystick. It springs back to the centre when you let go. The ring in the middle shows the dead zone, where the stick does nothing. A digital joystick (the C64's, the Atari's) has eight arrows round it, like a compass. The arrow it's pushing lights up. Straight directions are easier to hold than diagonals. A direction stays on until you clearly move off it</td></tr>
+<tr><td>Joystick</td><td>Works like the machine's joystick. It springs back to the centre when you let go. The ring in the middle shows the dead zone, where the stick does nothing. A digital joystick (the C64's, the Atari's, the Amiga's) has eight arrows round it, like a compass. The arrow it's pushing lights up. Straight directions are easier to hold than diagonals. A direction stays on until you clearly move off it</td></tr>
 <tr><td>Fire buttons</td><td>The joystick's fire buttons, named as on the machine. One button can press two at once</td></tr>
 </table>
 

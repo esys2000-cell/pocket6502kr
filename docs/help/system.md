@@ -75,7 +75,9 @@ AltirraOS and Altirra BASIC. If you have Atari's own ROMs, it uses those
 instead.
 
 The **ROM SETUP** screen opens by itself when the model you chose is missing
-ROMs. You can also open it at any time with <span class="kbd">SYS</span> →
+ROMs, or a game you start needs files that aren't there. It scrolls to those
+files, and their rows pulse for a few seconds so you can find them. You can
+also open it at any time with <span class="kbd">SYS</span> →
 **ROMS**. Next to ROMS, the menu says **USER SUPPLIED**. On an Atari with no
 ROMs of its own, it says **BUILT IN**.
 
