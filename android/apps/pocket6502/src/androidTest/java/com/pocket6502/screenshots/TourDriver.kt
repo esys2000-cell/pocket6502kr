@@ -481,6 +481,15 @@ class TourDriver(val shotsDir: File) {
 
     fun settle(ms: Long = STEP_MS) = Thread.sleep(ms)
 
+    /**
+     * Taps the machine's picture, the middle of the screen between the strips:
+     * with a mouse plugged in, a click of its left button.
+     */
+    fun tapPicture(settleMs: Long = STEP_MS) {
+        device.click(device.displayWidth / 2, device.displayHeight / 2)
+        settle(settleMs)
+    }
+
     fun waitFor(text: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
         findText(text, timeoutMs) ?: throw TourError("\"$text\" never showed (on screen: ${textsOnScreen()})")
     }

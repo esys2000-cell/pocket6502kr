@@ -17,7 +17,8 @@ import com.rainbowdev.pocket.ui.AppSettings
  */
 internal object AmigaScenes {
     val scenes = listOf(
-        // Speedball 2 playing, with the Joystick profile: the digital stick's compass arrows.
+        // Speedball 2, with the Joystick profile: the digital stick's compass arrows.
+        // A click (a tap on the picture, the mouse in PORT 1) gets past the disk's intro to the game's own.
         scene("amiga-01-joystick") {
             launch {
                 onTheAmiga()
@@ -26,6 +27,7 @@ internal object AmigaScenes {
                 controls.setActiveCustomProfileId(AmigaKeyboard, JOYSTICK_PROFILE)
             }
             boot(GAME, waitMs = GAME_START_MS, folder = FOLDER)
+            tapPicture(settleMs = PAST_INTRO_MS)
             shot("amiga-01-joystick")
         },
         // The Full keyboard over Kickstart's insert-disk picture, see-through enough to show it.
@@ -98,6 +100,8 @@ internal object AmigaScenes {
     private const val WHDLOAD_TWINS = "Pacman Twins"
     private const val BOOT_ASKS = "Which program do you want to start?"
     private const val GAME_START_MS = 30_000L
+    /** The game loading on from the intro, FAST LOADING on. */
+    private const val PAST_INTRO_MS = 15_000L
     private const val KEYBOARD_OPACITY_PERCENT = 45
     /** Kickstart 1.3's checks and its insert-disk picture. */
     private const val KICKSTART_MS = 6_000L
