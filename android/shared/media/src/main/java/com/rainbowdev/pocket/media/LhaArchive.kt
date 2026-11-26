@@ -12,12 +12,14 @@ import java.io.RandomAccessFile
  * Takes header levels 0, 1 and 2 and the methods [LhaMethod] names: stored,
  * and the LZSS-with-Huffman `-lh5-`, `-lh6-` and `-lh7-`, one algorithm with
  * a 8, 32 or 64 KB window. Each file's CRC-16 is checked as it's unpacked.
- * Throws [IOException] for an archive it can't read.
+ * Throws [IOException] for an archive it can't read. Read from a [File],
+ * or from its bytes ([of]) when they're already in memory.
  */
-class LhaArchive(private val file: File) {
+class LhaArchive private constructor(private val source: Source) {
+    constructor(file: File) : this(Source.InFile(file))
 
     /** Every file and folder in the archive, in its order. */
-    val entries: List<LhaEntry> = RandomAccessFile(file, "r").use(::readHeaders)
+    val entries: List<LhaEntry> = source.open().use(::readHeaders)
 
     /** The entry at [path] (`/` between folders, any case), or null. */
     fun find(path: String): LhaEntry? = entries.firstOrNull { it.path.equals(path, ignoreCase = true) }
@@ -29,7 +31,7 @@ class LhaArchive(private val file: File) {
     fun read(entry: LhaEntry, maxBytes: Long = Int.MAX_VALUE.toLong()): ByteArray {
         if (entry.size > maxBytes) throw IOException("${entry.path} is ${entry.size} bytes, more than $maxBytes")
         val packed = ByteArray(entry.packedSize.toInt())
-        RandomAccessFile(file, "r").use { it.seek(entry.dataOffset); it.readFully(packed) }
+        source.open().use { it.seek(entry.dataOffset); it.readFully(packed) }
         val bytes = when (val method = entry.method) {
             LhaMethod.STORED -> packed
             LhaMethod.FOLDER -> ByteArray(0)
@@ -39,7 +41,7 @@ class LhaArchive(private val file: File) {
         return bytes
     }
 
-    private fun readHeaders(input: RandomAccessFile): List<LhaEntry> {
+    private fun readHeaders(input: Reader): List<LhaEntry> {
         val entries = mutableListOf<LhaEntry>()
         while (input.filePointer < input.length()) {
             val start = input.filePointer
@@ -52,6 +54,9 @@ class LhaArchive(private val file: File) {
                 2 -> readLevel2(input, start, head)
                 else -> throw IOException("LHA header level $level at $start")
             }
+            if (entry.packedSize < 0 || entry.size < 0 || entry.dataOffset + entry.packedSize > input.length()) {
+                throw IOException("LHA entry ${entry.path} runs past the archive's end")
+            }
             entries += entry
             input.seek(entry.dataOffset + entry.packedSize)
         }
@@ -59,10 +64,11 @@ class LhaArchive(private val file: File) {
     }
 
     /** Levels 0 and 1: a byte of header size, then the name; level 1 adds extended headers, counted in the packed size. */
-    private fun readLevel01(input: RandomAccessFile, start: Long, head: ByteArray, level: Int): LhaEntry {
+    private fun readLevel01(input: Reader, start: Long, head: ByteArray, level: Int): LhaEntry {
         val headerSize = head.u8(0) + 2
-        val rest = ByteArray(headerSize - 21).also(input::readFully)
+        val rest = ByteArray(atLeast(headerSize - 21, LEVEL_01_REST, start)).also { input.readFully(it) }
         val nameLength = rest.u8(0)
+        if (1 + nameLength + 2 > rest.size) throw IOException("LHA header at $start is damaged")
         val name = rest.copyOfRange(1, 1 + nameLength)
         val crc = rest.u16(1 + nameLength)
         var packed = head.u32(7)
@@ -72,7 +78,7 @@ class LhaArchive(private val file: File) {
         if (level == 1) {
             var next = rest.u16(headerSize - 21 - 2)
             while (next > 0) {
-                val ext = ByteArray(next).also(input::readFully)
+                val ext = ByteArray(atLeast(next, EXT_HEADER, start)).also { input.readFully(it) }
                 when (ext.u8(0)) {
                     EXT_NAME -> fileName = ext.copyOfRange(1, next - 2)
                     EXT_FOLDER -> folder = ext.copyOfRange(1, next - 2)
@@ -86,9 +92,9 @@ class LhaArchive(private val file: File) {
     }
 
     /** Level 2: a 16-bit header size covering its extended headers, the name in one of them. */
-    private fun readLevel2(input: RandomAccessFile, start: Long, head: ByteArray): LhaEntry {
+    private fun readLevel2(input: Reader, start: Long, head: ByteArray): LhaEntry {
         val headerSize = head.u16(0)
-        val rest = ByteArray(headerSize - 21).also(input::readFully)
+        val rest = ByteArray(atLeast(headerSize - 21, LEVEL_2_REST, start)).also { input.readFully(it) }
         val crc = rest.u16(0)
         var at = 3 // after the CRC and the OS's id
         var next = rest.u16(at)
@@ -96,6 +102,7 @@ class LhaArchive(private val file: File) {
         var folder = ByteArray(0)
         var fileName = ByteArray(0)
         while (next > 0) {
+            if (next < EXT_HEADER || at + next > rest.size) throw IOException("LHA header at $start is damaged")
             val ext = rest.copyOfRange(at, at + next)
             when (ext.u8(0)) {
                 EXT_NAME -> fileName = ext.copyOfRange(1, next - 2)
@@ -114,17 +121,75 @@ class LhaArchive(private val file: File) {
         return LhaEntry(path, head.u32(11), packed, method, crc, dataOffset)
     }
 
-    private companion object {
-        const val EXT_NAME = 0x01
-        const val EXT_FOLDER = 0x02
+    /** Where the archive's bytes are: a file, or memory. */
+    private sealed interface Source {
+        fun open(): Reader
+
+        class InFile(val file: File) : Source {
+            override fun open(): Reader = FileReader(RandomAccessFile(file, "r"))
+        }
+
+        class InMemory(val bytes: ByteArray) : Source {
+            override fun open(): Reader = BytesReader(bytes)
+        }
+    }
+
+    /** The archive read from a position: the little of a file [readHeaders] and [read] need. */
+    private interface Reader : AutoCloseable {
+        val filePointer: Long
+        fun length(): Long
+        fun seek(position: Long)
+        /** The next byte, or -1 at the end. */
+        fun read(): Int
+        fun readFully(into: ByteArray, at: Int = 0, count: Int = into.size - at)
+    }
+
+    private class FileReader(private val file: RandomAccessFile) : Reader {
+        override val filePointer: Long get() = file.filePointer
+        override fun length() = file.length()
+        override fun seek(position: Long) = file.seek(position)
+        override fun read() = file.read()
+        override fun readFully(into: ByteArray, at: Int, count: Int) = file.readFully(into, at, count)
+        override fun close() = file.close()
+    }
+
+    private class BytesReader(private val bytes: ByteArray) : Reader {
+        override var filePointer: Long = 0
+        override fun length() = bytes.size.toLong()
+        override fun seek(position: Long) { filePointer = position }
+        override fun read(): Int = if (filePointer < bytes.size) bytes[filePointer++.toInt()].toInt() and 0xFF else -1
+        override fun readFully(into: ByteArray, at: Int, count: Int) {
+            if (filePointer + count > bytes.size) throw IOException("LHA archive ends early")
+            bytes.copyInto(into, at, filePointer.toInt(), filePointer.toInt() + count)
+            filePointer += count
+        }
+        override fun close() = Unit
+    }
+
+    companion object {
+        /** The archive whose [bytes] are in memory. */
+        fun of(bytes: ByteArray): LhaArchive = LhaArchive(Source.InMemory(bytes))
+
+        private const val EXT_NAME = 0x01
+        private const val EXT_FOLDER = 0x02
+        /** The least a level 0 or 1 header holds after its first 21 bytes: a name's length and the CRC. */
+        private const val LEVEL_01_REST = 3
+        /** The least a level 2 header holds after its first 21 bytes: the CRC, the OS's id, the first extended header's size. */
+        private const val LEVEL_2_REST = 5
+        /** The least an extended header is: its type and the next one's size. */
+        private const val EXT_HEADER = 3
+
+        /** [size] as a header says it, when it's at least [least]; a damaged header otherwise. */
+        private fun atLeast(size: Int, least: Int, start: Long): Int =
+            if (size >= least) size else throw IOException("LHA header at $start is damaged")
 
         /** Folders are split by 0xFF in an extended header, by `\` in some level 0 names. */
-        fun pathOf(bytes: ByteArray): String =
+        private fun pathOf(bytes: ByteArray): String =
             String(bytes, Charsets.ISO_8859_1).replace('ÿ', '/').replace('\\', '/')
 
-        fun ByteArray.u8(at: Int) = this[at].toInt() and 0xFF
-        fun ByteArray.u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
-        fun ByteArray.u32(at: Int) = (u16(at).toLong()) or (u16(at + 2).toLong() shl 16)
+        private fun ByteArray.u8(at: Int) = this[at].toInt() and 0xFF
+        private fun ByteArray.u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
+        private fun ByteArray.u32(at: Int) = (u16(at).toLong()) or (u16(at + 2).toLong() shl 16)
     }
 }
 

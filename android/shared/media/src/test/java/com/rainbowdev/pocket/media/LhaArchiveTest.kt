@@ -36,6 +36,14 @@ class LhaArchiveTest {
     }
 
     @Test
+    fun anArchiveInMemoryReadsAsFromItsFile() {
+        val bytes = javaClass.getResource("/lha/level1-lh6.lha")!!.readBytes()
+        val lha = LhaArchive.of(bytes)
+        assertEquals(archive("level1-lh6.lha").entries, lha.entries)
+        assertArrayEquals(Inputs.level, lha.read(lha.find("Game/Data/level.bin")!!))
+    }
+
+    @Test
     fun aStoredFileIsReadAsItIs() {
         val lha = archive("level1-stored.lha")
         val readme = lha.entries.single { it.name == "readme.txt" }
@@ -61,6 +69,25 @@ class LhaArchiveTest {
             fail("a changed byte fails the CRC")
         } catch (expected: IOException) {
             assertTrue(expected.message!!, "CRC" in expected.message!!)
+        }
+    }
+
+    @Test
+    fun aDamagedHeaderIsRefusedAsDamaged() {
+        val good = javaClass.getResource("/lha/level1-lh6.lha")!!.readBytes()
+        val damaged = listOf(
+            ByteArray(40) { 1 },
+            good.copyOf().also { it[0] = 3 },
+            good.copyOf(good.size / 2),
+            good.copyOf().also { it[7] = 0xFF.toByte(); it[8] = 0xFF.toByte(); it[9] = 0xFF.toByte() }
+        )
+        for (bytes in damaged) {
+            try {
+                LhaArchive.of(bytes)
+                fail("a damaged archive is refused")
+            } catch (expected: IOException) {
+                // Said so, not a crash.
+            }
         }
     }
 
