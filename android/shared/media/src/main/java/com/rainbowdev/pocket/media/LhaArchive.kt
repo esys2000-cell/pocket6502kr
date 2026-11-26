@@ -19,7 +19,7 @@ class LhaArchive private constructor(private val source: Source) {
     constructor(file: File) : this(Source.InFile(file))
 
     /** Every file and folder in the archive, in its order. */
-    val entries: List<LhaEntry> = source.open().use(::readHeaders)
+    val entries: List<LhaEntry> = damagedAsIOException { source.open().use(::readHeaders) }
 
     /** The entry at [path] (`/` between folders, any case), or null. */
     fun find(path: String): LhaEntry? = entries.firstOrNull { it.path.equals(path, ignoreCase = true) }
@@ -28,7 +28,9 @@ class LhaArchive private constructor(private val source: Source) {
      * [entry]'s bytes, unpacked and checked against its CRC-16; [maxBytes]
      * the most it may be, so a broken header can't ask for gigabytes.
      */
-    fun read(entry: LhaEntry, maxBytes: Long = Int.MAX_VALUE.toLong()): ByteArray {
+    fun read(entry: LhaEntry, maxBytes: Long = Int.MAX_VALUE.toLong()): ByteArray = damagedAsIOException { unpack(entry, maxBytes) }
+
+    private fun unpack(entry: LhaEntry, maxBytes: Long): ByteArray {
         if (entry.size > maxBytes) throw IOException("${entry.path} is ${entry.size} bytes, more than $maxBytes")
         val packed = ByteArray(entry.packedSize.toInt())
         source.open().use { it.seek(entry.dataOffset); it.readFully(packed) }
@@ -39,6 +41,21 @@ class LhaArchive private constructor(private val source: Source) {
         }
         if (Crc16.of(bytes) != entry.crc) throw IOException("${entry.path} is damaged (CRC)")
         return bytes
+    }
+
+    /**
+     * Runs [read], keeping the promise that an archive it can't read throws
+     * [IOException]: damaged headers or packed bytes the checks above don't
+     * catch end in an index or a size out of range instead.
+     */
+    private inline fun <T> damagedAsIOException(read: () -> T): T = try {
+        read()
+    } catch (e: IndexOutOfBoundsException) {
+        throw IOException("the LHA archive is damaged", e)
+    } catch (e: NegativeArraySizeException) {
+        throw IOException("the LHA archive is damaged", e)
+    } catch (e: IllegalArgumentException) {
+        throw IOException("the LHA archive is damaged", e)
     }
 
     private fun readHeaders(input: Reader): List<LhaEntry> {

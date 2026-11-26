@@ -158,7 +158,8 @@ says where to get the file instead.
 ### Good to know
 
 - The name in the list is how Pocket6502 refers to the ROM. Your file can be
-    called anything.
+    called anything. Support files are the exception: they keep the name
+    they're downloaded under, such as **WHDLoad_usr.lha**.
 - You can check a file yourself. Run <span class="kbd">sha256sum</span> on
     Linux, <span class="kbd">shasum -a 256</span> on macOS, or
     <span class="kbd">certutil -hashfile &lt;file&gt; SHA256</span> on Windows.

@@ -164,11 +164,18 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
 private class DocumentEntry(val document: DocumentFile, private val resolver: ContentResolver) : RomFolderEntry<DocumentEntry> {
     override val name: String? get() = document.name
     override val isFile: Boolean get() = runCatching { document.isFile }.getOrDefault(false)
-    override val size: Long get() = runCatching { document.length() }.getOrDefault(0L)
+    /** The provider's size; it says 0 when it doesn't know, which is taken as not knowing (an empty file is no ROM either way). */
+    override val size: Long? get() = runCatching { document.length() }.getOrNull()?.takeIf { it > 0 }
     override fun sha256(): String? = runCatching { resolver.openInputStream(document.uri)?.use { RomCatalog.sha256(it) } }.getOrNull()
-    override fun copyTo(target: File, maxBytes: Long): Boolean = runCatching {
+    override fun copyTo(target: File, maxBytes: Long): RomCopy = runCatching {
         resolver.openInputStream(document.uri)?.use { input -> target.outputStream().use { RomRepository.copyAtMost(input, it, maxBytes) } }
-    }.getOrNull() == true
+    }.getOrNull().let { whole ->
+        when (whole) {
+            true -> RomCopy.COPIED
+            false -> RomCopy.TOO_BIG
+            null -> RomCopy.UNREADABLE
+        }
+    }
     override fun entries(): List<DocumentEntry>? =
         runCatching { document.listFiles().map { DocumentEntry(it, resolver) } }.getOrNull()
 }

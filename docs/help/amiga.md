@@ -119,6 +119,8 @@ listed in ROM SETUP under **AMIGA 1200**, in **SUPPORT FILES**:
 <tr><td>skick346.lha</td><td>WHDLoad's tables for Kickstart 1.3 and 3.1, for games that start a Kickstart</td><td><a href="https://aminet.net/package/util/boot/skick346">Aminet</a></td></tr>
 </table>
 
+Keep their names as they are: Pocket6502 looks for these two files by name.
+
 To get them:
 
 1. Open <span class="kbd">SYS</span> → **ROMS**. If you BOOT a WHDLoad game

@@ -92,6 +92,25 @@ class LhaArchiveTest {
     }
 
     @Test
+    fun anyDamageIsAnIOExceptionNeverACrash() {
+        for (name in listOf("level0-lh5.lha", "level1-lh6.lha", "level1-stored.lha", "level2-lh7.lha")) {
+            val good = javaClass.getResource("/lha/$name")!!.readBytes()
+            // Each byte in turn set to values a damaged file has: unpacking it may fail, but only as IOException.
+            for (at in good.indices) for (value in listOf(0x00, 0x7F, 0xFF)) {
+                val bytes = good.copyOf().also { it[at] = value.toByte() }
+                try {
+                    val lha = LhaArchive.of(bytes)
+                    lha.entries.forEach { lha.read(it, maxBytes = 1L shl 20) }
+                } catch (expected: IOException) {
+                    // Refused, as a damaged archive is.
+                } catch (other: RuntimeException) {
+                    fail("$name with byte $at set to $value: ${other::class.simpleName} instead of IOException")
+                }
+            }
+        }
+    }
+
+    @Test
     fun aFileBiggerThanAllowedIsntUnpacked() {
         val lha = archive("level2-lh7.lha")
         try {
