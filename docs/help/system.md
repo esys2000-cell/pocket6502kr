@@ -116,6 +116,9 @@ Each ROM file in the list shows one status (5):
     damaged. Tap **RESCAN** to copy it again from your folder.
 - **ALTIRRAOS** or **ALTIRRA BASIC** - only on the Atari. You don't have
     Atari's own ROM, so the built-in replacement is used instead.
+- **WRONG FILE** - only for a support file (see below). A file of its name
+    and kind is in your folder, but it isn't the right one, or it's too old.
+    The row says why.
 
 ### How the list is arranged
 
@@ -127,8 +130,25 @@ The list has a heading for each machine: **APPLE II**, **APPLE IIgs**,
 3. Its **CHARACTER ROMS**.
 4. Its **CONTROLLER FIRMWARE**, if the machine has any. Disk drives and hard
     disks need it.
+5. Its **SUPPORT FILES**, if the machine has any. These are free files from
+    their makers that some games need, such as WHDLoad for the Amiga's
+    WHDLoad games.
 
 You need the ROMs for at least one model to start.
+
+### Support files {#support-files}
+
+A support file isn't a ROM: it's free software that some games need. Its
+row shows the version found, such as **WHDLOAD 20.1**, because any recent
+version will do.
+
+While one is missing, its row has a **GET** button. Tap it to download the
+file from its makers' site into your ROM folder. The first time, Android
+asks you to choose your ROM folder again, so the app may save in it.
+
+You can also download the file yourself and put it in your ROM folder. A
+version of the app without the online libraries has no GET button: the row
+says where to get the file instead.
 
 ### Good to know
 
