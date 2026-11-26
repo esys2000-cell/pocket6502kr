@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,10 +123,11 @@ internal fun GameArea(
             aspect = picture.aspect
         )
         val stripWidth = layout.stripWidth
-        // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
+        // The mouse's touch surfaces (the picture, strip touchpads and buttons) move at the scale the frame is drawn at.
+        val drawnFrame by surfaceState.drawnFrame.collectAsState()
         val touchMouse = TouchMouse(
             mouse = emulator.machineMouse,
-            frameScale = with(LocalDensity.current) { picture.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            frameScale = with(LocalDensity.current) { pictureScale(picture, drawnFrame, layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
             buzz = emulator.haptics::keyPressed
         )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }

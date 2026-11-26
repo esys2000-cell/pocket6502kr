@@ -22,6 +22,9 @@ import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.FrameSource
 import com.rainbowdev.pocket.core.PictureShape
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
@@ -76,6 +79,16 @@ class EmulatorSurfaceState(internal val frames: FrameSource, internal val startF
         pictureShape = shape
         surfaceDirty.set(true)
     }
+
+    private val drawnFrameSize = MutableStateFlow(startFrame)
+    /**
+     * The size of the frames being drawn, each fitted by its own shape
+     * ([picturePlacement]): the start frame's until one comes. A core that
+     * crops each screen to the game's (the Amiga, BORDER off) changes it.
+     */
+    val drawnFrame: StateFlow<FrameSize> = drawnFrameSize.asStateFlow()
+    /** The render thread draws frames of [size] from now on. */
+    internal fun drawsFramesOf(size: FrameSize) { drawnFrameSize.value = size }
 }
 
 @Composable
@@ -279,7 +292,7 @@ private class VsyncRenderer(
      * splash in its own shape covering the surface, trimmed at the edges.
      */
     private fun placement(bitmap: Bitmap, gameMode: Boolean, width: Int, height: Int): RectF =
-        if (gameMode) picturePlacement(state.pictureShape, bitmap.width, bitmap.height, width, height).let { RectF(it.left, it.top, it.left + it.width, it.top + it.height) }
+        if (gameMode) picturePlacement(state.pictureShape, bitmap.width, bitmap.height, width.toFloat(), height.toFloat()).let { RectF(it.left, it.top, it.left + it.width, it.top + it.height) }
         else coverCenter(bitmap.width.toFloat() / bitmap.height, width, height)
 
     /** Copies the latest emulated frame into [frameBitmap]. Returns true if it changed. */
@@ -309,6 +322,7 @@ private class VsyncRenderer(
     private fun newFrameBitmap(w: Int, h: Int): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         frameBitmap = bmp
+        state.drawsFramesOf(FrameSize(w, h))
         hasPicture = false
         return bmp
     }
