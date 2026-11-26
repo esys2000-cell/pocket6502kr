@@ -91,6 +91,16 @@ class SaveStateActions(
         }
     }
 
+    /**
+     * The machine stopped by itself ([GameSaves.stoppedByItself]): stopped
+     * and said so, then the session saved when the app was left is offered.
+     */
+    fun stoppedByItself() {
+        jobs.launch {
+            if (saves.stoppedByItself()) offerSession(OfferOccasion.STOPPED_BY_ITSELF)
+        }
+    }
+
     /** Offers the last session, if one is kept (see [GameSaves.offerSession]). */
     fun offerSession(occasion: OfferOccasion) {
         scope.launch { saves.offerSession(occasion) }

@@ -62,7 +62,9 @@ enum class OfferOccasion {
     /** The app was opened: AUTOSAVE SESSION's setting applies as it is. */
     APP_START,
     /** POWER OFF: the user stopped the game on purpose, so it's offered, never resumed. */
-    POWERED_OFF
+    POWERED_OFF,
+    /** The machine stopped by itself ([GameSaves.stoppedByItself]): offered, never resumed, as a crash could come again. */
+    STOPPED_BY_ITSELF
 }
 
 /**
@@ -239,6 +241,19 @@ class GameSaves(
     }
 
     /**
+     * The machine stopped by itself ([com.rainbowdev.pocket.core.Engine.stoppedByItself]):
+     * stops what's left of it and says so. Nothing can be saved from it; the
+     * session saved when the app was left is still there to offer. False
+     * when nothing was running (it was stopped meanwhile).
+     */
+    suspend fun stoppedByItself(): Boolean {
+        if (!machine.alive) return false
+        boot.stop()
+        ui.report(STOPPED_BY_ITSELF)
+        return true
+    }
+
+    /**
      * SYS → POWER OFF: switches the Apple II off, leaving the disks in the
      * drives. The game is kept as the session first (as when leaving the app,
      * if AUTOSAVE SESSION saves), and the disks are written back to the
@@ -357,5 +372,9 @@ class GameSaves(
     companion object {
         /** How many save states a game can have. */
         const val MAX_BOOKMARKS = 128
+
+        /** What [stoppedByItself] tells the user. */
+        const val STOPPED_BY_ITSELF = "The machine stopped by itself. Android can close it while the app " +
+            "is in the background, to free memory."
     }
 }

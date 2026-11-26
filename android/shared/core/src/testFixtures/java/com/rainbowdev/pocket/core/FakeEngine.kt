@@ -54,6 +54,8 @@ open class FakeEngine(
     }
     override fun reset() = record("reset")
     override fun lastError(): String = errorText
+    /** Set to play a process that ended by itself. */
+    override var stoppedByItself = false
 
     var speedPercent: Int? = null
     override fun setSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }

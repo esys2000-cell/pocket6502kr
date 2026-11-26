@@ -54,7 +54,8 @@ import kotlin.math.roundToInt
  * from [machine], the process from [processes].
  *
  * When the process dies by itself, the picture stays as it was and every
- * call after it fails, [lastError] saying the machine stopped.
+ * call after it fails, [lastError] saying the machine stopped, until the
+ * app notices [stoppedByItself] and stops it.
  */
 class LibretroEngine(
     private val machine: LibretroMachine,
@@ -329,6 +330,9 @@ class LibretroEngine(
     }
 
     override fun lastError(): String = error
+
+    /** The game's process died (its death notice came); false once [stop] lets go of it. */
+    override val stoppedByItself: Boolean get() = process?.gone == true
 
     override fun releaseAllInput() {
         val running = process ?: return

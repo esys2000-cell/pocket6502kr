@@ -283,6 +283,9 @@ class KegsBridge(
 
     override fun lastError(): String = bridgeError ?: KegsNative.nativeGetLastError()
 
+    /** KEGS runs in the app's process. */
+    override val stoppedByItself: Boolean get() = false
+
     override fun run() = KegsNative.nativeRun()
     override fun stop() {
         // Before the first start libkegs.so isn't loaded and nothing runs.

@@ -50,6 +50,14 @@ interface Engine {
 
     fun lastError(): String
 
+    /**
+     * The machine stopped without being asked: its engine's process ended
+     * (Android closed it while the app was in the background, or it crashed).
+     * The picture stays as it was and every call fails until the next start.
+     * An engine in the app's own process can't end without the app: always false.
+     */
+    val stoppedByItself: Boolean
+
     /** Lets go of every key, button and stick the app holds down. */
     fun releaseAllInput()
 

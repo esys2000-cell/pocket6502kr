@@ -96,7 +96,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -585,6 +587,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         powerOnKeys.follow(viewModelScope, chosen = state.map { it.machine.model }, roms = state.map { it.roms.statuses }, queue = jobs::launch)
         // A new ViewModel means the app was closed: offer the last session.
         saveStates.offerSession(OfferOccasion.APP_START)
+        // An engine whose process ended by itself: stop it and offer the session.
+        polls.stoppedByItself.onEach { saveStates.stoppedByItself() }.launchIn(viewModelScope)
     }
 
     companion object {

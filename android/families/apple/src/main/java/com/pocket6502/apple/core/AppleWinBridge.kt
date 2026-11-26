@@ -103,6 +103,9 @@ object AppleWinBridge : AppleEngine {
     override fun loadState(path: String): SaveStateResult = NativeSaveState.result(nativeLoadState(path), ::nativeGetLastError)
     override fun lastError(): String = nativeGetLastError()
 
+    /** AppleWin runs in the app's process. */
+    override val stoppedByItself: Boolean get() = false
+
     override fun releaseAllInput() {
         nativeReleaseAllKeys()
         nativeSetPaddleAxes(0f, 0f)

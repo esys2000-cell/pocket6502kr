@@ -119,6 +119,21 @@ class SaveStateActionsTest {
     }
 
     @Test
+    fun aMachineThatStoppedByItselfIsStoppedSaidSoAndItsSessionOffered() = runBlocking {
+        runGame()
+        actions.saveSessionForBackground()
+        settle()
+        rig.engine.stoppedByItself = true
+        actions.stoppedByItself()
+        settle()
+        assertFalse("nothing runs any more, so a save says why", machine.alive)
+        assertFalse(rig.machineUi.current.emuRunning)
+        assertEquals(GameSaves.STOPPED_BY_ITSELF, rig.dialog.current)
+        assertEquals("the session kept on leaving the app is offered", list.session, session.current.offer?.session)
+        assertFalse("offered, never resumed: a crash could come again", session.current.offer!!.atOnce)
+    }
+
+    @Test
     fun theListIsReadAndDeletedFrom() {
         shelf.stored += listOf(GameBookmark(id = "a"), GameBookmark(id = "b"))
         actions.refresh()
