@@ -1,6 +1,7 @@
 package com.pocket6502
 
 import com.pocket6502.asimov.AsimovSource
+import com.rainbowdev.pocket.amiga.online.AmigaOnlineSource
 import com.rainbowdev.pocket.atari.online.AtarimaniaSource
 import com.rainbowdev.pocket.design.hints.PlacedHint
 import com.rainbowdev.pocket.library.OnlineLibrary
@@ -25,6 +26,7 @@ object OnlineFeature {
 
     val libraries: List<OnlineLibrary> = listOf(
         OnlineBrowser(AsimovSource(http), http),
-        OnlineBrowser(AtarimaniaSource.LIBRARY, http)
+        OnlineBrowser(AtarimaniaSource.LIBRARY, http),
+        OnlineBrowser(AmigaOnlineSource.LIBRARY, http)
     )
 }

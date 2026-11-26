@@ -12,7 +12,7 @@ same library, and each card says which machine its game runs on.
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives. When a drive has a disk in it, ⏏ takes the disk out. To put a disk in, use the buttons on the game's <a href="#title-page">title page</a></li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are. Before you choose one, it says <strong>Set Folder</strong></li>
-<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong> and <strong>Atarimania (Atari)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong>, <strong>Atarimania (Atari)</strong> and <strong>WHDownload + A500A (Amiga)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Top bar</strong> - how many titles the folder has, then <strong>FIND</strong>, <strong>REFRESH</strong>, <strong>☰ LIST</strong> and <strong>✕</strong>, which closes the library</li>
 <li><strong>Title cards</strong> - one for each game or folder. Tap a card to open it</li>
 <li><strong>A-Z strip</strong> - jumps to a letter</li>
@@ -736,7 +736,11 @@ Its card shows straight away, with the name the library gives it.
 - **Asimov (Apple II)** - the Asimov archive of Apple II software, arranged in
     its own folders. See [Asimov Library](apple-ii.md#asimov-library).
 - **Atarimania (Atari)** - Atari 8-bit games from
-    [Atarimania](https://www.atarimania.com), used with their permission.
+    [Atarimania](https://www.atarimania.com).
+- **WHDownload + A500A (Amiga)** - Amiga games from two sites, in one list:
+    floppy disks from [Amiga 500 Archive](https://amiga500archive.com), and
+    WHDLoad games from [WHDownload](https://www.whdownload.com). See
+    [Amiga games online](#amiga-online).
 
 To download a game from Atarimania:
 
@@ -774,6 +778,38 @@ After the download:
 While a game downloads, its ⬇ shows the progress, in the same way as in
 Asimov. The table under [Asimov Library](apple-ii.md#asimov-library) explains
 it.
+
+### Amiga games online {#amiga-online}
+
+**WHDownload + A500A (Amiga)** lists each game once, whichever site has it.
+
+1. Tap **WHDownload + A500A (Amiga)**.
+2. Tap the first letter of the game's name.
+3. Find the game. A game with one download shows what it is on its row, such
+    as *Hyperion · FLOPPY · Offence + Kompart · A500 Archive*. Tap **⬇**.
+4. A game with more than one download shows how many in brackets, such as
+    *A-Train (4)*. Tap it to see them, then tap **⬇** on the one you want.
+
+Each download says what it is:
+
+<table class="gesture-table">
+<tr><th>Row</th><th>What you get</th></tr>
+<tr><td>FLOPPY · <em>names</em> · A500 Archive</td><td>The game's floppy disks, for the A500. The names are who made or cracked that copy</td></tr>
+<tr><td>WHDLOAD · WHDownload</td><td>The game as a WHDLoad game, for the A1200 (see <a href="amiga.md#whdload">WHDLoad games</a>)</td></tr>
+<tr><td>WHDLOAD · <em>version</em> · WHDownload</td><td>Another version of it, such as <em>De</em> (in German), <em>512 KB</em> (for an Amiga with less memory) or <em>AGA</em> (for the A1200's chips)</td></tr>
+</table>
+
+After the download:
+
+- Floppy disks come as a zip file. Pocket6502 unpacks the disks into your
+    folder. All the disks share one card, and BOOT starts the first.
+- A WHDLoad game is one *.lha* file, with its own card. It needs WHDLoad's
+    two files in ROM SETUP (see [WHDLoad games](amiga.md#whdload)).
+- A game you have both ways gets two cards: the floppy one starts on the
+    A500, the WHDLoad one on the A1200.
+
+The CD32 and CDTV versions on WHDownload aren't listed: Pocket6502 has no CD
+drive.
 
 You need a library folder before you can download. Until you set one, each
 library's button has **· Set Folder** after its name.
