@@ -136,7 +136,9 @@ class HintKeysTest {
             "words_layer_key.amiga", "words_lists.amiga", "strip_touchpad.amiga", "mouse_on_picture.amiga",
             "dialog_paste_long_line.amiga", "amiga_joystick_unplugged",
             // 2026-11-25 (feat/next-release): the line under ▶ BOOT, AUTO explained without SYS
-            "page_boot_starts_on"
+            "page_boot_starts_on",
+            // 2026-11-27 (feat/next-release): SELECT's hint says holding a save ticks it too
+            "saves_select_hold"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
@@ -156,7 +158,9 @@ class HintKeysTest {
             // 2026-11-25: MORE THAN ONE MACHINE (on test builds only): the STARTS ON box keeps one hint
             "page_machine_choice",
             // 2026-11-25 (feat/next-release): the box's SYS and AUTO hint, now the line under ▶ BOOT's
-            "page_starts_on_sys_auto"
+            "page_starts_on_sys_auto",
+            // 2026-11-27: SELECT's hint, reworded to say holding a save ticks it (saves_select_hold)
+            "saves_select"
         )
     }
 }
