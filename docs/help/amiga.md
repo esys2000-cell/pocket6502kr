@@ -239,6 +239,10 @@ works as the Amiga key in the same place on the keyboard.
 - **Paste** - [Paste](input.md#paste) types each character with the Amiga's
     keys. A character the Amiga's keys can't type is left out.
 
+<div class="screenshot"><img alt="Words in Split over Kickstart's picture. The word lists menu is open above the Words bar, with ENGLISH ON and AMIGADOS ON. The bar offers DIR, DIR DF0: and DIR DF1:" src="screenshots/amiga-06-word-lists.jpg"/></div>
+
+<p class="caption">Above: the <strong>AMIGADOS</strong> word list switched on. The bar offers its commands.</p>
+
 ## Control ports {#ports}
 
 The Amiga has two control ports, for the mouse and a joystick. To choose

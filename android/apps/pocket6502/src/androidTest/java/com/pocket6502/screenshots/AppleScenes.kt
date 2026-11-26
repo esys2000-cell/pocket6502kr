@@ -255,11 +255,14 @@ internal object AppleScenes {
             tap("ROMS")
             shot("09-rom-setup")
         },
-        // The tour's own profile, among MY PROFILES: not one of the phone's, which may have gone.
+        // The tour's own profile, among MY PROFILES and ACTIVE: not one of the phone's, which may have gone.
         scene("11-profiles", "06-custom-editor", "07-move-mode") {
             val (family, profile) = storeEditorProfile()
             try {
-                launch { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
+                launch {
+                    input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                    controls.setActiveCustomProfileId(family, profile.id)
+                }
                 tap("INPUT")
                 tap("PROFILES")
                 tap(EDITOR_PROFILE)
