@@ -506,12 +506,15 @@ top. These are the keys games ask for most often.
 </ul>
 
 There are also [built-in game profiles](profiles.md#builtin-profiles) for
-two C64 games. Both use the joystick in **CONTROL PORT 2**, where it starts:
+four C64 games. Elite and The Last Ninja use the joystick in **CONTROL PORT
+2**, where it starts. The two Ultimas are played with the keys:
 
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Elite</td><td>The joystick flies the ship, and FIRE is the laser. On the left strip: SPACE and ? for speed; the four views (F1 also launches you from the station); J to jump; H for hyperspace; C and P for the docking computer; D and O for the charts. On the right strip: T, M and U for missiles; E for the ECM; ← for the escape pod; and 1 to 9 for the screens when you're docked</td></tr>
 <tr><td>The Last Ninja</td><td>The joystick and FIRE. SPACE changes weapon. F3 and F5 change the object you hold. F7 pauses, and F1 turns the sound on or off</td></tr>
+<tr><td>Ultima IV</td><td>A D-pad that moves you with the game's own keys: <span class="kbd">@</span> north, <span class="kbd">/</span> south, <span class="kbd">:</span> west and <span class="kbd">;</span> east. On the left strip: 1 to 8 and 0 for your party, SPACE to pass a turn, and F1 for the game's disk swaps. On the right strip: every command, A to Z, with its name. V turns the music on or off</td></tr>
+<tr><td>Ultima V</td><td>The same D-pad. On the left strip: 1 to 6 to choose who acts, 0 to clear it, SPACE to pass, F1 to leave a menu (the game's ESCAPE), <span class="kbd">.</span> to turn round in a dungeon, and F5 for the music and sound. On the right strip: the commands, A to Z, with their names</td></tr>
 </table>
 
 ## Speed and sound {#speed}

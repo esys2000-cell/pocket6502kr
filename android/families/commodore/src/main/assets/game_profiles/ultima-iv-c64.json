@@ -1,0 +1,520 @@
+{
+  "format": "pocket6502-custom-profile",
+  "exportVersion": 1,
+  "keyboardFamily": "C64",
+  "profile": {
+    "schemaVersion": 1,
+    "id": "game-ultima-iv-c64",
+    "name": "Ultima IV",
+    "canvas": {
+      "widthUnits": 12,
+      "heightUnits": 32,
+      "snapUnits": 0.25
+    },
+    "controls": [
+      {
+        "id": "u4c64-move",
+        "type": "dpad",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 20.0,
+          "width": 12.0,
+          "height": 12.0
+        },
+        "assignments": {
+          "northWest": null,
+          "north": "@",
+          "northEast": null,
+          "west": ":",
+          "centre": null,
+          "east": ";",
+          "southWest": null,
+          "south": "/",
+          "southEast": null
+        }
+      },
+      {
+        "id": "u4c64-extra-0",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "1",
+        "action": "1"
+      },
+      {
+        "id": "u4c64-extra-1",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "2",
+        "action": "2"
+      },
+      {
+        "id": "u4c64-extra-2",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 1.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "3",
+        "action": "3"
+      },
+      {
+        "id": "u4c64-extra-3",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "4",
+        "action": "4"
+      },
+      {
+        "id": "u4c64-extra-4",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "5",
+        "action": "5"
+      },
+      {
+        "id": "u4c64-extra-5",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 4.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "6",
+        "action": "6"
+      },
+      {
+        "id": "u4c64-extra-6",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "7",
+        "action": "7"
+      },
+      {
+        "id": "u4c64-extra-7",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "8",
+        "action": "8"
+      },
+      {
+        "id": "u4c64-extra-8",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 8.0,
+          "y": 8.0,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "0",
+        "action": "0"
+      },
+      {
+        "id": "u4c64-extra-9",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 0.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "PASS",
+        "action": "SPC"
+      },
+      {
+        "id": "u4c64-extra-10",
+        "type": "key",
+        "side": "left",
+        "bounds": {
+          "x": 4.0,
+          "y": 11.5,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "F1\nDISK",
+        "action": "F1"
+      },
+      {
+        "id": "u4c64-cmd-0",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "A\nATTACK",
+        "action": "A"
+      },
+      {
+        "id": "u4c64-cmd-1",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "B\nBOARD",
+        "action": "B"
+      },
+      {
+        "id": "u4c64-cmd-2",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 0.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "C\nCAST",
+        "action": "C"
+      },
+      {
+        "id": "u4c64-cmd-3",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 3.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "D\nDESCEND",
+        "action": "D"
+      },
+      {
+        "id": "u4c64-cmd-4",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 3.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "E\nENTER",
+        "action": "E"
+      },
+      {
+        "id": "u4c64-cmd-5",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 3.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "F\nFIRE",
+        "action": "F"
+      },
+      {
+        "id": "u4c64-cmd-6",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 7.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "G GET\nCHEST",
+        "action": "G"
+      },
+      {
+        "id": "u4c64-cmd-7",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 7.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "H\nHOLE UP",
+        "action": "H"
+      },
+      {
+        "id": "u4c64-cmd-8",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 7.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "I\nIGNITE",
+        "action": "I"
+      },
+      {
+        "id": "u4c64-cmd-9",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 10.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "J\nJIMMY",
+        "action": "J"
+      },
+      {
+        "id": "u4c64-cmd-10",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 10.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "K\nKLIMB",
+        "action": "K"
+      },
+      {
+        "id": "u4c64-cmd-11",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 10.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "L\nLOCATE",
+        "action": "L"
+      },
+      {
+        "id": "u4c64-cmd-12",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 14.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "M\nMIX",
+        "action": "M"
+      },
+      {
+        "id": "u4c64-cmd-13",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 14.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "N NEW\nORDER",
+        "action": "N"
+      },
+      {
+        "id": "u4c64-cmd-14",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 14.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "O\nOPEN",
+        "action": "O"
+      },
+      {
+        "id": "u4c64-cmd-15",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 17.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "P\nPEER",
+        "action": "P"
+      },
+      {
+        "id": "u4c64-cmd-16",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 17.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "Q\nSAVE",
+        "action": "Q"
+      },
+      {
+        "id": "u4c64-cmd-17",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 17.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "R\nREADY",
+        "action": "R"
+      },
+      {
+        "id": "u4c64-cmd-18",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 21.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "S\nSEARCH",
+        "action": "S"
+      },
+      {
+        "id": "u4c64-cmd-19",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 21.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "T\nTALK",
+        "action": "T"
+      },
+      {
+        "id": "u4c64-cmd-20",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 21.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "U\nUSE",
+        "action": "U"
+      },
+      {
+        "id": "u4c64-cmd-21",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 24.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "V\nMUSIC",
+        "action": "V"
+      },
+      {
+        "id": "u4c64-cmd-22",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 24.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "W\nWEAR",
+        "action": "W"
+      },
+      {
+        "id": "u4c64-cmd-23",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 8.0,
+          "y": 24.75,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "X\nXIT",
+        "action": "X"
+      },
+      {
+        "id": "u4c64-cmd-24",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 0.0,
+          "y": 28.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "Y\nYELL",
+        "action": "Y"
+      },
+      {
+        "id": "u4c64-cmd-25",
+        "type": "key",
+        "side": "right",
+        "bounds": {
+          "x": 4.0,
+          "y": 28.25,
+          "width": 4.0,
+          "height": 3.5
+        },
+        "text": "Z\nZTATS",
+        "action": "Z"
+      }
+    ]
+  }
+}

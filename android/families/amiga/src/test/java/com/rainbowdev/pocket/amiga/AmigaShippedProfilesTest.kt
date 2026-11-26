@@ -15,7 +15,7 @@ class AmigaShippedProfilesTest {
      * Every built-in ID that has ever shipped. Bookmarks and the "profile in
      * use" setting store these, so one must never be renamed or removed.
      */
-    private val shippedIds = setOf("game-controller-amiga", "game-joystick-amiga", "game-mouse-amiga")
+    private val shippedIds = setOf("game-controller-amiga", "game-joystick-amiga", "game-mouse-amiga", "game-ultima-iv-amiga")
 
     private val bundled = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")
         .listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }

@@ -235,6 +235,12 @@ The Amiga comes with these profiles:
 Joystick and Mouse also have F1 and SPACE at the top left, and RETURN and
 ESC at the top right. These are the keys games ask for most often.
 
+There is also a [built-in game profile](profiles.md#builtin-profiles) for
+**Ultima IV**. Its D-pad moves you with the cursor keys. On the left strip
+are 1 to 8 and 0 for your party, SPACE to pass a turn, F1 for the music and
+F2 for the sound effects. On the right strip are the commands, A to Z, with
+their names.
+
 ## Speed and sound {#speed}
 
 These settings are in <span class="kbd">SYS</span> (see [System](system.md)):
