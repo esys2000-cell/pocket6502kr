@@ -10,8 +10,9 @@ import com.rainbowdev.pocket.ui.AppSettings
 
 /**
  * The Amiga's shots (docs/help/amiga.md), from the games in the disk
- * folder's [FOLDER] subfolder. Their names all start `amiga-`, so
- * `screenshots.bat amiga` takes them alone. The Amiga has no text screen
+ * folder's [FOLDER] subfolder (Speedball 2; PacmanTwins.lha, a WHDLoad
+ * game with two icons, made from jotd666's Pacman 500). Their names all
+ * start `amiga-`, so `screenshots.bat amiga` takes them alone. The Amiga has no text screen
  * to wait on, so a start waits its time.
  */
 internal object AmigaScenes {
@@ -63,6 +64,16 @@ internal object AmigaScenes {
             tapDesc("Word lists")
             tap(AmigaWordLists.AMIGADOS.label)
             shot("amiga-06-word-lists")
+        },
+        // A WHDLoad game with two icons (PacmanTwins): BOOT asks which program, by the icons' names.
+        scene("amiga-07-boot-asks") {
+            launch { onTheAmiga() }
+            ejectAll()
+            openTitle(WHDLOAD_TWINS, folder = FOLDER)
+            tap("▶ BOOT")
+            waitFor(BOOT_ASKS)
+            shot("amiga-07-boot-asks")
+            tap("CANCEL")
         }
     )
 
@@ -80,8 +91,11 @@ internal object AmigaScenes {
     private const val FOLDER = "AMIGA"
     private const val GAME = "Speedball 2"
     private const val JOYSTICK_PROFILE = "game-joystick-amiga"
-    /** ROM SETUP's last Amiga ROM: scrolled to, the Amiga's section shows whole. */
-    private val LAST_ROM = AmigaRoms.KICKSTART_31_A1200.canonicalName
+    /** ROM SETUP's last Amiga file, its Kickstart tables: scrolled to, the Kickstarts and SUPPORT FILES show. */
+    private val LAST_ROM = AmigaRoms.KICKSTART_TABLES.canonicalName
+    /** A WHDLoad game with two WHDLoad icons (Pacman 500, its icon and a second): BOOT asks between them. */
+    private const val WHDLOAD_TWINS = "PacmanTwins"
+    private const val BOOT_ASKS = "Which program do you want to start?"
     private const val GAME_START_MS = 30_000L
     private const val KEYBOARD_OPACITY_PERCENT = 45
     /** Kickstart 1.3's checks and its insert-disk picture. */

@@ -280,9 +280,16 @@ doesn't ask again.
     saved on them is written back to your files. Disks of the same game stay
     where they are.
 - BOOT starts the game straight away, even if another game is running. If
-    BOOT asks which disk, the game starts as soon as you pick one. If you want
+    BOOT asks which disk or which program, the game starts as soon as you
+    pick one. If you want
     to come back to the game you're playing, save it first. Tap <span
     class="kbd">SAVES</span> → **★ SAVE** before you open the library.
+
+**When BOOT asks which program:** a few files hold several programs and
+don't say which one to start, such as an Amiga WHDLoad game with a version
+for each machine (see [WHDLoad games](amiga.md#whdload)). Then BOOT asks
+**Which program do you want to start?** and lists them. Tap one to start it.
+BOOT asks each time, so you can pick a different one next time.
 
 ## Putting a disk in a drive {#putting-in}
 
@@ -479,7 +486,8 @@ as **4 PROGRAMS**, in amber.
 There are two ways to start one of the programs:
 
 - Tap **▶ BOOT**. The disk starts and shows its own menu. Pick the program
-    there, as on the real machine.
+    there, as on the real machine. A file with no menu of its own, such as an
+    Amiga WHDLoad game, has BOOT ask which program instead.
 - Tap **▶ START A PROGRAM** to skip the menu (see [START A
     PROGRAM](#start-a-program)).
 
@@ -565,7 +573,7 @@ card as it was.
 ## START A PROGRAM {#start-a-program}
 
 On a disk with several programs, **▶ START A PROGRAM** starts one of them
-straight away. It skips the disk's own menu.
+straight away. On most machines, it skips the disk's own menu.
 
 1. Tap **▶ START A PROGRAM** on the title page. The **Start which program?**
     window opens.
@@ -586,6 +594,8 @@ straight away. It skips the disk's own menu.
 
 **Good to know:**
 
+- Under the list, a note may say what starting a program directly means for
+    that kind of disk. On a disk with a menu, it says the menu is skipped.
 - Pocket6502 starts the program's file instead of the disk's menu. The disk
     itself is never changed.
 - It doesn't always work. If Pocket6502 can't start the file, the disk starts
