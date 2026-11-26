@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 class AmigaOnlineIndex(val games: List<Game>) {
-    /** A game: its [title], its [floppy] releases (A500 Archive's) and its [whdload] versions (WHDownload's). */
+    /** A game: its [title], its [floppy] releases (A500 Archive's) and its [whdload] versions (WHDownload's), each its main one first. */
     @Serializable
     data class Game(
         val title: String,

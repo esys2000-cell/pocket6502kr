@@ -9,11 +9,13 @@ import java.net.URLEncoder
 
 /**
  * The Amiga's online games, listed from our index of two sites
- * ([AmigaOnlineIndex]): the top lists the letters, a letter its games, and a
- * game with several downloads has a place of its own, each row its medium,
- * version and site: "FLOPPY · Maxis + Artdink + Ocean · A500 Archive",
- * "WHDLOAD · De · WHDownload". ⬇ downloads from the site: an A500 Archive
- * zip, which the shared engine unpacks into the folder, or a WHDLoad `.lha`.
+ * ([AmigaOnlineIndex]): the top lists the letters, a letter its games. A
+ * game has a row for each medium it comes on, its main download, with ⬇
+ * straight away: "A-Train · FLOPPY · Maxis + Artdink + Ocean" (from A500
+ * Archive), "A-Train · WHDLOAD" (from WHDownload); its other downloads (another release, a
+ * language, a 512 KB version) are in one more row, "A-Train · other versions
+ * (2)", which opens to them. ⬇ downloads from the site: an A500 Archive zip,
+ * which the shared engine unpacks into the folder, or a WHDLoad `.lha`.
  */
 class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSource<AmigaOnlinePlace> {
     override val libraryName = "WHDownload + A500A (Amiga)"
@@ -26,39 +28,40 @@ class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSourc
 
     override suspend fun list(place: AmigaOnlinePlace): List<OnlineEntry<AmigaOnlinePlace>> = when (place) {
         AmigaOnlinePlace.Top -> LetterShelves.filledBy(games.map { it.title }).map { OnlineEntry.Place(it, AmigaOnlinePlace.Shelf(it)) }
-        is AmigaOnlinePlace.Shelf -> games.filter { LetterShelves.of(it.title) == place.name }.map(::entry)
-        is AmigaOnlinePlace.Game -> files(place.game)
+        is AmigaOnlinePlace.Shelf -> games.filter { LetterShelves.of(it.title) == place.name }.flatMap(::rows)
+        is AmigaOnlinePlace.OtherVersions -> others(place.game)
     }
 
-    /** One download: the game's row, its title before what it is; several: a place listing them. */
-    private fun entry(game: AmigaOnlineIndex.Game): OnlineEntry<AmigaOnlinePlace> =
-        if (game.downloads == 1) {
-            val file = files(game).single()
-            file.copy(shown = "${game.title} · ${file.shown}")
-        } else {
-            OnlineEntry.Place("${game.title} (${game.downloads})", AmigaOnlinePlace.Game(game))
-        }
+    /** A game's rows on its letter: its main floppy and its main WHDLoad version, each titled; then its others, if any. */
+    private fun rows(game: AmigaOnlineIndex.Game): List<OnlineEntry<AmigaOnlinePlace>> {
+        val main = listOfNotNull(game.floppy.firstOrNull()?.let(::file), game.whdload.firstOrNull()?.let(::file))
+            .map { it.copy(shown = "${game.title} · ${it.shown}") }
+        val others = game.downloads - main.size
+        return if (others == 0) main else main + OnlineEntry.Place("${game.title} · other versions ($others)", AmigaOnlinePlace.OtherVersions(game))
+    }
 
-    /** A game's downloads: its floppy releases, then its WHDLoad versions, the game's own first. */
-    private fun files(game: AmigaOnlineIndex.Game): List<OnlineEntry.File> =
-        game.floppy.map { floppy ->
-            OnlineEntry.File(floppy.zip, A500A_GAMES + escaped(floppy.zip), shown(FLOPPY, floppy.credits, A500A))
-        } + game.whdload.map { whd ->
-            OnlineEntry.File(whd.file.substringAfterLast('/'), WHDOWNLOAD + whd.file.split('/').joinToString("/", transform = ::escaped),
-                shown(WHDLOAD, whd.version, WHDOWNLOAD_NAME))
-        }
+    /** A game's downloads but its main ones: its other floppy releases, then its other WHDLoad versions. */
+    private fun others(game: AmigaOnlineIndex.Game): List<OnlineEntry.File> =
+        game.floppy.drop(1).map(::file) + game.whdload.drop(1).map(::file)
+
+    private fun file(floppy: AmigaOnlineIndex.Floppy) =
+        OnlineEntry.File(floppy.zip, A500A_GAMES + escaped(floppy.zip), shown(FLOPPY, floppy.credits))
+
+    private fun file(whd: AmigaOnlineIndex.Whdload) =
+        OnlineEntry.File(whd.file.substringAfterLast('/'), WHDOWNLOAD + whd.file.split('/').joinToString("/", transform = ::escaped),
+            shown(WHDLOAD, whd.version))
 
     companion object {
         const val A500A_GAMES = "https://amiga500archive.com/files/games/"
         const val WHDOWNLOAD = "https://www.whdownload.com/"
 
+        /** A500 Archive's downloads; the medium says the site, as each has one. */
         private const val FLOPPY = "FLOPPY"
+        /** WHDownload's downloads. */
         private const val WHDLOAD = "WHDLOAD"
-        private const val A500A = "A500 Archive"
-        private const val WHDOWNLOAD_NAME = "WHDownload"
 
-        /** A download's row: its medium, what sets it apart (a version, the crackers), its site. */
-        private fun shown(medium: String, detail: String?, site: String) = listOfNotNull(medium, detail, site).joinToString(" · ")
+        /** A download's row: its medium, then what sets it apart (a version, the crackers). */
+        private fun shown(medium: String, detail: String?) = listOfNotNull(medium, detail).joinToString(" · ")
 
         private fun escaped(part: String) = URLEncoder.encode(part, "UTF-8").replace("+", "%20")
 
@@ -67,9 +70,9 @@ class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSourc
     }
 }
 
-/** Where the Amiga library is: its top, a letter's shelf, or one game's downloads. */
+/** Where the Amiga library is: its top, a letter's shelf, or one game's other versions. */
 sealed interface AmigaOnlinePlace {
     data object Top : AmigaOnlinePlace
     data class Shelf(val name: String) : AmigaOnlinePlace
-    data class Game(val game: AmigaOnlineIndex.Game) : AmigaOnlinePlace
+    data class OtherVersions(val game: AmigaOnlineIndex.Game) : AmigaOnlinePlace
 }

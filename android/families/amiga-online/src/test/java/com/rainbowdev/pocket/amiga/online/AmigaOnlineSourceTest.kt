@@ -30,27 +30,31 @@ class AmigaOnlineSourceTest {
     }
 
     @Test
-    fun aGameWithOneDownloadIsItsFileShownByTitleMediumAndSite() {
+    fun aGameWithOneDownloadIsItsFileShownByTitleAndMedium() {
+        val shelf = list(AmigaOnlinePlace.Shelf("A"))
         assertEquals(
-            OnlineEntry.File("Agony_v1.3.lha", AmigaOnlineSource.WHDOWNLOAD + "games/A/Agony_v1.3.lha", "Agony · WHDLOAD · WHDownload"),
-            list(AmigaOnlinePlace.Shelf("A"))[1]
+            OnlineEntry.File("Agony_v1.3.lha", AmigaOnlineSource.WHDOWNLOAD + "games/A/Agony_v1.3.lha", "Agony · WHDLOAD"),
+            shelf.last()
         )
         assertEquals(
             OnlineEntry.File("Hyperion (Offence + Kompart).zip", AmigaOnlineSource.A500A_GAMES + "Hyperion%20%28Offence%20%2B%20Kompart%29.zip",
-                "Hyperion · FLOPPY · Offence + Kompart · A500 Archive"),
+                "Hyperion · FLOPPY · Offence + Kompart"),
             list(AmigaOnlinePlace.Shelf("H")).single()
         )
     }
 
     @Test
-    fun aGameOnBothSitesIsOnePlaceListingItsFloppyThenItsWhdloadVersions() {
-        val train = list(AmigaOnlinePlace.Shelf("A")).first() as OnlineEntry.Place
-        assertEquals("A-Train (3)", train.name)
+    fun aGameOnBothSitesHasARowForEachMediumThenItsOtherVersions() {
+        val train = list(AmigaOnlinePlace.Shelf("A")).take(3)
         assertEquals(
-            listOf("FLOPPY · Maxis + Artdink + Ocean · A500 Archive", "WHDLOAD · WHDownload", "WHDLOAD · De · WHDownload"),
-            list(train.place).map { (it as OnlineEntry.File).shown }
+            listOf("A-Train · FLOPPY · Maxis + Artdink + Ocean", "A-Train · WHDLOAD"),
+            train.take(2).map { (it as OnlineEntry.File).shown }
         )
-        assertEquals("saved under its own name", "ATrain_v1.2_De.lha", list(train.place).last().name)
+        val others = train[2] as OnlineEntry.Place
+        assertEquals("A-Train · other versions (1)", others.name)
+        val german = list(others.place).single() as OnlineEntry.File
+        assertEquals("WHDLOAD · De", german.shown)
+        assertEquals("saved under its own name", "ATrain_v1.2_De.lha", german.name)
     }
 
     @Test
