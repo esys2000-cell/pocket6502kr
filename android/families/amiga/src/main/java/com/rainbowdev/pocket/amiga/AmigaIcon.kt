@@ -22,13 +22,21 @@ internal class AmigaIcon(val defaultTool: String?, val toolTypes: List<String>) 
 
     /**
      * Its tool types as settings for its program: each but a disabled one,
-     * which Workbench's tool types bracket or start with ";" ("(CUSTOM1=1)").
+     * which Workbench's tool types bracket or start with ";" ("(CUSTOM1=1)"),
+     * and none of a NewIcons picture: from its marker line on, its lines
+     * ("IM1=...") are the icon's image, not settings.
      */
     val settings: List<String>
-        get() = toolTypes.map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith('(') && !it.startsWith(';') }
+        get() = toolTypes.map { it.trim() }
+            .takeWhile { it != NEW_ICONS_MARKER }
+            .filter { it.isNotEmpty() && !it.startsWith('(') && !it.startsWith(';') && !NEW_ICONS_IMAGE.matches(it) }
 
     companion object {
         private const val WHDLOAD = "WHDLoad"
+        /** The tool type a NewIcons picture starts with (NewIcons, a Workbench add-on, keeps its images in tool types). */
+        private const val NEW_ICONS_MARKER = "*** DON'T EDIT THE FOLLOWING LINES!! ***"
+        /** A line of a NewIcons picture: IM1= for the icon, IM2= for it selected. */
+        private val NEW_ICONS_IMAGE = Regex("IM[12]=.*", RegexOption.DOT_MATCHES_ALL)
         private const val MAGIC = 0xE310
         private const val HEADER = 78
         private const val DRAWER_DATA = 56
