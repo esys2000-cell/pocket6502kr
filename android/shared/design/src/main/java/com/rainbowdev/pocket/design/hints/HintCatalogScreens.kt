@@ -273,8 +273,8 @@ internal object HintCatalogScreens {
             id = HintId.SAVES_SELECT,
             target = HintTarget.SAVES_SELECT,
             title = "TIDY UP SAVES",
-            text = "SELECT ticks several save states to delete at once. PICK… ticks them by date; " +
-                "FIND a game first to tick only its saves.",
+            text = "Hold a save state, or tap SELECT, to tick several and delete them at once. PICK… ticks them " +
+                "by date; FIND a game first to tick only its saves.",
             gesture = HintGesture.TAP
         ),
         HintSpec(
