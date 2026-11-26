@@ -29,7 +29,7 @@ class SplitKeysTest {
 
     @Test
     fun everyKeyOfTheIIeIsOnALayerOrTheBottomRow() {
-        val bottom = listOf("←", "SPC", "RET")
+        val bottom = listOf(OrbKeyboard.FULL.keys.splitBackKey, "SPC", "RET")
         for (letters in LetterLayout.entries) {
             val all = everyKey(OrbKeyboard.FULL, letters) + bottom
             val missing = ('!'..'~').filter { !it.isLowerCase() && it.toString() !in all } +

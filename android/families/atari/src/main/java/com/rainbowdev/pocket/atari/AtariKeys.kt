@@ -56,6 +56,9 @@ internal object AtariKeys : KeyboardKeys() {
         return keys.map { if (it == NONE || AtariKeyboard.strokeFor(it) != null) it else NONE }
     }
 
+    /** It has no ←: BACK S goes back over a character instead. */
+    override val splitBackKey: String = "DEL"
+
     override fun name(action: String): String = when (action) {
         "SPC" -> "SPACE"
         "RET" -> "RETURN"

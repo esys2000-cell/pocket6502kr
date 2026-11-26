@@ -296,6 +296,8 @@ This table is for the A–Z letter layout. In the TUNED layout, CTRL, ESC,
 SHIFT and CAPS are all on the right strip (see
 [Letter layouts](input.md#letter-layouts)).
 
+Under the strips, the Atari has **BACK S** where other machines have **←**.
+
 ### Your own keyboard {#physical-keys}
 
 You can type on a USB or Bluetooth keyboard (see

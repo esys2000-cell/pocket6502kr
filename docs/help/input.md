@@ -73,7 +73,8 @@ What each layer has:
 Good to know:
 
 - The bottom row is the same on every layer. **←** and **SPACE** are on the
-    left. The layer key and **RETURN** are on the right.
+    left (on the Atari, **BACK S** and SPACE). The layer key and **RETURN**
+    are on the right.
 - A key lights up while you touch it.
 - If the model doesn't have a key, its button is blank.
 - Your machine's page shows what's on its ABC and KEYS layers.

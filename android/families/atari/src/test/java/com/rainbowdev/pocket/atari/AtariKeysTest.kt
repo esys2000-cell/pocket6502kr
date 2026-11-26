@@ -60,6 +60,12 @@ class AtariKeysTest {
     }
 
     @Test
+    fun splitsBackKeyIsBackSpaceNotAnArrowItLacks() {
+        assertTrue("SPLIT's bottom-left key does something", keyboard.has(AtariKeys.splitBackKey))
+        assertEquals("BACK S", AtariKeys.splitLabel(AtariKeys.splitBackKey))
+    }
+
+    @Test
     fun aGameControllersDpadStaysTheJoystick() {
         assertEquals("the strips' arrows aren't cursor keys a D-pad would press instead",
             PadDirectionalMap.JOYSTICK, ControllerMap.default(keyboard).dpad)

@@ -20,7 +20,7 @@ import com.rainbowdev.pocket.input.StripLetters
 /**
  * INPUT → SPLIT, one strip: the keys of [split]'s layer for [family], one per cell, the
  * letters as [letters] lays them, pressed on the Apple's keyboard while touched. Under
- * them, left: ← and SPACE; right: the layer key ([LayerKey]) and RETURN. The keys that
+ * them, left: the back key ([com.rainbowdev.pocket.core.KeyboardKeys.splitBackKey], ←) and SPACE; right: the layer key ([LayerKey]) and RETURN. The keys that
  * stay down ([TouchKeys.hasLight]) have a light: a dot while down, a bar while locked.
  * A key shows its [fronts] (the C64's graphics), the one a modifier down would type bright.
  */
@@ -61,7 +61,7 @@ fun SplitStrip(
         key = { action -> if (action.isCharacter()) Key(action, KeyLook.CHARACTER, big = true) else Key(action, KeyLook.MACHINE) },
         bottom = {
             if (left) {
-                Key("←", KeyLook.CHARACTER)
+                Key(family.keys.splitBackKey, KeyLook.CHARACTER)
                 Key("SPC", KeyLook.CHARACTER)
             } else {
                 LayerKey(split.layer.next, letters, onHaptic, onNextLayer = split::nextLayer)
