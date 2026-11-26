@@ -9,12 +9,13 @@ import com.rainbowdev.pocket.libretro.CoreMemory
  * An Atari start's keyboard: ATASCII typed with the Atari's keys
  * ([AtariKeyTable.TYPING]), and the keyboard as the OS's caps lock has it
  * now (SHFLOK, read from the core's memory): what a letter key types, and
- * how a paste's letters type. Its fronts are printed ([AtariFronts]).
+ * how a paste's letters type, and CAPS lit while it types capitals. Its
+ * fronts are printed ([AtariFronts]).
  */
 internal object AtariStartKeyboard : CoreKeyboard {
     override val typing = AtariKeyTable.TYPING
 
-    private val CAPS_ON = KeyboardNow(AtariFronts.PRINTED, AtariPaste(capitals = true), LetterCase.CAPITALS)
+    private val CAPS_ON = KeyboardNow(AtariFronts.PRINTED, AtariPaste(capitals = true), LetterCase.CAPITALS, lit = setOf(AtariKeyboard.CAPS))
     private val CAPS_OFF = KeyboardNow(AtariFronts.PRINTED, AtariPaste(capitals = false), LetterCase.SMALL)
 
     /** Either of two keyboards, by the OS's caps lock: the same instance until it changes. Null when memory can't be read. */

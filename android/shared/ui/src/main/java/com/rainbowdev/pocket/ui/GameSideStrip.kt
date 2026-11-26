@@ -43,7 +43,7 @@ fun Context.clipboardText(): String? =
  * One side of the game picture: black when [blank] (CONTROLLER: the
  * controller plays), the custom controls when [customProfile] is set
  * (TOUCHSCREEN), else that side's half of SPLIT's keys ([split]), its letters as [letters] lays them,
- * with the running machine's key [fronts].
+ * with the running machine's key [fronts] and the keys it lights itself ([machineLit]).
  */
 @Composable
 internal fun GameSideStrip(
@@ -53,6 +53,7 @@ internal fun GameSideStrip(
     letters: StripLetters,
     family: KeyboardLayout,
     fronts: KeyFronts,
+    machineLit: Set<String>,
     keys: KeyInputHandler,
     touchMouse: TouchMouse,
     touchDial: TouchDial,
@@ -85,6 +86,7 @@ internal fun GameSideStrip(
             letters = letters,
             family = family,
             fronts = fronts,
+            machineLit = machineLit,
             width = width,
             cancellation = keys.cancellationEpoch,
             onHaptic = onHaptic

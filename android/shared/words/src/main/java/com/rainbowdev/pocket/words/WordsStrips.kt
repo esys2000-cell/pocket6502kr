@@ -57,8 +57,8 @@ internal fun wordsKeys(layer: StripLayer, left: Boolean, letters: LetterLayout):
  * Hold ←: deletes, then repeats.
  */
 @Composable
-fun WordsLeftStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHandler, width: Dp, onHaptic: () -> Unit) {
-    WordsStrip(left = true, words, letters, keys, width, onHaptic) {
+fun WordsLeftStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHandler, machineLit: Set<String>, width: Dp, onHaptic: () -> Unit) {
+    WordsStrip(left = true, words, letters, keys, machineLit, width, onHaptic) {
         KeyCell("←", KeyTouch.Repeat { onHaptic(); words.delete() })
         KeyCell("SPACE", KeyTouch.Tap { onHaptic(); words.space() })
     }
@@ -70,8 +70,8 @@ fun WordsLeftStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHandl
  * brackets, comparisons and the rest; on the keys layer: [ ] \ { } |.
  */
 @Composable
-fun WordsRightStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHandler, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
-    WordsStrip(left = false, words, letters, keys, width, onHaptic) {
+fun WordsRightStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHandler, machineLit: Set<String>, width: Dp, onHaptic: () -> Unit, onReturn: () -> Unit) {
+    WordsStrip(left = false, words, letters, keys, machineLit, width, onHaptic) {
         LayerKey(words.layer.next, letters, onHaptic, onNextLayer = words::nextLayer)
         KeyCell("RETURN", KeyTouch.Tap { onHaptic(); onReturn() }, look = KeyLook.ACCENT)
     }
@@ -80,7 +80,8 @@ fun WordsRightStrip(words: WordsInput, letters: StripLetters, keys: KeyInputHand
 /**
  * One WORDS strip, dimmed until the machine runs. A character is typed into the line; a
  * key of the machine's (CAPS) is pressed on the Apple's keyboard, as the Full keyboard's
- * is, and lit while it's on. A key this machine lacks (CAPS on a II+) is an empty cell.
+ * is, and lit while it's on, or while the machine lights it ([machineLit], the Atari's
+ * CAPS: [com.rainbowdev.pocket.core.KeyboardNow.lit]). A key this machine lacks (CAPS on a II+) is an empty cell.
  */
 @Composable
 private fun WordsStrip(
@@ -88,6 +89,7 @@ private fun WordsStrip(
     words: WordsInput,
     letters: StripLetters,
     keys: KeyInputHandler,
+    machineLit: Set<String>,
     width: Dp,
     onHaptic: () -> Unit,
     bottom: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
@@ -108,7 +110,7 @@ private fun WordsStrip(
                 },
                 look = KeyLook.MACHINE,
                 lamp = true,
-                lit = action in keys.activeKeyboardActions
+                lit = action in keys.activeKeyboardActions || action in machineLit
             )
         }
     }, bottom = bottom)

@@ -46,8 +46,11 @@ class AtariPasteTest {
         memory.ram[0x2BE] = 0x40
         val capitals = checkNotNull(AtariStartKeyboard.now(memory))
         assertEquals(LetterCase.CAPITALS, capitals.unshiftedLetters)
+        assertEquals("CAPS lit while it types capitals", setOf(AtariKeyboard.CAPS), capitals.lit)
         assertSame("the same until it changes", capitals, AtariStartKeyboard.now(memory))
         memory.ram[0x2BE] = 0
-        assertEquals(LetterCase.SMALL, checkNotNull(AtariStartKeyboard.now(memory)).unshiftedLetters)
+        val small = checkNotNull(AtariStartKeyboard.now(memory))
+        assertEquals(LetterCase.SMALL, small.unshiftedLetters)
+        assertEquals("and dark while it types small letters", emptySet<String>(), small.lit)
     }
 }

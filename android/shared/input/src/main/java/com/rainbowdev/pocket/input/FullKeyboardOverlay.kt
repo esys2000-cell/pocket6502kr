@@ -32,6 +32,8 @@ fun FullKeyboardOverlay(
     keyboardFamily: KeyboardLayout,
     /** What the running machine's keys show on their fronts ([KeyFrontRow]). */
     fronts: KeyFronts,
+    /** The keys the machine lights itself ([com.rainbowdev.pocket.core.KeyboardNow.lit]). */
+    machineLit: Set<String>,
     /** Presses the keys, as SPLIT's: held, tapped to wait for the next, held to lock. */
     touch: TouchKeys,
     cancellationKey: Int,
@@ -54,7 +56,7 @@ fun FullKeyboardOverlay(
     // Drawing nothing removes the keys too, so held keys are released.
     if (menuOpen) return
     // Either SHIFT down lights both, as either types the same.
-    fun isDown(action: String) = touch.isDown(action) ||
+    fun isDown(action: String) = touch.isLit(action, machineLit) ||
         (action in BOTH_SHIFTS && BOTH_SHIFTS.any(touch::isDown))
 
     BoxWithConstraints(

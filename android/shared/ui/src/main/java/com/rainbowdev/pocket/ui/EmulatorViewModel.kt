@@ -133,6 +133,9 @@ data class EmulatorUiState(
 ) {
     /** What the keys' fronts show: the running machine's, else the chosen model's at power on. */
     val keyFronts: KeyFronts get() = keyboardNow?.fronts ?: powerOnFronts
+
+    /** The keys the running machine lights itself ([KeyboardNow.lit]); none while nothing runs. */
+    val machineLitKeys: Set<String> get() = keyboardNow?.lit.orEmpty()
 }
 
 class EmulatorViewModel(application: Application) : AndroidViewModel(application) {

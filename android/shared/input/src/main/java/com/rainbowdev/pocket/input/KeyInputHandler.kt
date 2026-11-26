@@ -183,6 +183,7 @@ class KeyInputHandler(
      * The keys lit as down: every modifier held or locked (CTRL, ⇧, C=…),
      * every locking key down, and the app's CAPS LOCK key while it's on (none
      * on a keyboard whose CAPS is the machine's own, [KeyActions.capsLock]).
+     * The keys the machine lights itself are [KeyboardNow.lit].
      */
     val activeKeyboardActions: Set<String>
         get() = buildSet {
@@ -223,7 +224,8 @@ class KeyInputHandler(
             KeyActionBehavior.MomentaryModifier,
             KeyActionBehavior.Repeat,
             KeyActionBehavior.Character,
-            KeyActionBehavior.Key -> Unit
+            KeyActionBehavior.Key,
+            KeyActionBehavior.LitByMachine -> Unit
         }
         val modifiers = Modifiers(shift = activeShiftKeys.isNotEmpty(), ctrl = ctrlActive, capsLock = capsLockActive)
         val code = layout.encode(action, modifiers) ?: return
