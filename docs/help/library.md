@@ -781,19 +781,18 @@ it.
 
 ### Amiga games online {#amiga-online}
 
-**WHDownload + A500A (Amiga)** lists each game once, whichever site has it.
+**WHDownload + A500A (Amiga)** lists every download by its file's own name,
+the name it's saved under. A game's files are listed together.
 
 1. Tap **WHDownload + A500A (Amiga)**.
 2. Tap the first letter of the game's name.
-3. Find the game. It has a row for each way it comes, told apart by the
-    file type at the right of the row. Tap **⬇** on the one you want.
-4. A game with more versions has one more row, such as *A-Train · other
-    versions (2)*. Tap it to see them, then tap **⬇** on the one you want.
+3. Find the game's files, and tap **⬇** on the one you want. The file type at
+    the right of each row says what it is:
 
 <table class="gesture-table">
 <tr><th>File type</th><th>What you get</th></tr>
-<tr><td>ZIP</td><td>The game's floppy disks, for the A500, from Amiga 500 Archive. The names after the title are who made or cracked that copy</td></tr>
-<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload (see <a href="amiga.md#whdload">WHDLoad games</a>). In <em>other versions</em>, each shows its file's name, such as <em>ATrain_v1.2_De</em>: <em>De</em> is German, <em>512k</em> for an Amiga with less memory, <em>AGA</em> for the A1200's chips</td></tr>
+<tr><td>ZIP</td><td>The game's floppy disks, for the A500, from Amiga 500 Archive, such as <em>A-Train (Maxis + Artdink + Ocean)</em>: the names in brackets are who made or cracked that copy</td></tr>
+<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload, such as <em>ATrain_v1.2_1010</em> (see <a href="amiga.md#whdload">WHDLoad games</a>). Some games have more than one: <em>De</em> in the name is German, <em>512k</em> for an Amiga with less memory, <em>AGA</em> for the A1200's chips</td></tr>
 </table>
 
 After the download:

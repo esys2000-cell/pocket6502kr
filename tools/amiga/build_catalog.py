@@ -5,9 +5,8 @@ cache (crawl.py), as far as it has got (notes AMIGA_ONLINE_DESIGN.md):
 
 Writes, in FOLDER (tools/amiga/build/ unless told):
 - amiga_online_index.json: what the online library lists, one game a title:
-  its floppy downloads (Amiga 500 Archive's zips, each a release with its
-  credits) and its WHDLoad downloads (WHDownload's .lha files, each a
-  version), in title order.
+  its floppy downloads (Amiga 500 Archive's zips, by name) and its WHDLoad
+  downloads (WHDownload's .lha files, by path), in title order.
 - amiga_catalog.json: the shared DiskCatalog format. A WHDLoad game is a
   game, its versions sets, keyed by the .lha's file name; a floppy game is
   another (A500, not A1200), its releases sets, its disks keyed by the
@@ -180,10 +179,8 @@ def build(whd_page, a500a_names, disks_of, review):
     index = {"games": [
         {
             "title": g["title"],
-            "floppy": [{"zip": z, **({"credits": floppies[z]["credits"]} if floppies[z]["credits"] else {})}
-                       for z in g["floppy"]],
-            "whdload": [{"file": r["file"], **({"version": " · ".join(r["tags"])} if r["tags"] else {}),
-                         **({"size": r["size"]} if r["size"] else {})} for r in g["whdload"]],
+            "floppy": g["floppy"],
+            "whdload": [r["file"] for r in g["whdload"]],
         } for g in games
     ]}
     catalog = catalog_of(games, floppies)

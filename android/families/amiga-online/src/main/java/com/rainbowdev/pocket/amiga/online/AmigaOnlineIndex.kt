@@ -10,24 +10,20 @@ import kotlinx.serialization.json.Json
  */
 @Serializable
 class AmigaOnlineIndex(val games: List<Game>) {
-    /** A game: its [title], its [floppy] releases (A500 Archive's) and its [whdload] versions (WHDownload's), each its main one first. */
+    /**
+     * A game: its [title], its [floppy] downloads (A500 Archive's zips, by
+     * name) and its [whdload] ones (WHDownload's `.lha` files, by path:
+     * "games/A/ATrain_v1.2_1010.lha"), each its main one first.
+     */
     @Serializable
     data class Game(
         val title: String,
-        val floppy: List<Floppy> = emptyList(),
-        val whdload: List<Whdload> = emptyList()
+        val floppy: List<String> = emptyList(),
+        val whdload: List<String> = emptyList()
     ) {
         /** How many downloads it has, of both kinds. */
         val downloads: Int get() = floppy.size + whdload.size
     }
-
-    /** A zip of a release's disks on A500 Archive, [zip] its name; [credits] its makers and crackers. */
-    @Serializable
-    data class Floppy(val zip: String, val credits: String? = null)
-
-    /** A WHDLoad install on WHDownload, at [file] ("games/A/ATrain_v1.2_1010.lha"); [version] its tags ("512 KB · De"), none for the game's own. */
-    @Serializable
-    data class Whdload(val file: String, val version: String? = null, val size: Long? = null)
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

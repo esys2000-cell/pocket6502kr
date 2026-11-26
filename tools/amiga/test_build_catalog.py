@@ -73,14 +73,13 @@ class BuildTest(unittest.TestCase):
 
     def test_a_game_on_both_sites_is_listed_once_with_both_downloads(self):
         train = self.games["A-Train"]
-        self.assertEqual([{"zip": "A-Train (Maxis + Artdink + Ocean).zip", "credits": "Maxis + Artdink + Ocean"}], train["floppy"])
+        self.assertEqual(["A-Train (Maxis + Artdink + Ocean).zip"], train["floppy"])
         self.assertEqual(["games/A/ATrain_v1.2_1010.lha", "games/A/ATrain_v1.2_512k.lha", "games/A/ATrain_v1.2_De.lha"],
-                         [w["file"] for w in train["whdload"]], "the game's own version first, a language last")
-        self.assertEqual(["512 KB", "De"], [w["version"] for w in train["whdload"][1:]])
+                         train["whdload"], "the game's own version first, a language last")
 
     def test_sequels_and_subtitles_join(self):
-        self.assertEqual("Crazy Cars 2 (Titus).zip", self.games["Crazy Cars II"]["floppy"][0]["zip"])
-        self.assertEqual("Lemmings 2 (DMA + Psygnosis).zip", self.games["Lemmings 2: The Tribes"]["floppy"][0]["zip"],
+        self.assertEqual("Crazy Cars 2 (Titus).zip", self.games["Crazy Cars II"]["floppy"][0])
+        self.assertEqual("Lemmings 2 (DMA + Psygnosis).zip", self.games["Lemmings 2: The Tribes"]["floppy"][0],
                          "A500A leaves the subtitle out")
 
     def test_an_add_on_isnt_its_game(self):
@@ -91,7 +90,7 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("Unread", self.games)
 
     def test_cd_versions_are_left_out(self):
-        self.assertEqual(["games/L/Lemmings2_v1.0.lha"], [w["file"] for w in self.games["Lemmings 2: The Tribes"]["whdload"]])
+        self.assertEqual(["games/L/Lemmings2_v1.0.lha"], self.games["Lemmings 2: The Tribes"]["whdload"])
 
     def test_the_catalog_names_each_file_and_keeps_floppy_and_whdload_apart(self):
         disks, games = self.catalog["disks"], self.catalog["games"]
@@ -113,7 +112,7 @@ class BuildTest(unittest.TestCase):
         index, catalog, _ = bc.build(PAGE, names, disks.get, review={})
         hyperion = [g for g in index["games"] if g["title"] == "Hyperion"]
         self.assertEqual(1, len(hyperion), "listed once")
-        self.assertEqual(["Offence + Kompart", "Another Cracker"], [f["credits"] for f in hyperion[0]["floppy"]])
+        self.assertEqual(["Hyperion (Offence + Kompart).zip", "Hyperion (Another Cracker).zip"], hyperion[0]["floppy"])
         second = catalog["disks"]["hyperion (another cracker).adf"]
         self.assertEqual(2, second["set"])
         self.assertEqual(["Offence + Kompart", "Another Cracker"], catalog["games"][second["game"]]["releases"])
@@ -122,7 +121,7 @@ class BuildTest(unittest.TestCase):
         index, _, _ = bc.build(PAGE, NAMES, DISKS.get, review={"Hyperion": "A-Train", "Crazy Cars 2": None})
         games = {g["title"]: g for g in index["games"]}
         self.assertEqual(["A-Train (Maxis + Artdink + Ocean).zip", "Hyperion (Offence + Kompart).zip"],
-                         [f["zip"] for f in games["A-Train"]["floppy"]], "joined by hand: a second floppy release")
+                         games["A-Train"]["floppy"], "joined by hand: a second floppy release")
         self.assertIn("Crazy Cars 2", games, "kept apart by hand: a game of its own")
 
 
