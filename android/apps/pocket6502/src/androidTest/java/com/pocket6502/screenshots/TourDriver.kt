@@ -346,16 +346,26 @@ class TourDriver(val shotsDir: File) {
     /**
      * Scrolls [list] down until [heading] shows, then up to the list's top
      * (as far as the list goes): a section of a long list framed from its
-     * heading, whatever follows it. The heading, or null when there's none.
+     * heading, whatever follows it. A scroll travels short of what it's asked
+     * (touch slop, the gesture's margins), so it's measured again after each
+     * and the rest scrolled, until the heading is in place. The heading, or
+     * null when there's none.
      */
     fun scrollToHeading(heading: String, list: UiObject2): UiObject2? {
-        val found = scrollTo(heading, list) ?: return null
-        val listTop = list.visibleBounds.top
-        val gap = found.visibleBounds.top - listTop - (HEADING_MARGIN_DP * density).toInt()
-        // Slowly, so the list doesn't fling past where the swipe ends.
-        if (gap > 0) list.scroll(Direction.DOWN, gap.toFloat() / list.visibleBounds.height(), HEADING_SCROLL_SPEED)
-        settle(POLL_MS)
-        return findText(heading, timeoutMs = 0)
+        var found = scrollTo(heading, list) ?: return null
+        val margin = (HEADING_MARGIN_DP * density).toInt()
+        repeat(HEADING_SCROLLS) {
+            val gap = found.visibleBounds.top - list.visibleBounds.top - margin
+            if (gap <= HEADING_TOLERANCE_PX) return found
+            // Slowly, so the list doesn't fling past where the swipe ends.
+            list.scroll(Direction.DOWN, gap.toFloat() / list.visibleBounds.height(), HEADING_SCROLL_SPEED)
+            settle(POLL_MS)
+            val moved = findText(heading, timeoutMs = 0) ?: return null
+            // The list's end: it went no further.
+            if (moved.visibleBounds.top == found.visibleBounds.top) return moved
+            found = moved
+        }
+        return found
     }
 
     private val density: Float get() = context.resources.displayMetrics.density
@@ -808,6 +818,10 @@ class TourDriver(val shotsDir: File) {
         private const val HEADING_MARGIN_DP = 16
         /** Pixels a second: slow enough not to fling. */
         private const val HEADING_SCROLL_SPEED = 600
+        /** Scrolls [scrollToHeading] makes at most, each for what the last fell short by. */
+        private const val HEADING_SCROLLS = 6
+        /** Close enough to the heading's place: a scroll this short is only touch slop. */
+        private const val HEADING_TOLERANCE_PX = 12
         private const val STEP_MS = 800L
         /** A [hold] lasts this many long-press times: well past one, whatever the phone's timing. */
         private const val HOLD_PRESSES = 2L
