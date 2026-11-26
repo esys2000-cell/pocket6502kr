@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.media.LhaArchive
-import com.rainbowdev.pocket.media.LhaEntry
 import com.rainbowdev.pocket.roms.RomRecogniser
 import com.rainbowdev.pocket.roms.RomRecognition
 import java.io.File
@@ -28,17 +27,18 @@ internal class AmigaWhdload(
     private val roms: File
 ) {
     /**
-     * Builds the folders for [game] (a WHDLoad archive), its [slave] the one
-     * chosen to start (null: its main one, [AmigaWhdloadGame.main]).
+     * Builds the folders for [game] (a WHDLoad archive), its [program] the
+     * one chosen to start, an icon or a slave in it (null: its main one,
+     * [AmigaWhdloadGame.main]).
      */
-    fun prepare(game: File, slave: String?, folders: Folders): Prepared {
+    fun prepare(game: File, program: String?, folders: Folders): Prepared {
         val packages = listOf(AmigaRoms.WHDLOAD, AmigaRoms.KICKSTART_TABLES).map { File(roms, it.canonicalName) }
         if (packages.any { !it.isFile }) return Prepared.CantStart(NEEDS_PACKAGES)
         val chosen = try {
-            AmigaWhdloadGame(LhaArchive(game)).let { if (slave == null) it.main() else it.slave(slave) }
+            AmigaWhdloadGame(LhaArchive(game)).let { if (program == null) it.main() else it.program(program) }
         } catch (e: IOException) {
             return Prepared.CantStart("This WHDLoad game can't be read: ${e.message}")
-        } ?: return Prepared.CantStart(if (slave == null) SEVERAL_SLAVES else "This game has no slave $slave.")
+        } ?: return Prepared.CantStart(if (program == null) SEVERAL_PROGRAMS else "This game has no program $program.")
         val helper = File(folders.saves, HELPER).apply { deleteRecursively(); mkdirs() }
         val (whdload, tables) = packages.map(::LhaArchive)
         write(File(helper, "C/WHDLoad"), whdload.read(whdload.find(WHDLOAD_PROGRAM)!!, MAX_PROGRAM_BYTES))
@@ -49,7 +49,7 @@ internal class AmigaWhdload(
             write(File(helper, "Devs/Kickstarts/${core.kickstart}.RTB"), tables.read(tables.find(table(core))!!, MAX_PROGRAM_BYTES))
         }
         write(File(helper, "S/Startup-Sequence"), startupSequence(chosen).toByteArray(Charsets.ISO_8859_1))
-        return Prepared.Ready(chosen.path)
+        return Prepared.Ready(chosen)
     }
 
     /**
@@ -68,8 +68,8 @@ internal class AmigaWhdload(
 
     /** What [prepare] made of a WHDLoad game. */
     sealed interface Prepared {
-        /** The folders are built to start the slave at [slave] in the archive. */
-        data class Ready(val slave: String) : Prepared
+        /** The folders are built to start [program]. */
+        data class Ready(val program: WhdloadProgram) : Prepared
 
         /** It can't start, and [problem] says why, in the player's words. */
         data class CantStart(val problem: String) : Prepared
@@ -92,13 +92,30 @@ internal class AmigaWhdload(
          * not from the game's page, whose BOOT asks (RESET with it in HD). True
          * whether or not the card's programs are set up yet.
          */
-        const val SEVERAL_SLAVES = "This game has more than one program in it, so BOOT can't choose. Start one with " +
+        const val SEVERAL_PROGRAMS = "This game has more than one program in it, so BOOT can't choose. Start one with " +
             "START A PROGRAM. If that button isn't there, add the programs in PROGRAMS first."
 
-        /** Our boot script: into the slave's folder on DH0, then WHDLoad, preloaded, its saves in WHDSaves:. */
-        fun startupSequence(slave: LhaEntry): String {
-            val folder = slave.path.substringBeforeLast('/', "")
-            return "CD \"DH0:$folder\"\nWHDLoad:C/WHDLoad \"${slave.name}\" PRELOAD SAVEPATH=WHDSaves:\n"
+        /**
+         * Our boot script: into the slave's folder on DH0, then WHDLoad with
+         * the slave, preloaded, the program's icon's settings as its icon
+         * would give them, and its saves in WHDSaves:.
+         */
+        fun startupSequence(program: WhdloadProgram): String {
+            val folder = program.slave.substringBeforeLast('/', "")
+            val options = (listOf(PRELOAD) + program.settings).distinctBy { it.substringBefore('=').uppercase() }
+            val arguments = (listOf(quoted(program.slave.substringAfterLast('/'))) + options.map(::argument) + SAVE_PATH).joinToString(" ")
+            return "CD ${quoted("DH0:$folder")}\nWHDLoad:C/WHDLoad $arguments\n"
+        }
+
+        private const val PRELOAD = "PRELOAD"
+        private const val SAVE_PATH = "SAVEPATH=WHDSaves:"
+
+        private fun quoted(text: String) = "\"$text\""
+
+        /** A setting as a command's argument: KEY=VALUE, the value quoted when it has a space. */
+        private fun argument(setting: String): String {
+            val value = setting.substringAfter('=', "")
+            return if (' ' in value && !value.startsWith('"')) "${setting.substringBefore('=')}=${quoted(value)}" else setting
         }
 
         /** The relocation table for [core]'s Kickstart in Aminet's package. */
@@ -135,26 +152,5 @@ internal class AmigaWhdload(
             file.parentFile?.mkdirs()
             file.writeBytes(bytes)
         }
-    }
-}
-
-/**
- * The slaves in a WHDLoad game's archive: each a `.slave`, the program
- * WHDLoad runs it with. The [main] one is BOOT's; any others are started
- * by name (START A PROGRAM).
- */
-internal class AmigaWhdloadGame(lha: LhaArchive) {
-    val slaves: List<LhaEntry> = lha.entries.filter { !it.isFolder && it.name.endsWith(".slave", ignoreCase = true) }
-
-    /** The main slave ([main] of their paths). */
-    fun main(): LhaEntry? = main(slaves.map { it.path })?.let(::slave)
-
-    /** The slave at [path] in the archive. */
-    fun slave(path: String): LhaEntry? = slaves.firstOrNull { it.path.equals(path, ignoreCase = true) }
-
-    companion object {
-        /** Of the slaves at [paths], the only one, or the one named as its folder (`Game/Game.slave`); null when neither is so. */
-        fun main(paths: List<String>): String? = paths.singleOrNull()
-            ?: paths.singleOrNull { it.substringAfterLast('/').substringBeforeLast('.').equals(it.substringBeforeLast('/', "").substringAfterLast('/'), ignoreCase = true) }
     }
 }
