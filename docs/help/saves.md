@@ -66,7 +66,7 @@ use the buttons along the bottom:
 <tr><td>RESUME</td><td>Carries on from the chosen save. Its disks are put back in the drives</td></tr>
 <tr><td>EXPORT FILES</td><td>Copies the save's files back into your library folder. See <a href="#export-files">EXPORT FILES</a></td></tr>
 <tr><td>DELETE</td><td>Deletes the chosen save. It asks first</td></tr>
-<tr><td>SELECT</td><td>Lets you tick several saves and delete them together. See <a href="#deleting-saves">Deleting several saves at once</a></td></tr>
+<tr><td>SELECT</td><td>Lets you tick several saves and delete them together. A long-press on a save does the same, and ticks it. See <a href="#deleting-saves">Deleting several saves at once</a></td></tr>
 </table>
 
 Good to know:

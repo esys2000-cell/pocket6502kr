@@ -51,6 +51,7 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.saves.GameBookmark
 import com.rainbowdev.pocket.saves.SaveStateDiskExporter
 import com.rainbowdev.pocket.saves.SaveStatePicks
+import com.rainbowdev.pocket.saves.SaveStateSelection
 
 @Composable
 fun BookmarksOverlay(
@@ -67,43 +68,25 @@ fun BookmarksOverlay(
     /** SELECT → DELETE (n): these save states, at once. */
     onDeleteMany: (Set<String>) -> Unit = {}
 ) {
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    // One save picked, or (SELECT, or a long press) several ticked: the rules are SaveStateSelection's.
+    var selection by remember { mutableStateOf(SaveStateSelection.NONE) }
     var pendingDelete by remember { mutableStateOf<GameBookmark?>(null) }
-    // FIND: only the saves of games (or disks) matching what's typed. SELECT,
-    // ALL, the PICK… rules and DELETE (n) all act on just these, so nothing
-    // hidden is ever deleted.
+    // FIND: only the saves of games (or disks) matching what's typed. The
+    // selection counts just these, so nothing hidden is ever deleted.
     var find by remember { mutableStateOf(FindState()) }
     val shown = remember(bookmarks, find) {
         bookmarks.filter { find.matches(listOf(SaveStatePicks.gameOf(it)) + it.media.values.map { m -> m.name }) }
     }
-    val selectedBookmark = shown.firstOrNull { it.id == selectedId }
-    // SELECT: tick several (by hand or with a PICK… rule), then delete them together.
-    var selecting by remember { mutableStateOf(false) }
-    var tickedIds by remember { mutableStateOf(emptySet<String>()) }
+    val selectedBookmark = selection.picked(shown)
+    val selecting = selection.selecting
+    val ticked = selection.ticked(shown)
     var pickMenuOpen by remember { mutableStateOf(false) }
     var confirmingBulk by remember { mutableStateOf(false) }
-    // A tick on a save that's gone (deleted, or filtered away) doesn't count.
-    val ticked = shown.filter { it.id in tickedIds }
     val context = LocalContext.current
 
     fun endSelect() {
-        selecting = false
-        tickedIds = emptySet()
+        selection = SaveStateSelection.NONE
         pickMenuOpen = false
-    }
-
-    /** Ticks [bookmark], or unticks it if it's ticked. */
-    fun toggleTick(bookmark: GameBookmark) {
-        tickedIds = if (bookmark.id in tickedIds) tickedIds - bookmark.id else tickedIds + bookmark.id
-    }
-
-    /** A save held, as a card in the library is: selecting starts, with it ticked; while selecting, a hold is a tap. */
-    fun hold(bookmark: GameBookmark) {
-        if (!selecting) {
-            selectedId = null
-            selecting = true
-        }
-        toggleTick(bookmark)
     }
 
     Box(
@@ -176,7 +159,7 @@ fun BookmarksOverlay(
                 ) {
                     items(shown.size, key = { rowKeys[it] }) { index ->
                         val bookmark = shown[index]
-                        val isSelected = if (selecting) bookmark.id in tickedIds else selectedId == bookmark.id
+                        val isSelected = selection.isChosen(bookmark)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -190,14 +173,10 @@ fun BookmarksOverlay(
                                     RoundedCornerShape(6.dp)
                                 )
                                 .phosphorClickable(
-                                    onLongClick = { hold(bookmark) },
+                                    onLongClick = { selection = selection.hold(bookmark) },
                                     onLongClickLabel = if (selecting && isSelected) "Untick" else "Tick"
                                 ) {
-                                    if (selecting) {
-                                        toggleTick(bookmark)
-                                    } else {
-                                        selectedId = if (isSelected) null else bookmark.id
-                                    }
+                                    selection = selection.tap(bookmark)
                                 }
                                 .padding(10.dp)
                         ) {
@@ -279,19 +258,19 @@ fun BookmarksOverlay(
                             expanded = pickMenuOpen,
                             onPick = { rule ->
                                 pickMenuOpen = false
-                                val picked = SaveStatePicks.pick(rule, shown, System.currentTimeMillis())
-                                tickedIds = picked
-                                if (picked.isEmpty()) context.toast("No save states match")
+                                val picked = SaveStateSelection.picked(rule, shown, System.currentTimeMillis())
+                                selection = picked
+                                if (picked.ticked.isEmpty()) context.toast("No save states match")
                             },
                             onDismiss = { pickMenuOpen = false }
                         )
                     }
-                    // ALL skips AUTOSAVE SESSION like the rules do; tick it by hand to delete it.
-                    val everySave = shown.filterNot(SaveStatePicks::isSession).mapTo(HashSet()) { it.id }
-                    val allTicked = everySave.isNotEmpty() && tickedIds.containsAll(everySave)
-                    BookmarkAction(if (allTicked) "NONE" else "ALL", everySave.isNotEmpty(), {
-                        tickedIds = if (allTicked) emptySet() else everySave
-                    }, Modifier.weight(1f))
+                    BookmarkAction(
+                        if (selection.allTicked(shown)) "NONE" else "ALL",
+                        SaveStateSelection.everySave(shown).isNotEmpty(),
+                        { selection = selection.allOrNone(shown) },
+                        Modifier.weight(1f)
+                    )
                     BookmarkAction("DELETE (${ticked.size})", ticked.isNotEmpty(), {
                         confirmingBulk = true
                     }, Modifier.weight(1f))
@@ -315,8 +294,7 @@ fun BookmarksOverlay(
                     }, Modifier.weight(1f))
                     // Its hint only once there are enough saves to want tidying.
                     BookmarkAction("SELECT", shown.isNotEmpty(), {
-                        selectedId = null
-                        selecting = true
+                        selection = SaveStateSelection.SELECTING
                     }, Modifier.weight(1f).hintTarget(HintTarget.SAVES_SELECT, enabled = bookmarks.size > SELECT_HINT_SAVES))
                 }
             }
@@ -341,7 +319,7 @@ fun BookmarksOverlay(
             bookmark = bookmark,
             onConfirm = {
                 pendingDelete = null
-                selectedId = null
+                selection = SaveStateSelection.NONE
                 onDelete(bookmark)
             },
             onDismiss = { pendingDelete = null }
