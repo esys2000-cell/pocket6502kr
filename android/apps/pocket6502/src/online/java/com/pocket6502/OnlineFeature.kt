@@ -21,7 +21,7 @@ object OnlineFeature {
     private val http = OnlineHttp("Pocket6502/${BuildConfig.VERSION_NAME} (+https://gitlab.com/rainbowdev-studio/pocket6502)")
 
     /** ROM SETUP's GET: a file from its makers' site, as the libraries fetch theirs. */
-    val romDownloads: RomDownloads = RomDownloads { url, into -> http.fetch(url, into) { _, _ -> } }
+    val romDownloads: RomDownloads = OnlineRomDownloads(http)
 
     val libraries: List<OnlineLibrary> = listOf(
         OnlineBrowser(AsimovSource(http), http),

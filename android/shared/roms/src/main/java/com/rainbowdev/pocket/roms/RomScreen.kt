@@ -139,17 +139,21 @@ class RomScreen(
         shown.update { it.copy(busy = true, message = "Getting ${spec.canonicalName} from ${download.site}…") }
         exclusive {
             val fetched = File(files.directory, ".${spec.canonicalName}.download")
-            runCatching {
-                fetch.download(download.url, fetched)
-                files.save(folder, spec.canonicalName, fetched)
-                files.importFolder(folder)
-            }.onSuccess { statuses ->
-                shown.update { it.copy(statuses = statuses, busy = false, message = "${spec.canonicalName} is in your ROM folder.") }
-            }.onFailure { failure ->
-                refresh()
-                shown.update { it.copy(busy = false, message = "Couldn't get ${spec.canonicalName} from ${download.site}: ${failure.message}") }
+            val outcome = when (val result = fetch.download(download, fetched)) {
+                is RomDownloadResult.Failed -> "Couldn't get ${spec.canonicalName}. ${result.why}."
+                RomDownloadResult.Done -> runCatching {
+                    files.save(folder, spec.canonicalName, fetched)
+                    files.importFolder(folder)
+                }.fold(
+                    onSuccess = { "${spec.canonicalName} is in your ROM folder." },
+                    onFailure = { failure ->
+                        "Couldn't save ${spec.canonicalName} in your ROM folder. ${failure.message ?: "Choose the folder again in ROMS."}"
+                    }
+                )
             }
             fetched.delete()
+            refresh()
+            shown.update { it.copy(busy = false, message = outcome) }
         }
     }
 

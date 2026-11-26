@@ -59,11 +59,12 @@ class RomScreenTest {
     @get:Rule val temp = TemporaryFolder()
     /** A support file ROM SETUP can GET, and what the site gives. */
     private val tool = RomSpec("tool.arc", RomMatch.image(4, "t"), setOf(OrbModel.MARK_III), "TOOL", RomKind.SUPPORT, download = RomDownload("tools.example", "https://tools.example/tool.arc"))
-    private var site: (String) -> String = { url -> "from $url" }
+    /** What the site gives: the file's text, or a failure. */
+    private var site: (String) -> RomDownloadResult = { RomDownloadResult.Done }
     private val fetched = mutableListOf<String>()
-    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { url, into ->
-        fetched += url
-        into.writeText(site(url))
+    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { download, into ->
+        fetched += download.url
+        site(download.url).also { if (it == RomDownloadResult.Done) into.writeText("from ${download.url}") }
     })
 
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
@@ -204,10 +205,10 @@ class RomScreenTest {
         roms.writable += "content://tree/ROMs"
         getting.importFolder("content://tree/ROMs")
         runQueued()
-        site = { throw java.io.IOException("HTTP 503") }
+        site = { RomDownloadResult.Failed("Tools.example is having problems (error 503)") }
         getting.get(tool)
         runQueued()
-        assertEquals("Couldn't get tool.arc from tools.example: HTTP 503", romUi.current.message)
+        assertEquals("Couldn't get tool.arc. Tools.example is having problems (error 503).", romUi.current.message)
         assertEquals(emptyList<Pair<String, String>>(), roms.saved)
         assertFalse(romUi.current.busy)
     }
