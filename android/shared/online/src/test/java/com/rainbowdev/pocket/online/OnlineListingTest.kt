@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.online
 
+import com.rainbowdev.pocket.core.OrbModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,9 +21,9 @@ class OnlineListingTest {
     private val places = mutableMapOf<String, List<OnlineEntry<String>>>()
     private val held = mutableMapOf<String, CompletableDeferred<Unit>>()
     private val source = object : OnlineSource<String> {
-        override val libraryName = "ORB SITE"
+        override val family = OrbModel.FAMILY
+        override val sites = listOf("the Orb site")
         override val title = "Orb site"
-        override val siteName = "the Orb site"
         override val top = "/"
         override val media = ORB_MEDIA
         override suspend fun list(place: String): List<OnlineEntry<String>> {

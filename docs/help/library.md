@@ -12,7 +12,7 @@ same library, and each card says which machine its game runs on.
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives. When a drive has a disk in it, ⏏ takes the disk out. To put a disk in, use the buttons on the game's <a href="#title-page">title page</a></li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are. Before you choose one, it says <strong>Set Folder</strong></li>
-<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong>, <strong>Atarimania (Atari)</strong> and <strong>WHDownload + A500A (Amiga)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online Libraries</strong> - browse online archives and download from them (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Top bar</strong> - how many titles the folder has, then <strong>FIND</strong>, <strong>REFRESH</strong>, <strong>☰ LIST</strong> and <strong>✕</strong>, which closes the library</li>
 <li><strong>Title cards</strong> - one for each game or folder. Tap a card to open it</li>
 <li><strong>A-Z strip</strong> - jumps to a letter</li>
@@ -729,22 +729,30 @@ disk that's in a drive, or the folder it's in. Eject the disk first.</div>
 
 ## Online libraries {#online-libraries}
 
-The version of the app from Google Play has a button for each online library,
-on every machine. A game you download goes into the folder you're looking at.
-Its card shows straight away, with the name the library gives it.
+The version of the app from Google Play has an **Online Libraries** button,
+on every machine. It opens a list of the online libraries, one for each
+machine, with the sites it comes from. The machine you're using comes first,
+marked **YOU'RE ON**. Tap one to browse it. In a library, **..** at the top
+goes back to this list.
 
-- **Asimov (Apple II)** - the Asimov archive of Apple II software, arranged in
+What you download goes into the folder you're looking at. Its card shows
+straight away, with the name the library gives it.
+
+- **APPLE II · Asimov** - the Asimov archive of Apple II software, arranged in
     its own folders. See [Asimov Library](apple-ii.md#asimov-library).
-- **Atarimania (Atari)** - Atari 8-bit games from
+- **ATARI 8-BIT · Atarimania** - Atari 8-bit games from
     [Atarimania](https://www.atarimania.com).
-- **WHDownload + A500A (Amiga)** - Amiga games from two sites, in one list:
-    floppy disks from [Amiga 500 Archive](https://amiga500archive.com), and
-    WHDLoad games from [WHDownload](https://www.whdownload.com). See
+- **AMIGA · WHDownload · Amiga 500 Archive** - Amiga games from two sites, in
+    one list: WHDLoad games from [WHDownload](https://www.whdownload.com), and
+    floppy disks from [Amiga 500 Archive](https://amiga500archive.com). See
     [Amiga games online](#amiga-online).
+
+Leaving a library, with **..** or **✕**, stops its downloads that haven't
+finished.
 
 To download a game from Atarimania:
 
-1. Tap **Atarimania (Atari)**.
+1. Tap **Online Libraries**, then **ATARI 8-BIT**.
 2. Tap the first letter of the game's name.
 3. Find the game. Each row shows its title, year and publisher. A game sold
     by more than one publisher shows them all, such as *Ultima IV · 1985 ·
@@ -781,10 +789,10 @@ it.
 
 ### Amiga games online {#amiga-online}
 
-**WHDownload + A500A (Amiga)** lists every download by its file's own name,
-the name it's saved under. A game's files are listed together.
+The Amiga's library lists every download by its file's own name, the name
+it's saved under. A game's files are listed together.
 
-1. Tap **WHDownload + A500A (Amiga)**.
+1. Tap **Online Libraries**, then **AMIGA**.
 2. Tap the first letter of the game's name.
 3. Find the game's files, and tap **⬇** on the one you want. The file type at
     the right of each row says what it is:
@@ -807,8 +815,9 @@ After the download:
 The CD32 and CDTV versions on WHDownload aren't listed: Pocket6502 has no CD
 drive.
 
-You need a library folder before you can download. Until you set one, each
-library's button has **· Set Folder** after its name.
+You need a library folder before you can download. Until you set one, the
+button reads **Online Libraries · Set Folder**, and tapping it asks you to
+choose a folder.
 
 ## Games that save to disk
 

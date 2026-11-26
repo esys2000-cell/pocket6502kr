@@ -2,6 +2,7 @@ package com.pocket6502.check
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
 import com.rainbowdev.pocket.media.DiskDocument
@@ -32,7 +33,7 @@ class OnlineCheck {
         try {
             launch()
             openLibrary()
-            tap(ASIMOV_BUTTON)
+            openOnlineLibrary(AppleModel.FAMILY)
             var listed = ROOT_FIRST
             for (next in PATH) {
                 waitListed(listed)
@@ -62,7 +63,6 @@ class OnlineCheck {
     private data class AsimovFolder(val name: String, val firstListed: String)
 
     private companion object {
-        const val ASIMOV_BUTTON = "Asimov (Apple II)"
         /** Listed first in Asimov's images/, where the browser opens; [PATH] as on the mirror on 2026-11-08. */
         const val ROOT_FIRST = "apple1"
         /** The folders from images/ to [DISK]. */

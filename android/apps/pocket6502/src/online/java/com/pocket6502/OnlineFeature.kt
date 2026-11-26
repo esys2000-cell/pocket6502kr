@@ -10,7 +10,7 @@ import com.rainbowdev.pocket.online.OnlineHints
 import com.rainbowdev.pocket.online.OnlineHttp
 import com.rainbowdev.pocket.roms.RomDownloads
 
-/** What the online flavour adds: its online libraries, a button each on every machine, and their hints. */
+/** What the online flavour adds: its online libraries, behind ONLINE LIBRARIES on every machine, and their hints. */
 object OnlineFeature {
     val hints: List<PlacedHint> = OnlineHints.PLACED
 

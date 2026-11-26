@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.media.DiskChoice
@@ -28,8 +29,9 @@ import kotlin.math.roundToInt
 
 /**
  * The disk browser: the drive panel ([drives]) beside the game grid
- * ([gameGrid]) or the plain [list], and the online library's browser,
- * which slides in over the list (DISK_BROWSER_DESIGN.md section 3).
+ * ([gameGrid]) or the plain [list], and ONLINE LIBRARIES with each online
+ * library's browser, which slide in over the list (DISK_BROWSER_DESIGN.md
+ * section 3).
  */
 @Composable
 fun DiskLibrary(
@@ -40,6 +42,8 @@ fun DiskLibrary(
     downloadFolder: DiskPlace?,
     onSetFolder: () -> Unit,
     onSaved: (DownloadSaved) -> Unit,
+    /** The machine running: its online libraries come first in ONLINE LIBRARIES. */
+    runningFamily: ModelFamily?,
     onDismiss: () -> Unit,
     /** The game grid (null shows only the file list). */
     gameGrid: (@Composable (Modifier, onShowList: () -> Unit) -> Unit)? = null,
@@ -56,7 +60,7 @@ fun DiskLibrary(
     val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
     val onlineLibraries = LocalOnlineLibraries.current
-    // The library whose browser is open, or last was (it slides out as it closes).
+    // Beside the pane while online: ONLINE LIBRARIES (null), or the library whose browser is open.
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
@@ -107,9 +111,9 @@ fun DiskLibrary(
                 onCancelChoosing = onCancelChoosing,
                 hasDiskFolder = hasDiskFolder,
                 onSetFolder = onSetFolder,
-                onlineLibraries = onlineLibraries.map { it.name },
-                onOpenOnline = { index ->
-                    openLibrary = onlineLibraries[index]
+                hasOnlineLibraries = onlineLibraries.isNotEmpty(),
+                onOpenOnline = {
+                    openLibrary = null
                     showOnline = true
                     downloadMode = true
                 },
@@ -141,17 +145,22 @@ fun DiskLibrary(
                 )
             }
 
-            // Keyed by library: each keeps its own place and FIND, never the other's.
-            openLibrary?.let { library ->
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+            val library = openLibrary
+            if (library == null) {
+                if (showOnline) {
+                    OnlineLibraryList(onlineLibraries, runningFamily, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
+                }
+            } else {
+                // Keyed by library: each opens at its top, its own place and FIND, never another's.
                 key(library) {
                     library.BrowserPanel(
                         visible = showOnline,
                         downloadFolder = downloadFolder,
                         onSaved = onSaved,
+                        onUp = { openLibrary = null },
                         onClose = { downloadMode = false },
-                        modifier = Modifier
-                            .width(halfWidth)
-                            .fillMaxHeight()
+                        modifier = onlineModifier
                     )
                 }
             }

@@ -162,8 +162,8 @@ Good to know:
 The Amiga's games are named from their file names. All the disks of one game
 share one card, when their names say so, such as **Disk 1** and **Disk 2**.
 
-You can download Amiga games from the online library **WHDownload + A500A
-(Amiga)**: floppy disks and WHDLoad games, in one list. See [Amiga games
+You can download Amiga games from **Online Libraries**, under **AMIGA**:
+floppy disks and WHDLoad games, in one list. See [Amiga games
 online](library.md#amiga-online). The games you download from it are
 named as the library names them, with all of a game's disks on one card.
 

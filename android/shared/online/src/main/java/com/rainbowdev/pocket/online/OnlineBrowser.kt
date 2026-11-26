@@ -42,7 +42,9 @@ import kotlinx.coroutines.withContext
 /** [source]'s files, browsed and downloaded ([fetch]) into the disk folder: an app's [OnlineLibrary]. */
 class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fetch: OnlineFetch) : OnlineLibrary {
 
-    override val name = source.libraryName
+    override val family = source.family
+
+    override val sites = source.sites
 
     override suspend fun cleanupTemporaryFiles(context: Context) {
         withContext(Dispatchers.IO) { DownloadStaging(context.cacheDir).clear() }
@@ -53,6 +55,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         visible: Boolean,
         downloadFolder: DiskPlace?,
         onSaved: (DownloadSaved) -> Unit,
+        onUp: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier
     ) {
@@ -62,7 +65,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         val listing = remember { OnlineListing(source, scope) }
         val downloads = remember {
             OnlineDownloads(
-                siteName = source.siteName,
+                siteName = source.sites.joinToString(" or "),
                 fetch = fetch,
                 saver = DownloadSaver(source.media),
                 staging = DownloadStaging(context.cacheDir),
@@ -83,6 +86,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                 downloads = downloads,
                 downloadFolder = downloadFolder,
                 onSaved = onSaved,
+                onUp = onUp,
                 onClose = onClose,
                 modifier = modifier
             )
@@ -108,6 +112,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         downloads: OnlineDownloads,
         downloadFolder: DiskPlace?,
         onSaved: (DownloadSaved) -> Unit,
+        onUp: () -> Unit,
         onClose: () -> Unit,
         modifier: Modifier = Modifier
     ) {
@@ -258,32 +263,31 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                 .padding(end = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            if (trail.isNotEmpty()) {
-                                item {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(PocketTheme.colors.PanelRaised)
-                                            .phosphorClickable { trail = trail.dropLast(1) }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            "←",
-                                            color = PocketTheme.colors.PhosphorDim,
-                                            fontSize = 14.sp,
-                                            fontFamily = PocketTheme.fontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            "..",
-                                            color = PocketTheme.colors.PhosphorDim,
-                                            fontSize = 13.sp,
-                                            fontFamily = PocketTheme.fontFamily
-                                        )
-                                    }
+                            // Up a place, or from the top back to ONLINE LIBRARIES.
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(PocketTheme.colors.PanelRaised)
+                                        .phosphorClickable { if (trail.isEmpty()) onUp() else trail = trail.dropLast(1) }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "←",
+                                        color = PocketTheme.colors.PhosphorDim,
+                                        fontSize = 14.sp,
+                                        fontFamily = PocketTheme.fontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        "..",
+                                        color = PocketTheme.colors.PhosphorDim,
+                                        fontSize = 13.sp,
+                                        fontFamily = PocketTheme.fontFamily
+                                    )
                                 }
                             }
                             if (displayedEntries.isEmpty() && find.filtering) {
