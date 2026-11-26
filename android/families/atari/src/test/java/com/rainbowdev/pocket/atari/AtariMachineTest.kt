@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.libretro.coreFolders
 import com.rainbowdev.pocket.atari.AtariSlots.CARTRIDGE
 import com.rainbowdev.pocket.atari.AtariSlots.D1
 import com.rainbowdev.pocket.atari.AtariSlots.PROGRAM
@@ -29,7 +30,7 @@ class AtariMachineTest {
 
     // Each start's own empty folder, as the engine gives it.
     private fun plan(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130, romDirectory: String? = null, os: AtariOs? = null): GamePlan =
-        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, romChoice = os), folders.newFolder())
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, romChoice = os), folders.coreFolders())
 
     private fun ready(media: Map<SlotId, String>, model: MachineModel = AtariModel.XE_130): LibretroGame =
         (plan(media, model) as GamePlan.Ready).game
@@ -71,7 +72,7 @@ class AtariMachineTest {
             writeBytes(AtariPrograms.dosDisk(listOf("FIRST.COM" to AtariPrograms.xex("FIRST"), "SECOND.COM" to program)))
         }.path
         val plan = machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk),
-            familyStart = AtariStart("SECOND.COM", "Second")), folders.newFolder())
+            familyStart = AtariStart("SECOND.COM", "Second")), folders.coreFolders())
         val game = (plan as GamePlan.Ready).game
         assertTrue("the core loads the program taken off the disk", File(game.content).readBytes().contentEquals(program))
         assertEquals("the disk goes in once the program has loaded", disk, game.swap?.inAfterLoad)
@@ -83,8 +84,7 @@ class AtariMachineTest {
         }.path
 
     private fun started(disk: String, file: String): GamePlan.Ready =
-        machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk), familyStart = AtariStart(file, "Its title")),
-            folders.newFolder()) as GamePlan.Ready
+        machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk), familyStart = AtariStart(file, "Its title")), folders.coreFolders()) as GamePlan.Ready
 
     @Test
     fun startAProgramOnADiskWithItsDosBootsTheDiskWithDosLoadingIt() {
@@ -99,7 +99,7 @@ class AtariMachineTest {
     fun startAProgramNotOnTheDiskIsRefused() {
         val disk = folders.newFile("pack.atr").apply { writeBytes(AtariPrograms.dosDisk(listOf("FIRST.COM" to AtariPrograms.xex("FIRST")))) }.path
         val plan = machine.game(engineStart(model = AtariModel.XE_130, media = mapOf(D1.id to disk),
-            familyStart = AtariStart("GONE.COM", "Gone")), folders.newFolder())
+            familyStart = AtariStart("GONE.COM", "Gone")), folders.coreFolders())
         assertEquals("Gone (GONE.COM) can't be started from the disk in D1.", ((plan as GamePlan.CantStart).problem as StartProblem.Failed).reason)
     }
 

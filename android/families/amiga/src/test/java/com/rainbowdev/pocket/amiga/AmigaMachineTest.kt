@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.amiga
 
+import com.rainbowdev.pocket.libretro.coreFolders
 import com.rainbowdev.pocket.amiga.AmigaSlots.DF0
 import com.rainbowdev.pocket.amiga.AmigaSlots.DF1
 import com.rainbowdev.pocket.core.ControlPorts
@@ -33,7 +34,7 @@ class AmigaMachineTest {
     }
 
     private fun plan(media: Map<SlotId, String>, model: MachineModel = AmigaModel.A500, romDirectory: String? = roms.path): GamePlan =
-        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory), folders.newFolder())
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory), folders.coreFolders())
 
     private fun ready(media: Map<SlotId, String>, model: MachineModel = AmigaModel.A500): LibretroGame =
         (plan(media, model) as GamePlan.Ready).game

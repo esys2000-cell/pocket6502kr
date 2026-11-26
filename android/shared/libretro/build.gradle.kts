@@ -26,6 +26,8 @@ dependencies {
     // The phone's sound stream, for the native code (prefab: sound::pocketsound).
     implementation(project(":shared:sound"))
     testFixturesApi(project(":shared:core"))
+    // TestCoreFolders makes a start's folders in a test's TemporaryFolder.
+    testFixturesApi(libs.junit)
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     // The phone check (src/androidTest): the fake core, in the test APK only.

@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.libretro.CoreFolders
+import com.rainbowdev.pocket.libretro.coreFolders
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.engineStart
@@ -126,7 +128,7 @@ class AtariOnPc : ExternalResource() {
         model: AtariModel, media: Map<SlotId, String>, roms: File? = null, options: Map<String, String> = emptyMap(),
         os: AtariOs? = null, run: AtariStart? = null
     ) {
-        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os, familyStart = run), newFolder())
+        val plan = AtariMachine().game(engineStart(model = model, media = media, romDirectory = roms?.path, romChoice = os, familyStart = run), coreFolders())
         val ready = plan as GamePlan.Ready
         start(ready.game.copy(options = ready.game.options + options), typing = ready.keyboard.typing)
     }
@@ -141,8 +143,11 @@ class AtariOnPc : ExternalResource() {
     /** The bytes from [address] to the top of the Atari's 64K, as its CPU sees them. */
     fun top(address: Int): List<Int> = (address..0xFFFF).map(::peek)
 
-    /** A folder of the test's own, for a start's files ([AtariMachine.game]'s folder). */
+    /** A folder of the test's own (a save state's file). */
     fun newFolder(): File = folders.newFolder()
+
+    /** A start's folders, new ones in the test's temporary folder. */
+    fun coreFolders(): CoreFolders = folders.coreFolders()
 
     /** The core's memory as the app reads it: through the host's memory map (patch 0007). */
     val memory = CoreMemory { space, address, size -> process.readMemory(space, address, size) }

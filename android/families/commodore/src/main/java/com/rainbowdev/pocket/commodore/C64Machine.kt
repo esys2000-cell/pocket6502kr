@@ -11,6 +11,7 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.CoreTextScreen
@@ -123,7 +124,7 @@ class C64Machine(
     /** A TV's PAL or NTSC pixel, as VICE has it (libretro-core.c's retro_get_aspect_ratio). */
     override fun pixelAspect(model: MachineModel): Float = if (c64(model).ntsc) NTSC_PIXEL else PAL_PIXEL
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = c64(start.model)
         val needed = C64Roms.catalog.requiredFor(model, start.media.keys)
         val roms = start.romDirectory?.let(::File) ?: return missingRom(needed.first())
@@ -132,12 +133,12 @@ class C64Machine(
 
         val slots = InSlots(start.media, C64Start.of(start.familyStart))
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
-        val content = File(folder, GAME_FILE).apply { writeText(slots.m3u(model)) }
+        val content = File(folders.game, GAME_FILE).apply { writeText(slots.m3u(model)) }
 
         // Drive 8 can take a disk during play: its ROM goes in too when the folder has it.
         val forPlay = slots.swap?.let { C64Roms.catalog.requiredFor(model, setOf(it.slot)) }.orEmpty()
             .filter { File(roms, it.canonicalName).isFile }
-        val system = File(folder, SYSTEM_FOLDER)
+        val system = File(folders.game, SYSTEM_FOLDER)
         for (rom in (needed + forPlay).distinct()) {
             File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
         }

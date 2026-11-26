@@ -101,7 +101,7 @@ class LibretroEngine(
         }
         start.settings.controlPorts?.let { requireModels(it, start.model) }
         val ports = machine.ports(start.settings.controlPorts)
-        val plan = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
+        val plan = when (val plan = machine.game(start.copy(media = media), CoreFolders(gameFolder, saveFolder.apply { mkdirs() }))) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }

@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -105,21 +106,21 @@ class AtariMachine(
     /** The core shows every frame at 4:3 (`retro_get_system_av_info`). */
     override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * FRAME.height / FRAME.width
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = atari(start.model)
         // START A PROGRAM: its file on D1's disk, started as AtariProgramStart says, the disk staying in D1.
         val run = AtariStart.of(start.familyStart)?.let { run ->
             programStart(start.media[AtariSlots.D1.id], run)
                 ?: return GamePlan.CantStart(StartProblem.Failed("${run.title} (${run.file}) can't be started from the disk in D1."))
         }
-        val started = (run as? AtariProgramStart.WithoutDos)?.let { File(folder, STARTED_PROGRAM).apply { writeBytes(it.program) } }
+        val started = (run as? AtariProgramStart.WithoutDos)?.let { File(folders.game, STARTED_PROGRAM).apply { writeBytes(it.program) } }
         val slots = InSlots(start.media, started)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
-        val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        val system = File(folders.game, SYSTEM_FOLDER).apply { mkdirs() }
         start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system, start.romChoice) }
         val options = OPTIONS + model.options() + slots.options()
         val sectorReads = (run as? AtariProgramStart.ThroughDos)?.sectors.orEmpty()
-        return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard)
+        return GamePlan.Ready(LibretroGame(slots.content(folders.game).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard)
     }
 
     /** A zip's or a gz's disk, unpacked and write-protected ([PackedDisks]): the core opens no zips, and a gz only read-only. */

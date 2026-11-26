@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
@@ -101,16 +102,16 @@ class AmigaMachine(
     override fun pixelAspect(model: MachineModel): Float =
         amiga(model).tv.standardScreen.let { DISPLAY_ASPECT * it.height / it.width }
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = amiga(start.model)
-        val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        val system = File(folders.game, SYSTEM_FOLDER).apply { mkdirs() }
         if (!copyKickstart(model, start.romDirectory, system)) {
             return GamePlan.CantStart(StartProblem.Failed("The ${model.fullName} needs its Kickstart. Add it in SYS → ROMS."))
         }
         val df0 = start.media[AmigaSlots.DF0.id]
         val df1 = start.media[AmigaSlots.DF1.id]
         if (df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
-        val list = File(folder, GAME_FILE).apply { writeText(listOfNotNull(df0, df1).joinToString("") { "$it\n" }) }
+        val list = File(folders.game, GAME_FILE).apply { writeText(listOfNotNull(df0, df1).joinToString("") { "$it\n" }) }
         return GamePlan.Ready(LibretroGame(list.path, options(model), system.path, MediaSwap(AmigaSlots.DF0.id, AmigaSlots.DISKS)), AmigaStartKeyboard)
     }
 
