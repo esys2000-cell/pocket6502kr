@@ -140,10 +140,15 @@ internal class AmigaWhdload(
 internal class AmigaWhdloadGame(lha: LhaArchive) {
     val slaves: List<LhaEntry> = lha.entries.filter { !it.isFolder && it.name.endsWith(".slave", ignoreCase = true) }
 
-    /** The only slave, or the one named as its folder (`Game/Game.slave`); null when neither is so. */
-    fun main(): LhaEntry? = slaves.singleOrNull()
-        ?: slaves.singleOrNull { it.name.substringBeforeLast('.').equals(it.path.substringBeforeLast('/', "").substringAfterLast('/'), ignoreCase = true) }
+    /** The main slave ([main] of their paths). */
+    fun main(): LhaEntry? = main(slaves.map { it.path })?.let(::slave)
 
     /** The slave at [path] in the archive. */
     fun slave(path: String): LhaEntry? = slaves.firstOrNull { it.path.equals(path, ignoreCase = true) }
+
+    companion object {
+        /** Of the slaves at [paths], the only one, or the one named as its folder (`Game/Game.slave`); null when neither is so. */
+        fun main(paths: List<String>): String? = paths.singleOrNull()
+            ?: paths.singleOrNull { it.substringAfterLast('/').substringBeforeLast('.').equals(it.substringBeforeLast('/', "").substringAfterLast('/'), ignoreCase = true) }
+    }
 }

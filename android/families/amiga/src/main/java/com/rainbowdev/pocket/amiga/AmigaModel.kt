@@ -52,7 +52,8 @@ enum class AmigaModel(
     override val controlPorts: ControlPortHardware get() = AmigaPorts.PORTS
     /** The Amiga's mouse plugs into a control port, port 1 to start with. */
     override val mouse: MouseHardware get() = MouseHardware.InControlPort
-    override val startsPrograms: Boolean get() = false
+    /** START A PROGRAM starts a WHDLoad game's other slaves, where it runs WHDLoad ([AmigaWhdloadPrograms]). */
+    override val startsPrograms: Boolean get() = core.runsWhdload
     /** It draws its text as graphics: WORDS can't read a word off its screen, so the picture's taps stay its mouse's. */
     override val textOnScreen: Boolean get() = false
 

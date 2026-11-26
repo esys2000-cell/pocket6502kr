@@ -114,7 +114,8 @@ class AmigaMachine(
         if (hd == null && df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
         if (hd != null) {
             val whdload = AmigaWhdload(File(checkNotNull(start.romDirectory) { "the Amiga's ROMs are the player's" }))
-            val prepared = whdload.prepare(File(hd), slave = null, AmigaWhdload.Folders(saves = folders.saves, system = system))
+            val slave = AmigaSlaveStart.of(start.familyStart)?.slave
+            val prepared = whdload.prepare(File(hd), slave, AmigaWhdload.Folders(saves = folders.saves, system = system))
             if (prepared is AmigaWhdload.Prepared.CantStart) return GamePlan.CantStart(StartProblem.Failed(prepared.problem))
         }
         // The WHDLoad game first, which PUAE boots (DH0), then the floppies in their drives.

@@ -35,7 +35,7 @@ object AmigaFamily {
                 createEngine = { LibretroEngine(AmigaMachine(), processes, gameFolder, saveFolder) },
                 powerOnFronts = AmigaStartKeyboard
             ),
-            library = FamilyLibrary(games = AmigaLibrary.rules, programs = emptyList(), snapshotUpgrades = emptyList()),
+            library = FamilyLibrary(games = AmigaLibrary.rules, programs = listOf(AmigaWhdloadPrograms), snapshotUpgrades = emptyList()),
             hints = AmigaHints.FAMILY,
             wordLists = AmigaWordLists.ALL,
             saveUpgrades = emptyList(),

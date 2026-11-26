@@ -1,5 +1,11 @@
 package com.rainbowdev.pocket.amiga
 
+import com.rainbowdev.pocket.core.engineStart
+import com.rainbowdev.pocket.library.FileType
+import com.rainbowdev.pocket.library.ProgramSuggestion
+import com.rainbowdev.pocket.library.StartFile
+import com.rainbowdev.pocket.libretro.CoreFolders
+import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.media.LhaArchive
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.roms.RomRecognition
@@ -8,6 +14,7 @@ import com.rainbowdev.pocket.roms.RomValidationState
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -128,5 +135,41 @@ class AmigaWhdloadTest {
             listOf(AmigaRoms.KICKSTART_31_A1200, AmigaRoms.WHDLOAD, AmigaRoms.KICKSTART_TABLES),
             AmigaRoms.catalog.requiredFor(a1200, withMedia = setOf(AmigaSlots.HD.id))
         )
+    }
+
+    @Test
+    fun programsListsTheSlavesBootDoesntStart() {
+        val twin = AmigaWhdloadPrograms.files("Twin.lha", resource("Twin.lha").readBytes())!!
+        assertEquals(setOf("Twin/TwinECS.slave", "Twin/TwinAGA.slave"), twin.filter { it.startType != null }.map { it.name }.toSet())
+        assertEquals(
+            "no main one: both, named without .slave",
+            setOf(ProgramSuggestion("TwinECS", "Twin/TwinECS.slave"), ProgramSuggestion("TwinAGA", "Twin/TwinAGA.slave")),
+            AmigaWhdloadPrograms.suggestions(twin).toSet()
+        )
+        val bonus = AmigaWhdloadPrograms.files("Bonus.lha", resource("Bonus.lha").readBytes())!!
+        assertEquals("its data is a file, not a program", mapOf("Bonus/Bonus.slave" to true, "Bonus/data" to false), bonus.associate { it.name to (it.startType != null) })
+        assertEquals("its one slave is BOOT's", emptyList<ProgramSuggestion>(), AmigaWhdloadPrograms.suggestions(bonus))
+        assertEquals(null, AmigaWhdloadPrograms.files("broken.lha", ByteArray(40) { 1 }))
+    }
+
+    @Test
+    fun startAProgramStartsWhdloadWithTheChosenSlave() {
+        withPackages()
+        File(roms, AmigaRoms.KICKSTART_31_A1200.canonicalName).writeBytes(ByteArray(AmigaCoreModel.A1200.kickstartBytes))
+        val start = AmigaWhdloadPrograms.start(StartFile("Twin.lha", "Twin/TwinECS.slave", FileType("SLAVE")), "TwinECS")
+        val plan = AmigaMachine().game(
+            engineStart(model = AmigaModel.A1200, media = mapOf(AmigaSlots.HD.id to resource("Twin.lha").path), romDirectory = roms.path, familyStart = start),
+            CoreFolders(game = temp.newFolder(), saves = saves)
+        )
+        assertTrue("it starts: $plan", plan is GamePlan.Ready)
+        assertEquals(
+            "CD \"DH0:Twin\"\nWHDLoad:C/WHDLoad \"TwinECS.slave\" PRELOAD SAVEPATH=WHDSaves:\n",
+            File(saves, "${AmigaWhdload.HELPER}/S/Startup-Sequence").readText()
+        )
+    }
+
+    @Test
+    fun onlyAModelThatRunsWhdloadStartsPrograms() {
+        for (model in AmigaModel.entries) assertEquals(model.label, model.core.runsWhdload, model.startsPrograms)
     }
 }
