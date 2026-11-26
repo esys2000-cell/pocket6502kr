@@ -143,8 +143,10 @@ row shows the version found, such as **WHDLOAD 20.1**, because any recent
 version will do.
 
 While one is missing, its row has a **GET** button. Tap it to download the
-file from its makers' site into your ROM folder. The first time, Android
-asks you to choose your ROM folder again, so the app may save in it.
+file from its makers' site into your ROM folder. If you chose your ROM
+folder before the app could save in it, a message first asks you to choose
+it again: tap **CHOOSE FOLDER** and pick the same folder. You only do this
+once.
 
 You can also download the file yourself and put it in your ROM folder. A
 version of the app without the online libraries has no GET button: the row

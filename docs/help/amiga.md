@@ -117,8 +117,8 @@ says they're missing. Then:
 
 1. Tap **GET** under the message. The app downloads both from their makers'
     sites into your ROM folder. Each file's row fills up as it comes in.
-2. The first time, Android asks you to choose your ROM folder again, so the
-    app may save in it. Choose the same folder.
+2. If the app asks you to choose your ROM folder again, tap **CHOOSE
+    FOLDER** and pick the same folder. You only do this once.
 
 You can also tap **GET** on each file's row in <span class="kbd">SYS</span> →
 **ROMS** at any time.

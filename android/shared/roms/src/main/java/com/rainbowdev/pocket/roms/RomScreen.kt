@@ -134,7 +134,7 @@ class RomScreen(
         }
     }
 
-    /** The folder picker closed with no folder: a GET waiting for one doesn't happen. */
+    /** The player didn't choose the folder (CANCEL, or the picker closed): a GET waiting for it doesn't happen. */
     fun folderPickCancelled() {
         shown.update { it.copy(waitingForFolder = emptyList()) }
     }
@@ -163,10 +163,8 @@ class RomScreen(
             return
         }
         if (!files.canSave(folder)) {
-            shown.update { it.copy(
-                waitingForFolder = specs.map { it.canonicalName },
-                message = "To save $names in your ROM folder, choose the folder again and allow access."
-            ) }
+            // The screen says why and opens the picker when the player taps for it.
+            shown.update { it.copy(waitingForFolder = specs.map { it.canonicalName }, message = null) }
             return
         }
         shown.update { it.copy(busy = true, message = null, fetching = RomFetching(specs.first().canonicalName, RomDownloadProgress(0, null))) }

@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.rainbowdev.pocket.controls.ControllerFoundDialog
 import com.rainbowdev.pocket.controls.CustomProfileDestination
@@ -18,6 +17,8 @@ import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.roms.RomSetupOverlay
+import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
  * The screens and dialogs opened over the game: profiles, the disk
@@ -104,12 +105,21 @@ internal fun ScreenOverlays(
     val romFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) emulator.romFolderPicked(uri.toString()) else emulator.romFolderPickCancelled()
     }
-    // GET needs leave to save in the ROM folder: the picker asks for it.
-    LaunchedEffect(emuState.roms.waitingForFolder) {
-        if (emuState.roms.waitingForFolder.isNotEmpty()) {
-            activity?.markPickerOpening()
-            romFolderPicker.launch(null)
-        }
+    // GET needs leave to save in the ROM folder: said first, then the picker opens when the player taps for it.
+    val waitingForFolder = emuState.roms.waitingForFolder
+    if (waitingForFolder.isNotEmpty()) {
+        ConfirmDialog(
+            title = "ALLOW SAVING IN YOUR ROM FOLDER",
+            message = "To save ${waitingForFolder.joinToString(" and ")} in your ROM folder, choose the folder again. " +
+                "Android then lets the app save there. You only do this once.",
+            confirmLabel = "CHOOSE FOLDER",
+            titleColor = PocketTheme.colors.Phosphor,
+            onConfirm = {
+                activity?.markPickerOpening()
+                romFolderPicker.launch(null)
+            },
+            onDismiss = emulator::romFolderPickCancelled
+        )
     }
     SlideOverlay(visible = emuState.roms.showSetup) {
         RomSetupOverlay(
