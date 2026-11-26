@@ -34,7 +34,7 @@ size and SHA-256. Sizes are in bytes.
 - Every model needs the first three files.
 - The drive's file is only needed when there's a disk in drive 8.
 
-<div class="screenshot"><img alt="ROM SETUP with the list scrolled to COMMODORE 64. Callout 1 is beside the three models under the heading: C64 READY, C64 NTSC READY and C64C READY. Below them are the files basic-901226-01.bin and kernal-901227-03.bin under MACHINE ROMS, chargen-901225-01.bin under CHARACTER ROMS, and dos1541ii-251968-03.bin under CONTROLLER FIRMWARE, each marked PRESENT. Callout 2 is beside PRESENT on the BASIC file's row. Callout 3 is on the drive file's row, beside DRIVE 8 (1541-II)" src="screenshots/c64-07-rom-setup-annotated.jpg"/></div>
+<div class="screenshot"><img alt="ROM SETUP with the list scrolled to COMMODORE 64. Callout 1 is beside the three models under the heading: C64 READY, C64 NTSC READY and C64C READY. Below them are the files basic-901226-01.bin and kernal-901227-03.bin under MACHINE ROMS, chargen-901225-01.bin under CHARACTER ROMS, and dos1541ii-251968-03.bin under CONTROLLER FIRMWARE, each marked PRESENT. Callout 2 is beside PRESENT on the BASIC file's row. Callout 3 is on the drive file's row, beside DRIVE 8 (1541-II). Below it the ATARI 8-BIT section begins" src="screenshots/c64-07-rom-setup-annotated.jpg"/></div>
 
 <p class="caption">Above: The C64's four ROMs in <strong>ROM SETUP</strong>.</p>
 
