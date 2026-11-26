@@ -265,6 +265,9 @@ tap one of these keys:
 - <span class="kbd">+</span> moves it left.
 - <span class="kbd">*</span> moves it right.
 
+In Split and Words, the KEYS layer has arrow keys that do this in one tap
+(see [In Split](#split-keys)).
+
 ### What the keys show {#key-fronts}
 
 Each key shows what is printed on the real Atari's key:
@@ -286,7 +289,7 @@ In [Split](input.md#split), the Atari's keys are on two layers:
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>ESC</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>CAPS</strong></td></tr>
-<tr><td>KEYS</td><td>START, SELECT, OPTION; RESET, HELP, BREAK; TAB, INVERSE, BACK S; <span class="kbd">&lt;</span> and <span class="kbd">&gt;</span> (CLEAR and INSERT with SHIFT); SHIFT and CTRL</td><td><span class="kbd">&amp; @ % _ [ ] \ |</span></td></tr>
+<tr><td>KEYS</td><td>START, SELECT, OPTION; RESET, HELP, BREAK; TAB, INVERSE, BACK S; <span class="kbd">&lt;</span>, <span class="kbd">&gt;</span> (CLEAR and INSERT with SHIFT) and ESC; SHIFT, CAPS and CTRL</td><td><span class="kbd">&amp; @ % _ [ ] \ |</span>, then the arrows, near your thumb</td></tr>
 </table>
 
 This table is for the A–Z letter layout. In the TUNED layout, CTRL, ESC,

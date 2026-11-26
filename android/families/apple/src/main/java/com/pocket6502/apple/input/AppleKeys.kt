@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.arrowKeys
 import com.rainbowdev.pocket.core.characters
 import com.rainbowdev.pocket.core.has
 
@@ -41,21 +42,20 @@ internal class AppleKeys(private val family: AppleKeyboardFamily) : KeyboardKeys
      *   capital with CAPS LOCK off. A II / II+ has no lower case: ' instead of ⇧, REPT
      *   instead of CAPS. (. , ? ' are on DIGITS.)
      * - DIGITS: as WORDS.
-     * - KEYS, left: RESET (with CTRL from the letters), TAB ^C ^S (break and pause have
-     *   their own keys), OA SA DEL, then the arrows as an upside-down T, nearest the
-     *   thumb. Right: the 12 rarer characters, in the lower rows.
+     * - KEYS, the same in WORDS: ESC CAPS RESET (with CTRL from the letters; ESC and CAPS
+     *   as on ABC, for WORDS, whose ABC has punctuation there), TAB ^C ^S (break and pause
+     *   have their own keys), OA SA DEL, then the arrows ([arrowKeys]), nearest the thumb.
+     *   Right: the 12 rarer characters, in the lower rows.
      */
     override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
             StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "ESC") + if (family.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
-                NONE, NONE, "RESET",
+                "ESC", "CAPS", "RESET",
                 "TAB", KeyActionRegistry.ctrlAction('C'), KeyActionRegistry.ctrlAction('S'),
-                "OPEN_APPLE", "SOLID_APPLE", "DEL",
-                NONE, "↑", NONE,
-                "←", "↓", "→"
-            ) else List(3) { NONE } + characters(RARE_CHARACTERS)
+                "OPEN_APPLE", "SOLID_APPLE", "DEL"
+            ) + arrowKeys() else List(3) { NONE } + characters(RARE_CHARACTERS)
         }
         return keys.map { if (it == NONE || family.has(it)) it else NONE }
     }

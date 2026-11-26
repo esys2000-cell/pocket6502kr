@@ -167,12 +167,10 @@ private class OrbKeys(private val keyboard: OrbKeyboard) : KeyboardKeys() {
             StripLayer.LETTERS -> letters.strip(left, listOf("CTRL", "ESC") + if (keyboard.hasLowerCase) listOf("LSHIFT", "CAPS") else listOf("'", "REPT"))
             StripLayer.DIGITS -> characters(if (left) LEFT_DIGITS else RIGHT_DIGITS)
             StripLayer.KEYS -> if (left) listOf(
-                NONE, NONE, "RESET",
+                "ESC", "CAPS", "RESET",
                 "TAB", KeyActionRegistry.ctrlAction('C'), KeyActionRegistry.ctrlAction('S'),
-                "ORB_A", "ORB_B", "DEL",
-                NONE, "↑", NONE,
-                "←", "↓", "→"
-            ) else List(3) { NONE } + characters(RARE_CHARACTERS)
+                "ORB_A", "ORB_B", "DEL"
+            ) + arrowKeys() else List(3) { NONE } + characters(RARE_CHARACTERS)
         }
         return keys.map { if (it == NONE || keyboard.has(it)) it else NONE }
     }

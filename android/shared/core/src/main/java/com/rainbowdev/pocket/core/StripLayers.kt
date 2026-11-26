@@ -78,8 +78,36 @@ enum class LetterLayout(val label: String, private val leftCells: String, privat
 const val LEFT_DIGITS = "123456789.0,$\":"
 const val RIGHT_DIGITS = "+-*/^=();<>#?'!"
 
-/** The 12 characters left over, for each mode's KEYS layer. */
+/** The 12 characters left over, for the KEYS layer. */
 const val RARE_CHARACTERS = "&@%_`~[]\\{}|"
+
+/** A keyboard's four cursor keys, as actions. */
+data class CursorKeys(val up: String, val left: String, val down: String, val right: String) {
+    val all: List<String> get() = listOf(up, left, down, right)
+
+    companion object {
+        /** The shared ones, ↑ ← ↓ →: a keyboard's own cursor keys. */
+        val ARROWS = CursorKeys(up = "↑", left = "←", down = "↓", right = "→")
+    }
+}
+
+/**
+ * The bottom two rows of a KEYS strip with [cursor] keys: an upside-down T, as on the
+ * IIe's keyboard and near the thumb, with [besideUp] in the cells either side of up.
+ * A keyboard with fewer leaves its missing ones empty in the same cells (the II's ← →).
+ */
+fun arrowKeys(besideUp: Pair<String, String> = NONE to NONE, cursor: CursorKeys = CursorKeys.ARROWS): List<String> =
+    listOf(besideUp.first, cursor.up, besideUp.second, cursor.left, cursor.down, cursor.right)
+
+/**
+ * The three rows above [arrowKeys] on a right KEYS strip: the [RARE_CHARACTERS] a
+ * keyboard [has], in their order, as many as fit; empty cells after them.
+ */
+fun rareCharactersAboveArrows(has: (String) -> Boolean): List<String> {
+    val cells = 3 * COLUMNS
+    val kept = characters(RARE_CHARACTERS).filter(has).take(cells)
+    return kept + List(cells - kept.size) { NONE }
+}
 
 /** [keys] (one character each) as actions. */
 fun characters(keys: String): List<String> = keys.map(Char::toString)

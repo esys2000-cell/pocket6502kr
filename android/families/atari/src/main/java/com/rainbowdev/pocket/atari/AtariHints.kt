@@ -20,7 +20,7 @@ object AtariHints {
 
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
-            "START, SELECT, OPTION and the Atari's other keys, ABC for the letters again.",
+            "START, SELECT, OPTION, the arrows and the Atari's other keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and Atari BASIC.",
         HintId.DIALOG_PASTE_LONG_LINE to "The Atari's BASIC takes a line of at most three screen rows, " +
             "so it cuts this one short. Split it first if you can."

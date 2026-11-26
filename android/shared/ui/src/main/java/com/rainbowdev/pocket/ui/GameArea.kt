@@ -142,7 +142,7 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, letters = letters, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
+                            WordsLeftStrip(words = words, letters = letters, family = emuState.machine.keyboard, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
                             GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, machineLit = emuState.machineLitKeys, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
@@ -214,7 +214,7 @@ internal fun GameArea(
                     // Right strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsRightStrip(words = words, letters = letters, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth,
+                            WordsRightStrip(words = words, letters = letters, family = emuState.machine.keyboard, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
                             GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, machineLit = emuState.machineLitKeys, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)

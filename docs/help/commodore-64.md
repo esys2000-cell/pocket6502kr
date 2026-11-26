@@ -298,7 +298,7 @@ sides of the screen:
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>RUN/STOP</strong></td><td>N to Z, then <strong>SHF</strong> (SHIFT) and <strong>C=</strong></td></tr>
-<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK) and INST/DEL. Then the cursor keys, near your thumb, in all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
+<tr><td>KEYS</td><td>F1, F3, RESTORE, F5, F7, CLR/HOME, <strong>S/L</strong> (SHIFT LOCK), RUN/STOP and INST/DEL. Then the cursor keys, near your thumb, in all four directions</td><td><span class="kbd">&amp; @ % ← [ ] £</span></td></tr>
 </table>
 
 This table is for the A–Z letter layout. In the TUNED layout, all four of

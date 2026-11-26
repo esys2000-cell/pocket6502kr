@@ -19,7 +19,7 @@ object AmigaHints {
 
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
-            "the function keys, HELP and the Amiga keys, ABC for the letters again.",
+            "the function keys, the cursor keys and the Amiga keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and AmigaDOS.",
         HintId.STRIP_TOUCHPAD to "With the mouse plugged in, this works like the Amiga's screen: drag to move the " +
             "pointer and tap to click. To drag, hold $LEFT_BUTTON and drag here.",

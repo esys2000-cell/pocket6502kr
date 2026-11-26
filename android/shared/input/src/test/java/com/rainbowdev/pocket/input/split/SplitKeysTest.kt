@@ -60,6 +60,14 @@ class SplitKeysTest {
     }
 
     @Test
+    fun theArrowsAreAnUpsideDownTAndASmallKeyboardKeepsItsTwoInTheSameCells() {
+        val full = OrbKeyboard.FULL.keys.split(StripLayer.KEYS, left = true, LetterLayout.ALPHABET)
+        assertEquals(listOf(NONE, "↑", NONE, "←", "↓", "→"), full.takeLast(6))
+        val small = OrbKeyboard.SMALL.keys.split(StripLayer.KEYS, left = true, LetterLayout.ALPHABET)
+        assertEquals("← and → where the full keyboard has them", listOf(NONE, NONE, NONE, "←", NONE, "→"), small.takeLast(6))
+    }
+
+    @Test
     fun theIIPlusHasRepeatAndNoIIeKeys() {
         val all = everyKey(OrbKeyboard.SMALL, LetterLayout.ALPHABET)
         assertTrue("REPT" in all)

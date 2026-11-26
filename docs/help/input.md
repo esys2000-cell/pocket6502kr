@@ -67,7 +67,7 @@ What each layer has:
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then two of the machine's keys, such as CTRL</td><td>N to Z, then two more of the machine's keys, such as <strong>⇧</strong> (SHIFT). On the C64, SHIFT is <strong>SHF</strong></td></tr>
 <tr><td>123</td><td>1 to 9 and 0, laid out like a phone's number pad, with <span class="kbd">. , $ " :</span></td><td><span class="kbd">+ - * / ^ =</span>, then <span class="kbd">( ) ; &lt; &gt; # ? ' !</span></td></tr>
-<tr><td>KEYS</td><td>The machine's other keys. The arrow keys are near your thumb</td><td>The machine's rarer symbols</td></tr>
+<tr><td>KEYS</td><td>The machine's other keys. The arrow keys are near your thumb, laid out as on a keyboard: ↑ above ← ↓ →</td><td>The machine's rarer symbols</td></tr>
 </table>
 
 Good to know:
@@ -174,9 +174,13 @@ Each letter has its own key. A to M are on the left, with
 The bottom row has **←** and **SPACE** on the left, and the layer key and
 **RETURN** on the right. The layer key works as in [Split](#split):
 
-- **123** - digits and symbols
-- **KEYS** - the rarer symbols, and **CAPS** if the machine has it
+- **123** - digits and symbols, the same as in Split
+- **KEYS** - the same keys as in Split, in the same places: the rarer
+    symbols, and the machine's keys, such as the arrows, ESC and CAPS
 - **ABC** - the letters again
+
+A symbol goes into your command. A machine key, such as an arrow or ESC, goes
+to the machine as soon as you tap it.
 
 #### The bar
 
