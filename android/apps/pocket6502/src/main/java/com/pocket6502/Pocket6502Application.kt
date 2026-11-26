@@ -21,7 +21,7 @@ class Pocket6502Application : PocketApplication() {
         profileExtension = ".pocket6502profile",
         splash = R.drawable.splash,
         about = AboutTexts(
-            tagline = "Apple II, Commodore 64 and Atari 8-bit emulator for Android",
+            tagline = "Apple II, Commodore 64, Atari 8-bit and Amiga emulator for Android",
             licence = "This application is licensed under the GNU General Public " +
                 "License version 3 (GPLv3). It incorporates modified AppleWin " +
                 "emulation software (GPL version 2 or later), modified KEGS, the " +
@@ -31,18 +31,20 @@ class Pocket6502Application : PocketApplication() {
                 "the Atari 800 emulator, through its libretro port " +
                 "libretro-atari800 (GPL version 2 or later), with AltirraOS and " +
                 "Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an " +
-                "all-permissive licence. You may redistribute " +
+                "all-permissive licence, and modified PUAE, the UAE Amiga " +
+                "emulator, through its libretro port libretro-uae (GPL, any " +
+                "version). You may redistribute " +
                 "and/or modify it under the terms of the GPL as published by the " +
                 "Free Software Foundation. It also includes the libretro API " +
                 "header (libretro.h), Copyright (C) 2010-2024 The RetroArch team, " +
                 "under the MIT licence.",
             source = "The complete source code for this application, and the exact " +
-                "AppleWin, KEGS, VICE and atari800 versions it is built from, is available at:",
+                "AppleWin, KEGS, VICE, atari800 and PUAE versions it is built from, is available at:",
             sourceUrl = "https://gitlab.com/rainbowdev-studio/pocket6502#source-code",
             trademark = "Pocket6502 is an independent project and is not affiliated with, " +
                 "endorsed by, or sponsored by Apple Inc. or the owners of the " +
-                "Commodore or Atari trademarks. Apple and Apple II are trademarks of " +
-                "Apple Inc. Commodore and Commodore 64, and Atari, are trademarks of " +
+                "Commodore, Atari or Amiga trademarks. Apple and Apple II are trademarks of " +
+                "Apple Inc. Commodore and Commodore 64, Atari, and Amiga are trademarks of " +
                 "their respective owners.",
             disclaimer = "Pocket6502 is an emulation engine. It includes none of the " +
                 "original machines' software" +

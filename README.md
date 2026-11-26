@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a> and <a href="https://github.com/libretro/libretro-atari800">atari800</a> · GPLv3
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a>, <a href="https://github.com/libretro/libretro-atari800">atari800</a> and <a href="https://github.com/libretro/libretro-uae">PUAE</a> · GPLv3
 </p>
 
 ---
@@ -146,7 +146,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The Amiga emulation is PUAE, the UAE Amiga emulator as libretro's port [libretro-uae](https://github.com/libretro/libretro-uae), which is under the GNU GPL with no version named (its `COPYING` is GPLv2's text and its files state no version), so any version may be used (GPLv2 section 9), and this app uses it under GPLv3. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -157,8 +157,8 @@ Corresponding Source) is this repository at the commit that release was
 built from, plus the emulators below that it includes, at the exact
 versions listed. Our changes to AppleWin and KEGS are files in this
 repository that replace or wrap theirs, so their own files are used
-unmodified. vice-libretro and libretro-atari800 are built with patches of
-ours, listed below.
+unmodified. vice-libretro, libretro-atari800 and libretro-uae are built
+with patches of ours, listed below.
 
 | Release | Built from commit |
 |---|---|
@@ -177,6 +177,7 @@ ours, listed below.
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
 | libretro-atari800 (atari800's libretro port; the Atari 8-bit, from 0.12.0) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
+| libretro-uae (PUAE 5.3.1; the Amiga, in the first release after 0.12.1) | commit `d366f77c60e5a5f059f129cc3773d3048306083b` | [github.com/libretro/libretro-uae](https://github.com/libretro/libretro-uae), checked out as `libretro-uae/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -184,7 +185,7 @@ desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
-AppleWin, vice-libretro and libretro-atari800 at the commits above and KEGS 1.38, checking
+AppleWin, vice-libretro, libretro-atari800 and libretro-uae at the commits above and KEGS 1.38, checking
 the zip's SHA-256), then build as described under [Build](#build).
 
 vice-libretro is built with patches of ours, in
@@ -256,6 +257,17 @@ libretro-atari800 is built with patches of ours too, in
   FORWARD, and a counter that counts the take-up reel's turns. As on the
   410 and 1010, the Atari powers the recorder's motor, so the tape moves,
   winding too, only when the Atari has the motor on.
+
+libretro-uae is built with patches of ours too, in
+`tools/patches/libretro-uae/`:
+
+- `0001-where-each-drives-head-is.patch` tells the app which track each
+  floppy drive's head is on, for the drive pill, as the Apple II's and
+  C64's show.
+- `0002-where-each-frames-screen-is.patch` tells the app where the game's
+  screen is in each frame. The app crops to it when VIEW → BORDER hides
+  the border, so the change shows at once, even while the Amiga is
+  paused under a menu.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.
