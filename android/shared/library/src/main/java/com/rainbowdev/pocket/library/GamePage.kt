@@ -60,6 +60,8 @@ private sealed interface PageDialog {
     /** [remember]: opened by ▶ BOOT asking, so the pick is saved for next time. */
     data class ChooseDisk(val remember: Boolean = false) : PageDialog
     data object StartProgram : PageDialog
+    /** BOOT on a disk that must be told which of its programs to start ([ProgramReader.bootChoices]). */
+    data object ChooseProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
     /** ▶ BOOT STARTS IT ON: FAMILY, MODEL and ROM. */
@@ -165,13 +167,26 @@ fun GamePage(
             else withContext(Dispatchers.IO) { library.startProblem(name) }
     }
     val startRows = startState.first
-    fun startRow(row: StartPrograms.Row) {
+    /** Starts [start] as [program]: START A PROGRAM's row, or BOOT's answer when it asks which. */
+    fun startProgram(start: StartFile, program: String) {
         // Programs are read only on a card whose machine is decided: its readers are that machine's.
         val group = game.group ?: return
-        val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
+        val disk = game.presentDisks.firstOrNull { it.fileName.equals(start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
-        actions.onStartProgram(game, group, target.uri, target.name, target.path,
-            readers.start(row.start, row.program))
+        actions.onStartProgram(game, group, target.uri, target.name, target.path, readers.start(start, program))
+    }
+
+    // BOOT on a disk that must be told which program to start: the disk's own
+    // programs, read from it as the page opens (none set up in PROGRAMS needed),
+    // each named as the card's PROGRAMS name it where they do.
+    val bootPrograms by produceState(emptyList<StartPrograms.Row>(), bootRow?.fileName, game.contains, startSaved, startsPrograms) {
+        val disk = bootRow?.fileName
+        value = if (disk == null || !startsPrograms) emptyList()
+        else withContext(Dispatchers.IO) {
+            val files = library.readFiles(game, disk) ?: return@withContext emptyList()
+            val choices = readers.bootChoices(disk, files) ?: return@withContext emptyList()
+            StartPrograms.bootRows(choices, game.contains, startSaved, mapOf(disk to files))
+        }
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -272,7 +287,11 @@ fun GamePage(
                             // BOOT asks once, listing every disk, and remembers the pick.
                             Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
                                 Cta("▶ BOOT", filled = true) {
-                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
+                                    when {
+                                        game.bootAsks -> dialog = PageDialog.ChooseDisk(remember = true)
+                                        bootPrograms.isNotEmpty() -> dialog = PageDialog.ChooseProgram
+                                        else -> boot(bootTarget)
+                                    }
                                 }
                             }
                             // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
@@ -376,9 +395,20 @@ fun GamePage(
             rows = startRows,
             programs = readers,
             unlinked = startState.second,
-            onStart = { row -> close(); startRow(row) },
+            onStart = { row -> close(); startProgram(row.start, row.program) },
             onOpenPrograms = { close(); actions.onEditPrograms(game) },
             onDismiss = ::close
+        )
+        // As BOOT asks which disk: the same question, of the disk's programs, every time.
+        PageDialog.ChooseProgram -> ChoiceDialog(
+            title = "Which program do you want to start?",
+            choices = bootPrograms.map { it.program },
+            onChoice = { i ->
+                close()
+                val row = bootPrograms[i]
+                startProgram(row.start, row.program)
+            },
+            onCancel = ::close
         )
         PageDialog.Rename -> RenameDialog(
             current = game.fullTitle,

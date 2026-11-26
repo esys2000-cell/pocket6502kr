@@ -178,4 +178,17 @@ class AmigaWhdloadTest {
     fun onlyAModelThatRunsWhdloadStartsPrograms() {
         for (model in AmigaModel.entries) assertEquals(model.label, model.core.runsWhdload, model.startsPrograms)
     }
+
+    @Test
+    fun bootAsksWhichProgramOnlyWhenNoneIsTheMain() {
+        fun choices(name: String) = AmigaWhdloadPrograms.bootChoices(AmigaWhdloadPrograms.files(name, resource(name).readBytes())!!)
+        assertEquals(
+            "no main one: BOOT asks, each named without .slave",
+            setOf(ProgramSuggestion("TwinECS", "Twin/TwinECS.slave"), ProgramSuggestion("TwinAGA", "Twin/TwinAGA.slave")),
+            choices("Twin.lha")!!.toSet()
+        )
+        assertEquals("a main one: BOOT starts it", null, choices("Duo.lha"))
+        assertEquals("one slave: BOOT starts it", null, choices("Bonus.lha"))
+    }
 }
+

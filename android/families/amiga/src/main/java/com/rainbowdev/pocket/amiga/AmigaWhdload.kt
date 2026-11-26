@@ -87,7 +87,11 @@ internal class AmigaWhdload(
         private val VERSION = Regex("""\${'$'}VER: WHDLoad (\d+)\.(\d+)""")
 
         const val NEEDS_PACKAGES = "WHDLoad games need WHDLoad and its Kickstart tables. Add them in SYS → ROMS."
-        /** BOOT on an archive with no main slave: true whether or not the card's programs are set up yet. */
+        /**
+         * A start of an archive with no main slave that wasn't told which: one
+         * not from the game's page, whose BOOT asks (RESET with it in HD). True
+         * whether or not the card's programs are set up yet.
+         */
         const val SEVERAL_SLAVES = "This game has more than one program in it, so BOOT can't choose. Start one with " +
             "START A PROGRAM. If that button isn't there, add the programs in PROGRAMS first."
 

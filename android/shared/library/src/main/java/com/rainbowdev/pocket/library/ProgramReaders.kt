@@ -48,6 +48,20 @@ class ProgramReaders(val readers: List<ProgramReader>) {
     /** Why [file] may not start this way ([ProgramReader.startNote]); null when it does. */
     fun startNote(file: StartFile): String? = forDisk(file.disk)?.startNote(file.type)
 
+    /**
+     * The programs BOOT must choose from to start the disk [fileName] of
+     * [files] ([ProgramReader.bootChoices]), each its name and its start;
+     * null when BOOT starts the disk as it is.
+     */
+    fun bootChoices(fileName: String, files: List<DiskFile>): List<StartPrograms.Row>? =
+        forDisk(fileName)?.bootChoices(files)?.let { choices ->
+            // Each start as START A PROGRAM's rows have it (StartPrograms.startable), so a card's saved one matches.
+            val starts = StartPrograms.startable(mapOf(fileName to files)).associateBy { it.file }
+            choices.map { choice ->
+                StartPrograms.Row(choice.title, checkNotNull(starts[choice.file]) { "${choice.file} isn't a program on $fileName" })
+            }
+        }
+
     /** The start that runs [file] as [program]: only a file [canStart] says starts is given. */
     fun start(file: StartFile, program: String): FamilyStart =
         requireNotNull(forDisk(file.disk)) { "No disk reader reads ${file.disk}" }.start(file, program)

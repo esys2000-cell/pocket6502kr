@@ -78,4 +78,17 @@ class ProgramReadersTest {
         assertNull(none.forDisk("Lode.dsk"))
         assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }
+
+    @Test
+    fun bootStartsADiskAsItIsUnlessItsReaderSaysToAskWhich() {
+        val files = listOf(DiskFile("PUCK", FileType("A")), DiskFile("MAN", FileType("A")), DiskFile("NOTES", null))
+        assertNull("every reader so far: BOOT starts the disk", readers.bootChoices("Atom.dsk", files))
+        val asking = object : ProgramReader by OrbPrograms {
+            override fun bootChoices(files: List<DiskFile>) = files.filter { it.startType != null }.map { ProgramSuggestion(it.name.lowercase(), it.name) }
+        }
+        val rows = ProgramReaders(listOf(asking)).bootChoices("Atom.DSK", files)!!
+        assertEquals(listOf("puck", "man"), rows.map { it.program })
+        assertEquals("each start as START A PROGRAM's", StartFile("atom.dsk", "PUCK", FileType("A")), rows.first().start)
+    }
 }
+

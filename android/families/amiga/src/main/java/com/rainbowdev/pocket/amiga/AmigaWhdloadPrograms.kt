@@ -36,10 +36,10 @@ object AmigaWhdloadPrograms : ProgramReader {
 
     /** Every slave when there's more than one, the main one first, each named without ".slave"; none for one, which BOOT starts. */
     override fun suggestions(files: List<DiskFile>): List<ProgramSuggestion> {
-        val slaves = files.filter { it.startType == SLAVE }.map { it.name }
+        val slaves = slavesOf(files)
         if (slaves.size < 2) return emptyList()
         val main = AmigaWhdloadGame.main(slaves)
-        return slaves.sortedBy { it != main }.map { ProgramSuggestion(it.substringAfterLast('/').substringBeforeLast('.'), it) }
+        return slaves.sortedBy { it != main }.map(::named)
     }
 
     override fun canStart(type: FileType) = type == SLAVE
@@ -49,6 +49,17 @@ object AmigaWhdloadPrograms : ProgramReader {
     override fun startNote(type: FileType): String? = null
 
     override fun start(file: StartFile, program: String) = AmigaSlaveStart(file.file, program)
+
+    /** BOOT asks which slave of an archive with several and no main one ([AmigaWhdloadGame.main]); one with a main one it starts as it is. */
+    override fun bootChoices(files: List<DiskFile>): List<ProgramSuggestion>? {
+        val slaves = slavesOf(files)
+        return slaves.takeIf { it.size > 1 && AmigaWhdloadGame.main(it) == null }?.map(::named)
+    }
+
+    private fun slavesOf(files: List<DiskFile>): List<String> = files.filter { it.startType == SLAVE }.map { it.name }
+
+    /** A slave as a program: named as its file, without its folder or ".slave". */
+    private fun named(slave: String) = ProgramSuggestion(slave.substringAfterLast('/').substringBeforeLast('.'), slave)
 }
 
 /** START A PROGRAM's start of a WHDLoad game: WHDLoad with the slave at [slave] in the archive. */

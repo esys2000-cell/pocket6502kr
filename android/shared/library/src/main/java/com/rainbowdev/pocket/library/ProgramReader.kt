@@ -58,4 +58,13 @@ interface ProgramReader {
 
     /** The start that runs [file] as [program] ([FamilyStart.title]). */
     fun start(file: StartFile, program: String): FamilyStart
+
+    /**
+     * Whether BOOT can start the disk whose [files] these are as it is
+     * (null, as every disk so far), or must be told which of its programs to
+     * start: those it chooses from, named as [suggestions] names them, each
+     * a file [canStart] starts. A WHDLoad game with several and no main one
+     * is the first.
+     */
+    fun bootChoices(files: List<DiskFile>): List<ProgramSuggestion>? = null
 }
