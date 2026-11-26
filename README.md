@@ -37,6 +37,7 @@ Thank you for trying out this emulator.
 ## Build
 
 Requires:
+- JDK 17
 - Android Studio or Gradle CLI
 - Android NDK r29+
 - CMake 3.22+
@@ -44,17 +45,32 @@ Requires:
 
 The emulators' sources are not in this repository. `tools/fetch-engines.sh`
 puts the exact versions listed under [Source code](#source-code) into
-`AppleWin-audetto/`, `KEGS/`, `vice-libretro/` and `atari800-libretro/`, with our patches in
-`tools/patches/`:
+`AppleWin-audetto/`, `KEGS/`, `vice-libretro/`, `atari800-libretro/` and
+`libretro-uae/`, with our patches in `tools/patches/`. Then build the app:
 
 ```bash
 tools/fetch-engines.sh
 cd android
-./gradlew assembleExternalOnlineDebug    # External ROMs + online libraries
+./gradlew assembleExternalOnlineDebug
+```
+
+The APK is
+`android/apps/pocket6502/build/outputs/apk/externalOnline/debug/pocket6502-external-online-debug.apk`.
+`ExternalOnline` is the Google Play version: you bring the ROMs, and the
+online libraries are in. A debug build is signed with Android's debug key,
+so it installs as it is (`adb install`), and its app id ends in `.dev`, so
+it sits beside the Play version instead of replacing it.
+
+The other flavours:
+
+```bash
 ./gradlew assembleExternalOfflineDebug   # External ROMs, no network
 ./gradlew assembleBundledOnlineDebug     # Bundled ROMs + online libraries
 ./gradlew assembleBundledOfflineDebug    # Bundled ROMs, no network
 ```
+
+To build a release as published, check out its commit from the table under
+[Source code](#source-code) first.
 
 ## Architecture
 
