@@ -26,7 +26,7 @@
 // blanks) and inverse lower case ($60-$7F).
 static int text_screen_has(const int *scr, const char *want) {
     int columns = scr[1];
-    int alt = (scr[0] & KEGS_TEXT_ALTCHARSET) != 0;
+    int alt = (scr[0] & APPLE_TEXT_ALTCHARSET) != 0;
     for (int r = 0; r < 24; r++) {
         char line[81];
         for (int x = 0; x < columns; x++) {
@@ -534,7 +534,7 @@ int main(int argc, char **argv) {
         kegs_machine_paste((const unsigned char *)hello, (int)strlen(hello));
         test_run(120);
         int n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
-        CHECK(n == 2 + 24 * 40 && scr[0] == KEGS_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
+        CHECK(n == 2 + 24 * 40 && scr[0] == APPLE_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
               "text screen at 40 columns: flags %d, %d columns, LAMP BOX on it", scr[0], scr[1]);
 
         static const char col80[] = "PR#3\rHOME:PRINT \"BRASS LANTERN\"\r";
@@ -544,7 +544,7 @@ int main(int argc, char **argv) {
         // Every other letter is in aux memory: the word reads whole only if both banks are.
         CHECK(n == 2 + 24 * 80 && scr[1] == 80 && text_screen_has(scr, "BRASS LANTERN"),
               "text screen at 80 columns (aux columns read too): BRASS LANTERN on it");
-        CHECK(scr[0] == (KEGS_TEXT_MODE | KEGS_TEXT_ALTCHARSET | KEGS_TEXT_MOUSETEXT),
+        CHECK(scr[0] == (APPLE_TEXT_MODE | APPLE_TEXT_ALTCHARSET | APPLE_TEXT_MOUSETEXT),
               "the 80-column firmware turns on the alternate character set: flags %d", scr[0]);
 
         // Inverse lower case, as an Infocom status line shows it ("West of House"):
@@ -567,7 +567,7 @@ int main(int argc, char **argv) {
         kegs_machine_paste((const unsigned char *)back, (int)strlen(back));
         test_run(60);
         kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
-        CHECK(shr_flags == 0 && (scr[0] & KEGS_TEXT_MODE),
+        CHECK(shr_flags == 0 && (scr[0] & APPLE_TEXT_MODE),
               "super hi-res has no text (flags %d), text again after (flags %d)", shr_flags, scr[0]);
         static const char col40[] = "PR#0\r";
         kegs_machine_paste((const unsigned char *)col40, (int)strlen(col40));

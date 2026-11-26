@@ -45,7 +45,8 @@ endif()
 # What the app adds on top of KEGS: frame step, new machine, key input,
 # joystick, battery RAM config (kegs_machine.h).
 add_library(kegs_machine STATIC "${KEGS_GLUE}/kegs_machine.c" "${KEGS_GLUE}/kegs_state.c")
-target_include_directories(kegs_machine PUBLIC "${KEGS_GLUE}")
+# common/: what both Apple engines share with the app (apple_text_screen.h).
+target_include_directories(kegs_machine PUBLIC "${KEGS_GLUE}" "${KEGS_GLUE}/../common")
 # zlib packs the save states: the NDK's (libz.so, part of Android) or the PC's.
 target_link_libraries(kegs_machine PUBLIC kegs_core z)
 set_target_properties(kegs_machine PROPERTIES POSITION_INDEPENDENT_CODE ON)

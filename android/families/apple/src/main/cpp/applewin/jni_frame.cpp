@@ -1,5 +1,6 @@
 // The picture: frame counters, the current AndroidFrame, video mode and handing frames to the app.
 #include "jni_internal.h"
+#include "apple_text_screen.h"
 
 using namespace pocket6502;
 
@@ -104,15 +105,13 @@ Java_com_pocket6502_apple_core_AppleWinBridge_nativeSnapshotFrame(JNIEnv *env, j
 
 // INPUT → WORDS: the Apple's text screen, for tapping a word on the picture.
 // Returns [flags, columns, 24 × columns screen bytes] or null (no machine).
-// flags: 1 text mode, 2 mixed (4 text lines under graphics), 4 page 2,
-// 8 the alternate character set is showing (ALTCHARSET, IIe only), 16 that set
-// has MouseText (an enhanced IIe). The bytes are as stored (high-bit ASCII,
-// inverse, flashing); Kotlin decodes them in that set (AppleTextScreen).
+// flags: APPLE_TEXT_* (apple_text_screen.h). The bytes are as stored
+// (high-bit ASCII, inverse, flashing); Kotlin decodes them (AppleTextScreen).
 // Graphics-only screens give flags 0: there is no text to read (TEXT_INPUT_RESEARCH.md).
 JNIEXPORT jintArray JNICALL
 Java_com_pocket6502_apple_core_AppleWinBridge_nativeReadTextScreen(JNIEnv *env, jobject) {
     if (!gInitialized) return nullptr;
-    constexpr int kRows = 24;
+    constexpr int kRows = APPLE_TEXT_ROWS;
     // The start of each text row in the page ($400 page 1, $800 page 2).
     static constexpr int kRowOffset[kRows] = {
         0x000, 0x080, 0x100, 0x180, 0x200, 0x280, 0x300, 0x380,
@@ -129,8 +128,9 @@ Java_com_pocket6502_apple_core_AppleWinBridge_nativeReadTextScreen(JNIEnv *env, 
         const int base = page2 ? 0x800 : 0x400;
         const int columns = col80 ? 80 : 40;
         const bool altCharSet = GetVideo().VideoGetSWAltCharSet();   // always off on a II, II Plus
-        const int flags = ((mode & VF_TEXT) ? 1 : 0) | ((mode & VF_MIXED) ? 2 : 0) | (page2 ? 4 : 0)
-                | (altCharSet ? 8 : 0) | (altCharSet && IsEnhancedIIE() ? 16 : 0);
+        const int flags = ((mode & VF_TEXT) ? APPLE_TEXT_MODE : 0) | ((mode & VF_MIXED) ? APPLE_TEXT_MIXED : 0)
+                | (page2 ? APPLE_TEXT_PAGE2 : 0) | (altCharSet ? APPLE_TEXT_ALTCHARSET : 0)
+                | (altCharSet && IsEnhancedIIE() ? APPLE_TEXT_MOUSETEXT : 0);
         out.reserve(2 + kRows * columns);
         out.push_back(flags);
         out.push_back(columns);

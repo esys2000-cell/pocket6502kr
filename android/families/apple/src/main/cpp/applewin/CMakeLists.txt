@@ -122,6 +122,7 @@ target_link_libraries(pocket6502
 )
 
 target_include_directories(pocket6502 PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../common
   ${APPLEWIN_SRC}/source
   ${APPLEWIN_SRC}/resource
   ${APPLEWIN_SRC}/source/linux

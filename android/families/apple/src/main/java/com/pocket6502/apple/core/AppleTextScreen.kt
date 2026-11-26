@@ -7,15 +7,16 @@ import com.rainbowdev.pocket.core.TextGrid
  * The Apple's text screen as AppleWin and KEGS give it (`nativeReadTextScreen`):
  * [flags, columns, 24 × columns screen bytes]. Text mode is all 24 rows; mixed
  * mode the 4 under the picture; graphics alone (or super hi-res) has none. The
- * flags say which [AppleCharacterSet] the bytes are read in.
+ * flags say which [AppleCharacterSet] the bytes are read in. The flags are both
+ * engines' APPLE_TEXT_* (cpp/common/apple_text_screen.h), named the same here.
  */
 object AppleTextScreen {
-    private const val ROWS = 24
+    private const val ROWS = 24   // APPLE_TEXT_ROWS
     private const val MIXED_FIRST_ROW = 20
-    private const val TEXT_MODE = 1
-    private const val MIXED = 2
-    private const val ALTCHARSET = 8
-    private const val MOUSETEXT = 16
+    private const val APPLE_TEXT_MODE = 1
+    private const val APPLE_TEXT_MIXED = 2
+    private const val APPLE_TEXT_ALTCHARSET = 8
+    private const val APPLE_TEXT_MOUSETEXT = 16
     /** Applesoft's `]` and Integer BASIC's `>`. */
     private const val PROMPTS = "]>"
 
@@ -26,13 +27,13 @@ object AppleTextScreen {
         val columns = raw[1]
         if (columns <= 0 || raw.size < 2 + ROWS * columns) return null
         val firstRow = when {
-            flags and TEXT_MODE != 0 -> 0
-            flags and MIXED != 0 -> MIXED_FIRST_ROW
+            flags and APPLE_TEXT_MODE != 0 -> 0
+            flags and APPLE_TEXT_MIXED != 0 -> MIXED_FIRST_ROW
             else -> return null
         }
         val set = when {
-            flags and MOUSETEXT != 0 -> AppleCharacterSet.ALTERNATE_WITH_MOUSETEXT
-            flags and ALTCHARSET != 0 -> AppleCharacterSet.ALTERNATE
+            flags and APPLE_TEXT_MOUSETEXT != 0 -> AppleCharacterSet.ALTERNATE_WITH_MOUSETEXT
+            flags and APPLE_TEXT_ALTCHARSET != 0 -> AppleCharacterSet.ALTERNATE
             else -> AppleCharacterSet.PRIMARY
         }
         val rows = (firstRow until ROWS).map { row ->
