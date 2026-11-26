@@ -1,0 +1,41 @@
+Build the core without the WHDLoad helper's files.
+
+libretro-core.c includes two generated arrays: retrodep/WHDLoad_files.zip.c,
+a zip of the "WHDLoad helper" image the core unpacks into its save folder
+the first time it boots a WHDLoad or hard drive image, and
+retrodep/WHDLoad_prefs.gz.c, WHDLoad's preferences. The zip holds
+Commodore's AmigaOS commands and libraries (copy 40.1, dir 37.5, assign,
+execute, iconx, memacs, asl.library, diskfont.library, the PAL and NTSC
+monitors; SetPatch 43.6 from AmigaOS 3.9) and WHDLoad 20.1 itself, whose
+licence allows commercial use only with its author's written permission.
+
+Pocket6502 ships none of a machine's own software: the user brings their
+Kickstart. It gives the core only floppies (.adf, .adz, .dms), never a
+WHDLoad or hard drive image, so the helper is never used; but the arrays
+were compiled into the library all the same, and shipped in the app.
+
+The includes become empty arrays of the same names and types, so the rest
+of the core builds unchanged. Should the core ever be given a WHDLoad
+image, it writes an empty zip, unpacks nothing and says it couldn't create
+the helper directory, as it does when it can't write one.
+
+diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -4,8 +4,14 @@
+ #include "libretro-mapper.h"
+ #include "libretro-graph.h"
+ 
+-#include "retrodep/WHDLoad_files.zip.c"
+-#include "retrodep/WHDLoad_prefs.gz.c"
++/* Pocket6502 ships no AmigaOS files and no WHDLoad: the helper image's
++ * files (Commodore's C: commands and libraries, WHDLoad) and WHDLoad's
++ * prefs aren't built in. Nothing reads them unless the core is given a
++ * WHDLoad or hard drive image, which the app never gives it. */
++unsigned char whdload_WHDLoad_files_zip[] = { 0 };
++unsigned int whdload_WHDLoad_files_zip_len = 0;
++unsigned char whdload_WHDLoad_prefs_gz[] = { 0 };
++unsigned int whdload_WHDLoad_prefs_gz_len = 0;
+ 
+ #include "sysdeps.h"
+ #include "uae.h"

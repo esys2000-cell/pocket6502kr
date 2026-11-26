@@ -299,6 +299,11 @@ libretro-uae is built with patches of ours too, in
   screen is in each frame. The app crops to it when VIEW → BORDER hides
   the border, so the change shows at once, even while the Amiga is
   paused under a menu.
+- `0003-no-whdload-helper-files.patch` builds the core without the files
+  it carries for WHDLoad games: Commodore's own AmigaOS commands and
+  libraries, and WHDLoad itself. The app ships none of a machine's own
+  software, and it never gives the core a WHDLoad game, so they were
+  never used; now they aren't in the app either.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

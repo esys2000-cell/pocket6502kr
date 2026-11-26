@@ -18,10 +18,9 @@ the call in retro_init, beside the drive heads' (0001).
   last retro_run handed over; false when nothing was drawn.
 
 diff --git a/libretro/libretro-core.c b/libretro/libretro-core.c
-index ff2858a..7fd7817 100644
 --- a/libretro/libretro-core.c
 +++ b/libretro/libretro-core.c
-@@ -5082,6 +5082,42 @@ static const struct pocket_drive_heads pocket_heads = {
+@@ -5082,6 +5082,43 @@
     pocket_drive_head,
  };
  
@@ -61,10 +60,11 @@ index ff2858a..7fd7817 100644
 +static const struct pocket_screen_window pocket_screen = {
 +   pocket_screen_window,
 +};
- 
++
  /*****************************************************************************/
  
-@@ -5118,6 +5154,7 @@ void retro_init(void)
+ static void fallback_log(enum retro_log_level level, const char *fmt, ...)
+@@ -5117,6 +5154,7 @@
  
     /* Pocket6502's drive heads */
     environ_cb(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&pocket_heads);
