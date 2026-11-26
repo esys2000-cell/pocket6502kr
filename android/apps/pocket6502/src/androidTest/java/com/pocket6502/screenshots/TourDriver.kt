@@ -347,7 +347,7 @@ class TourDriver(val shotsDir: File) {
      * Scrolls [list] down until [heading] shows, then up to the list's top
      * (as far as the list goes): a section of a long list framed from its
      * heading, whatever follows it. A scroll travels short of what it's asked
-     * (touch slop, the gesture's margins), so it's measured again after each
+     * (touch slop), so it's measured again after each
      * and the rest scrolled, until the heading is in place. The heading, or
      * null when there's none.
      */
@@ -357,10 +357,14 @@ class TourDriver(val shotsDir: File) {
         repeat(HEADING_SCROLLS) {
             val gap = found.visibleBounds.top - list.visibleBounds.top - margin
             if (gap <= HEADING_TOLERANCE_PX) return found
-            // Slowly, so the list doesn't fling past where the swipe ends.
-            list.scroll(Direction.DOWN, gap.toFloat() / list.visibleBounds.height(), HEADING_SCROLL_SPEED)
+            // A finger dragged up over the list by the gap, slowly so it doesn't fling
+            // (a short UiObject2.scroll leaves this list where it was).
+            val bounds = list.visibleBounds
+            val from = bounds.bottom - bounds.height() / 10
+            device.swipe(bounds.centerX(), from, bounds.centerX(), (from - gap).coerceAtLeast(bounds.top), HEADING_SWIPE_STEPS)
             settle(POLL_MS)
             val moved = findText(heading, timeoutMs = 0) ?: return null
+            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${found.visibleBounds.top - moved.visibleBounds.top}px moved")
             // The list's end: it went no further.
             if (moved.visibleBounds.top == found.visibleBounds.top) return moved
             found = moved
@@ -816,8 +820,8 @@ class TourDriver(val shotsDir: File) {
         private const val SCROLL_PERCENT = 0.8f
         /** Room above a heading [scrollToHeading] brings up. */
         private const val HEADING_MARGIN_DP = 16
-        /** Pixels a second: slow enough not to fling. */
-        private const val HEADING_SCROLL_SPEED = 600
+        /** A heading's drag in steps of about 5 ms: slow enough not to fling. */
+        private const val HEADING_SWIPE_STEPS = 60
         /** Scrolls [scrollToHeading] makes at most, each for what the last fell short by. */
         private const val HEADING_SCROLLS = 6
         /** Close enough to the heading's place: a scroll this short is only touch slop. */
