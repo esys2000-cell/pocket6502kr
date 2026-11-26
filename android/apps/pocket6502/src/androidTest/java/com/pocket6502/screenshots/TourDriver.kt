@@ -364,7 +364,8 @@ class TourDriver(val shotsDir: File) {
             device.swipe(bounds.centerX(), from, bounds.centerX(), (from - gap).coerceAtLeast(bounds.top), HEADING_SWIPE_STEPS)
             settle(POLL_MS)
             val moved = findText(heading, timeoutMs = 0) ?: return null
-            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${found.visibleBounds.top - moved.visibleBounds.top}px moved")
+            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${found.visibleBounds.top - moved.visibleBounds.top}px moved; " +
+                "list $bounds, swiped from $from, heading at ${moved.visibleBounds}")
             // The list's end: it went no further.
             if (moved.visibleBounds.top == found.visibleBounds.top) return moved
             found = moved
