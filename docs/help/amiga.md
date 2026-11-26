@@ -135,9 +135,11 @@ Good to know:
 - A game's saves go in WHDLoad's own save folder, not into its *.lha* file.
     The *.lha* file is never changed.
 - Some *.lha* files hold more than one version of a game, such as one for
-    the A500's chips and one for the A1200's. BOOT starts the main one. The
-    others are the game's [PROGRAMS](library.md#programs-on-disk): start one
-    with [START A PROGRAM](library.md#start-a-program).
+    the A500's chips and one for the A1200's. BOOT starts the main one. To
+    start another, add the versions in
+    [PROGRAMS](library.md#programs-on-disk), then use
+    [START A PROGRAM](library.md#start-a-program). If none of them is the
+    main one, BOOT says so, and you start one this way.
 - To start the game again, use <span class="kbd">SYS</span> → **RESET**.
 
 ## The library {#library}
