@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari.online
 
+import com.rainbowdev.pocket.atari.AtariModel
 import com.rainbowdev.pocket.atari.AtariSlots
 import com.rainbowdev.pocket.online.LetterShelves
 import com.rainbowdev.pocket.online.OnlineEntry
@@ -15,9 +16,9 @@ import java.net.URLEncoder
  * unpacks into the folder.
  */
 class AtarimaniaSource(private val index: () -> AtarimaniaIndex) : OnlineSource<AtarimaniaPlace> {
-    override val libraryName = "Atarimania (Atari)"
+    override val family = AtariModel.FAMILY
+    override val sites = listOf("Atarimania")
     override val title = "ATARIMANIA"
-    override val siteName = "Atarimania"
     override val media = OnlineMedia(AtariSlots.FORMATS, AtariSlots.LARGEST_BYTES)
     override val top: AtarimaniaPlace = AtarimaniaPlace.Top
 

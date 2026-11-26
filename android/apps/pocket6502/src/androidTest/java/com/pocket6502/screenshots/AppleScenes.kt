@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.input.PasteText
+import com.rainbowdev.pocket.library.ONLINE_LIBRARIES
 import com.rainbowdev.pocket.ui.PastePreview
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assert.assertTrue
@@ -172,7 +173,8 @@ internal object AppleScenes {
             openLibrary()
             hold(folderCard("C64GAMES"))
             cardInView("A Question of").click()
-            cardInView("Adventure Construction").click()
+            // A card on the first row of games, in view whatever folders come before them.
+            cardInView("A2-fs").click()
             waitFor("CANCEL")
             shot("03-library-select")
             tap("CANCEL")
@@ -334,6 +336,15 @@ internal object AppleScenes {
             tap("ROM")
             waitFor("● AUTO")
             shot("46-starts-on-list")
+        },
+        // ONLINE LIBRARIES: a row for each library, its machine over its sites.
+        scene("47-online-libraries") {
+            launch()
+            openLibrary()
+            tap(ONLINE_LIBRARIES)
+            waitFor("ONLINE LIBRARIES")
+            shot("47-online-libraries")
+            back()
         },
         // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
         scene("43-iigs-keyboard") {

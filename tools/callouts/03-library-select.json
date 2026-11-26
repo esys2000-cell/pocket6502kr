@@ -1,10 +1,10 @@
 {
   "callouts": [
     {
-      "on": "the ✓ on the selected folder card C64GAMES",
+      "on": "the \u2713 on the selected folder card C64GAMES",
       "at": [
-        632,
-        130
+        802,
+        125
       ]
     },
     {

@@ -5,14 +5,14 @@ The library shows each game as a **title card**. A game with several disks
 still has only one card, with a clean name. Games for every machine are in the
 same library, and each card says which machine its game runs on.
 
-<div class="screenshot"><img alt="The library. Callout 1 is on the drives D1, D2 and HD at the left, all empty. 2 is on Change Folder, 3 between the buttons Asimov (Apple II) and Atarimania (Atari). 4 is on the top bar, which shows 51 TITLES, FIND, REFRESH, LIST and a red close button. 5 is on the folder card C64GAMES, among the folder cards ATARI, C64GAMES, IIgs and ROMS. 6 is at the foot of the A-Z strip on the right edge. On the row of Apple II game cards, 7 is beside the APPLE II tab of Adventure Construction Set, 8 beside the 2 DISKS label of A Question of Scruples, 9 beside the 4 PROGRAMS label of a compilation disk, and 10 beside the words 4am crack under A Question of Scruples" src="screenshots/03-library-grid-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The library. Callout 1 is on the drives D1, D2 and HD at the left, all empty. 2 is beside Change Folder and 3 beside Online Libraries, the two buttons under them. 4 is on the top bar, which shows 53 TITLES, FIND, REFRESH, LIST and a red close button. 5 is on the folder card C64GAMES, among the folder cards AMIGA, ATARI, C64GAMES, IIgs and ROMS. 6 is at the foot of the A-Z strip on the right edge. On the row of Apple II game cards, 7 is beside the APPLE II tab of A Question of Scruples, 8 beside its 2 DISKS label, 9 beside the 4 PROGRAMS label of a compilation disk, and 10 beside the words 4am crack under A Question of Scruples" src="screenshots/03-library-grid-annotated.jpg"/></div>
 
 <p class="caption">Above: The library. Folders come first, then the games.</p>
 
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives. When a drive has a disk in it, ⏏ takes the disk out. To put a disk in, use the buttons on the game's <a href="#title-page">title page</a></li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are. Before you choose one, it says <strong>Set Folder</strong></li>
-<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong>, <strong>Atarimania (Atari)</strong> and <strong>WHDownload + A500A (Amiga)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online Libraries</strong> - browse online archives and download from them (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Top bar</strong> - how many titles the folder has, then <strong>FIND</strong>, <strong>REFRESH</strong>, <strong>☰ LIST</strong> and <strong>✕</strong>, which closes the library</li>
 <li><strong>Title cards</strong> - one for each game or folder. Tap a card to open it</li>
 <li><strong>A-Z strip</strong> - jumps to a letter</li>
@@ -444,7 +444,7 @@ and their place in their own game.
 
 You can delete games and folders straight from the cards.
 
-<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card Adventure Construction Set each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards ATARI, IIgs and ROMS and the game cards A2-fs and a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card A2-fs · Apple Panic each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards AMIGA, ATARI, IIgs and ROMS and the game card a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
 
 <p class="caption">Above: A folder and two games selected.</p>
 
@@ -653,7 +653,7 @@ library then shows the folder's files as a list. To go back to the cards, tap
 you rename folders and delete disks and folders (see [Renaming and
 deleting](#renaming-deleting)).
 
-<div class="screenshot"><img alt="The file list. On the left are the drives: D1 holds Wavy Navy (4am crack).dsk and is highlighted, D2 and HD are empty; callout 1 is on the D2 row. Callout 3 is beside the padlock and callout 2 beside the eject button, both at the right of the D1 row. Callout 4 is on Change Folder and callout 5 between Asimov (Apple II) and Atarimania (Atari). On the right, callout 7 is beside the heading LOCAL (78), and callout 6 is beside the list of files, which starts with the folders ATARI, C64GAMES, IIgs and ROMS and continues with files marked DSK or ZIP. Callout 8 is just below the scroll bar at the right edge. GRID and a red close button are at the top right" src="screenshots/03-disk-browser-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The file list. On the left are the drives: D1 holds Wavy Navy (4am crack).dsk and is highlighted, D2 and HD are empty; callout 1 is on the D2 row. Callout 3 is beside the padlock and callout 2 beside the eject button, both at the right of the D1 row. Callout 4 is on Change Folder and callout 5 on Online Libraries, the two buttons at the bottom left. On the right, callout 7 is beside the heading LOCAL (83), and callout 6 is beside the list of files, which starts with the folders AMIGA, ATARI, C64GAMES, IIgs and ROMS and continues with files marked DSK or ZIP. Callout 8 is just below the scroll bar at the right edge. GRID and a red close button are at the top right" src="screenshots/03-disk-browser-annotated.jpg"/></div>
 
 <p class="caption">Above: The file list, with <strong>Wavy Navy</strong> in drive D1.</p>
 
@@ -662,9 +662,9 @@ deleting](#renaming-deleting)).
 <li><strong>⏏</strong> - takes out what's in that drive</li>
 <li><strong>Padlock</strong> - write-protects the disk (see below)</li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are</li>
-<li><strong>Online libraries</strong> - browse and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online Libraries</strong> - browse online archives and download from them (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Your files</strong> - the folders and games' files in your folder</li>
-<li><strong>LOCAL (78)</strong> - how many items the folder has</li>
+<li><strong>LOCAL (83)</strong> - how many items the folder has</li>
 <li><strong>Scroll bar</strong> - drag it to move quickly through a long list</li>
 </ul>
 
@@ -729,22 +729,33 @@ disk that's in a drive, or the folder it's in. Eject the disk first.</div>
 
 ## Online libraries {#online-libraries}
 
-The version of the app from Google Play has a button for each online library,
-on every machine. A game you download goes into the folder you're looking at.
-Its card shows straight away, with the name the library gives it.
+The version of the app from Google Play has an **Online Libraries** button,
+on every machine. It opens a list of the online libraries: each machine's,
+with the sites it comes from. Tap one to browse it. In a library, **..** at
+the top goes back to this list.
 
-- **Asimov (Apple II)** - the Asimov archive of Apple II software, arranged in
+<div class="screenshot"><img alt="Online Libraries on the right, next to your folder's files, LOCAL (83), on the left. The list has three rows: APPLE II with Asimov under it, ATARI 8-BIT with Atarimania, and AMIGA with WHDownload · Amiga 500 Archive. A red close button is at the top right" src="screenshots/47-online-libraries.jpg"/></div>
+
+<p class="caption">Above: Online Libraries, a row for each machine's library.</p>
+
+What you download goes into the folder you're looking at. Its card shows
+straight away, with the name the library gives it.
+
+- **APPLE II · Asimov** - the Asimov archive of Apple II software, arranged in
     its own folders. See [Asimov Library](apple-ii.md#asimov-library).
-- **Atarimania (Atari)** - Atari 8-bit games from
+- **ATARI 8-BIT · Atarimania** - Atari 8-bit games from
     [Atarimania](https://www.atarimania.com).
-- **WHDownload + A500A (Amiga)** - Amiga games from two sites, in one list:
-    floppy disks from [Amiga 500 Archive](https://amiga500archive.com), and
-    WHDLoad games from [WHDownload](https://www.whdownload.com). See
+- **AMIGA · WHDownload · Amiga 500 Archive** - Amiga games from two sites, in
+    one list: WHDLoad games from [WHDownload](https://www.whdownload.com), and
+    floppy disks from [Amiga 500 Archive](https://amiga500archive.com). See
     [Amiga games online](#amiga-online).
+
+Leaving a library, with **..** or **✕**, stops its downloads that haven't
+finished.
 
 To download a game from Atarimania:
 
-1. Tap **Atarimania (Atari)**.
+1. Tap **Online Libraries**, then **ATARI 8-BIT**.
 2. Tap the first letter of the game's name.
 3. Find the game. Each row shows its title, year and publisher. A game sold
     by more than one publisher shows them all, such as *Ultima IV · 1985 ·
@@ -755,7 +766,7 @@ Some games have more than one version. Their row shows how many in brackets,
 for example *(3)*, and has no ⬇. Tap the row to see the versions, then tap
 **⬇** on the one you want.
 
-<div class="screenshot"><img alt="Atarimania open at the letter H, on the right, next to your folder's files, on the left. Callout 1 is beside the heading LOCAL (9) of your folder's files. Callout 2 is beside the path /H/ under the heading ATARIMANIA. The list starts with .. and goes on with H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision and more, each with a download button at its left and ZIP at its right. Callout 3 is on the Hacker · 1985 · Activision row, after its text. Callout 4 is just left of the download button of the first game, H2O" src="screenshots/atari-09-atarimania-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Atarimania open at the letter H, on the right, next to your folder's files, on the left. Callout 1 is beside the heading LOCAL (83) of your folder's files, which start with the folders AMIGA, ATARI, C64GAMES, IIgs and ROMS. Callout 2 is beside the path /H/ under the heading ATARIMANIA. The list starts with .. and goes on with H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision and more, each with a download button at its left and ZIP at its right. Callout 3 is on the Hacker · 1985 · Activision row, after its text. Callout 4 is just left of the download button of the first game, H2O" src="screenshots/atari-09-atarimania-annotated.jpg"/></div>
 
 <p class="caption">Above: Atarimania at the letter H, next to the files in your folder.</p>
 
@@ -781,10 +792,10 @@ it.
 
 ### Amiga games online {#amiga-online}
 
-**WHDownload + A500A (Amiga)** lists every download by its file's own name,
-the name it's saved under. A game's files are listed together.
+The Amiga's library lists every download by its file's own name, the name
+it's saved under. A game's files are listed together.
 
-1. Tap **WHDownload + A500A (Amiga)**.
+1. Tap **Online Libraries**, then **AMIGA**.
 2. Tap the first letter of the game's name.
 3. Find the game's files, and tap **⬇** on the one you want. The file type at
     the right of each row says what it is:
@@ -807,8 +818,9 @@ After the download:
 The CD32 and CDTV versions on WHDownload aren't listed: Pocket6502 has no CD
 drive.
 
-You need a library folder before you can download. Until you set one, each
-library's button has **· Set Folder** after its name.
+You need a library folder before you can download. Until you set one, the
+button reads **Online Libraries · Set Folder**, and tapping it asks you to
+choose a folder.
 
 ## Games that save to disk
 

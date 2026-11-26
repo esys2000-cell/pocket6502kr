@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.rainbowdev.pocket.core.ModelFamily
+import com.rainbowdev.pocket.library.ONLINE_LIBRARIES
 import android.util.LogPrinter
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -512,6 +514,12 @@ class TourDriver(val shotsDir: File) {
     }
 
     fun settle(ms: Long = STEP_MS) = Thread.sleep(ms)
+
+    /** From the library's pane: ONLINE LIBRARIES, then the online library for [family], by its row's name ("APPLE II"). */
+    fun openOnlineLibrary(family: ModelFamily) {
+        tap(ONLINE_LIBRARIES)
+        tap(family.title)
+    }
 
     /**
      * Taps the machine's picture, the middle of the screen between the strips:

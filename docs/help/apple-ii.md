@@ -227,7 +227,7 @@ if you choose one.
 Asimov is an online archive of Apple II disks. You can download its disks
 straight into your library folder.
 
-1. Tap **Asimov (Apple II)**.
+1. Tap **Online Libraries**, then **APPLE II**.
 2. Open folders to find the game. To search the folder you're in, use
     [FIND](library.md#find).
 3. Tap **⬇** on a disk to download it.
@@ -288,7 +288,7 @@ FILES?** once for the whole zip:
 - **CANCEL** - nothing is saved.
 
 <div class="warn">You need a library folder first. Without one, the button
-reads <strong>Asimov (Apple II) · Set Folder</strong>, and tapping it asks you
+reads <strong>Online Libraries · Set Folder</strong>, and tapping it asks you
 to choose a folder.</div>
 
 ## The keyboard {#keyboard}

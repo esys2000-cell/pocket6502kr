@@ -83,7 +83,7 @@ internal object AtariScenes {
         scene("atari-09-atarimania") {
             launch { onTheAtari() }
             openLibrary()
-            tap(ATARIMANIA)
+            openOnlineLibrary(AtariModel.FAMILY)
             waitFor("ATARIMANIA")
             tap(ATARIMANIA_LETTER)
             waitFor(ATARIMANIA_GAME)
@@ -109,10 +109,9 @@ internal object AtariScenes {
     private const val JOYSTICK_PROFILE = "game-joystick-atari"
     private const val PADDLES_PROFILE = "game-paddles-atari"
     /**
-     * The online library's button, and a letter in view when it opens (A to J)
-     * whose list has a game Atari players know near its top.
+     * A letter in view when Atarimania opens (A to J) whose list has a game
+     * Atari players know near its top.
      */
-    private const val ATARIMANIA = "Atarimania (Atari)"
     private const val ATARIMANIA_LETTER = "H"
     private const val ATARIMANIA_GAME = "Hacker"
     private const val GAME_START_MS = 20_000L

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.amiga.online
 
+import com.rainbowdev.pocket.amiga.AmigaModel
 import com.rainbowdev.pocket.amiga.AmigaSlots
 import com.rainbowdev.pocket.online.LetterShelves
 import com.rainbowdev.pocket.online.OnlineEntry
@@ -17,9 +18,9 @@ import java.net.URLEncoder
  * downloads from the site; the shared engine unpacks a zip into the folder.
  */
 class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSource<AmigaOnlinePlace> {
-    override val libraryName = "WHDownload + A500A (Amiga)"
+    override val family = AmigaModel.FAMILY
+    override val sites = listOf("WHDownload", "Amiga 500 Archive")
     override val title = "AMIGA"
-    override val siteName = "WHDownload or Amiga 500 Archive"
     override val media = OnlineMedia(AmigaSlots.FORMATS, AmigaSlots.LARGEST_GAME_BYTES)
     override val top: AmigaOnlinePlace = AmigaOnlinePlace.Top
 
