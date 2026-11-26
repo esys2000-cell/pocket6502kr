@@ -28,8 +28,9 @@ import kotlin.math.roundToInt
 
 /**
  * The disk browser: the drive panel ([drives]) beside the game grid
- * ([gameGrid]) or the plain [list], and the online library's browser,
- * which slides in over the list (DISK_BROWSER_DESIGN.md section 3).
+ * ([gameGrid]) or the plain [list], and ONLINE LIBRARIES with each online
+ * library's browser, which slide in over the list (DISK_BROWSER_DESIGN.md
+ * section 3).
  */
 @Composable
 fun DiskLibrary(
@@ -56,7 +57,7 @@ fun DiskLibrary(
     val colors = PocketTheme.colors
     var downloadMode by remember { mutableStateOf(false) }
     val onlineLibraries = LocalOnlineLibraries.current
-    // The library whose browser is open, or last was (it slides out as it closes).
+    // Beside the pane while online: ONLINE LIBRARIES (null), or the library whose browser is open.
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
@@ -107,9 +108,9 @@ fun DiskLibrary(
                 onCancelChoosing = onCancelChoosing,
                 hasDiskFolder = hasDiskFolder,
                 onSetFolder = onSetFolder,
-                onlineLibraries = onlineLibraries.map { it.name },
-                onOpenOnline = { index ->
-                    openLibrary = onlineLibraries[index]
+                hasOnlineLibraries = onlineLibraries.isNotEmpty(),
+                onOpenOnline = {
+                    openLibrary = null
                     showOnline = true
                     downloadMode = true
                 },
@@ -141,17 +142,22 @@ fun DiskLibrary(
                 )
             }
 
-            // Keyed by library: each keeps its own place and FIND, never the other's.
-            openLibrary?.let { library ->
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+            val library = openLibrary
+            if (library == null) {
+                if (showOnline) {
+                    OnlineLibraryList(onlineLibraries, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
+                }
+            } else {
+                // Keyed by library: each opens at its top, its own place and FIND, never another's.
                 key(library) {
                     library.BrowserPanel(
                         visible = showOnline,
                         downloadFolder = downloadFolder,
                         onSaved = onSaved,
+                        onUp = { openLibrary = null },
                         onClose = { downloadMode = false },
-                        modifier = Modifier
-                            .width(halfWidth)
-                            .fillMaxHeight()
+                        modifier = onlineModifier
                     )
                 }
             }

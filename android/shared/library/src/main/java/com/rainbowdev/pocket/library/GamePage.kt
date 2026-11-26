@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
@@ -26,6 +27,7 @@ import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.taking
 import com.rainbowdev.pocket.saves.RunningGame
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A disk the page can put in a drive: in this folder, or found in another built one. */
@@ -58,10 +60,14 @@ private sealed interface PageDialog {
     /** [remember]: opened by ▶ BOOT asking, so the pick is saved for next time. */
     data class ChooseDisk(val remember: Boolean = false) : PageDialog
     data object StartProgram : PageDialog
+    /** BOOT on a disk that must be told which of its programs to start ([ProgramReader.bootChoices]). */
+    data object ChooseProgram : PageDialog
     data object Rename : PageDialog
     data class MoveDisk(val disk: LibraryDisk) : PageDialog
-    /** The MODEL and ROM drums. */
+    /** ▶ BOOT STARTS IT ON: FAMILY, MODEL and ROM. */
     data object StartsOn : PageDialog
+    /** ▶ BOOT on a card whose machine is unknown (MR-c): which machine, then [target] starts on it. */
+    data class ChooseMachine(val target: Reachable, val machine: CardMachine.Unknown) : PageDialog
 }
 
 @OptIn(ExperimentalLayoutApi::class) // FlowRow for the action buttons
@@ -97,13 +103,21 @@ fun GamePage(
     val playing = machineRunning && runningGame != null && runningGame.bootDisk in diskNames
     val inDrives = if (playing) emptyList() else drives.filter { it.diskName in diskNames }.map { it.slot.label }
 
+    // BOOT starts it on its machine, its files looked at first if nothing
+    // has yet; a card whose machine is unknown asks which, once.
+    val pageScope = rememberCoroutineScope()
     fun boot(target: Reachable) {
-        actions.onBoot(game, target.uri, target.name, target.path)
+        pageScope.launch {
+            when (val machine = library.machineOf(game)) {
+                is CardMachine.Decided -> actions.onBoot(game, machine.group, target.uri, target.name, target.path)
+                is CardMachine.Unknown -> dialog = PageDialog.ChooseMachine(target, machine)
+            }
+        }
     }
 
-    // A card the catalog doesn't know: which machine is it for? (GameRules;
-    // the answer is remembered, and the cards rebuilt when it has one.)
-    LaunchedEffect(game.id) { library.groupOf(game) }
+    // A card nothing has looked at yet: which machine is it for? (The
+    // answer is kept, and the cards rebuilt when it changes them.)
+    LaunchedEffect(game.id) { library.machineOf(game) }
 
     // ★ BOOT on a row: the disk BOOT starts from now on. The ★ moving to
     // that row is the confirmation.
@@ -116,18 +130,20 @@ fun GamePage(
     // disks in this folder (those a disk reader reads) when the page opens.
     val lastModels = actions.lastModels()
     val startsOn = game.startsOn(library.models, lastModels)
-    val romChoices = library.roms.choicesFor(game.group)
+    val romChoices = startsOn?.group?.let(library.roms::choicesFor).orEmpty()
     val starts = StartsOn(
-        models = library.models.modelsOf(game.group),
+        card = game.machine,
+        models = game.bootGroups.flatMap(library.models::modelsOf),
         model = game.model,
-        catalogModel = game.catalogModelOf(library.models, lastModels),
         startsOn = startsOn,
+        autoModel = game.autoModel(library.models, lastModels),
         roms = romChoices,
         rom = game.romChoice,
-        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = availableRoms(startsOn)),
-        romFiles = { library.roms.filesOf(it, startsOn) }
+        romNote = RomNote.of(romChoices, game.romChoice, needs = bootRow?.rom, available = startsOn?.let(availableRoms).orEmpty()),
+        autoRom = RomNote.of(romChoices, GameChoice.Default, needs = bootRow?.rom, available = startsOn?.let(availableRoms).orEmpty())?.rom,
+        romFiles = { rom -> startsOn?.let { library.roms.filesOf(rom, it) }.orEmpty() }
     )
-    val startsPrograms = startsOn.startsPrograms
+    val startsPrograms = startsOn?.startsPrograms == true
     val startSaved = library.starts(game)
     val readers = library.programs.of(game.group)
     val readable = game.presentDisks.any { readers.forDisk(it.fileName) != null }
@@ -151,11 +167,26 @@ fun GamePage(
             else withContext(Dispatchers.IO) { library.startProblem(name) }
     }
     val startRows = startState.first
-    fun startRow(row: StartPrograms.Row) {
-        val disk = game.presentDisks.firstOrNull { it.fileName.equals(row.start.disk, ignoreCase = true) } ?: return
+    /** Starts [start] as [program]: START A PROGRAM's row, or BOOT's answer when it asks which. */
+    fun startProgram(start: StartFile, program: String) {
+        // Programs are read only on a card whose machine is decided: its readers are that machine's.
+        val group = game.group ?: return
+        val disk = game.presentDisks.firstOrNull { it.fileName.equals(start.disk, ignoreCase = true) } ?: return
         val target = reach(disk) ?: return
-        actions.onStartProgram(game, target.uri, target.name, target.path,
-            readers.start(row.start, row.program))
+        actions.onStartProgram(game, group, target.uri, target.name, target.path, readers.start(start, program))
+    }
+
+    // BOOT on a disk that must be told which program to start: the disk's own
+    // programs, read from it as the page opens (none set up in PROGRAMS needed),
+    // each named as the card's PROGRAMS name it where they do.
+    val bootPrograms by produceState(emptyList<StartPrograms.Row>(), bootRow?.fileName, game.contains, startSaved, startsPrograms) {
+        val disk = bootRow?.fileName
+        value = if (disk == null || !startsPrograms) emptyList()
+        else withContext(Dispatchers.IO) {
+            val files = library.readFiles(game, disk) ?: return@withContext emptyList()
+            val choices = readers.bootChoices(disk, files) ?: return@withContext emptyList()
+            StartPrograms.bootRows(choices, game.contains, startSaved, mapOf(disk to files))
+        }
     }
 
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -217,13 +248,9 @@ fun GamePage(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
                     // At most 2 lines: a compilation's name can list every title;
-                    // PROGRAMS ON DISK shows them all.
+                    // PROGRAMS shows them all.
                     Text(game.title, color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 20.sp,
                         lineHeight = 23.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    game.subtitle?.let { Text(it, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp) }
-                    if (game.tags.isNotEmpty()) {
-                        Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
-                    }
                     // Extras (work disks, docs, spares) aren't needed to play,
                     // so they don't count; several releases say how many.
                     val needed = game.disks.filter { !it.extra }
@@ -237,8 +264,12 @@ fun GamePage(
                         inDrives.isNotEmpty() -> " · " + inDrives.joinToString(" · ") { "in $it" }
                         else -> ""
                     }
-                    Text(count + status, color = PocketTheme.colors.PhosphorMuted,
+                    // The game's details: subtitle and files on one line, and its tags.
+                    Text(listOfNotNull(game.subtitle, count + status).joinToString(" · "), color = PocketTheme.colors.PhosphorMuted,
                         fontFamily = PocketTheme.fontFamily, fontSize = 11.sp)
+                    if (game.tags.isNotEmpty()) {
+                        Text(game.tags.joinToString(" · "), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp)
+                    }
 
                     when {
                         bootTarget?.elsewhere != null -> Notice("The boot file (${bootRow.label ?: bootRow.fileName}) is in ${bootTarget.elsewhere}.")
@@ -256,7 +287,11 @@ fun GamePage(
                             // BOOT asks once, listing every disk, and remembers the pick.
                             Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
                                 Cta("▶ BOOT", filled = true) {
-                                    if (game.bootAsks) dialog = PageDialog.ChooseDisk(remember = true) else boot(bootTarget)
+                                    when {
+                                        game.bootAsks -> dialog = PageDialog.ChooseDisk(remember = true)
+                                        bootPrograms.isNotEmpty() -> dialog = PageDialog.ChooseProgram
+                                        else -> boot(bootTarget)
+                                    }
                                 }
                             }
                             // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
@@ -269,22 +304,15 @@ fun GamePage(
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
                             Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS ON DISK", filled = false) { actions.onEditPrograms(game) }
+                        Cta("PROGRAMS", filled = false) { actions.onEditPrograms(game) }
                     }
-                    // The lit ★ BOOT on a row says which disk BOOT starts; only a
-                    // guess needs saying here, as BOOT will ask.
-                    if (game.bootAsks && bootRow != null && bootTarget != null) {
-                        Text("BOOT asks which one · or tap ☆ BOOT on one to choose",
-                            color = PocketTheme.colors.Amber,
-                            fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 12.sp,
-                            modifier = Modifier.padding(top = 2.dp))
-                    }
+                    // What ▶ BOOT starts it on, under BOOT: the card only matters to BOOT.
+                    StartsOnLine(starts) { dialog = PageDialog.StartsOn }
+                    starts.romProblem?.let { problem -> Notice(problem) }
+                    // The lit ★ BOOT on a row says which disk BOOT starts; when it's
+                    // a guess, BOOT asks (its hint says so).
                     bootProblem?.let { problem ->
                         Box(Modifier.padding(top = 4.dp)) { Notice(problem) }
-                    }
-                    if (starts.hasModels || starts.hasRoms) {
-                        StartsOnBox(starts) { dialog = PageDialog.StartsOn }
-                        starts.romProblem?.let { problem -> Box(Modifier.padding(top = 4.dp)) { Notice(problem) } }
                     }
                 }
                 }
@@ -367,9 +395,20 @@ fun GamePage(
             rows = startRows,
             programs = readers,
             unlinked = startState.second,
-            onStart = { row -> close(); startRow(row) },
+            onStart = { row -> close(); startProgram(row.start, row.program) },
             onOpenPrograms = { close(); actions.onEditPrograms(game) },
             onDismiss = ::close
+        )
+        // As BOOT asks which disk: the same question, of the disk's programs, every time.
+        PageDialog.ChooseProgram -> ChoiceDialog(
+            title = "Which program do you want to start?",
+            choices = bootPrograms.map { it.program },
+            onChoice = { i ->
+                close()
+                val row = bootPrograms[i]
+                startProgram(row.start, row.program)
+            },
+            onCancel = ::close
         )
         PageDialog.Rename -> RenameDialog(
             current = game.fullTitle,
@@ -381,11 +420,28 @@ fun GamePage(
         is PageDialog.MoveDisk -> MoveToGameDialog(disk = d.disk, from = game, library = library, onDone = ::close)
         PageDialog.StartsOn -> StartsOnDialog(
             starts = starts,
+            onFamily = { library.setFamily(game, it) },
             onModel = { library.setModel(game, it) },
             onRom = { library.setRomChoice(game, it) },
-            onStep = actions.onDrumStep,
             onDismiss = ::close
         )
+        is PageDialog.ChooseMachine -> {
+            // The likely one (most of the folder's other files are for it) first.
+            val likely = d.machine.likely
+            val machines = listOfNotNull(likely) + d.machine.tied.filter { it != likely }
+            ChoiceDialog(
+                title = "Which machine is it for? BOOT will start it on that one from now on. " +
+                    "You can change it under ▶ BOOT uses.",
+                choices = machines.map { if (it == likely) "${it.title} · LIKELY" else it.title },
+                onChoice = { i ->
+                    close()
+                    val machine = machines[i]
+                    library.setMachine(game, machine)
+                    actions.onBoot(game, machine, d.target.uri, d.target.name, d.target.path)
+                },
+                onCancel = ::close
+            )
+        }
     }
 }
 

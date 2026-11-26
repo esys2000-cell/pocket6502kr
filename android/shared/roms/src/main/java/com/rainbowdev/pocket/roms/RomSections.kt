@@ -23,3 +23,39 @@ fun romSections(groups: List<ModelGroup>, statuses: List<RomStatus>): List<RomSe
             ?.let { RomSection(group, it) }
     }
 }
+
+/** One line of the ROM screen's list, in the order [romListItems] gives: what the list draws, and where a ROM's row is. */
+sealed interface RomListItem {
+    /** Unique in the list: the list keeps each item's place by it. */
+    val key: String
+
+    /** A system's heading. */
+    data class Heading(val group: ModelGroup) : RomListItem {
+        override val key get() = group.id
+    }
+
+    /** A system's models, each READY or MISSING. */
+    data class Models(val group: ModelGroup) : RomListItem {
+        override val key get() = "${group.id}/models"
+    }
+
+    /** A kind of ROM's heading within a system. */
+    data class Kind(val group: ModelGroup, val kind: RomKind) : RomListItem {
+        override val key get() = "${group.id}/${kind.name}"
+    }
+
+    /** One ROM's row. */
+    data class Row(val status: RomStatus) : RomListItem {
+        override val key get() = status.spec.canonicalName
+    }
+}
+
+/** [sections] as the list's lines: each system's heading, its models, then each kind's heading and its ROMs. */
+fun romListItems(sections: List<RomSection>): List<RomListItem> = sections.flatMap { section ->
+    listOf(RomListItem.Heading(section.group), RomListItem.Models(section.group)) +
+        section.kinds.flatMap { kind -> listOf(RomListItem.Kind(section.group, kind.kind)) + kind.statuses.map(RomListItem::Row) }
+}
+
+/** Where the first of [names]' rows is in [items]; null when none is there. */
+fun List<RomListItem>.firstRowOf(names: Collection<String>): Int? =
+    indexOfFirst { it is RomListItem.Row && it.status.spec.canonicalName in names }.takeIf { it >= 0 }

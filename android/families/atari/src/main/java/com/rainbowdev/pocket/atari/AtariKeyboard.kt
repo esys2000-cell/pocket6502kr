@@ -24,13 +24,16 @@ import com.rainbowdev.pocket.libretro.TypingTable
  * keyboard does (tools/patches/atari800-libretro/0005: SHIFT and `<` is
  * CLEAR, CTRL and `-` the cursor up), so [encode] needs no modifiers.
  *
- * CAPS is the Atari's own key, whose state its OS keeps: not the app's
- * CAPS LOCK. The Atari has no cursor keys of its own, so the shared arrows
- * aren't its keys (SHARED_MODULES_DESIGN.md 15.11, A-f).
+ * CAPS is the Atari's own key, whose state its OS keeps (lit while it
+ * types capitals, [AtariStartKeyboard]): not the app's CAPS LOCK. The
+ * Atari has no cursor keys of its own, so the shared arrows aren't its keys (SHARED_MODULES_DESIGN.md 15.11, A-f).
  */
 object AtariKeyboard : KeyboardLayout {
+    /** Its CAPS key. */
+    const val CAPS = "CAPS"
+
     private val ATARI_ACTIONS = listOf(
-        KeyActionMetadata("CAPS", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
+        KeyActionMetadata(CAPS, KeyActionCategory.SYSTEM, KeyActionBehavior.LitByMachine),
         KeyActionMetadata("INVERSE", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("BREAK", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("HELP", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),

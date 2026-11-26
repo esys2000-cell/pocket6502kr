@@ -19,6 +19,12 @@ enum class KeyActionCategory {
 sealed interface KeyActionBehavior {
     data object Character : KeyActionBehavior
     data object Key : KeyActionBehavior
+    /**
+     * One of the machine's own keys, pressed as a [Key], with a light the
+     * machine keeps ([KeyboardNow.lit]): the Atari's CAPS, lit while its OS
+     * types capitals.
+     */
+    data object LitByMachine : KeyActionBehavior
     /** Down while held (CTRL, SHIFT). */
     data object MomentaryModifier : KeyActionBehavior
     /** Each press flips it (CAPS LOCK). */
@@ -56,6 +62,13 @@ data class KeyActionMetadata(
  */
 class KeyActions(actions: List<KeyActionMetadata>) {
     private val byName = actions.associateBy(KeyActionMetadata::action)
+
+    /**
+     * The key that flips the app's CAPS LOCK on this keyboard
+     * ([KeyActionBehavior.ToggleModifier]); null when it has none, its CAPS
+     * the machine's own key (the Amiga's, the Atari's).
+     */
+    val capsLock: String? = actions.firstOrNull { it.behavior == KeyActionBehavior.ToggleModifier }?.action
 
     /**
      * What kind of key [action] is: one of this keyboard's named keys, or any

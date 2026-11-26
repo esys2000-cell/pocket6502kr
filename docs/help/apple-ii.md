@@ -9,6 +9,19 @@ Pocket6502 emulates these Apple II models:
 
 To choose a model, tap <span class="kbd">SYS</span> → **MODEL**.
 
+Some games only run on some models. If a game is in the app's built-in list,
+**▶ BOOT** starts it on a model it runs on. That's its **AUTO** model:
+
+- **Prince of Persia** needs a 128K Apple IIe. It starts on the IIe Enhanced,
+    even if SYS → MODEL is the II Plus.
+- A few early games, such as **Choplifter**, start on the II Plus or the IIe
+    Original. Some of their versions don't run on the IIe Enhanced.
+
+Games that run on every model start on the one you last chose in SYS →
+MODEL. That can be the IIgs too: it's one of the Apple II's models. To start
+one game on another model, such as an Apple II game on the IIgs, see [What a
+game starts on](library.md#game-model).
+
 ## ROMs {#roms}
 
 These are the ROM files that [ROM Setup](system.md#roms) looks for on the
@@ -17,10 +30,8 @@ Apple II. Sizes are in bytes.
 <div class="tip">Pocket6502 is built on
 <a href="https://github.com/audetto/AppleWin">audetto's AppleWin port</a>. This
 is not the Windows AppleWin. Pocket6502 needs the same ROM files as audetto's
-port, with the same file names and the same contents.<br/>
-A ROM with the right contents but a different name is not recognized. For
-example, <span class="kbd">Apple IIe.rom</span> won't work. Rename it to the
-name in the table.<br/>
+port, with the same contents. Your files can have any names: Pocket6502
+recognizes each ROM by its size and SHA-256.<br/>
 audetto's port also has ROMs for other machines and cards. Pocket6502 doesn't
 use them.<br/>
 The Apple IIgs runs on <a href="https://kegs.sourceforge.net/">KEGS</a>
@@ -86,13 +97,13 @@ To save games on one of these disks:
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists the files on a 5.25"
+[PROGRAMS](library.md#programs-on-disk) lists the files on a 5.25"
 disk. It reads these disk files:
 
 - *.dsk*, *.do*, *.po*, *.2mg*, *.nib* and *.woz*
 - *.zip* and *.gz* holding one of the above
 
-The disk must have DOS 3.3 or ProDOS on it. PROGRAMS ON DISK can't read a hard
+The disk must have DOS 3.3 or ProDOS on it. PROGRAMS can't read a hard
 disk.
 
 [START A PROGRAM](library.md#start-a-program) starts one file straight from
@@ -108,7 +119,7 @@ the list. You can use it when all of these are true:
 
 Good to know:
 
-- ProDOS disks show their files in PROGRAMS ON DISK. You can't start them
+- ProDOS disks show their files in PROGRAMS. You can't start them
     from there.
 - Some disks have their own menu instead of DOS, for example *Beautiful Boot*.
     Their binary programs start without DOS. Their BASIC programs need DOS, so
@@ -129,9 +140,10 @@ badges in the picture under [The IIgs System disk](#iigs-system-disk).
 You don't need to change the model yourself:
 
 - **▶ BOOT** on a IIgs game switches to the IIgs.
-- **▶ BOOT** on an Apple II game switches back to your Apple II model.
+- **▶ BOOT** on an Apple II game switches to the model it starts on.
 
-The game's page has a **ROM** box (1). It shows which IIgs ROM BOOT starts the
+The game's page says what BOOT starts it on, under the buttons (1). Tap it:
+the **ROM** row of the window that opens shows which IIgs ROM BOOT starts the
 game on.
 
 <div class="screenshot"><img alt="The page of the Apple IIgs game Alien Mind. Callout 1 is just right of the box under the buttons, which reads ROM AUTO · IIgs ROM 01 with a › at its right end. Below the box are the game's four disks: Disk 1 with a lit ★ BOOT, then Disk 2, Disk 3 and Save" src="screenshots/42-iigs-title-page-annotated.jpg"/></div>
@@ -139,10 +151,10 @@ game on.
 <p class="caption">Above: The page of <strong>Alien Mind</strong>, an Apple IIgs game.</p>
 
 <ul class="callout-list">
-<li><strong>The ROM box</strong> - which ROM BOOT starts this game on. Here it says AUTO, and AUTO chose ROM 01. Tap the box to choose another ROM</li>
+<li><strong>What BOOT starts it on</strong> - tap it to choose another ROM</li>
 </ul>
 
-The ROM box has three settings:
+**ROM** has three settings:
 
 - **AUTO** - the app chooses. It uses ROM 03 if it's in your ROM folder.
     Otherwise it uses ROM 01. This is the setting every game starts with.
@@ -215,7 +227,7 @@ if you choose one.
 Asimov is an online archive of Apple II disks. You can download its disks
 straight into your library folder.
 
-1. Tap **Asimov (Apple II)**.
+1. Tap **Online Libraries**, then **APPLE II**.
 2. Open folders to find the game. To search the folder you're in, use
     [FIND](library.md#find).
 3. Tap **⬇** on a disk to download it.
@@ -276,7 +288,7 @@ FILES?** once for the whole zip:
 - **CANCEL** - nothing is saved.
 
 <div class="warn">You need a library folder first. Without one, the button
-reads <strong>Asimov (Apple II) · Set Folder</strong>, and tapping it asks you
+reads <strong>Online Libraries · Set Folder</strong>, and tapping it asks you
 to choose a folder.</div>
 
 ## The keyboard {#keyboard}

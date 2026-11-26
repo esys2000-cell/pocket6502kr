@@ -85,7 +85,7 @@ fun GameCard(
     ) {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(1.46f)) {
             Cover(game, picture, pictureStamp)
-            MachineTab(game.group.tag, Modifier.align(Alignment.TopStart))
+            MachineTab(game.group?.tag ?: UNKNOWN, Modifier.align(Alignment.TopStart))
             if (selection?.selected == true) SelectedTick(Modifier.align(Alignment.TopEnd))
         }
         // Badges sit on a strip under the picture, not on it, so only the

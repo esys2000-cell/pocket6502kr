@@ -4,7 +4,7 @@ package com.rainbowdev.pocket.library
  * Which programs START A PROGRAM offers (DISK_BROWSER_DESIGN.md, "START A
  * TITLE DIRECTLY"), from the card's programs and its disks' directories:
  *
- * 1. a program moved across from the file list in PROGRAMS ON DISK, or linked
+ * 1. a program moved across from the file list in PROGRAMS, or linked
  *    to a file there: its saved file;
  * 2. otherwise a program whose name is exactly a file's, letters and digits only,
  *    any case (*Spy's Demise* and `SPYS DEMISE`). Only when exactly one file
@@ -23,7 +23,7 @@ object StartPrograms {
         }
     }
 
-    /** How a program finds its file: what PROGRAMS ON DISK shows under it, and what START A PROGRAM uses. */
+    /** How a program finds its file: what PROGRAMS shows under it, and what START A PROGRAM uses. */
     sealed interface Link {
         /** Saved for the program (moved across from the disk, or linked): kept when the program is renamed. */
         data class Saved(val file: StartFile) : Link
@@ -61,6 +61,21 @@ object StartPrograms {
             1 -> Link.ByName(matches[0])
             else -> Link.Several(matches)
         }
+    }
+
+    /**
+     * BOOT's question ([ProgramReaders.bootChoices]): [choices], each named as
+     * the card's PROGRAMS name it ([rows] of [programs], [saved], [directories]),
+     * else as its reader names it.
+     */
+    fun bootRows(
+        choices: List<Row>,
+        programs: List<String>,
+        saved: Map<String, StartFile>,
+        directories: Map<String, List<DiskFile>>
+    ): List<Row> {
+        val named = rows(programs, saved, directories).associateBy { it.start }
+        return choices.map { named[it.start] ?: it }
     }
 
     /** [directories]: each readable disk's file name → its directory. */

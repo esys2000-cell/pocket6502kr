@@ -52,8 +52,8 @@ class DriveControls(
  * The browser's left panel: the [drives] (with a target drive to pick unless
  * [gridMode]) and the family's [familyRows], or what a disk is being chosen
  * for ([choosingFor], with CANCEL); below them the disk folder's state, SET
- * FOLDER and a button for each online library ([onlineLibraries], their
- * names; [onOpenOnline] opens the one at an index).
+ * FOLDER and, in a build with online libraries ([hasOnlineLibraries]), ONLINE
+ * LIBRARIES ([onOpenOnline]), which needs the folder set first.
  */
 @Composable
 internal fun DrivePanel(
@@ -64,8 +64,8 @@ internal fun DrivePanel(
     onCancelChoosing: () -> Unit,
     hasDiskFolder: Boolean,
     onSetFolder: () -> Unit,
-    onlineLibraries: List<String>,
-    onOpenOnline: (index: Int) -> Unit,
+    hasOnlineLibraries: Boolean,
+    onOpenOnline: () -> Unit,
     modifier: Modifier
 ) {
     val colors = PocketTheme.colors
@@ -138,9 +138,9 @@ internal fun DrivePanel(
                 if (hasDiskFolder) "Change Folder" else "Set Folder",
                 onSetFolder
             )
-            onlineLibraries.forEachIndexed { index, name ->
-                LibraryButton(if (hasDiskFolder) name else "$name · Set Folder") {
-                    if (hasDiskFolder) onOpenOnline(index) else onSetFolder()
+            if (hasOnlineLibraries) {
+                LibraryButton(if (hasDiskFolder) ONLINE_LIBRARIES else "$ONLINE_LIBRARIES · Set Folder") {
+                    if (hasDiskFolder) onOpenOnline() else onSetFolder()
                 }
             }
         }

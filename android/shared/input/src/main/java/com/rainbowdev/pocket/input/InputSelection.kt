@@ -63,8 +63,8 @@ class InputSelection private constructor(
     }
 
     /**
-     * The Apple model changed keyboard family (II/II+ ↔ IIe). Profiles belong
-     * to one family, so TOUCHSCREEN, in use or to go back to, becomes SPLIT.
+     * SYS → MODEL changed the keyboard (IIe to C64, say). Profiles belong to
+     * one keyboard, so TOUCHSCREEN, in use or to go back to, becomes SPLIT.
      * CONTROLLER stays: without a profile it plays the built-in buttons.
      */
     fun familyChanged(): InputSelection = when {

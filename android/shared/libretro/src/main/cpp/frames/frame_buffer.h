@@ -11,7 +11,8 @@
 // writer, any number of readers (each with its own fb_reader).
 //
 // Beside the frame, the machine's lights (a drive's, a tape's): a word of
-// bits, bit n the core's LED n, written and read whole with no count.
+// bits, bit n the core's LED n; and where each drive's head is. Each is
+// written and read whole, with no count.
 #pragma once
 
 #include <stdbool.h>
@@ -29,14 +30,39 @@ fb_region *fb_attach(void *memory, size_t size);
 
 // ---- the writer ----
 
+// Where the machine's screen is in a frame: the picture a program draws, the
+// border round it left out, in the frame's pixels, as the core reports it
+// (pocket_libretro.h's screen window); not `known` when it doesn't.
+typedef struct {
+    bool known;
+    unsigned x, y, width, height;
+} fb_screen;
+
+#define FB_SCREEN_UNKNOWN ((fb_screen){.known = false})
+
 // Where to put a `width` x `height` RGBA frame (`width` * 4 bytes a row),
 // or NULL if it's bigger than the region holds. Every fb_begin_write that
 // isn't NULL is followed by an fb_end_write.
 uint8_t *fb_begin_write(fb_region *region, unsigned width, unsigned height);
-// The frame begun is whole: readers may copy it.
-void fb_end_write(fb_region *region);
+// The frame begun is whole, its machine's screen at `screen`: readers may
+// copy it, cropped to that screen if they ask.
+void fb_end_write(fb_region *region, fb_screen screen);
 // The lights now on, bit n for LED n.
 void fb_set_lights(fb_region *region, uint32_t lights);
+
+// The drives whose heads a region keeps: 1 to FB_DRIVES.
+#define FB_DRIVES 4
+
+// Where a drive's head is: its track, and its side on a two-sided drive
+// (0 or 1), else -1. Not `known` for a drive the core doesn't report.
+typedef struct {
+    bool known;
+    unsigned track;
+    int side;
+} fb_head;
+
+// Where `drive`'s head is now; a drive past FB_DRIVES is left out.
+void fb_set_head(fb_region *region, unsigned drive, fb_head head);
 
 // ---- readers ----
 
@@ -47,8 +73,14 @@ typedef struct fb_reader fb_reader;
 fb_reader *fb_reader_open(const fb_region *region);
 void fb_reader_close(fb_reader *reader);
 
-// What a read leaves off each edge of the frame: a core's border, hidden.
+// What a read leaves off the frame: a core's border, hidden.
+typedef enum {
+    FB_CROP_EDGES,      // `left`, `top`, `right` and `bottom` off each edge
+    FB_CROP_TO_SCREEN,  // all but the frame's own screen (fb_end_write's); nothing when it isn't known
+} fb_crop_kind;
+
 typedef struct {
+    fb_crop_kind kind;
     unsigned left, top, right, bottom;
 } fb_crop;
 
@@ -69,3 +101,5 @@ fb_read_result fb_read(fb_reader *reader, uint8_t *dst, unsigned width, unsigned
                        bool force, unsigned *frame_width, unsigned *frame_height);
 // The lights the writer last set; none before it set any.
 uint32_t fb_lights(const fb_reader *reader);
+// Where `drive`'s head last was; not known before the writer set it, or past FB_DRIVES.
+fb_head fb_head_of(const fb_reader *reader, unsigned drive);

@@ -7,7 +7,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** PROGRAMS ON DISK's list: each program keeps its file however it's edited. */
+/** The PROGRAMS screen's list: each program keeps its file however it's edited. */
 class ProgramsEditorTest {
 
     private val oil = StartFile("atom.dsk", "OIL BARON", FileType("A"))

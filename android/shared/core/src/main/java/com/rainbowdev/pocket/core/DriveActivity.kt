@@ -15,7 +15,8 @@ data class DriveActivity(
     val slots: Map<SlotId, SlotActivity> = emptyMap(),
     /** The drive whose head the track and side are for; null when none reported. */
     val active: SlotId? = null,
-    val track: Int = 0,
+    /** The active drive's head's track, in its machine's numbering; null when its engine doesn't say where the head is. */
+    val track: Int? = null,
     /** The active drive's head side on a two-sided 3.5" drive (0/1); null for a 5.25" one. */
     val side: Int? = null
 ) {

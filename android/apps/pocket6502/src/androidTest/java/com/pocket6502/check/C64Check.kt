@@ -44,7 +44,7 @@ class C64Check {
         onEmulator { it.bootActions.bootGame(GameBoot(
             uri = Uri.fromFile(program).toString(), name = program.name, folderPath = program.parentFile!!.name,
             keepDrives = emptySet(), title = C64CheckProgram.FILE_NAME, gameDisks = setOf(program.name),
-            group = C64Model.GROUP
+            groups = listOf(C64Model.GROUP)
         )) }
         waitForScreenLine(C64CheckProgram.SHOWN, BOOT_MS)
         saveState()

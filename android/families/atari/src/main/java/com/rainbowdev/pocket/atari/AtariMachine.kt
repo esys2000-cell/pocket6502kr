@@ -10,7 +10,9 @@ import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -18,7 +20,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.libretro.ZippedDisks
+import com.rainbowdev.pocket.libretro.PackedDisks
 import java.io.File
 
 /**
@@ -74,7 +76,7 @@ class AtariMachine(
      * speed (an `.atx` is read at the drive's own). A game that reads its
      * disk during play runs flat out and silent then too, as the C64's does.
      */
-    override val loadingLights = setOf(LED_TAPE, LED_DRIVE)
+    override val fastLoading = CoreFastLoading.FlatOutWhileLit(setOf(LED_TAPE, LED_DRIVE))
 
     /**
      * The tape recorder's keys and counter (patch 0008), every tape going in
@@ -104,26 +106,26 @@ class AtariMachine(
     /** The core shows every frame at 4:3 (`retro_get_system_av_info`). */
     override fun pixelAspect(model: MachineModel): Float = DISPLAY_ASPECT * FRAME.height / FRAME.width
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = atari(start.model)
         // START A PROGRAM: its file on D1's disk, started as AtariProgramStart says, the disk staying in D1.
         val run = AtariStart.of(start.familyStart)?.let { run ->
             programStart(start.media[AtariSlots.D1.id], run)
                 ?: return GamePlan.CantStart(StartProblem.Failed("${run.title} (${run.file}) can't be started from the disk in D1."))
         }
-        val started = (run as? AtariProgramStart.WithoutDos)?.let { File(folder, STARTED_PROGRAM).apply { writeBytes(it.program) } }
+        val started = (run as? AtariProgramStart.WithoutDos)?.let { File(folders.game, STARTED_PROGRAM).apply { writeBytes(it.program) } }
         val slots = InSlots(start.media, started)
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
-        val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        val system = File(folders.game, SYSTEM_FOLDER).apply { mkdirs() }
         start.romDirectory?.let { roms -> copyOwnRoms(File(roms), system, start.romChoice) }
         val options = OPTIONS + model.options() + slots.options()
         val sectorReads = (run as? AtariProgramStart.ThroughDos)?.sectors.orEmpty()
-        return GamePlan.Ready(LibretroGame(slots.content(folder).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard)
+        return GamePlan.Ready(LibretroGame(slots.content(folders.game).path, options, system.path, slots.swap, sectorReads), AtariStartKeyboard)
     }
 
-    /** A zip's disk, unpacked and write-protected ([ZippedDisks]): the core opens no zips. */
+    /** A zip's or a gz's disk, unpacked and write-protected ([PackedDisks]): the core opens no zips, and a gz only read-only. */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
-        ZIPPED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
+        PACKED.coreFile(path, AtariSlots.ALL.first { it.id == slot }, folder)
 
     /**
      * The player's own Atari ROMs, those in [roms] (the ROM folder's copies,
@@ -155,7 +157,7 @@ class AtariMachine(
         model as? AtariModel ?: error("${model.fullName} isn't an Atari")
 
     /** The model's machine and its TV. */
-    private fun AtariModel.options() = mapOf(SYSTEM to system, TV to if (ntsc) NTSC else PAL)
+    private fun AtariModel.options() = mapOf(SYSTEM to core.system, TV to tv.coreValue)
 
     /**
      * What a start put in D1, the program slot, the tape recorder and the
@@ -223,7 +225,7 @@ class AtariMachine(
         const val STARTED_PROGRAM = "started.xex"
         const val SYSTEM_FOLDER = "system"
 
-        private val ZIPPED = ZippedDisks(AtariModel.TERMS)
+        private val PACKED = PackedDisks(AtariModel.TERMS)
 
         /** The core's joystick ports, whatever the model has (`MXjoy[4]`). */
         private const val CORE_PORTS = 4
@@ -242,8 +244,6 @@ class AtariMachine(
 
         private const val SYSTEM = "atari800_system"
         private const val TV = "atari800_ntscpal"
-        private const val NTSC = "NTSC"
-        private const val PAL = "PAL"
         private const val INTERNAL_BASIC = "atari800_internalbasic"
         private const val CASSETTE_BOOT = "atari800_cassboot"
         private const val SIO_ACCELERATION = "atari800_sioaccel"

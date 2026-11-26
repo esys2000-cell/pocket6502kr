@@ -23,6 +23,7 @@ object AtariDosPrograms : ProgramReader {
     override val maxBytes = MAX_DISK_BYTES
     override val maxNameLength = NAME_AND_EXTENSION
     override val formats = "Atari DOS 2"
+    override val directStartNote: String? = ProgramReader.SKIPS_THE_MENU
     override val extensions = setOf("atr", "xfd", "dcm")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? {

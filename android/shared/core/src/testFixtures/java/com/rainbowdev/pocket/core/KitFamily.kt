@@ -11,9 +11,12 @@ package com.rainbowdev.pocket.core
 val KIT_TERMS = MachineTerms(machine = "Kit", machineInFull = "Kit One")
 
 object KitSlots {
-    /** A cartridge port: the Kit's only drive. */
+    /**
+     * A cartridge port: the Kit's only drive. It takes the Orb's `.crt` too, as
+     * machines of one maker share a format: a file two families' drives take.
+     */
     val CARTRIDGE = MediaSlot(
-        SlotId(20), MediaKind.CARTRIDGE, "K", setOf("kit"), boots = true, onlyAtStart = true,
+        SlotId(20), MediaKind.CARTRIDGE, "K", setOf("kit", "crt"), boots = true, onlyAtStart = true,
         hasLight = false, takesWriteProtect = false, maxBytes = 1024L * 1024, filePrefix = "_k", unnamedFile = "cart.kit"
     )
 
@@ -104,7 +107,8 @@ enum class KitModel(override val storedId: Int, override val label: String) : Ma
             id = "kit", title = "KIT PORTS", portNames = listOf("KIT PORT 1", "KIT PORT 2"), sticks = 1,
             devices = KitPortDevice.entries, startsWith = listOf(PortOccupant.Empty, PortOccupant.Joystick(0))
         )
-        val GROUP = ModelGroup("kit", "KIT", settingKey = "kit_model", tag = "Kit")
+        val FAMILY = ModelFamily("kit", "KIT", settingKey = "kit_model")
+        val GROUP = ModelGroup("kit", "KIT", tag = "Kit", family = FAMILY)
         val SPEEDS = MachineSpeeds(listOf(MachineSpeeds.STOCK_PERCENT, 200), "speed_percent_kit") { "${it / 100}X" }
         val CATALOG = ModelCatalog(entries, ONE, profileFormat = "kit-custom-profile")
     }

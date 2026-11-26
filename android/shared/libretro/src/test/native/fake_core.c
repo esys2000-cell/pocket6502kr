@@ -4,6 +4,7 @@
 
 #include "fake_core.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -185,6 +186,17 @@ static bool read_sector_as(unsigned drive, unsigned sector, const uint8_t *bytes
 
 static const struct pocket_disk_reads disk_reads = {.read_as = read_sector_as};
 
+// ---- the drive's head (pocket_libretro.h) ----
+
+static bool drive_head(unsigned drive, unsigned *track, int *side) {
+    if (drive != 1 || tray_open) return false;
+    *track = FAKE_HEAD_TRACK(ram.frames);
+    *side = -1;
+    return true;
+}
+
+static const struct pocket_drive_heads drive_heads = {.head = drive_head};
+
 // ---- the libretro API ----
 
 RETRO_API unsigned retro_api_version(void) { return RETRO_API_VERSION; }
@@ -250,6 +262,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game) {
     environment(RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE, (void *)&disk_control);
     environment(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&tape_control);
     environment(POCKET_ENVIRONMENT_SET_DISK_READS, (void *)&disk_reads);
+    environment(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&drive_heads);
     struct retro_led_interface led = {0};
     set_led = environment(RETRO_ENVIRONMENT_GET_LED_INTERFACE, &led) ? led.set_led_state : NULL;
     drive_light = -1;
@@ -277,8 +290,14 @@ static void draw(void) {
             picture[y * PITCH_PIXELS + x] = ((ram.frames & 0xfff) << 12) | (y * FAKE_WIDTH + x);
 }
 
+_Static_assert(offsetof(fake_ram, frames_fast_forwarded) == FAKE_RAM_FAST_FORWARDED,
+               "FakeCore.Ram reads frames_fast_forwarded at FAKE_RAM_FAST_FORWARDED");
+
 RETRO_API void retro_run(void) {
     bool changed = false;
+    bool fast_forwarding = false;
+    if (environment(RETRO_ENVIRONMENT_GET_FASTFORWARDING, &fast_forwarding) && fast_forwarding)
+        ram.frames_fast_forwarded++;
     if (environment(RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE, &changed) && changed) read_option();
     input_poll();
     for (unsigned port = 0; port < FAKE_PORTS; port++) {

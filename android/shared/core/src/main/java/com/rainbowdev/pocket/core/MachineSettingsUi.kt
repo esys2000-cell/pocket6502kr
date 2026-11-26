@@ -18,8 +18,8 @@ class MachineSettingsUi(
     /**
      * [model] is the machine from now on: kept, and SYS → SPEED and VIEW →
      * VIDEO show its choices with the picks it keeps (each machine has its
-     * own, [MachineSpeeds], [VideoModes]). [use] says whether its group's
-     * games on SYS (none chosen on their page) start on it from now on ([LastModels]).
+     * own, [MachineSpeeds], [VideoModes]). [use] says whether its family's
+     * games on AUTO start on it from now on ([LastModels]).
      * Every change of model goes through here.
      */
     fun useModel(model: MachineModel, use: ModelUse) {
@@ -58,7 +58,7 @@ class MachineSettingsUi(
     fun setFastLoading(on: Boolean) {
         if (on == shown.current.fastLoading) return
         shown.update { it.copy(fastLoading = on) }
-        settings.fastLoading(on)
+        report(settings.fastLoading(on))
     }
 
     fun setAudioMuted(muted: Boolean) {
@@ -69,7 +69,7 @@ class MachineSettingsUi(
     fun setShowBorder(show: Boolean) {
         if (show == shown.current.showBorder) return
         shown.update { it.copy(showBorder = show) }
-        settings.showBorder(show)
+        report(settings.showBorder(show))
     }
 
     /**
@@ -143,8 +143,8 @@ class MachineSettingsUi(
 
 /** What making a model current ([MachineSettingsUi.useModel]) does to the model its group's games start on ([LastModels]). */
 enum class ModelUse {
-    /** It becomes the group's: SYS → MODEL, a game on SYS, a save. */
+    /** It becomes its family's last used ([LastModels.forFamily]): SYS → MODEL, a game on AUTO, a save. */
     GROUPS_FROM_NOW_ON,
-    /** The group's stays: a game started on its own model, or the app coming back to the model it was left on. */
+    /** The family's stays: a game started on its own or its catalog's model, or the app coming back to the model it was left on. */
     GROUPS_UNCHANGED
 }

@@ -40,6 +40,8 @@ class DiskBrowserViewModel(
     private val folderStore: AppDiskFolderStore,
     /** The families': which machine a game starts on. */
     rules: GameRules,
+    /** The families': which machine each file is for. */
+    machines: FileMachines,
     /** The app's ROMs: which ones a game can be started on. */
     roms: RomChoices,
     /** The app's models: which ones a game can be started on. */
@@ -85,7 +87,7 @@ class DiskBrowserViewModel(
     private val store = LibraryStore(application, snapshots, programs)
 
     /** The grid's cards for the folder being shown. */
-    val library = GameLibrary(application, viewModelScope, rules, roms, models, slots, programs, store)
+    val library = GameLibrary(application, viewModelScope, rules, machines, roms, models, slots, programs, store)
 
     /** The plain list's RENAME and DELETE. */
     private val editor = DiskFolderEditor(store, library::cardIds)
@@ -289,10 +291,13 @@ class DiskBrowserViewModel(
         listJob = viewModelScope.launch {
             val read = withContext(Dispatchers.IO) {
                 val entries = folder.disks.list(folder.documentId).orEmpty()
+                // Every file, but hidden ones (.nomedia): those no machine plays show muted.
+                val files = entries.filter { !it.isDirectory && !it.name.startsWith(".") }.sortedBy { it.name.lowercase() }
                 Listing(
                     folder,
                     subfolders = entries.filter { it.isDirectory }.sortedBy { it.name.lowercase() },
-                    files = entries.filter { !it.isDirectory && slots.anyMayTake(it.name) }.sortedBy { it.name.lowercase() }
+                    files = files,
+                    unplayable = files.filterNot { slots.anyMayTake(it.name) }.mapTo(HashSet()) { it.name }
                 )
             }
             if (request != generation) return@launch
@@ -305,6 +310,7 @@ class DiskBrowserViewModel(
             application: Application,
             folderStore: AppDiskFolderStore,
             rules: GameRules,
+            machines: FileMachines,
             roms: RomChoices,
             models: ModelCatalog,
             slots: List<MediaSlot>,
@@ -315,14 +321,24 @@ class DiskBrowserViewModel(
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     require(modelClass.isAssignableFrom(DiskBrowserViewModel::class.java))
-                    return DiskBrowserViewModel(application, folderStore, rules, roms, models, slots, programs, snapshots) as T
+                    return DiskBrowserViewModel(application, folderStore, rules, machines, roms, models, slots, programs, snapshots) as T
                 }
             }
     }
 }
 
-/** One folder's plain list: its [subfolders] and the [files] any of the app's drives take, as read together. */
-data class Listing(val place: DiskPlace, val subfolders: List<DiskDocument>, val files: List<DiskDocument>) {
+/** One folder's plain list: its [subfolders] and its [files], those no machine plays among them, as read together. */
+data class Listing(
+    val place: DiskPlace,
+    val subfolders: List<DiskDocument>,
+    /** Every file of the folder, but hidden ones. */
+    val files: List<DiskDocument>,
+    /** The names of [files] no machine's drive takes (a zip may, until it's opened): the list shows them muted. */
+    val unplayable: Set<String> = emptySet()
+) {
+    /** True when a machine's drive may take [fileName]. */
+    fun playable(fileName: String): Boolean = fileName !in unplayable
+
     /** Where its [fileName] sits in the disk folder ("Games/x.dsk"), for EXPORT FILES. */
     fun pathOf(fileName: String): String? =
         (place.path + fileName).takeIf { parts -> parts.none(String::isEmpty) }?.joinToString("/")

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,7 +113,7 @@ internal fun GameArea(
         // hidden is laid out like CONTROLLER (blank strips, the user's size).
         val keysOverPicture = input.keysShowing
         val picture = emulator.pictureShape(emuState.machine.model, emuState.machine.showBorder)
-        SideEffect { surfaceState.setPictureAspect(picture.aspect) }
+        SideEffect { surfaceState.setPictureShape(picture) }
         val layout = GameLayout(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
@@ -122,10 +123,11 @@ internal fun GameArea(
             aspect = picture.aspect
         )
         val stripWidth = layout.stripWidth
-        // The mouse's touch surfaces (the IIgs picture, strip touchpads and buttons) move at the picture's scale.
+        // The mouse's touch surfaces (the picture, strip touchpads and buttons) move at the scale the frame is drawn at.
+        val drawnFrame by surfaceState.drawnFrame.collectAsState()
         val touchMouse = TouchMouse(
             mouse = emulator.machineMouse,
-            frameScale = with(LocalDensity.current) { picture.scaleIn(layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
+            frameScale = with(LocalDensity.current) { pictureScale(picture, drawnFrame, layout.gameWidth.toPx(), layout.gameHeight.toPx()) },
             buzz = emulator.haptics::keyPressed
         )
         val stripProfile = play.profile?.takeIf { inputMode == InputMode.TOUCHSCREEN }
@@ -140,9 +142,9 @@ internal fun GameArea(
                     // Left strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.LEFT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsLeftStrip(words = words, letters = letters, keys = keys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
+                            WordsLeftStrip(words = words, letters = letters, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth, onHaptic = emulator.haptics::keyPressed)
                         } else {
-                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = true, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, machineLit = emuState.machineLitKeys, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
 
@@ -212,10 +214,10 @@ internal fun GameArea(
                     // Right strip (a hint points at it in CONTROLLER)
                     Box(Modifier.hintTarget(HintTarget.RIGHT_STRIP)) {
                         if (inputMode == InputMode.WORDS) {
-                            WordsRightStrip(words = words, letters = letters, keys = keys, width = stripWidth,
+                            WordsRightStrip(words = words, letters = letters, keys = keys, machineLit = emuState.machineLitKeys, width = stripWidth,
                                 onHaptic = emulator.haptics::keyPressed, onReturn = onWordsReturn)
                         } else {
-                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
+                            GameSideStrip(left = false, customProfile = stripProfile, split = split, letters = letters, family = emuState.machine.keyboard, fronts = keyFronts, machineLit = emuState.machineLitKeys, keys = keys, touchMouse = touchMouse, touchDial = emulator.touchDial, width = stripWidth, onHaptic = emulator.haptics::keyPressed, blank = stripsBlank)
                         }
                     }
                 }
@@ -303,6 +305,7 @@ private fun GamePicture(
             WordsPicture(
                 words = words,
                 readScreen = emulator.screen::readText,
+                textOnScreen = emuState.machine.model.textOnScreen,
                 onHaptic = emulator.haptics::keyPressed
             )
         }
@@ -350,6 +353,7 @@ private fun FullKeyboard(
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
             fronts = emuState.keyFronts,
+            machineLit = emuState.machineLitKeys,
             touch = emulator.touchKeys,
             // Goes up on every cancel: a gesture in progress is dropped.
             cancellationKey = keys.cancellationEpoch,

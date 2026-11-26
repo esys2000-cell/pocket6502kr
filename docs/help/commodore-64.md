@@ -19,8 +19,9 @@ model. Every C64 game starts on the model you used last.
 ## ROMs {#roms}
 
 The C64 needs your own copies of its ROM chips. [ROM Setup](system.md#roms)
-looks for the files in this table. Each file is the same chip MAME has, with
-the same contents, under the name shown here. Sizes are in bytes.
+looks for the ROMs in this table. Each is the same chip MAME has, with the
+same contents. Your files can have any names: each ROM is recognized by its
+size and SHA-256. Sizes are in bytes.
 
 <table class="gesture-table rom-table">
 <tr><th>File</th><th>Size</th><th>Needed for</th><th>SHA-256</th></tr>
@@ -33,7 +34,7 @@ the same contents, under the name shown here. Sizes are in bytes.
 - Every model needs the first three files.
 - The drive's file is only needed when there's a disk in drive 8.
 
-<div class="screenshot"><img alt="ROM SETUP with the list scrolled to COMMODORE 64. Callout 1 is beside the three models under the heading: C64 READY, C64 NTSC READY and C64C READY. Below them are the files basic-901226-01.bin and kernal-901227-03.bin under MACHINE ROMS, chargen-901225-01.bin under CHARACTER ROMS, and dos1541ii-251968-03.bin under CONTROLLER FIRMWARE, each marked PRESENT. Callout 2 is beside PRESENT on the BASIC file's row. Callout 3 is on the drive file's row, beside DRIVE 8 (1541-II)" src="screenshots/c64-07-rom-setup-annotated.jpg"/></div>
+<div class="screenshot"><img alt="ROM SETUP with the list scrolled to COMMODORE 64. Callout 1 is beside the three models under the heading: C64 READY, C64 NTSC READY and C64C READY. Below them are the files basic-901226-01.bin and kernal-901227-03.bin under MACHINE ROMS, chargen-901225-01.bin under CHARACTER ROMS, and dos1541ii-251968-03.bin under CONTROLLER FIRMWARE, each marked PRESENT. Callout 2 is beside PRESENT on the BASIC file's row. Callout 3 is on the drive file's row, beside DRIVE 8 (1541-II). Below it the ATARI 8-BIT section begins" src="screenshots/c64-07-rom-setup-annotated.jpg"/></div>
 
 <p class="caption">Above: The C64's four ROMs in <strong>ROM SETUP</strong>.</p>
 
@@ -48,6 +49,7 @@ the same contents, under the name shown here. Sizes are in bytes.
 <table class="gesture-table">
 <tr><th>Files</th><th>What they are</th></tr>
 <tr><td><em>.d64</em>, <em>.g64</em></td><td>Floppy disks, for drive 8</td></tr>
+<tr><td><em>.nib</em></td><td>Floppy disks copied track by track from the original. They play in drive 8, but are always write-protected, so a game can't save to them. To save, use a <em>.d64</em> or <em>.g64</em> of the disk</td></tr>
 <tr><td><em>.tap</em></td><td>Tapes, recorded from a real tape. They play on the tape deck, and its light comes on</td></tr>
 <tr><td><em>.t64</em></td><td>Tape archives. These are the programs from a tape, without the recording. They load at once, with no tape playing and no light. Their cards in the library say <strong>T64</strong></td></tr>
 <tr><td><em>.prg</em>, <em>.p00</em></td><td>Programs on their own, not on a disk</td></tr>
@@ -96,7 +98,7 @@ To see the keys:
 The keys are in a row at the top of the menu that opens. This menu doesn't
 pause the game, so you can watch the counter move.
 
-<div class="screenshot"><img alt="The TAPE light's menu open over a game that loads from tape. Under the word TAPE is a row of keys: ▶ is pushed in and darker, and ■, ◀◀ and ▶▶ stand up beside it. Callout 1 is under ▶. The counter shows 007, with callout 2 under it. Below the keys, TAPE-DECK-TEST.tap is marked IN DRIVE, with callout 3 between the name and IN DRIVE. Then come two .T64 tapes and BROWSE FILES. Callout 4 is just above the TAPE light on the toolbar, which is off. Behind the menu, the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The TAPE light's menu open over a game that loads from tape. Under the word TAPE is a row of keys: ▶ is pushed in and darker, and ■, ◀◀ and ▶▶ stand up beside it. Callout 1 is just left of ▶. The counter shows 007, with callout 2 just right of it. Below the keys, TAPE-DECK-TEST.tap is marked IN DRIVE, with callout 3 between the name and IN DRIVE. Then come two .T64 tapes and BROWSE FILES. Callout 4 is just above the TAPE light on the toolbar, which is off. Behind the menu, the C64 shows PART ONE and READY FOR INPUT" src="screenshots/c64-10-tape-deck-annotated.jpg"/></div>
 
 <p class="caption">Above: The tape deck's keys while a game loads from tape.</p>
 
@@ -197,7 +199,7 @@ drive 8.
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists what's on a *.d64*
+[PROGRAMS](library.md#programs-on-disk) lists what's on a *.d64*
 disk. It also works on a *.zip* or *.gz* file with a *.d64* inside.
 
 - Files shown as **Program** can be started with **START A PROGRAM**.
@@ -504,12 +506,15 @@ top. These are the keys games ask for most often.
 </ul>
 
 There are also [built-in game profiles](profiles.md#builtin-profiles) for
-two C64 games. Both use the joystick in **CONTROL PORT 2**, where it starts:
+four C64 games. Elite and The Last Ninja use the joystick in **CONTROL PORT
+2**, where it starts. The two Ultimas are played with the keys:
 
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Elite</td><td>The joystick flies the ship, and FIRE is the laser. On the left strip: SPACE and ? for speed; the four views (F1 also launches you from the station); J to jump; H for hyperspace; C and P for the docking computer; D and O for the charts. On the right strip: T, M and U for missiles; E for the ECM; ← for the escape pod; and 1 to 9 for the screens when you're docked</td></tr>
 <tr><td>The Last Ninja</td><td>The joystick and FIRE. SPACE changes weapon. F3 and F5 change the object you hold. F7 pauses, and F1 turns the sound on or off</td></tr>
+<tr><td>Ultima IV</td><td>A D-pad that moves you with the game's own keys: <span class="kbd">@</span> north, <span class="kbd">/</span> south, <span class="kbd">:</span> west and <span class="kbd">;</span> east. On the left strip: 1 to 8 and 0 for your party, SPACE to pass a turn, and F1 for the game's disk swaps. On the right strip: every command, A to Z, with its name. V turns the music on or off</td></tr>
+<tr><td>Ultima V</td><td>The same D-pad. On the left strip: 1 to 6 to choose who acts, 0 to clear it, SPACE to pass, F1 to leave a menu (the game's ESCAPE), <span class="kbd">.</span> to turn round in a dungeon, and F5 for the music and sound. On the right strip: the commands, A to Z, with their names</td></tr>
 </table>
 
 ## Speed and sound {#speed}

@@ -12,6 +12,7 @@ import com.rainbowdev.pocket.controls.CustomInputProfileStore
 import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.input.PasteText
+import com.rainbowdev.pocket.library.ONLINE_LIBRARIES
 import com.rainbowdev.pocket.ui.PastePreview
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assert.assertTrue
@@ -172,7 +173,8 @@ internal object AppleScenes {
             openLibrary()
             hold(folderCard("C64GAMES"))
             cardInView("A Question of").click()
-            cardInView("Adventure Construction").click()
+            // A card on the first row of games, in view whatever folders come before them.
+            cardInView("A2-fs").click()
             waitFor("CANCEL")
             shot("03-library-select")
             tap("CANCEL")
@@ -227,7 +229,7 @@ internal object AppleScenes {
             boot("Autobahn", waitMs = 10_000)
             openTitle("Autobahn")
             shot("26-compilation-page")
-            tap("PROGRAMS ON DISK")
+            tap("PROGRAMS")
             waitFor("ON THE CARD")
             shot("27-programs-on-disk")
             val link = find(By.descContains("Tap to")) ?: throw TourError("no file icons")
@@ -255,11 +257,14 @@ internal object AppleScenes {
             tap("ROMS")
             shot("09-rom-setup")
         },
-        // The tour's own profile, among MY PROFILES: not one of the phone's, which may have gone.
+        // The tour's own profile, among MY PROFILES and ACTIVE: not one of the phone's, which may have gone.
         scene("11-profiles", "06-custom-editor", "07-move-mode") {
             val (family, profile) = storeEditorProfile()
             try {
-                launch { input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen() }
+                launch {
+                    input.inputSelection = InputSelection.FIRST_LAUNCH.chooseTouchscreen()
+                    controls.setActiveCustomProfileId(family, profile.id)
+                }
                 tap("INPUT")
                 tap("PROFILES")
                 tap(EDITOR_PROFILE)
@@ -321,15 +326,25 @@ internal object AppleScenes {
             openTitle("Alien Mind", folder = IIGS_FOLDER)
             shot("42-iigs-title-page")
         },
-        // That line tapped: the ROM drum (AUTO, 03, 01), on AUTO, saying which ROM it picks.
-        scene("46-starts-on-drums") {
+        // The ROM line tapped: its list (AUTO, 01, 03), on AUTO, saying which ROM AUTO picks.
+        scene("46-starts-on-list") {
             launch()
             ejectAll()
             openTitle("Alien Mind", folder = IIGS_FOLDER)
             tap("ROM")
-            waitFor("BOOT STARTS IT ON")
-            turnDrum("ROM", "AUTO")
-            shot("46-starts-on-drums")
+            choose("AUTO")
+            tap("ROM")
+            waitFor("● AUTO")
+            shot("46-starts-on-list")
+        },
+        // ONLINE LIBRARIES: a row for each library, its machine over its sites.
+        scene("47-online-libraries") {
+            launch()
+            openLibrary()
+            tap(ONLINE_LIBRARIES)
+            waitFor("ONLINE LIBRARIES")
+            shot("47-online-libraries")
+            back()
         },
         // The Full keyboard on the IIgs: CTL, RESET, OA and OPTION.
         scene("43-iigs-keyboard") {

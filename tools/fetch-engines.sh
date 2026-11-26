@@ -6,6 +6,7 @@
 #   KEGS/               KEGS 1.38 (unpacked release zip, so KEGS/src exists)
 #   vice-libretro/      VICE's libretro port, the C64 (git checkout)
 #   atari800-libretro/  atari800's libretro port, the Atari 8-bit (git checkout)
+#   libretro-uae/       PUAE, the Amiga's libretro core (git checkout)
 #
 # A folder that already exists is left as it is, with a warning when it
 # isn't the pinned version or a checkout has changes of its own. The
@@ -27,6 +28,10 @@ VICE_COMMIT="76cde0b2cc4e52106618f2cc5d9d1112d9205c89"
 ATARI800_REPO="https://github.com/libretro/libretro-atari800.git"
 ATARI800_COMMIT="4e7fbc73765c1a9670c7506616046ad1d4ccda51"
 
+# PUAE 5.3.1 (2026-11-09).
+PUAE_REPO="https://github.com/libretro/libretro-uae.git"
+PUAE_COMMIT="d366f77c60e5a5f059f129cc3773d3048306083b"
+
 KEGS_URL="https://kegs.sourceforge.net/kegs.1.38.zip"
 KEGS_SHA256="d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff"
 KEGS_ZIP_ROOT="kegs.1.38"
@@ -38,6 +43,8 @@ VICE_DIR="$REPO_ROOT/vice-libretro"
 VICE_PATCHES="$REPO_ROOT/tools/patches/vice-libretro"
 ATARI800_DIR="$REPO_ROOT/atari800-libretro"
 ATARI800_PATCHES="$REPO_ROOT/tools/patches/atari800-libretro"
+PUAE_DIR="$REPO_ROOT/libretro-uae"
+PUAE_PATCHES="$REPO_ROOT/tools/patches/libretro-uae"
 
 # <name> <repo> <commit> <folder> [patches folder]: a checkout of <repo>
 # at <commit>. Succeeds when it cloned one now; fails when <folder> was
@@ -136,3 +143,5 @@ fetch_checkout vice-libretro "$VICE_REPO" "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATC
 patch_checkout vice-libretro "$VICE_COMMIT" "$VICE_DIR" "$VICE_PATCHES"
 fetch_checkout atari800-libretro "$ATARI800_REPO" "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES" || true
 patch_checkout atari800-libretro "$ATARI800_COMMIT" "$ATARI800_DIR" "$ATARI800_PATCHES"
+fetch_checkout libretro-uae "$PUAE_REPO" "$PUAE_COMMIT" "$PUAE_DIR" "$PUAE_PATCHES" || true
+patch_checkout libretro-uae "$PUAE_COMMIT" "$PUAE_DIR" "$PUAE_PATCHES"

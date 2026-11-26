@@ -9,6 +9,7 @@ project(pocket-libretro C)
 # The engine process's library: the host, its emulator thread and sound.
 add_library(pocketlibretro SHARED
     host/lr_host.c
+    host/screen_settle.c
     frames/frame_buffer.c
     typing/typing.c
     strokes/strokes.c
@@ -25,8 +26,10 @@ target_include_directories(pocketframes PRIVATE frames)
 target_compile_options(pocketframes PRIVATE -std=c11 -Wall -Wextra -Werror)
 
 if(ANDROID)
+    # The phone's sound stream, from :shared:sound (prefab).
+    find_package(sound REQUIRED CONFIG)
     target_sources(pocketlibretro PRIVATE platform/platform_android.c sound/sound_ring.c sound/sound_out.c)
-    target_link_libraries(pocketlibretro PRIVATE dl android aaudio log)
+    target_link_libraries(pocketlibretro PRIVATE dl android sound::pocketsound log)
     target_sources(pocketframes PRIVATE jni/frames_bitmap_jni.c)
     target_link_libraries(pocketframes PRIVATE jnigraphics)
 else()

@@ -18,9 +18,13 @@ object PcHost {
     /** The machine's RAM, read between frames; null if the core shows none. */
     fun systemRam(): ByteArray? = nativeSystemRam()
 
+    /** The frames the core has run since its game loaded. */
+    fun framesRun(): Long = nativeFramesRun()
+
     /** The width over the height of one of the frame's pixels, as the core's geometry says; 1 when it says nothing. */
     fun pixelAspect(): Double = nativePixelAspect()
 
     @JvmStatic private external fun nativeSystemRam(): ByteArray?
     @JvmStatic private external fun nativePixelAspect(): Double
+    @JvmStatic private external fun nativeFramesRun(): Long
 }

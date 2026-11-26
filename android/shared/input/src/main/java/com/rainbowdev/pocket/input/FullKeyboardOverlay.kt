@@ -32,6 +32,8 @@ fun FullKeyboardOverlay(
     keyboardFamily: KeyboardLayout,
     /** What the running machine's keys show on their fronts ([KeyFrontRow]). */
     fronts: KeyFronts,
+    /** The keys the machine lights itself ([com.rainbowdev.pocket.core.KeyboardNow.lit]). */
+    machineLit: Set<String>,
     /** Presses the keys, as SPLIT's: held, tapped to wait for the next, held to lock. */
     touch: TouchKeys,
     cancellationKey: Int,
@@ -54,24 +56,28 @@ fun FullKeyboardOverlay(
     // Drawing nothing removes the keys too, so held keys are released.
     if (menuOpen) return
     // Either SHIFT down lights both, as either types the same.
-    fun isDown(action: String) = touch.isDown(action) ||
+    fun isDown(action: String) = touch.isLit(action, machineLit) ||
         (action in BOTH_SHIFTS && BOTH_SHIFTS.any(touch::isDown))
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
     ) {
+        // The keys sit at the bottom, below the opacity button's lane, whatever
+        // the keyboard's rows: full height, or shorter when there isn't room.
+        val rows = keyboardFamily.keys.rows.size
+        val keyHeight = ((maxHeight - BUTTON_LANE - KEYBOARD_PADDING) / rows - ROW_GAP * 2).coerceIn(0.dp, KEY_HEIGHT)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(8.dp),
+                .padding(start = KEYBOARD_PADDING / 2, end = KEYBOARD_PADDING / 2, bottom = KEYBOARD_PADDING / 2, top = BUTTON_LANE),
             verticalArrangement = Arrangement.Bottom
         ) {
             keyboardFamily.keys.rows.forEach { row ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                        .padding(vertical = ROW_GAP),
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     row.forEach { cap ->
@@ -93,7 +99,7 @@ fun FullKeyboardOverlay(
                                     enabled = cap.action == keyboardFamily.hintedKey
                                 )
                                 .hintTarget(HintTarget.WAITING_MODIFIER, enabled = touch.waitsAgain(cap.action))
-                                .height(48.dp)
+                                .height(keyHeight)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(bg)
                                 .border(
@@ -210,7 +216,7 @@ fun FullKeyboardOverlay(
                 onChangeFinished = onOpacityChangeFinished,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 62.dp, end = 12.dp)
+                    .padding(top = BUTTON_LANE, end = 12.dp)
             )
         }
 
@@ -230,6 +236,15 @@ fun FullKeyboardOverlay(
         }
     }
 }
+
+/** A key's height, when the screen has room for every row at it. */
+private val KEY_HEIGHT = 48.dp
+/** The gap above and below each row. */
+private val ROW_GAP = 2.dp
+/** Round the keyboard, its bottom and sides (half each side). */
+private val KEYBOARD_PADDING = 16.dp
+/** The top of the overlay, the opacity button's, which no key goes into: the slider opens below it. */
+private val BUTTON_LANE = 62.dp
 
 /** Either SHIFT: either down lights both, as either types the same. */
 private val BOTH_SHIFTS = setOf("LSHIFT", "RSHIFT")

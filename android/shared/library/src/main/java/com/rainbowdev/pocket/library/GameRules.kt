@@ -1,10 +1,8 @@
 package com.rainbowdev.pocket.library
 
-import com.rainbowdev.pocket.core.DiskNames
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
-import java.nio.channels.FileChannel
 
 /**
  * What a family says about its games in the library
@@ -20,11 +18,12 @@ interface GameRules {
     val naming: DiskNaming
 
     /**
-     * These rules for a folder whose files hold [disks]' disks, which say
-     * whose rules a file follows when there are several families' (a zip is
-     * the family's of the disk inside). One family's rules are their own.
+     * These rules for a folder whose files are [folder]'s, which say whose
+     * rules a file follows when there are several families': the family of
+     * the machine it was recognised as (a zip: of the disk inside). One
+     * family's rules are their own.
      */
-    fun forDisks(disks: DiskNames): GameRules = this
+    fun forFolder(folder: FolderFiles): GameRules = this
 
     /**
      * The group of a game nothing says otherwise about, from one of its disks'
@@ -38,14 +37,22 @@ interface GameRules {
     /** The group with [id] (as a folder's disk checks keep it); null for one this version doesn't know. */
     fun group(id: String): ModelGroup?
 
-    /** The group of a disk the catalog doesn't know, from its name and [size] (-1: unknown) alone; null when they don't say. */
-    fun groupBySize(fileName: String, size: Long): ModelGroup?
+    /**
+     * The machine the folder's file [fileName] is for (after [forFolder]:
+     * as the folder's files were recognised). By default its games' group,
+     * by its extension: one family's files are its own.
+     */
+    fun machineOf(fileName: String): FileMachine =
+        gamesGroupFor(fileName).let { FileMachine.Known(it, Certainty.BY_EXTENSION, listOf(it)) }
 
     /**
-     * The same, from what's on the disk, read through [channel] (opened and
-     * closed by the caller); null when it doesn't say or can't be read. Slow.
+     * Which of the family's machines [file] is for, and how sure it is
+     * (MEDIA_RECOGNITION_DESIGN.md): asked only of a file more than one
+     * machine's drives take. From its name and size when they say, else from
+     * its bytes, read only as far as needed. Empty: it isn't the family's.
+     * By default its games' group's, by its extension alone.
      */
-    fun groupByContents(fileName: String, channel: FileChannel): ModelGroup?
+    fun recognize(file: MediaFile): List<Claim> = listOf(Claim(gamesGroupFor(file.disk), Certainty.BY_EXTENSION))
 
     /**
      * Why the disk [fileName] won't start whatever the user does, read from

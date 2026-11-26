@@ -11,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class KegsDriveLightsTest {
-    private fun activity(d1: SlotActivity, d2: SlotActivity, active: SlotId, track: Int, side: Int?) =
+    private fun activity(d1: SlotActivity, d2: SlotActivity, active: SlotId, track: Int?, side: Int?) =
         DriveActivity(mapOf(D1 to d1, D2 to d2), active, track, side)
 
     @Test
@@ -57,7 +57,8 @@ class KegsDriveLightsTest {
             )
         )
         assertEquals(
-            activity(SlotActivity(OFF), SlotActivity(OFF), D1, 0, side = null),
+            "no disk in either: no head to show, not a made-up T00",
+            activity(SlotActivity(OFF), SlotActivity(OFF), D1, null, side = null),
             KegsDriveLights.snapshot(null, null, false, false)
         )
     }

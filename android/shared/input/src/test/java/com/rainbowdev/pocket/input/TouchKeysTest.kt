@@ -1,6 +1,13 @@
 package com.rainbowdev.pocket.input
 
+import com.rainbowdev.pocket.core.KeyActionBehavior
+import com.rainbowdev.pocket.core.KeyActionCategory
+import com.rainbowdev.pocket.core.KeyActionMetadata
+import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KeyActions
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
 import org.junit.Assert.assertEquals
@@ -166,6 +173,23 @@ class TouchKeysTest {
     }
 
     @Test
+    fun aKeyTheMachineLightsHasALightLitOnlyWhileTheMachineSaysAndIsPressedAsAKey() {
+        val machineCaps = object : KeyboardLayout by OrbKeyboard.FULL {
+            override val actions = KeyActions(
+                KeyActionRegistry.SHARED.filter { it.action != "CAPS" } + KeyActionMetadata("CAPS", KeyActionCategory.SYSTEM, KeyActionBehavior.LitByMachine)
+            )
+            override fun encode(action: String, modifiers: Modifiers): Int? = if (action == "CAPS") MACHINE_CAPS else OrbKeyboard.FULL.encode(action, modifiers)
+        }
+        val engine = FakeInputEngine()
+        val touch = TouchKeys(KeyInputHandler(engine, { machineCaps }, ticker = ManualTicker()), buzz = {})
+        assertTrue("its key has a light, lit or not", touch.hasLight("CAPS"))
+        assertFalse("the app's CAPS LOCK doesn't light it", touch.isLit("CAPS", machineLit = emptySet()))
+        assertTrue("the machine does", touch.isLit("CAPS", machineLit = setOf("CAPS")))
+        touch.press(KeyDef(id = "CAPS", text = "CAPS", action = "CAPS")).letGo()
+        assertEquals("pressed, it's the machine's key", listOf(MACHINE_CAPS), engine.inputCalls.filterIsInstance<Call.KeyDown>().map { it.code })
+    }
+
+    @Test
     fun cancellingInputUnlocks() {
         holdAndLetGo("CTRL")
         keys.cancelAll()
@@ -203,5 +227,9 @@ class TouchKeysTest {
         tap("C")
         tap("LSHIFT")
         assertFalse(touch.anyWaitsAgain)
+    }
+
+    private companion object {
+        const val MACHINE_CAPS = 0x62
     }
 }

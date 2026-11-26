@@ -17,7 +17,7 @@ class C64ShippedProfilesTest {
      */
     private val shippedIds = setOf(
         "game-controller-c64", "game-joystick-c64", "game-mouse-c64", "game-paddles-c64",
-        "game-elite-c64", "game-last-ninja-c64"
+        "game-elite-c64", "game-last-ninja-c64", "game-ultima-iv-c64", "game-ultima-v-c64"
     )
 
     private val bundled = File("src/main/assets/${BuiltInProfiles.ASSET_DIRECTORY}")

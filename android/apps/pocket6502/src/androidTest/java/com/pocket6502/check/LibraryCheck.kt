@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 
 /**
  * The disk library as the user drives it, on the phone (tools/check.bat
- * app): cards, game pages, START A PROGRAM and PROGRAMS ON DISK. Unlike
+ * app): cards, game pages, START A PROGRAM and PROGRAMS. Unlike
  * [AppCheck] it needs games in the phone's disk folder, the ones
  * screenshots.bat uses too: [IIGS_GAME] and [DAMAGED_GAME] in its
  * [IIGS_FOLDER] subfolder, and [COMPILATION].
@@ -46,7 +46,7 @@ class LibraryCheck {
     @get:Rule
     val app = AppCheck.AppRule()
 
-    /** A IIgs game's card has the IIgs tag, and its page's ROM drum says what AUTO starts and keeps a ROM chosen there. */
+    /** A IIgs game's card has the IIgs tag, and its page's ROM line says what AUTO starts and keeps a ROM chosen from its list. */
     @Test
     fun aIigsGamesCardHasItsTagAndItsPageTheRomRow() = app.check {
         CheckRoms.assumeEveryChoice(AppleModel.IIGS)
@@ -56,25 +56,25 @@ class LibraryCheck {
         if (!card.hasObject(By.text(IIGS_TAG))) throw TourError("$IIGS_GAME's card has no $IIGS_TAG tag")
         card.click()
         waitFor("< ALL TITLES")
-        // The line saying what BOOT starts it on opens the drums.
+        // The ROM line opens its list. From AUTO, whatever this phone had chosen.
         tap("ROM")
-        waitFor(STARTS_ON_TITLE)
-        // From AUTO, whatever this phone had chosen.
-        turnDrum("ROM", "AUTO")
+        choose("AUTO")
         waitFor(AUTO_ROM_01)
         val before = romChoices()
-        turnDrum("ROM", IigsRom.ROM_03.label)
+        tap("ROM")
+        choose(IigsRom.ROM_03.label)
         waitUntilGone(AUTO_ROM_01)
         waitForRomChoices("ROM ${IigsRom.ROM_03.label} kept for $IIGS_GAME") { now ->
             (now - before).map { it.label } == listOf(IigsRom.ROM_03.label)
         }
-        turnDrum("ROM", "AUTO")
+        tap("ROM")
+        choose("AUTO")
         waitFor(AUTO_ROM_01)
         waitForRomChoices("AUTO kept for $IIGS_GAME") { it == before }
     }
 
     /**
-     * A IIgs disk the catalog doesn't know gets its tag once its page has
+     * A IIgs disk the catalog doesn't know gets its tag once UPDATE has
      * looked at what's on it, and keeps it when the folder's file says so the
      * way 0.9.0 wrote it.
      */
@@ -111,13 +111,13 @@ class LibraryCheck {
         if (outcome !in STARTED) throw TourError("START A PROGRAM ended $outcome, not ${STARTED.joinToString(" or ")}")
     }
 
-    /** PROGRAMS ON DISK reads a compilation's disk: its files on the left, the card's programs linked to theirs. */
+    /** PROGRAMS reads a compilation's disk: its files on the left, the card's programs linked to theirs. */
     @Test
     fun programsOnDiskListsWhatsOnTheDisk() = app.check {
         launch()
         ejectAll()
         openTitle(COMPILATION)
-        tap("PROGRAMS ON DISK")
+        tap("PROGRAMS")
         waitFor("ON THE CARD")
         val header = find(By.text(ON_THE_DISK), READ_MS)
             ?: throw TourError("the disk wasn't read (on screen: ${textsOnScreen()})")
@@ -173,12 +173,12 @@ class LibraryCheck {
         waitForState("$disk in D2, not D1") { it.drives.diskIn(AppleSlots.D2.id) == disk && it.drives.diskIn(AppleSlots.D1.id) == null }
     }
 
-    /** A program added in PROGRAMS ON DISK and saved is still on the card after the app starts again. */
+    /** A program added in PROGRAMS and saved is still on the card after the app starts again. */
     @Test
     fun programsOnDiskEditsAreKeptAfterARestart() = app.check {
         launch()
         ejectAll()
-        val before = openProgramsOnDisk()
+        val before = openPrograms()
         // The program names' boxes hold their names; the add box is the empty one (its placeholder isn't its text).
         val box = findAllNow(By.clazz(EDIT_TEXT)).lastOrNull { it.text.isNullOrEmpty() || it.text == ADD_PLACEHOLDER }
             ?: throw TourError("no \"$ADD_PLACEHOLDER\" box (on screen: ${textsOnScreen()})")
@@ -190,7 +190,7 @@ class LibraryCheck {
 
         launch()
         ejectAll()
-        if (openProgramsOnDisk() != before + 1) throw TourError("after a restart, the card lists ${programsListed()} programs, not ${before + 1}")
+        if (openPrograms() != before + 1) throw TourError("after a restart, the card lists ${programsListed()} programs, not ${before + 1}")
         val name = programBox(CHECK_PROGRAM)
         // Taken off again, so the card is as it was.
         findAllNow(By.text("✕")).firstOrNull { it.visibleBounds.centerY() in name.visibleBounds.top..name.visibleBounds.bottom }
@@ -368,21 +368,21 @@ class LibraryCheck {
         return waitForADiskIn(AppleSlots.D1)
     }
 
-    /** [COMPILATION]'s PROGRAMS ON DISK, its disk read: how many programs the card lists. */
-    private fun TourDriver.openProgramsOnDisk(): Int {
+    /** [COMPILATION]'s PROGRAMS, its disk read: how many programs the card lists. */
+    private fun TourDriver.openPrograms(): Int {
         openTitle(COMPILATION)
-        tap("PROGRAMS ON DISK")
+        tap("PROGRAMS")
         find(By.text(ON_THE_DISK), READ_MS) ?: throw TourError("the disk wasn't read (on screen: ${textsOnScreen()})")
         return programsListed()
     }
 
-    /** The count in PROGRAMS ON DISK's ON THE CARD (n). */
+    /** The count in the PROGRAMS screen's ON THE CARD (n). */
     private fun TourDriver.programsListed(): Int {
         val header = find(By.text(ON_THE_CARD)) ?: throw TourError("no ON THE CARD header (on screen: ${textsOnScreen()})")
         return ON_THE_CARD.matcher(header.text).run { if (matches()) group(1).toInt() else -1 }
     }
 
-    /** PROGRAMS ON DISK's name box holding [program], scrolled to. */
+    /** The PROGRAMS screen's name box holding [program], scrolled to. */
     private fun TourDriver.programBox(program: String): UiObject2 {
         val selector = By.clazz(EDIT_TEXT).text(program)
         return find(selector, timeoutMs = 0)
@@ -408,8 +408,8 @@ class LibraryCheck {
     private fun romChoices(): Set<RomChoice> =
         File(checkContext.filesDir, LIBRARY_DIR).listFiles { f -> f.name.endsWith(".edits.json") }.orEmpty()
             .flatMapTo(HashSet()) { file ->
-                EditsCodec(appleReaders).decode(file.readText()).roms
-                    .map { (id, label) -> RomChoice(file.name, id, label) }
+                EditsCodec(appleReaders).decode(file.readText()).choices
+                    .mapNotNull { (id, chosen) -> chosen.rom?.let { label -> RomChoice(file.name, id, label) } }
             }
 
     /** The edits are saved in the background: waits until [ready] says the kept choices are [what]. */
@@ -441,12 +441,12 @@ class LibraryCheck {
         const val IIGS_GAME = "Alien Mind"
         /** A IIgs game whose download's `.2mg` header is written backwards. */
         const val DAMAGED_GAME = "GS Invaders"
-        /** A disk of several games: START A PROGRAM and PROGRAMS ON DISK. */
+        /** A disk of several games: START A PROGRAM and PROGRAMS. */
         const val COMPILATION = "Autobahn"
 
         val IIGS_TAG = AppleModel.IIGS_GROUP.tag
-        val AUTO_ROM_01 = "AUTO starts it on ${IigsRom.ROM_01.title}, the only ROM it runs on"
-        const val STARTS_ON_TITLE = "BOOT STARTS IT ON"
+        /** The page's ROM line on AUTO, which picks ROM 01 for this game. */
+        val AUTO_ROM_01 = "AUTO · ${IigsRom.ROM_01.title}"
         const val DAMAGED_NOTE = "its .2mg header is written backwards"
         val ON_THE_DISK: Pattern = Pattern.compile("ON THE DISK \\((\\d+)\\)")
         const val ON_THE_CARD_PREFIX = "ON THE CARD"

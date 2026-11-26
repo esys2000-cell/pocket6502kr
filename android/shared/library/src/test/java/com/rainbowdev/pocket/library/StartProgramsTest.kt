@@ -103,4 +103,21 @@ class StartProgramsTest {
         // ROBOTRON is in "ROBOTRON2084"; ROBOTRON.PIC isn't (and doesn't contain it), so it keeps its place.
         assertEquals(listOf("ROBOTRON", "HELLO", "SHAPES", "ROBOTRON.PIC"), order)
     }
+
+    @Test
+    fun bootsQuestionNamesAProgramAsTheCardsProgramsDo() {
+        val choices = listOf(
+            StartPrograms.Row("Oil baron", StartFile("atom 20.dsk", "OIL BARON", FileType("A"))),
+            StartPrograms.Row("Hello", StartFile("atom 20.dsk", "HELLO", FileType("A")))
+        )
+        val saved = mapOf("Black Gold" to StartFile("atom 20.dsk", "OIL BARON", FileType("A")))
+        assertEquals(
+            "the card's own name where it has one, the reader's where it hasn't",
+            listOf("Black Gold", "Hello"),
+            StartPrograms.bootRows(choices, listOf("Black Gold"), saved, atom).map { it.program }
+        )
+        assertEquals("with no programs set up, the reader's names", listOf("Oil baron", "Hello"),
+            StartPrograms.bootRows(choices, emptyList(), emptyMap(), atom).map { it.program })
+    }
 }
+

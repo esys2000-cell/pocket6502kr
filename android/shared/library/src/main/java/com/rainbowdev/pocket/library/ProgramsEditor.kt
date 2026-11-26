@@ -1,7 +1,7 @@
 package com.rainbowdev.pocket.library
 
 /**
- * PROGRAMS ON DISK's list, without the screen (DISK_BROWSER_DESIGN.md
+ * The PROGRAMS screen's list, without the screen (DISK_BROWSER_DESIGN.md
  * section 5). Each [Row] is a program's name and the file START A PROGRAM
  * starts it from, together, so moving, renaming or removing a program can
  * never leave its file behind. Immutable: every change returns a new editor.
@@ -115,7 +115,7 @@ data class ProgramsEditor(
     }
 }
 
-/** What the card's disks gave PROGRAMS ON DISK: still reading, its suggestions, or why there are none. */
+/** What the card's disks gave PROGRAMS: still reading, its suggestions, or why there are none. */
 sealed interface DiskFiles {
     data object Reading : DiskFiles
     /** [names] the cleaned suggestions; [sources] which file each came from, when it can be started. */

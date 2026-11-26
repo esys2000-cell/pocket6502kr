@@ -147,13 +147,16 @@ fun CustomProfileManager(
                     .height(34.dp)
             )
             Spacer(Modifier.height(6.dp))
+            // Another keyboard's tab: why its profiles can't be used, in amber
+            // so it's seen. The same size as COMPATIBLE WITH CURRENT MODEL.
+            val usable = manager.family == emulatorFamily
             Text(
-                text = if (manager.family == emulatorFamily) {
+                text = if (usable) {
                     "COMPATIBLE WITH CURRENT MODEL"
                 } else {
-                    "${manager.family.tabLabel} PROFILES · SWITCH MODEL IN SYS > MODEL TO USE THEM"
+                    "${manager.family.tabLabel} PROFILES · THE MODEL SELECTED IN SYS → MODEL ISN'T COMPATIBLE · SELECT A COMPATIBLE ONE TO USE THEM"
                 },
-                color = PocketTheme.colors.PhosphorMuted,
+                color = if (usable) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Amber,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp
             )
@@ -267,7 +270,7 @@ fun CustomProfileManager(
 }
 
 /**
- * One tab per keyboard family a model in SYS > MODEL uses: the same tabs in
+ * One tab per keyboard family a model in SYS → MODEL uses: the same tabs in
  * PROFILES and when naming a new profile.
  */
 @Composable

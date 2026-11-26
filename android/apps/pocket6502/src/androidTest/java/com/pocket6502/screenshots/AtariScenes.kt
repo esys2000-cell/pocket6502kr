@@ -48,7 +48,7 @@ internal object AtariScenes {
             back()
             tap("SYS")
             tap("ROMS")
-            scrollTo(LAST_ROM, listHolding("APPLE II")) ?: throw TourError("no $LAST_ROM in ROM SETUP")
+            scrollToHeading(AtariModel.GROUP.title, listHolding("APPLE II")) ?: throw TourError("no ${AtariModel.GROUP.title} in ROM SETUP")
             shot("atari-05-rom-setup")
             back()
         },
@@ -83,7 +83,7 @@ internal object AtariScenes {
         scene("atari-09-atarimania") {
             launch { onTheAtari() }
             openLibrary()
-            tap(ATARIMANIA)
+            openOnlineLibrary(AtariModel.FAMILY)
             waitFor("ATARIMANIA")
             tap(ATARIMANIA_LETTER)
             waitFor(ATARIMANIA_GAME)
@@ -108,13 +108,10 @@ internal object AtariScenes {
     private const val FOLDER = "ATARI"
     private const val JOYSTICK_PROFILE = "game-joystick-atari"
     private const val PADDLES_PROFILE = "game-paddles-atari"
-    /** ROM SETUP's last Atari ROM: scrolled to, the Atari's section shows whole. */
-    private const val LAST_ROM = "ATARIBAS.ROM"
     /**
-     * The online library's button, and a letter in view when it opens (A to J)
-     * whose list has a game Atari players know near its top.
+     * A letter in view when Atarimania opens (A to J) whose list has a game
+     * Atari players know near its top.
      */
-    private const val ATARIMANIA = "Atarimania (Atari)"
     private const val ATARIMANIA_LETTER = "H"
     private const val ATARIMANIA_GAME = "Hacker"
     private const val GAME_START_MS = 20_000L

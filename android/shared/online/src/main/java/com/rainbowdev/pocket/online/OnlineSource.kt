@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.online
 
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.fileExtension
 
@@ -11,14 +12,14 @@ import com.rainbowdev.pocket.core.fileExtension
  * app's [com.rainbowdev.pocket.library.OnlineLibrary].
  */
 interface OnlineSource<P : Any> {
-    /** The library pane's button. */
-    val libraryName: String
+    /** The machine its files are for: ONLINE LIBRARIES lists it by its name, the running machine's first. */
+    val family: ModelFamily
+
+    /** The sites it downloads from, credited on its row in ONLINE LIBRARIES and named in messages ("No connection to …"). */
+    val sites: List<String>
 
     /** The browser's corner, in capitals. */
     val title: String
-
-    /** In messages: "No connection to [siteName]". */
-    val siteName: String
 
     /** The family's files: which downloads are listed, unpacked and saved. */
     val media: OnlineMedia

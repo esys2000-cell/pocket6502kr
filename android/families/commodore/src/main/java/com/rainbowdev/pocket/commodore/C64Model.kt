@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.PortOccupant
@@ -41,7 +42,7 @@ enum class C64Model(
     /** Its palettes ([C64Palette]): COLODORE until one is picked. */
     override val videoModes: VideoModes? get() = C64Palette.MODES
     override val hasBorder: Boolean get() = true
-    /** Its tapes and disks ([C64Machine.loadingLights]). */
+    /** Its tapes and disks ([C64Machine.fastLoading]). */
     override val loadsFast: Boolean get() = true
     override val soundCard: SoundCard? get() = null
     override val controlPorts: ControlPortHardware get() = PORTS
@@ -56,7 +57,8 @@ enum class C64Model(
         val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_c64", MachineSpeeds::multiple)
 
         /** One group: every C64 game runs on the model last used. */
-        val GROUP = ModelGroup("c64", "COMMODORE 64", settingKey = "c64_model", tag = "C64")
+        val FAMILY = ModelFamily("c64", "COMMODORE 64", settingKey = "c64_model")
+        val GROUP = ModelGroup("c64", "COMMODORE 64", tag = "C64", family = FAMILY)
 
         /** As the C64's side reads; the joystick starts in CONTROL PORT 2, which most games read. */
         val PORTS = ControlPortHardware(

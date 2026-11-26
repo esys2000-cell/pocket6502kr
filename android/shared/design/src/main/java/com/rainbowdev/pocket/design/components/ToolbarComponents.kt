@@ -40,6 +40,8 @@ import kotlin.math.roundToInt
 private val MENU_WIDTH = 252.dp
 private val MENU_ITEM_WIDTH = 220.dp
 private val MENU_SECTION_TOP_PADDING = 7.dp
+/** The space on each side of a separator's line. */
+private val MENU_SEPARATOR_GAP = 4.dp
 /**
  * The toolbar menus' text sizes, every menu's from here: a row's label (and
  * a disk's name), its value or detail, the counter on the tape deck, and a
@@ -247,6 +249,11 @@ private val DECK_KEY_SIDE = 6.dp
 /** How far a key down sits pushed in: all but a sliver of its side. */
 private val DECK_KEY_TRAVEL = 5.dp
 
+/**
+ * A line, then [label] as the title of the items under it (SYS → MODEL's
+ * makers, a drive's name). For a line alone between groups, use
+ * [CommandMenuSeparator].
+ */
 @Composable
 fun CommandMenuSectionHeader(label: String) {
     Column(modifier = Modifier.width(MENU_WIDTH)) {
@@ -270,6 +277,18 @@ fun CommandMenuSectionHeader(label: String) {
             )
         )
     }
+}
+
+/** A line between groups of a menu's items, with as much space above it as below. */
+@Composable
+fun CommandMenuSeparator() {
+    Box(
+        modifier = Modifier
+            .width(MENU_WIDTH)
+            .padding(vertical = MENU_SEPARATOR_GAP)
+            .height(1.dp)
+            .background(PocketTheme.colors.Divider)
+    )
 }
 
 @Composable
@@ -335,17 +354,20 @@ fun CommandMenuNote(text: String) {
 
 /**
  * The drive pill's text: "T17", "T17 R", and with a 3.5" drive's [side]
- * "T43·1 R". [mode] is the active drive's R / W / WP / S / - (or "").
+ * "T43·1 R". [mode] is the active drive's R / W / WP / S / - (or ""). No
+ * track when its engine doesn't say where the head is: just the mode.
  */
-internal fun drivePillText(track: Int, side: Int?, mode: String): String = buildString {
-    append('T')
-    append(track.coerceIn(0, 99).toString().padStart(2, '0'))
-    if (side != null) {
-        append('·')
-        append(side)
+internal fun drivePillText(track: Int?, side: Int?, mode: String): String = buildString {
+    if (track != null) {
+        append('T')
+        append(track.coerceIn(0, 99).toString().padStart(2, '0'))
+        if (side != null) {
+            append('·')
+            append(side)
+        }
     }
     if (mode.isNotEmpty()) {
-        append(' ')
+        if (isNotEmpty()) append(' ')
         append(mode)
     }
 }

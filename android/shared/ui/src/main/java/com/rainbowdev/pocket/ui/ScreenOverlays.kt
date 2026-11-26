@@ -17,6 +17,8 @@ import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.library.DiskBrowserViewModel
 import com.rainbowdev.pocket.roms.RomSetupOverlay
+import com.rainbowdev.pocket.design.components.ConfirmDialog
+import com.rainbowdev.pocket.design.theme.PocketTheme
 
 /**
  * The screens and dialogs opened over the game: profiles, the disk
@@ -101,7 +103,23 @@ internal fun ScreenOverlays(
     }
 
     val romFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        uri?.let { emulator.romFolderPicked(it.toString()) }
+        if (uri != null) emulator.romFolderPicked(uri.toString()) else emulator.romFolderPickCancelled()
+    }
+    // GET needs leave to save in the ROM folder: said first, then the picker opens when the player taps for it.
+    val waitingForFolder = emuState.roms.waitingForFolder
+    if (waitingForFolder != null) {
+        ConfirmDialog(
+            title = "ALLOW SAVING IN YOUR ROM FOLDER",
+            message = "To save $waitingForFolder in your ROM folder, choose the folder again. " +
+                "Android then lets the app save there. You only do this once.",
+            confirmLabel = "CHOOSE FOLDER",
+            titleColor = PocketTheme.colors.Phosphor,
+            onConfirm = {
+                activity?.markPickerOpening()
+                romFolderPicker.launch(null)
+            },
+            onDismiss = emulator::romFolderPickCancelled
+        )
     }
     SlideOverlay(visible = emuState.roms.showSetup) {
         RomSetupOverlay(
@@ -115,6 +133,10 @@ internal fun ScreenOverlays(
             busy = emuState.roms.busy,
             message = emuState.roms.message,
             canClose = true,
+            canGet = emuState.roms.canGet,
+            fetching = emuState.roms.fetching,
+            missing = emuState.roms.missing,
+            onGet = emulator::getRom,
             onSelectFolder = {
                 activity?.markPickerOpening()
                 romFolderPicker.launch(null)

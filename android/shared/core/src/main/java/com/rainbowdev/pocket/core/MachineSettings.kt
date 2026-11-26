@@ -22,9 +22,9 @@ interface MachineSettingsStore {
     /** The machine last chosen ([MachineModel.storedId]); null before one was. */
     val modelId: Int?
     fun setModel(model: MachineModel)
-    /** [group]'s model last used ([MachineModel.storedId]); null before one was kept. */
-    fun lastModelId(group: ModelGroup): Int?
-    /** Keeps [model] as its group's last used (a group of one keeps nothing). */
+    /** [family]'s model last used ([MachineModel.storedId]); null before one was kept. */
+    fun lastModelId(family: ModelFamily): Int?
+    /** Keeps [model] as its family's last used (a family of one model keeps nothing). */
     fun setLastModel(model: MachineModel)
 }
 
@@ -96,16 +96,18 @@ class MachineSettings(
         machine.ifAlive { setAudioMuted(muted) }
     }
 
-    /** VIEW → BORDER: kept, and the running machine's frames change at once. */
-    fun showBorder(show: Boolean) {
+    /** VIEW → BORDER: kept, even if the running machine refuses it, and its frames change at once. */
+    fun showBorder(show: Boolean): Change {
         store.showBorder = show
-        machine.ifAlive { capabilities.border?.show(show) }
+        val result = machine.ifAlive { capabilities.border?.show(show) }
+        return if (result is SettingResult.Failed) Change.Failed("Border change failed (code ${result.code})") else Change.Saved
     }
 
-    /** SYS → FAST LOADING: kept, and the running machine's loads change at once. */
-    fun fastLoading(on: Boolean) {
+    /** SYS → FAST LOADING: kept, even if the running machine refuses it, and its loads change at once. */
+    fun fastLoading(on: Boolean): Change {
         store.fastLoading = on
-        machine.ifAlive { capabilities.fastLoading?.set(on) }
+        val result = machine.ifAlive { capabilities.fastLoading?.set(on) }
+        return if (result is SettingResult.Failed) Change.Failed("Fast loading change failed (code ${result.code})") else Change.Saved
     }
 
     /**

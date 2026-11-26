@@ -1,5 +1,5 @@
 // The DirectSound-style buffer AppleWin's sound writes into, which the
-// AAudio stream (jni_audio.cpp) plays. Header-only and free of Android
+// phone's sound stream (jni_audio.cpp) plays. Header-only and free of Android
 // APIs, so the desktop harness can test it too.
 #pragma once
 
@@ -139,7 +139,7 @@ public:
 
     HRESULT Restore() override { return DS_OK; }
 
-    // Called from the AAudio callback. Consumes bytes at the play cursor, mixes
+    // Called on the audio thread (jni_audio.cpp). Consumes bytes at the play cursor, mixes
     // them into output, and zeroes what was consumed so a stalled producer yields
     // silence rather than a looped replay of stale audio.
     void mixInto(int16_t *output, int32_t frames, int32_t sampleRate, int32_t channels) {

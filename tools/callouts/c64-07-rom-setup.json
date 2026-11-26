@@ -1,25 +1,7 @@
 {
   "callouts": [
-    {
-      "on": "The C64 models, READY",
-      "at": [
-        717,
-        131
-      ]
-    },
-    {
-      "on": "A file found, PRESENT",
-      "at": [
-        901,
-        200
-      ]
-    },
-    {
-      "on": "The drive 8 file",
-      "at": [
-        717,
-        421
-      ]
-    }
+    {"on": "The C64 models, READY", "at": [717, 62]},
+    {"on": "A file found, PRESENT", "at": [901, 132]},
+    {"on": "The drive 8 file", "at": [717, 352]}
   ]
 }

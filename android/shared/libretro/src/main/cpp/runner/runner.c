@@ -76,6 +76,7 @@ static void *emulate(void *unused) {
         }
         int64_t now = now_ns();
         loading = fast_loading && (lr_lights() & loading_lights) != 0;
+        lr_set_fast_forwarding(loading);
         if (loading) next = now;
         if (now < next) {
             struct timespec until = at(next);

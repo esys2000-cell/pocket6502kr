@@ -50,6 +50,13 @@ interface MachineModel {
      * the one of SYS's variant ([ModelCatalog.catalogModel]).
      */
     val catalogName: String get() = label
+
+    /**
+     * Its screen shows text as characters, so WORDS can read a word off it
+     * where a finger taps the picture. Not on a machine that draws its text
+     * as graphics: there, the picture's taps stay the machine's (its mouse).
+     */
+    val textOnScreen: Boolean get() = true
     /**
      * What sets models of one [catalogName] apart, opaque to shared code (a
      * TV standard, "PAL" or "NTSC"): the player's, kept when a game's catalog
@@ -106,48 +113,84 @@ class SoundCard(val name: String, val shortName: String, val switch: Switch? = n
 }
 
 /**
- * Models a game chooses between by the one last used: BOOT starts an Apple
- * II game on the II or IIe last used. [title] heads its models' part of a
- * list that goes system by system (the ROM screen's "APPLE IIgs").
- * [settingKey] keeps that model; null for a group of one, which has nothing
- * to remember. [tag] names it on its games' cards in the library ("IIgs").
+ * A line of computers the app runs, its models in one or more [ModelGroup]s:
+ * the APPLE II (the II to the IIe Enhanced, and the IIgs), the COMMODORE 64.
+ * SYS → MODEL remembers one model per family ([LastModels]), kept under
+ * [settingKey]; null for a family of one model, which has nothing to remember.
  */
-class ModelGroup(val id: String, val title: String, val settingKey: String?, val tag: String)
+class ModelFamily(val id: String, val title: String, val settingKey: String?)
 
 /**
- * The model in use or last used in each of a family's groups: the machine
- * follows the game, so a game starts on its group's ([forGame]). Built from
- * the family's [ModelCatalog] ([of]), so every group has one of its own models.
+ * Models one engine runs, of one [family] (the Apple II's II to IIe
+ * Enhanced on AppleWin; its IIgs on KEGS). [title] heads its models' part of
+ * a list that goes system by system (the ROM screen's "APPLE IIgs"). [tag]
+ * names it on its games' cards in the library ("IIgs"). [runs] are the
+ * other groups of its family whose software its models run too (the IIgs
+ * runs the II-to-IIe's; they don't run its): where AUTO may start their games.
+ */
+class ModelGroup(
+    val id: String,
+    val title: String,
+    val tag: String,
+    val family: ModelFamily,
+    val runs: Set<ModelGroup> = emptySet()
+) {
+    init {
+        require(runs.all { it.family == family && it != this }) { "$id runs only other groups of its family" }
+    }
+}
+
+/**
+ * The model last used in each family, and what a game starts on from it
+ * ([forGame]). Built from the app's [ModelCatalog] ([of]), so every family
+ * has one of its own models.
  */
 @ConsistentCopyVisibility
-data class LastModels private constructor(private val byGroup: Map<ModelGroup, MachineModel>) {
-    /** The model a game of [group] (one of the family's) starts on. */
-    fun forGame(group: ModelGroup): MachineModel = byGroup.getValue(group)
+data class LastModels private constructor(
+    private val byFamily: Map<ModelFamily, MachineModel>,
+    private val groupDefaults: Map<ModelGroup, MachineModel>
+) {
+    /** The model last used in [family]: what its games start on when nothing else says. */
+    fun forFamily(family: ModelFamily): MachineModel = byFamily.getValue(family)
 
     /**
-     * The model a game of [group] starts on: its [own], chosen on its page
-     * and of its group; else the one its [catalog] names
-     * ([ModelCatalog.catalogModel]), of its group; else the group's ([forGame]).
+     * The model a game starts on: its [own], chosen on its card (any of its
+     * family's: the card checked that its drives take the disks); else AUTO
+     * ([auto]).
      */
-    fun forGame(group: ModelGroup, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel = when (own) {
-        GameChoice.Default -> catalog?.takeIf { it.group == group } ?: forGame(group)
-        is GameChoice.Own -> own.value.takeIf { it.group == group } ?: forGame(group)
+    fun forGame(groups: List<ModelGroup>, own: GameChoice<MachineModel>, catalog: MachineModel? = null): MachineModel =
+        (own as? GameChoice.Own)?.value?.takeIf { it.group.family == groups.first().family } ?: auto(groups, catalog)
+
+    /**
+     * AUTO's model for a game, [groups] those that can start it (its own
+     * first, then those of its family that run its software and take its
+     * disks): the one its [catalog] names ([ModelCatalog.catalogModel]); else
+     * its family's last used ([forFamily]); each only when it's of [groups].
+     * Else its own group's default ([ModelCatalog.defaultOf]).
+     */
+    fun auto(groups: List<ModelGroup>, catalog: MachineModel? = null): MachineModel {
+        val group = groups.first()
+        fun fits(model: MachineModel?) = model?.takeIf { it.group in groups }
+        return fits(catalog) ?: fits(forFamily(group.family)) ?: groupDefaults.getValue(group)
     }
 
-    /** [model] (one of the family's) is now its group's. */
-    fun using(model: MachineModel): LastModels = copy(byGroup = byGroup + (model.group to model))
+    /** [model] is now its family's last used. */
+    fun using(model: MachineModel): LastModels = copy(byFamily = byFamily + (model.group.family to model))
 
     companion object {
         /**
-         * Each of [models]' groups' model: the one kept for it ([kept]: a
-         * stored id), else [current] if it's in the group, else the group's
+         * Each of [models]' families' model: the one kept for it ([kept]: a
+         * stored id), else [current] if it's of the family, else its
          * default ([ModelCatalog.defaultOf]).
          */
-        fun of(models: ModelCatalog, kept: (ModelGroup) -> Int?, current: Int?): LastModels =
-            LastModels(models.groups.associateWith { group ->
-                fun inGroup(id: Int?) = id?.let(models::byStoredId)?.takeIf { it.group == group }
-                inGroup(kept(group)) ?: inGroup(current) ?: models.defaultOf(group)
-            })
+        fun of(models: ModelCatalog, kept: (ModelFamily) -> Int?, current: Int?): LastModels =
+            LastModels(
+                models.families.associateWith { family ->
+                    fun inFamily(id: Int?) = id?.let(models::byStoredId)?.takeIf { it.group.family == family }
+                    inFamily(kept(family)) ?: inFamily(current) ?: models.defaultOf(family)
+                },
+                models.groups.associateWith(models::defaultOf)
+            )
     }
 }
 

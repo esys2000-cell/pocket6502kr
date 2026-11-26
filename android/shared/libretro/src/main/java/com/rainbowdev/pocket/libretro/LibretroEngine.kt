@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FastLoadingPort
+import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameCopy
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
@@ -100,18 +101,18 @@ class LibretroEngine(
         }
         start.settings.controlPorts?.let { requireModels(it, start.model) }
         val ports = machine.ports(start.settings.controlPorts)
-        val plan = when (val plan = machine.game(start.copy(media = media), gameFolder)) {
+        val plan = when (val plan = machine.game(start.copy(media = media), CoreFolders(gameFolder, saveFolder.apply { mkdirs() }))) {
             is GamePlan.CantStart -> return EngineStartResult.NotStarted(plan.problem)
             is GamePlan.Ready -> plan
         }
-        val ready = plan.game.wiredBy(ports)
+        val ready = plan.game.wiredBy(ports).loadingFast(start.settings.fastLoading)
         val opened = when (val result = processes.open()) {
             is OpenResult.Opened -> result.process
             OpenResult.LastStillClosing -> return notStarted(LAST_STILL_CLOSING)
             OpenResult.CouldntStart -> return notStarted(NO_PROCESS)
         }
         saveFolder.mkdirs()
-        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, machine.loadingLights))) {
+        when (val loaded = opened.loadReady(GameLoad(machine.coreLibrary, ready, saveFolder.path, plan.keyboard.typing, loadingLights()))) {
             ReadyResult.Ready -> Unit
             is ReadyResult.NotLoaded -> {
                 opened.close()
@@ -169,8 +170,11 @@ class LibretroEngine(
 
     override fun speedLimits(model: MachineModel): IntRange = machine.speedLimits(model)
 
-    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize =
-        cropFor(model, showBorder).of(machine.frameSize(model))
+    override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = when (val border = machine.border) {
+        is CoreReportsScreen -> if (showBorder) machine.frameSize(model) else border.hiddenScreen(model)
+        is ScreenBorder -> (if (showBorder) FrameCrop.NONE else border.crop(model)).of(machine.frameSize(model))
+        null -> machine.frameSize(model)
+    }
 
     override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
 
@@ -182,11 +186,18 @@ class LibretroEngine(
         return process?.snapshotFrame(cropFor(running, showBorder))?.let { ScreenGrab(it, machine.pixelAspect(running)) }
     }
 
-    /** What the frames lose now: the border, when it's hidden. */
-    private fun crop(): FrameCrop = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
+    /** What the frames are cut to now: the screen, when the border is hidden. */
+    private fun crop(): FrameCut = model?.let { cropFor(it, showBorder) } ?: FrameCrop.NONE
 
-    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCrop =
-        machine.border?.takeUnless { showBorder }?.crop(model) ?: FrameCrop.NONE
+    /** What the host cuts a frame to: its screen, the border hidden, where the machine says it is or the core reports it. */
+    private fun cropFor(model: MachineModel, showBorder: Boolean): FrameCut {
+        if (showBorder) return FrameCrop.NONE
+        return when (val border = machine.border) {
+            is ScreenBorder -> border.crop(model)
+            is CoreReportsScreen -> FrameCut.ToScreen
+            null -> FrameCrop.NONE
+        }
+    }
 
     override fun setAudioMuted(muted: Boolean) {
         process?.setMuted(muted)
@@ -371,11 +382,15 @@ class LibretroEngine(
             running.joypad(pad, retroPad(if (firing) JoystickState.FIRE else JoystickState.NONE))
         }.takeIf { machine.wiresControlPorts },
         controlPortWiring = ControlPortWiring(::wire).takeIf { machine.wiresControlPorts },
-        mediaActivity = MediaActivity { process?.let { activity(it.lights()) } }
+        mediaActivity = MediaActivity { process?.let(::activity) }
             .takeIf { machine.lights.isNotEmpty() || machine.writeProtectable.isNotEmpty() },
         writeProtect = WriteProtect(::setWriteProtect).takeIf { machine.writeProtectable.isNotEmpty() },
         tapeDeck = machine.tapeDeck?.let { DeckPort(it.slot) },
-        border = machine.border?.let { BorderPort { show -> showBorder = show } },
+        border = when (machine.border) {
+            // The app crops, so the frame already drawn is cut again at once, the machine paused or not.
+            is ScreenBorder, is CoreReportsScreen -> BorderPort { show -> showBorder = show; SettingResult.Set }
+            null -> null
+        },
         videoModes = machine.videoModes?.let { modes -> VideoModePort { index -> showVideoMode(modes, index) } },
         textScreen = machine.textScreen?.let { screen -> TextScreenPort { readText(screen) } },
         keyboardNow = KeyboardNowPort(::readKeyboard),
@@ -387,9 +402,29 @@ class LibretroEngine(
             override fun remaining(): Int = process?.typingRemaining() ?: -1
         },
         programStart = ProgramStartPort { ProgramStartOutcome.Ended(PROGRAM_STARTED_BY_CORE) },
-        fastLoading = FastLoadingPort { on -> process?.setFastLoading(on) }.takeIf { machine.loadingLights.isNotEmpty() },
+        fastLoading = when (val fast = machine.fastLoading) {
+            is CoreFastLoading.FlatOutWhileLit -> FastLoadingPort { on ->
+                live()?.let { it.setFastLoading(on); SettingResult.Set } ?: SettingResult.Failed(NOT_RUNNING)
+            }
+            is CoreFastLoading.ByOptions -> FastLoadingPort { on ->
+                val running = live() ?: return@FastLoadingPort SettingResult.Failed(NOT_RUNNING)
+                if (running.setOptions(fast.options(on))) SettingResult.Set else SettingResult.Failed(refuse(CANT_LOAD_FAST))
+            }
+            null -> null
+        },
         resetStartsMedia = machine.resetStartsMedia
     )
+
+    /** The lights the host runs flat out for ([CoreFastLoading.FlatOutWhileLit]); none for a core that loads fast itself. */
+    private fun loadingLights(): Set<Int> = (machine.fastLoading as? CoreFastLoading.FlatOutWhileLit)?.lights.orEmpty()
+
+    /** [this] game with FAST LOADING's options as [on] says, for a core whose own media load fast ([CoreFastLoading.ByOptions]). */
+    private fun LibretroGame.loadingFast(on: Boolean): LibretroGame {
+        val fast = machine.fastLoading as? CoreFastLoading.ByOptions ?: return this
+        val both = options.keys intersect fast.on.keys
+        require(both.isEmpty()) { "the game sets FAST LOADING's options $both: they're LibretroMachine.fastLoading's alone" }
+        return copy(options = options + fast.options(on))
+    }
 
     /** [this] game with the options that wire its ports, which are [ports]' alone. */
     private fun LibretroGame.wiredBy(ports: CorePorts): LibretroGame {
@@ -455,7 +490,7 @@ class LibretroEngine(
     private fun readText(screen: CoreTextScreen): TextGrid? {
         val running = process?.takeUnless { it.gone } ?: return null
         val shown = model ?: return null
-        val area = machine.border?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
+        val area = (machine.border as? ScreenBorder)?.takeIf { showBorder }?.crop(shown)?.areaIn(machine.frameSize(shown)) ?: ScreenArea.WHOLE
         return screen.read(running::readMemory, area)
     }
 
@@ -467,11 +502,23 @@ class LibretroEngine(
         return keyboardNow
     }
 
-    /** Each slot with media in: its light as [on] (bit n for LED n) has it, and its WRITE PROTECT. */
-    private fun activity(on: Int): DriveActivity = DriveActivity(slots = inSlots.mapValues { (slot, inSlot) ->
-        val lit = machine.lights.any { (led, slots) -> slot in slots && on and (1 shl led) != 0 }
-        SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
-    })
+    /**
+     * Each slot with media in: its light as [running]'s lights have it, and
+     * its WRITE PROTECT; and where a drive's head is, for a core that says
+     * ([LibretroMachine.heads]): the lit one's, else the first's with a disk,
+     * as a head stays where it last read.
+     */
+    private fun activity(running: EngineProcess): DriveActivity {
+        val on = running.lights()
+        val slots = inSlots.mapValues { (slot, inSlot) ->
+            val lit = machine.lights.any { (led, lit) -> slot in lit && on and (1 shl led) != 0 }
+            SlotActivity(if (lit) DriveStatus.READING else DriveStatus.OFF, inSlot.writeProtected)
+        }
+        val heads = machine.heads.mapNotNull { (drive, slot) -> running.head(drive)?.let { slot to it } }
+        val (active, head) = heads.firstOrNull { (slot, _) -> slots[slot]?.status == DriveStatus.READING } ?: heads.firstOrNull()
+            ?: return DriveActivity(slots = slots)
+        return DriveActivity(slots = slots, active = active, track = head.track, side = head.side)
+    }
 
     /** The sticks' and the dial's pads, with nothing held. */
     private fun releaseButtons(running: EngineProcess) {
@@ -529,6 +576,7 @@ class LibretroEngine(
         const val REFUSED = -2
         const val STOPPED = "The machine stopped."
         const val NOTHING_RUNNING = "No machine is running."
+        const val CANT_LOAD_FAST = "The machine wouldn't change how fast it loads."
         const val LAST_STILL_CLOSING = "The last machine is still closing. Try again in a moment."
         const val NO_PROCESS = "The machine's process didn't start."
         const val SLOT_ONLY_AT_START = "What's in this drive can only be changed when the machine starts."

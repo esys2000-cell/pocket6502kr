@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>A native Android Apple II emulator</strong><br>
-  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a> and <a href="https://github.com/libretro/libretro-atari800">atari800</a> · GPLv3
+  <strong>A native Android emulator for the Apple II, Commodore 64, Atari 8-bit and Amiga</strong><br>
+  Built on <a href="https://github.com/audetto/AppleWin">AppleWin-audetto</a>, <a href="https://kegs.sourceforge.net/">KEGS</a>, <a href="https://github.com/libretro/vice-libretro">VICE</a>, <a href="https://github.com/libretro/libretro-atari800">atari800</a> and <a href="https://github.com/libretro/libretro-uae">PUAE</a> · GPLv3
 </p>
 
 ---
@@ -21,19 +21,18 @@ Thank you for trying out this emulator.
 
 ## Some highlights
 
-- **Full Apple II emulation** - Apple II, II+, IIe, and Enhanced IIe, plus the Apple IIgs (KEGS)
-- **Disk library with title cards** - your disks grouped into one card per game, with clean names, boot disks and missing disks from a built-in list of the Asimov archive; search, A-Z jump, and pictures you take from the game screen
+- **Four families of computers** - the Apple II, II Plus, IIe and Enhanced IIe (AppleWin) and the Apple IIgs (KEGS); the Commodore 64, C64 NTSC and C64C (VICE); the Atari 400/800, 800XL and 130XE, PAL and NTSC (atari800, with AltirraOS built in); and the Amiga A500 and A1200, PAL and NTSC (PUAE)
+- **Input made for touch screens** - SPLIT keeps the game's screen whole with keys down both sides, FULL slides in the machine's own keyboard, and WORDS types whole commands from word lists (English, and each machine's BASIC and disk commands, AmigaDOS among them)
+- **Custom input profiles** - place keys, D-pads, joysticks, fire buttons, a mouse touchpad and a paddle dial where you like, with built-in profiles for joysticks, paddles, mice, game controllers and well-known games
+- **Controllers and real keyboards** - game controllers, and USB or Bluetooth keyboards and mice, as each machine's own
+- **Disk library with title cards** - your disks grouped into one card per game, with clean names, boot disks and missing disks from the Asimov archive's and Atarimania's lists; search, A-Z jump, and pictures you take from the game screen
+- **Online libraries** - browse and download Apple II games from the Asimov mirror and Atari 8-bit games from Atarimania (optional flavor)
 - **Save states** - save and resume your exact progress at any point, with full settings capture (model, speed, audio, video mode, viewport, input layout)
 - **Resume after Android closes the app** - picks up the last session where you left it
-- **High-performance rendering** - OpenGL ES on a dedicated render thread, paced to the display, with CRT, scanline and LCD shaders
-- **Full keyboard overlay** - slide-in Apple IIe keyboard layout
-- **Custom input profiles** - configurable D-pad, joystick, paddle buttons, and key bindings for games, plus built-in profiles for well-known games
-- **Joystick with tuning** - adjustable dead zone, sensitivity, and response curve
-- **Paste text** - types a copied BASIC program or text into the Apple II
-- **Quick disk swap** - change disks mid-game from the drive lights on the toolbar
-- **Online libraries** - browse and download Apple II games from the Asimov mirror and Atari 8-bit games from Atarimania (optional flavor)
-- **ROM management** - user-supplied ROMs via folder picker with hash validation
-- **Resizable viewport** - pinch and zoom game viewport to resize
+- **Drives, tapes and cartridges** - swap disks mid-game from the drive lights on the toolbar, tape decks with their own keys, WRITE PROTECT, and FAST LOADING
+- **Paste text** - types a copied BASIC program or text into the machine
+- **High-performance rendering** - OpenGL ES on a dedicated render thread, paced to the display, with CRT, scanline and LCD shaders, and a resizable viewport
+- **ROM management** - your own ROMs from a folder, each found by its size and SHA-256
 
 ## Build
 
@@ -146,7 +145,7 @@ settings are kept (Gradle's `connectedAndroidTest` uninstalls the app and wipes 
 
 This project is licensed under the **GNU General Public License v3.0**.
 
-The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
+The Apple II, II Plus and IIe emulation is derived from [AppleWin](https://github.com/audetto/AppleWin), which is GPLv2 "or any later version". The Apple IIgs emulation is [KEGS](https://kegs.sourceforge.net/) by Kent Dickey, which is GPLv3; the app as a whole is therefore GPLv3. The C64 emulation is [VICE](https://vice-emu.sourceforge.io/), through its libretro port [vice-libretro](https://github.com/libretro/vice-libretro), which is GPLv2 "or any later version". The Atari 8-bit emulation is [atari800](https://atari800.github.io/), through its libretro port [libretro-atari800](https://github.com/libretro/libretro-atari800), which is GPLv2 "or any later version"; it builds in AltirraOS and Altirra BASIC, Copyright (C) 2008-2018 Avery Lee, under an all-permissive licence. The Amiga emulation is PUAE, the UAE Amiga emulator as libretro's port [libretro-uae](https://github.com/libretro/libretro-uae), which is under the GNU GPL with no version named (its `COPYING` is GPLv2's text and its files state no version), so any version may be used (GPLv2 section 9), and this app uses it under GPLv3. The libretro API header (`libretro.h`), Copyright (C) 2010-2024 The RetroArch team, is under the MIT licence.
 
 See [LICENSE](LICENSE) for the full text.
 
@@ -157,8 +156,8 @@ Corresponding Source) is this repository at the commit that release was
 built from, plus the emulators below that it includes, at the exact
 versions listed. Our changes to AppleWin and KEGS are files in this
 repository that replace or wrap theirs, so their own files are used
-unmodified. vice-libretro and libretro-atari800 are built with patches of
-ours, listed below.
+unmodified. vice-libretro, libretro-atari800 and libretro-uae are built
+with patches of ours, listed below.
 
 | Release | Built from commit |
 |---|---|
@@ -177,6 +176,7 @@ ours, listed below.
 | KEGS | 1.38, `kegs.1.38.zip`, sha256 `d54c04cef80cc2d0dbd605210130047c03c5c2a89edc13745b74d16aa97d97ff` | [kegs.sourceforge.net](https://kegs.sourceforge.net/), unpacked as `KEGS/` |
 | vice-libretro (VICE's libretro port; the C64, from 0.10.0) | commit `76cde0b2cc4e52106618f2cc5d9d1112d9205c89` | [github.com/libretro/vice-libretro](https://github.com/libretro/vice-libretro), checked out as `vice-libretro/` |
 | libretro-atari800 (atari800's libretro port; the Atari 8-bit, from 0.12.0) | commit `4e7fbc73765c1a9670c7506616046ad1d4ccda51` | [github.com/libretro/libretro-atari800](https://github.com/libretro/libretro-atari800), checked out as `atari800-libretro/` |
+| libretro-uae (PUAE 5.3.1; the Amiga, in the first release after 0.12.1) | commit `d366f77c60e5a5f059f129cc3773d3048306083b` | [github.com/libretro/libretro-uae](https://github.com/libretro/libretro-uae), checked out as `libretro-uae/` |
 
 0.9.0 and 0.9.1 were built from a local AppleWin checkout one commit past `2045a52d`.
 That commit changes only `source/frontends/sdl/sdlframe.cpp`, AppleWin's
@@ -184,7 +184,7 @@ desktop front end, which the Android build doesn't compile, so building
 from `2045a52d` gives the same app.
 
 To build: clone this repository, run `tools/fetch-engines.sh` (it fetches
-AppleWin, vice-libretro and libretro-atari800 at the commits above and KEGS 1.38, checking
+AppleWin, vice-libretro, libretro-atari800 and libretro-uae at the commits above and KEGS 1.38, checking
 the zip's SHA-256), then build as described under [Build](#build).
 
 vice-libretro is built with patches of ours, in
@@ -214,6 +214,22 @@ short:
   position, from 0 to 255, through a controller's stick, which is how
   the strips' DIAL turns it. The paddles then no longer use the mouse,
   so the 1351 can be plugged in beside them.
+- `0006-palettes-without-roms.patch` builds VICE's colour palettes into
+  the core without Commodore's ROMs, which the app doesn't ship, so
+  VIEW → VIDEO's choices (Colodore, Pepto, VICE, amber, green) really
+  change the colours. Before, every palette looked the same.
+- `0007-a-tape-deck-for-the-frontend.patch` gives the C64's tape recorder
+  its keys and counter, for the TAPE menu: PLAY, STOP, REWIND, FORWARD
+  and the counter, and lets a tape go in during play as a cassette does.
+- `0008-where-drive-8s-head-is.patch` tells the app which track drive 8's
+  head is on, for the drive pill.
+- `0009-a-nib-dump-runs-write-protected.patch` write-protects the copy
+  VICE makes of a `.nib` disk dump. A game's saves went into that copy
+  and were lost, though the game was told they had worked; now it is
+  told the disk is write-protected, as a real 1541 would.
+- `0010-a-nib-dump-on-the-command-line-runs.patch` lets a `.nib` dump
+  start: the app names a game's disk on the core's command line, and a
+  dump there wasn't converted, so the C64 never started.
 
 libretro-atari800 is built with patches of ours too, in
 `tools/patches/atari800-libretro/`:
@@ -256,6 +272,38 @@ libretro-atari800 is built with patches of ours too, in
   FORWARD, and a counter that counts the take-up reel's turns. As on the
   410 and 1010, the Atari powers the recorder's motor, so the tape moves,
   winding too, only when the Atari has the motor on.
+- `0010-paddles-in-any-port.patch` lets paddles go in any joystick port,
+  turned to an exact position, which is how the strips' DIAL turns them.
+  A paddle's button is pressed as on the machine.
+- `0011-reset-keeps-the-cartridge-in.patch` keeps the cartridge in on a
+  reset. A cartridge whose type was guessed at the start was left out,
+  so the Atari started in SELF TEST.
+- `0012-a-sector-read-as-the-frontend-gives-it.patch` lets the app have a
+  drive read a sector as the app gives it, the disk unchanged. START A
+  PROGRAM uses it to make Atari DOS load the chosen program instead of
+  the disk's menu.
+- `0013-report-the-drive-light.patch` tells the app when D1 is reading or
+  writing, for its light on the toolbar, and so the disk can be swapped
+  during play.
+- `0014-a-state-keeps-its-cartridge-and-disks.patch` keeps a save state's
+  cartridge and disks: their paths were saved with two characters missing,
+  so after loading a state, a reset found no cartridge.
+
+libretro-uae is built with patches of ours too, in
+`tools/patches/libretro-uae/`:
+
+- `0001-where-each-drives-head-is.patch` tells the app which track each
+  floppy drive's head is on, for the drive pill, as the Apple II's and
+  C64's show.
+- `0002-where-each-frames-screen-is.patch` tells the app where the game's
+  screen is in each frame. The app crops to it when VIEW → BORDER hides
+  the border, so the change shows at once, even while the Amiga is
+  paused under a menu.
+- `0003-no-whdload-helper-files.patch` builds the core without the files
+  it carries for WHDLoad games: Commodore's own AmigaOS commands and
+  libraries, and WHDLoad itself. The app ships none of a machine's own
+  software, and it never gives the core a WHDLoad game, so they were
+  never used; now they aren't in the app either.
 
 When an emulator is updated, this table and the pins in
 `tools/fetch-engines.sh` are updated in the same commit.

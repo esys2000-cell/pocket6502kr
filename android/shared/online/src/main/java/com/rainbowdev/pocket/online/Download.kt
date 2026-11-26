@@ -103,8 +103,11 @@ object DownloadText {
         }
     }
 
-    /** Why a download from [siteName] failed, in plain words, with what to do. */
-    fun failureReason(error: Throwable, siteName: String): String {
+    /** Why a download from [siteName] failed, in plain words, with what to do in the browser. */
+    fun failureReason(error: Throwable, siteName: String): String = "${failure(error, siteName)}. Tap ✕ to try again"
+
+    /** Why a download from [siteName] failed, in plain words, as a sentence without its full stop. */
+    fun failure(error: Throwable, siteName: String): String {
         val why = when (error) {
             is SaveToFolderException -> "Couldn't save it to your folder"
             is UnknownHostException, is NoRouteToHostException, is ConnectException ->
@@ -119,7 +122,7 @@ object DownloadText {
             else -> "The download stopped"
         }
         // A sentence, though [siteName] may start with "the".
-        return "${why.replaceFirstChar(Char::uppercaseChar)}. Tap ✕ to try again"
+        return why.replaceFirstChar(Char::uppercaseChar)
     }
 }
 

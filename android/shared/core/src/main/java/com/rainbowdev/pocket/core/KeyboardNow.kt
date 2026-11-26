@@ -10,7 +10,9 @@ data class KeyboardNow(
     val fronts: KeyFronts,
     val paste: PasteEncoder,
     /** What a letter key types without SHIFT (or CAPS LOCK): the II+'s capitals, the IIe's small letters. */
-    val unshiftedLetters: LetterCase
+    val unshiftedLetters: LetterCase,
+    /** Its keys lit now by the machine's own state ([KeyActionBehavior.LitByMachine]): the Atari's CAPS while it types capitals. */
+    val lit: Set<String> = emptySet()
 )
 
 enum class LetterCase { CAPITALS, SMALL }

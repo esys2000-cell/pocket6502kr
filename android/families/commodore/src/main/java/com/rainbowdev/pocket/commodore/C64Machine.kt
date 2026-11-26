@@ -8,7 +8,10 @@ import com.rainbowdev.pocket.core.PortInput
 import com.rainbowdev.pocket.core.PortOccupant
 import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
+import com.rainbowdev.pocket.core.fileExtension
+import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.CoreTapeDeck
 import com.rainbowdev.pocket.libretro.CoreTextScreen
@@ -19,7 +22,7 @@ import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LibretroMachine
 import com.rainbowdev.pocket.libretro.MediaSwap
 import com.rainbowdev.pocket.libretro.ScreenBorder
-import com.rainbowdev.pocket.libretro.ZippedDisks
+import com.rainbowdev.pocket.libretro.PackedDisks
 import com.rainbowdev.pocket.roms.RomSpec
 import java.io.File
 
@@ -81,13 +84,16 @@ class C64Machine(
     /** The core's drive light (it has one drive, 8) and its tape light. */
     override val lights = mapOf(LED_DRIVE to listOf(C64Slots.DRIVE_8.id), LED_TAPE to listOf(C64Slots.TAPE.id))
 
+    /** Drive 8's head, the 1541's track (VICE's patch 0008): the core's drive 1. */
+    override val heads = mapOf(1 to C64Slots.DRIVE_8.id)
+
     /**
      * The tape light is on only while PLAY is down and the motor runs
      * (vice-libretro's `uistatusbar.c`), the drive light while drive 8
      * works: loads at the datasette's and the 1541's speed. A game that
      * reads its disk during play runs flat out and silent then too.
      */
-    override val loadingLights = setOf(LED_TAPE, LED_DRIVE)
+    override val fastLoading = CoreFastLoading.FlatOutWhileLit(setOf(LED_TAPE, LED_DRIVE))
 
     /** Its reset runs the start's command line again: the game's first media, whatever is in the drives now. */
     override val resetStartsMedia = false
@@ -118,7 +124,7 @@ class C64Machine(
     /** A TV's PAL or NTSC pixel, as VICE has it (libretro-core.c's retro_get_aspect_ratio). */
     override fun pixelAspect(model: MachineModel): Float = if (c64(model).ntsc) NTSC_PIXEL else PAL_PIXEL
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = c64(start.model)
         val needed = C64Roms.catalog.requiredFor(model, start.media.keys)
         val roms = start.romDirectory?.let(::File) ?: return missingRom(needed.first())
@@ -127,12 +133,12 @@ class C64Machine(
 
         val slots = InSlots(start.media, C64Start.of(start.familyStart))
         slots.problem()?.let { return GamePlan.CantStart(StartProblem.Failed(it)) }
-        val content = File(folder, GAME_FILE).apply { writeText(slots.m3u(model)) }
+        val content = File(folders.game, GAME_FILE).apply { writeText(slots.m3u(model)) }
 
         // Drive 8 can take a disk during play: its ROM goes in too when the folder has it.
         val forPlay = slots.swap?.let { C64Roms.catalog.requiredFor(model, setOf(it.slot)) }.orEmpty()
             .filter { File(roms, it.canonicalName).isFile }
-        val system = File(folder, SYSTEM_FOLDER)
+        val system = File(folders.game, SYSTEM_FOLDER)
         for (rom in (needed + forPlay).distinct()) {
             File(roms, rom.canonicalName).copyTo(system.resolve("${C64Roms.placeOf(rom)}/${rom.canonicalName}"))
         }
@@ -145,12 +151,16 @@ class C64Machine(
     }
 
     /**
-     * A zip's disk, unpacked: VICE opens a zip with an `unzip` it runs, which
-     * Android hasn't. Read-only, so the C64 sees it write-protected: a game's
-     * saves would have nowhere to go. VICE opens a `.gz` itself.
+     * A zip's or a gz's disk, unpacked ([PackedDisks]): VICE opens a zip with
+     * an `unzip` it runs, which Android hasn't, and a `.gz` into a copy of
+     * its own, where a SAVE is answered OK and then lost (C64GzWriteProtectTest).
+     * Read-only, so the C64 sees it write-protected: 26, WRITE PROTECT ON. A
+     * `.nib` as it is: VICE runs it from a read-only copy (patch 0009), so it
+     * stays write-protected too ([C64NibblerDump.STAYS_PROTECTED]).
      */
     override fun coreFile(slot: SlotId, path: String, folder: File): CoreFile =
-        ZIPPED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
+        if (fileExtension(path) == C64NibblerDump.EXTENSION) CoreFile(path, staysProtected = C64NibblerDump.STAYS_PROTECTED)
+        else PACKED.coreFile(path, C64Slots.ALL.first { it.id == slot }, folder)
 
     private fun c64(model: MachineModel): C64Model =
         model as? C64Model ?: error("${model.fullName} isn't a C64")
@@ -262,7 +272,7 @@ class C64Machine(
         const val SYSTEM_FOLDER = "system"
 
         /** VICE opens no zips here ([coreFile]). */
-        private val ZIPPED = ZippedDisks(C64Model.TERMS)
+        private val PACKED = PackedDisks(C64Model.TERMS)
 
         // libretro-core.h's RETRO_LED_DRIVE and RETRO_LED_TAPE.
         private const val LED_DRIVE = 1

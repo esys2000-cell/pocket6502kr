@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.commodore
 
+import com.rainbowdev.pocket.libretro.coreFolders
 import com.rainbowdev.pocket.commodore.C64Slots.CARTRIDGE
 import com.rainbowdev.pocket.commodore.C64Slots.DRIVE_8
 import com.rainbowdev.pocket.commodore.C64Slots.PROGRAM as PROGRAM_SLOT
@@ -50,7 +51,7 @@ class C64MachineTest {
         familyStart: FamilyStart? = null
     ): GamePlan =
         // Each start's own empty folder, as the engine gives it.
-        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, familyStart = familyStart), folders.newFolder())
+        machine.game(engineStart(model = model, media = media, romDirectory = romDirectory, familyStart = familyStart), folders.coreFolders())
 
     private fun ready(media: Map<SlotId, String>, model: MachineModel = C64Model.C64, familyStart: FamilyStart? = null): LibretroGame =
         (plan(media, model, familyStart = familyStart) as GamePlan.Ready).game
@@ -67,7 +68,7 @@ class C64MachineTest {
     @Test
     fun itsModelsLoadFastByTheTapeAndDriveLights() {
         assertTrue(C64Model.entries.all { it.loadsFast })
-        assertEquals(setOf(TAPE.id, DRIVE_8.id), machine.loadingLights.flatMap { machine.lights.getValue(it) }.toSet())
+        assertEquals(setOf(TAPE.id, DRIVE_8.id), machine.fastLoading.lights.flatMap { machine.lights.getValue(it) }.toSet())
     }
 
     @Test
@@ -238,7 +239,7 @@ class C64MachineTest {
     @Test
     fun driveEightSwapsDisksAndTheOptionsAreTheMachines() {
         val ready = ready(mapOf(DRIVE_8.id to DISK))
-        assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64")), ready.swap)
+        assertEquals(MediaSwap(DRIVE_8.id, setOf("d64", "g64", "nib")), ready.swap)
         assertEquals(
             mapOf("vice_read_vicerc" to "disabled", "vice_crop" to "disabled", "vice_drive_sound_emulation" to "disabled"),
             ready.options

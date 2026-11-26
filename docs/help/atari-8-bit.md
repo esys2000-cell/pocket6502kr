@@ -39,10 +39,9 @@ them. With no ROMs of your own, <span class="kbd">SYS</span> → **ROMS** says
 **BUILT IN**.
 
 You can use Atari's own OS and BASIC instead, if you have them from a machine
-you own:
-
-1. Give each file the name in the table below.
-2. Put the files in your ROM folder (see [ROM SETUP](system.md#roms)).
+you own. Put the files in your ROM folder (see [ROM SETUP](system.md#roms)).
+Any names will do: each ROM is recognized by its size and SHA-256, as in the
+table below.
 
 The Atari then uses them. Each model looks for its own OS file first. If it
 isn't there, the model uses one of the other OS files.
@@ -179,7 +178,7 @@ To save games on a disk:
 
 ## Programs on a disk {#programs}
 
-[PROGRAMS ON DISK](library.md#programs-on-disk) lists the programs on an
+[PROGRAMS](library.md#programs-on-disk) lists the programs on an
 Atari DOS 2 disk (*.atr*, *.xfd* or *.dcm*). It shows each program as
 **Machine code**.
 
@@ -227,7 +226,7 @@ The Atari's library knows over 6,000 games from
 - A known game's card shows the game's name from Atarimania.
 - All the sides and versions of one game share one card.
 - Some games need a particular model. Atarimania says which, and the game
-    starts on that model. Its page shows **GAME** for the model.
+    starts on that model: its **AUTO** model.
 - Files that Atarimania doesn't know are named from their file names.
 
 ## The keyboard {#keyboard}
@@ -340,7 +339,7 @@ The 800XL and 130XE have two. The 400/800 has four.
 To choose what is plugged into each port, tap <span class="kbd">SYS</span> →
 **CONTROLLER PORTS**.
 
-<div class="screenshot"><img alt="The SYS menu in Split over the Atari's screen, listing RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROLLER PORTS JOY · –, MODEL 130XE and ROMS USER SUPPLIED. Callout 1 is just right of the CONTROLLER PORTS row" src="screenshots/atari-03-sys-menu-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The SYS menu in Split over the Atari's screen, listing RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROLLER PORTS JOY · –, MODEL 130XE and ROMS USER SUPPLIED. Callout 1 is just right of the CONTROLLER PORTS row. On the right strip, CAPS has its light on" src="screenshots/atari-03-sys-menu-annotated.jpg"/></div>
 
 <p class="caption">Above: The Atari's SYS menu.</p>
 

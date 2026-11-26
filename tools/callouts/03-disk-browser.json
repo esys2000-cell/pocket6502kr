@@ -24,15 +24,15 @@
     {
       "on": "Change Folder",
       "at": [
-        213,
-        346
+        400,
+        391
       ]
     },
     {
-      "on": "the online libraries",
+      "on": "Online Libraries",
       "at": [
-        213,
-        413
+        400,
+        435
       ]
     },
     {

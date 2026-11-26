@@ -118,7 +118,7 @@ target_link_libraries(pocket6502
   log
   android
   jnigraphics
-  aaudio
+  sound::pocketsound
 )
 
 target_include_directories(pocket6502 PRIVATE

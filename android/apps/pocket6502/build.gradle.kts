@@ -7,8 +7,8 @@ android {
 
     defaultConfig {
         applicationId = "com.pocket6502"
-        versionCode = 36
-        versionName = "0.12.1"
+        versionCode = 37
+        versionName = "0.13.0"
     }
 
     flavorDimensions += listOf("romPackaging", "onlineLibrary")
@@ -26,7 +26,8 @@ android {
         create("offline") {
             dimension = "onlineLibrary"
         }
-        // The online libraries (Asimov's Apple II games, Atarimania's Atari games):
+        // The online libraries (Asimov's Apple II games, Atarimania's Atari games,
+        // WHDownload's and Amiga 500 Archive's Amiga games):
         // the only flavour with network code.
         create("online") {
             dimension = "onlineLibrary"
@@ -45,6 +46,7 @@ dependencies {
     implementation(project(":families:apple"))
     implementation(project(":families:commodore"))
     implementation(project(":families:atari"))
+    implementation(project(":families:amiga"))
     // What its own code builds on: its config, look and families' wiring.
     implementation(project(":shared:core"))
     implementation(project(":shared:design"))
@@ -54,6 +56,7 @@ dependencies {
     // Its online libraries: only the online flavour has them.
     "onlineImplementation"(project(":families:apple-asimov"))
     "onlineImplementation"(project(":families:atari-online"))
+    "onlineImplementation"(project(":families:amiga-online"))
     "onlineImplementation"(project(":shared:online"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))

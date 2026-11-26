@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.roms
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
@@ -56,7 +57,7 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
             val destination = cacheDir
             val imported = mutableListOf<String>()
             val issues = mutableListOf<RomImportIssue>()
-            val search = catalog.findIn(listing.map(::DocumentEntry))
+            val search = catalog.findIn(listing.map { DocumentEntry(it, context.contentResolver) }, scratch = destination)
             val documentsByName = search.found.mapValues { it.value.document }
             if (documentsByName.isEmpty() && catalog.specs.any { File(destination, it.canonicalName).exists() }) {
                 throw RomFolderEmptyException()
@@ -77,7 +78,7 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
                         val stream = context.contentResolver.openInputStream(document.uri)
                         stream?.use { input ->
                             temporary.outputStream().buffered().use { output ->
-                                tooLarge = !copyAtMost(input, output, spec.size)
+                                tooLarge = !copyAtMost(input, output, spec.largestSize)
                             }
                         } != null
                     } catch (e: Exception) {
@@ -122,6 +123,24 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
             )
         }
 
+    /**
+     * Saves [file] in the ROM folder [uri] as [name], in place of a file of
+     * that name: written beside it first, so a failed copy leaves the old one.
+     */
+    suspend fun save(uri: Uri, name: String, file: File) = withContext(Dispatchers.IO) {
+        val folder = DocumentFile.fromTreeUri(context, uri) ?: error("Could not open the ROM folder")
+        val partial = folder.findFile("$name.part")?.also { it.delete() }
+            ?: folder.createFile("application/octet-stream", "$name.part")
+            ?: error("The ROM folder can't be written to. Choose it again in ROMS.")
+        val written = checkNotNull(context.contentResolver.openOutputStream(partial.uri, "w")) { "The ROM folder can't be written to." }
+        written.use { out -> file.inputStream().use { it.copyTo(out) } }
+        folder.findFile(name)?.delete()
+        if (!partial.renameTo(name)) {
+            partial.delete()
+            error("$name couldn't be saved in the ROM folder.")
+        }
+    }
+
     companion object {
         /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
         internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {
@@ -142,10 +161,16 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
 }
 
 /** A [DocumentFile] as the ROM search reads it: one that can't be asked about is neither a file nor readable. */
-private class DocumentEntry(val document: DocumentFile) : RomFolderEntry<DocumentEntry> {
+private class DocumentEntry(val document: DocumentFile, private val resolver: ContentResolver) : RomFolderEntry<DocumentEntry> {
     override val name: String? get() = document.name
     override val isFile: Boolean get() = runCatching { document.isFile }.getOrDefault(false)
-    override fun entries(): List<DocumentEntry>? = runCatching { document.listFiles().map(::DocumentEntry) }.getOrNull()
+    override val size: Long get() = runCatching { document.length() }.getOrDefault(0L)
+    override fun sha256(): String? = runCatching { resolver.openInputStream(document.uri)?.use { RomCatalog.sha256(it) } }.getOrNull()
+    override fun copyTo(target: File, maxBytes: Long): Boolean = runCatching {
+        resolver.openInputStream(document.uri)?.use { input -> target.outputStream().use { RomRepository.copyAtMost(input, it, maxBytes) } }
+    }.getOrNull() == true
+    override fun entries(): List<DocumentEntry>? =
+        runCatching { document.listFiles().map { DocumentEntry(it, resolver) } }.getOrNull()
 }
 
 /** The ROM folder opened but has no ROM files; the earlier copies are kept. */

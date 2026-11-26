@@ -132,7 +132,7 @@ sealed interface WriteProtectResult {
 
 /** VIEW → BORDER: frames from now on show the screen's border, or only the screen. */
 fun interface BorderPort {
-    fun show(on: Boolean)
+    fun show(on: Boolean): SettingResult
 }
 
 /** The engine's CRT colour modes (`VideoMode`): VIEW → VIDEO. */
@@ -154,9 +154,16 @@ interface SoundCardSwitch {
     fun set(on: Boolean): Int
 }
 
-/** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run flat out and silent from now on, or at the speed. */
+/** SYS → FAST LOADING ([MachineModel.loadsFast]): loads run fast from now on, or at the machine's own speed. */
 fun interface FastLoadingPort {
-    fun set(on: Boolean)
+    fun set(on: Boolean): SettingResult
+}
+
+/** How a setting given to the running machine went ([FastLoadingPort], [BorderPort]). */
+sealed interface SettingResult {
+    data object Set : SettingResult
+    /** The machine goes on as it was, for the engine's [code] (its core refused, say): for the message. */
+    data class Failed(val code: Int) : SettingResult
 }
 
 /** START A PROGRAM's progress for the running boot. */

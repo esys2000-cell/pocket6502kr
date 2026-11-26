@@ -30,12 +30,14 @@ interface LibretroMachine {
      */
     val wiresControlPorts: Boolean get() = false
     /**
-     * VIEW → BORDER; null when the core has no border to hide. The core
-     * always draws its border, and hiding it crops each frame as the app
-     * reads it: changing a core's options during play can restart its
-     * machine, losing the game.
+     * VIEW → BORDER: how the core's border is hidden ([CoreBorder]); null
+     * when it has none to hide. The app crops each frame as it reads it,
+     * never the core: changing a core's options during play can restart its
+     * machine, and shows only once it draws again. Where the screen is
+     * fixed, the machine says ([ScreenBorder]); where each game opens its
+     * own, the core reports it frame by frame ([CoreReportsScreen]).
      */
-    val border: ScreenBorder?
+    val border: CoreBorder?
     /**
      * The slots each of the core's lights (libretro's LED numbers) is for:
      * a light shows on those of its slots with media in. Empty when the
@@ -43,14 +45,17 @@ interface LibretroMachine {
      */
     val lights: Map<Int, List<SlotId>>
     /**
-     * The core's lights that are on while it loads from media (a tape's,
-     * say): with SYS → FAST LOADING on, while one is, the machine runs as
-     * fast as the device goes, silent, so no one waits through a load at
-     * its own speed. Empty when none is a sure sign of loading; not empty
-     * when its models load fast
-     * ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
+     * The slot each of the core's drives is, by the number its drive heads
+     * have (pocket_libretro.h's POCKET_ENVIRONMENT_SET_DRIVE_HEADS, from 1):
+     * the drive pill shows where the head is. Empty when the core doesn't say.
      */
-    val loadingLights: Set<Int> get() = emptySet()
+    val heads: Map<Int, SlotId> get() = emptyMap()
+    /**
+     * How SYS → FAST LOADING speeds the core's loads, so no one waits through
+     * one at the machine's own speed; null when it can't. Not null when its
+     * models load fast ([com.rainbowdev.pocket.core.MachineModel.loadsFast]).
+     */
+    val fastLoading: CoreFastLoading? get() = null
     /**
      * The core's reset starts what's in the drives now
      * ([com.rainbowdev.pocket.core.Capabilities.resetStartsMedia]). When it
@@ -89,11 +94,11 @@ interface LibretroMachine {
     fun pixelAspect(model: MachineModel): Float
 
     /**
-     * The game [start] makes, any files it needs written in [folder] (empty,
-     * and the engine's own); or why it can't start (a ROM that isn't there).
-     * Its media are [coreFile]'s.
+     * The game [start] makes, any files it needs written in [folders]; or
+     * why it can't start (a ROM that isn't there). Its media are
+     * [coreFile]'s.
      */
-    fun game(start: EngineStart, folder: File): GamePlan
+    fun game(start: EngineStart, folders: CoreFolders): GamePlan
 
     /**
      * The file the core is given for the working copy [path] in [slot], at
@@ -132,6 +137,29 @@ data class CoreTapeDeck(val slot: SlotId, val formats: Set<String>) {
     fun takes(path: String): Boolean = Packing.diskName(path)?.let { fileExtension(it) in formats } == true
 }
 
+/** How a core's loads are sped up with SYS → FAST LOADING on ([LibretroMachine.fastLoading]). */
+sealed interface CoreFastLoading {
+    /**
+     * While one of the core's [lights] is on (a tape's, a drive's), a sure
+     * sign of a load, the host runs the machine as fast as the device goes,
+     * silent.
+     */
+    data class FlatOutWhileLit(val lights: Set<Int>) : CoreFastLoading
+
+    /**
+     * The core's own fast media: [on] while FAST LOADING is, else [off] (the
+     * same options), taken during play. The machine keeps its own speed, so
+     * a game that runs its drive during play isn't sped up with it.
+     */
+    data class ByOptions(val on: Map<String, String>, val off: Map<String, String>) : CoreFastLoading {
+        init {
+            require(on.keys == off.keys) { "on and off set the same options" }
+        }
+
+        fun options(fast: Boolean): Map<String, String> = if (fast) on else off
+    }
+}
+
 /** How a core shows a machine's colour modes ([LibretroMachine.videoModes]): by its options, which it takes during play. */
 fun interface CoreVideoModes {
     /** The core options that show [mode], one of [model]'s ([MachineModel.videoModes]); every mode sets the same ones. */
@@ -149,14 +177,48 @@ fun interface CoreMemory {
     fun read(space: String, address: Long, size: Int): ByteArray?
 }
 
-/** Where the screen is inside the border of a core's frame. */
-fun interface ScreenBorder {
+/**
+ * The folders a start's files go in: [game], emptied for each start and the
+ * engine's own, for what the start writes; and [saves], the core's save
+ * folder, kept from start to start, where the core keeps its saves and
+ * reads what the start leaves there for it.
+ */
+data class CoreFolders(val game: File, val saves: File)
+
+/** How VIEW → BORDER hides a core's border ([LibretroMachine.border]). */
+sealed interface CoreBorder
+
+/** The host crops it: where the screen is inside the border of the core's frame. */
+fun interface ScreenBorder : CoreBorder {
     /** What hiding the border cuts off each edge of [model]'s frame ([LibretroMachine.frameSize]). */
     fun crop(model: MachineModel): FrameCrop
 }
 
-/** What a frame loses off each edge when it's read, in pixels (frame_buffer.h's fb_crop). */
-data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+/**
+ * The host crops it, to where the core reports its screen is in each frame
+ * (pocket_libretro.h's screen window: an Amiga's display window, which each
+ * game opens as it likes), so frames change size from screen to screen.
+ * The core always hands over its whole frame ([LibretroMachine.frameSize]),
+ * so VIEW → BORDER changes nothing in it, and shows at once. The picture
+ * area keeps the model's [hiddenScreen] shape whatever the screens are,
+ * each frame fitting inside it by its own.
+ */
+class CoreReportsScreen(private val screen: (MachineModel) -> FrameSize) : CoreBorder {
+    /** [model]'s standard screen: the picture area's size with the border hidden. */
+    fun hiddenScreen(model: MachineModel): FrameSize = screen(model)
+}
+
+/** Where a drive's head is: its [track], in its machine's numbering, and its [side] on a two-sided drive (0 or 1), else null. */
+data class DriveHead(val track: Int, val side: Int?)
+
+/** What a frame is cut to when it's read (frame_buffer.h's fb_crop). */
+sealed interface FrameCut {
+    /** All but the machine's screen, as the core reported it for that frame ([CoreReportsScreen]); the whole frame when it didn't. */
+    data object ToScreen : FrameCut
+}
+
+/** What a frame loses off each edge when it's read, in pixels. */
+data class FrameCrop(val left: Int, val top: Int, val right: Int, val bottom: Int) : FrameCut {
     /** What's left of a [whole] frame. */
     fun of(whole: FrameSize) = FrameSize(whole.width - left - right, whole.height - top - bottom)
 

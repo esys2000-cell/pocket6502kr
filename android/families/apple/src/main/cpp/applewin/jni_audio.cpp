@@ -1,101 +1,37 @@
-// Sound: the DirectSound-style buffers AppleWin writes, the AAudio stream that plays them, mute and volumes.
+// Sound: the DirectSound-style buffers AppleWin writes, the phone's sound stream that plays them, mute and volumes.
 #include "jni_internal.h"
 #include "android_sound_buffer.h"
+#include "sound_stream.h"
 
 using namespace pocket6502;
 
 namespace {
 
-std::mutex gAudioStreamMutex;
-std::vector<std::weak_ptr<AndroidSoundBuffer>> gAudioBuffers;
-AAudioStream *gAudioStream = nullptr;
-std::atomic<bool> gAudioRestartPending{false};
+// The phone's sound stream (sound_stream.h), opened with the first sound
+// buffer and closed by stopAudio; it goes on by itself through the phone's
+// output changing. Under gSoundStreamMutex.
+std::mutex gSoundStreamMutex;
+sound_stream *gSoundStream = nullptr;
 
-aaudio_data_callback_result_t audioCallback(
-    AAudioStream *stream, void *, void *audioData, int32_t numFrames) {
-    auto *output = static_cast<int16_t *>(audioData);
-    const int32_t channels = AAudioStream_getChannelCount(stream);
-    const int32_t sampleRate = AAudioStream_getSampleRate(stream);
-    std::fill(output, output + numFrames * channels, 0);
-    if (gAudioMuted.load(std::memory_order_relaxed)) {
-        return AAUDIO_CALLBACK_RESULT_CONTINUE;
-    }
+// AppleWin's live sound buffers. Under gAudioMutex.
+std::vector<std::weak_ptr<AndroidSoundBuffer>> gAudioBuffers;
+
+constexpr int kChannels = 2;
+
+// The audio thread: every live buffer of AppleWin's (speaker, Mockingboard),
+// mixed; silence while muted.
+void mixBuffers(void *, int16_t *output, int32_t frames) {
+    std::fill(output, output + frames * kChannels, 0);
+    if (gAudioMuted.load(std::memory_order_relaxed)) return;
 
     std::lock_guard<std::mutex> lock(gAudioMutex);
     for (auto it = gAudioBuffers.begin(); it != gAudioBuffers.end();) {
         if (auto buffer = it->lock()) {
-            buffer->mixInto(output, numFrames, sampleRate, channels);
+            buffer->mixInto(output, frames, SPKR_SAMPLE_RATE, kChannels);
             ++it;
         } else {
             it = gAudioBuffers.erase(it);
         }
-    }
-    return AAUDIO_CALLBACK_RESULT_CONTINUE;
-}
-
-void startAudioLocked();
-
-void audioErrorCallback(AAudioStream *stream, void *, aaudio_result_t error) {
-    LOGW("AAudio error: %s (state=%d)",
-         AAudio_convertResultToText(error),
-         stream ? AAudioStream_getState(stream) : -1);
-    bool expected = false;
-    if (!gAudioRestartPending.compare_exchange_strong(expected, true)) {
-        return;
-    }
-    // Must not close/reopen on the error-callback thread (deadlock risk).
-    std::thread([] {
-        std::lock_guard<std::mutex> lock(gAudioStreamMutex);
-        if (gAudioStream) {
-            AAudioStream_requestStop(gAudioStream);
-            AAudioStream_close(gAudioStream);
-            gAudioStream = nullptr;
-        }
-        startAudioLocked();
-        gAudioRestartPending.store(false);
-    }).detach();
-}
-
-void startAudioLocked() {
-    if (gAudioStream) {
-        const aaudio_stream_state_t state = AAudioStream_getState(gAudioStream);
-        if (state == AAUDIO_STREAM_STATE_STARTED ||
-            state == AAUDIO_STREAM_STATE_STARTING) {
-            return;
-        }
-        // Stream exists but is stopped/disconnected — recreate.
-        AAudioStream_close(gAudioStream);
-        gAudioStream = nullptr;
-    }
-
-    AAudioStreamBuilder *builder = nullptr;
-    if (AAudio_createStreamBuilder(&builder) != AAUDIO_OK) {
-        LOGE("Unable to create AAudio stream builder");
-        return;
-    }
-
-    AAudioStreamBuilder_setDirection(builder, AAUDIO_DIRECTION_OUTPUT);
-    AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_I16);
-    AAudioStreamBuilder_setSampleRate(builder, SPKR_SAMPLE_RATE);
-    AAudioStreamBuilder_setChannelCount(builder, 2);
-    AAudioStreamBuilder_setSharingMode(builder, AAUDIO_SHARING_MODE_SHARED);
-    AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-    AAudioStreamBuilder_setDataCallback(builder, audioCallback, nullptr);
-    AAudioStreamBuilder_setErrorCallback(builder, audioErrorCallback, nullptr);
-
-    const aaudio_result_t openResult = AAudioStreamBuilder_openStream(builder, &gAudioStream);
-    AAudioStreamBuilder_delete(builder);
-    if (openResult != AAUDIO_OK) {
-        LOGE("Unable to open AAudio stream: %s", AAudio_convertResultToText(openResult));
-        gAudioStream = nullptr;
-        return;
-    }
-
-    const aaudio_result_t startResult = AAudioStream_requestStart(gAudioStream);
-    if (startResult != AAUDIO_OK) {
-        LOGE("Unable to start AAudio stream: %s", AAudio_convertResultToText(startResult));
-        AAudioStream_close(gAudioStream);
-        gAudioStream = nullptr;
     }
 }
 
@@ -120,17 +56,15 @@ uint32_t percentToUserVolume(int percent, uint32_t volumeMax) {
 }
 
 void startAudio() {
-    std::lock_guard<std::mutex> lock(gAudioStreamMutex);
-    startAudioLocked();
+    std::lock_guard<std::mutex> lock(gSoundStreamMutex);
+    if (!gSoundStream) gSoundStream = sound_stream_open("AppleWin", SPKR_SAMPLE_RATE, mixBuffers, nullptr);
+    if (gSoundStream) sound_stream_play(gSoundStream);
 }
 
 void stopAudio() {
-    std::lock_guard<std::mutex> lock(gAudioStreamMutex);
-    if (gAudioStream) {
-        AAudioStream_requestStop(gAudioStream);
-        AAudioStream_close(gAudioStream);
-        gAudioStream = nullptr;
-    }
+    std::lock_guard<std::mutex> lock(gSoundStreamMutex);
+    sound_stream_close(gSoundStream);
+    gSoundStream = nullptr;
     std::lock_guard<std::mutex> bufferLock(gAudioMutex);
     gAudioBuffers.clear();
 }

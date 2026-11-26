@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.atari
 
 import com.rainbowdev.pocket.roms.RomCatalog
 import com.rainbowdev.pocket.roms.RomKind
+import com.rainbowdev.pocket.roms.RomMatch
 import com.rainbowdev.pocket.roms.RomNeed
 import com.rainbowdev.pocket.roms.RomSpec
 
@@ -16,33 +17,28 @@ import com.rainbowdev.pocket.roms.RomSpec
  * choice) or the AltirraOS built in (their stand-in).
  */
 object AtariRoms {
-    private val ORIGINALS = setOf(AtariModel.ORIGINAL_800, AtariModel.ORIGINAL_800_NTSC)
-    private val XL_XE = setOf(AtariModel.XL_800, AtariModel.XL_800_NTSC, AtariModel.XE_130, AtariModel.XE_130_NTSC)
+    private val ORIGINALS = AtariModel.on(AtariCoreModel.ORIGINAL_800)
+    private val XL_XE = AtariModel.on(AtariCoreModel.XL_800) + AtariModel.on(AtariCoreModel.XE_130)
     private val OS = RomNeed.Optional(AtariOs.ALTIRRA)
 
     val OS_B = RomSpec(
-        canonicalName = "ATARIOSB.ROM", size = 10_240,
-        sha256 = "63973d5e86b1ae5b6fca5b119a7f7589e817e19acc3ca54e54462c9dfb619e73",
+        canonicalName = "ATARIOSB.ROM", match = RomMatch.image(10_240, "63973d5e86b1ae5b6fca5b119a7f7589e817e19acc3ca54e54462c9dfb619e73"),
         models = ORIGINALS, usage = "400/800 · OS B", kind = RomKind.MACHINE, need = OS, choice = AtariOs.ATARI
     )
     val OS_A_PAL = RomSpec(
-        canonicalName = "ATARIOSA.ROM", size = 10_240,
-        sha256 = "eac2e609e9d1f4bbb37081182604502d9d9bdf4112103fd7ab53b99d46a6c61c",
+        canonicalName = "ATARIOSA.ROM", match = RomMatch.image(10_240, "eac2e609e9d1f4bbb37081182604502d9d9bdf4112103fd7ab53b99d46a6c61c"),
         models = ORIGINALS, usage = "400/800 · OS A PAL", kind = RomKind.MACHINE, need = OS, choice = AtariOs.ATARI
     )
     val XL_OS = RomSpec(
-        canonicalName = "ATARIXL.ROM", size = 16_384,
-        sha256 = "a77050b2d81db2d11eaa3dbafd8ec2531b478abcc3bcc4b0d846b634e885edb1",
+        canonicalName = "ATARIXL.ROM", match = RomMatch.image(16_384, "a77050b2d81db2d11eaa3dbafd8ec2531b478abcc3bcc4b0d846b634e885edb1"),
         models = XL_XE, usage = "800XL · OS REV 2", kind = RomKind.MACHINE, need = OS, choice = AtariOs.ATARI
     )
     val XE_OS = RomSpec(
-        canonicalName = "ATARIXE.ROM", size = 16_384,
-        sha256 = "942b8038a8b88f4914bd624ce107835058ddaa7c85ce9d431c667e5813ff4ffb",
+        canonicalName = "ATARIXE.ROM", match = RomMatch.image(16_384, "942b8038a8b88f4914bd624ce107835058ddaa7c85ce9d431c667e5813ff4ffb"),
         models = XL_XE, usage = "130XE · OS REV 3", kind = RomKind.MACHINE, need = OS, choice = AtariOs.ATARI
     )
     val BASIC = RomSpec(
-        canonicalName = "ATARIBAS.ROM", size = 8_192,
-        sha256 = "4988cb41121921f997ab17a59dd1909fece9273699eba0c6fbaafae104aa27b0",
+        canonicalName = "ATARIBAS.ROM", match = RomMatch.image(8_192, "4988cb41121921f997ab17a59dd1909fece9273699eba0c6fbaafae104aa27b0"),
         models = AtariModel.entries.toSet(), usage = "BASIC REV C", kind = RomKind.MACHINE, need = RomNeed.Optional("ALTIRRA BASIC")
     )
 

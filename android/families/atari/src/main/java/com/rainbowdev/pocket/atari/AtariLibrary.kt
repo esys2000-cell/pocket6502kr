@@ -6,7 +6,6 @@ import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.media.ArchiveDiskNaming
 import com.rainbowdev.pocket.media.ArchiveWords
 import java.io.InputStream
-import java.nio.channels.FileChannel
 
 /**
  * The Atari's library ([GameRules]): every game is in the one group. Files
@@ -26,10 +25,6 @@ object AtariLibrary {
         override fun groupNamed(machine: String): ModelGroup? = null
 
         override fun group(id: String) = AtariModel.CATALOG.groups.firstOrNull { it.id == id }
-
-        override fun groupBySize(fileName: String, size: Long): ModelGroup? = null
-
-        override fun groupByContents(fileName: String, channel: FileChannel): ModelGroup? = null
 
 
         override fun startProblem(fileName: String, open: () -> InputStream): String? =

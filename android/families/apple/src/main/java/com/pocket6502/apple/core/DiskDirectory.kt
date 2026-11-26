@@ -6,7 +6,7 @@ import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.library.ProgramSuggestion
 
 /**
- * The file names on a disk image, for PROGRAMS ON DISK suggestions
+ * The file names on a disk image, for PROGRAMS suggestions
  * (DISK_BROWSER_DESIGN.md section 5): DOS 3.3 catalogs and ProDOS
  * directories, subdirectories included. Reads the bytes only; nothing is
  * decided from them. Only 5.25" floppy images (140 KB of sectors): hard

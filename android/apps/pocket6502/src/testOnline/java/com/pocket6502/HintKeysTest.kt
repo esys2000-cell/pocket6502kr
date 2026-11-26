@@ -129,7 +129,14 @@ class HintKeysTest {
             // 2026-11 (feat/atari-family): the game page's MODEL/ROM line, for every machine
             "page_starts_on",
             // 2026-11 (feat/atarimania-library): a strip joystick's ⚙
-            "editor_joystick_gear"
+            "editor_joystick_gear",
+            // 2026-11-24 (feat/apple-catalog-models): the game page's box, SYS and AUTO explained, ROM in it
+            "page_starts_on_sys_auto",
+            // 2026-11-24 (feat/amiga-family): the Amiga's texts for the shared hints, and its unplugged joystick
+            "words_layer_key.amiga", "words_lists.amiga", "strip_touchpad.amiga", "mouse_on_picture.amiga",
+            "dialog_paste_long_line.amiga", "amiga_joystick_unplugged",
+            // 2026-11-25 (feat/next-release): the line under ▶ BOOT, AUTO explained without SYS
+            "page_boot_starts_on"
         )
 
         /** Keys of hints that were removed: never to be used again. Only ever added to. */
@@ -143,7 +150,13 @@ class HintKeysTest {
             // 2026-11-22: ROM SETUP's HELP hint is one text for every machine, under the bare key
             "rom_help.c64", "rom_help.atari",
             // 2026-11-22: the ROM choice hints are shared, for any machine with ROMs to choose from
-            "page_iigs_rom", "rom_iigs_two"
+            "page_iigs_rom", "rom_iigs_two",
+            // 2026-11-24 (feat/apple-catalog-models): the box's two hints are one, which explains SYS and AUTO
+            "page_starts_on", "page_rom_choice",
+            // 2026-11-25: MORE THAN ONE MACHINE (on test builds only): the STARTS ON box keeps one hint
+            "page_machine_choice",
+            // 2026-11-25 (feat/next-release): the box's SYS and AUTO hint, now the line under ▶ BOOT's
+            "page_starts_on_sys_auto"
         )
     }
 }

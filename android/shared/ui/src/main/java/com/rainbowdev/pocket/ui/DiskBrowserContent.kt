@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.rainbowdev.pocket.core.FamilyStart
+import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintCover
@@ -24,7 +25,7 @@ import com.rainbowdev.pocket.library.GameLibraryPane
 import com.rainbowdev.pocket.library.LibraryActions
 import com.rainbowdev.pocket.library.LibraryGame
 import com.rainbowdev.pocket.library.ListEditing
-import com.rainbowdev.pocket.library.ProgramsOnDiskScreen
+import com.rainbowdev.pocket.library.ProgramsScreen
 import com.rainbowdev.pocket.media.DriveContents
 import com.rainbowdev.pocket.media.target
 import com.rainbowdev.pocket.roms.RomCatalog
@@ -47,27 +48,24 @@ fun DiskBrowserContent(
     val targetDrive = drives.target(browser.targetDrive)
     val choosing = browser.choosing
     // The list shows every machine's files; a tap on one this model can't use says why (FileTap).
-    var notForThisModel by remember { mutableStateOf<String?>(null) }
+    var refused by remember { mutableStateOf<FileTap.Refused?>(null) }
     DisposableEffect(Unit) { onDispose { browser.released() } }
-    // PROGRAMS ON DISK covers the whole browser (drive panel too), sliding down
+    // PROGRAMS covers the whole browser (drive panel too), sliding down
     // from the top like the app's other screens.
     var editingPrograms by remember { mutableStateOf<LibraryGame?>(null) }
     val scope = rememberCoroutineScope()
-    fun boot(game: LibraryGame, uri: android.net.Uri, name: String, path: List<String>, start: FamilyStart?) {
+    fun boot(game: LibraryGame, machine: ModelGroup, uri: android.net.Uri, name: String, path: List<String>, start: FamilyStart?) {
         // Keep only drives holding disks of this same game.
         val names = game.presentDisks.map { it.fileName }.toSet()
         val keep = buildSet {
             emulator.slots.forEach { if (emuState.drives.diskIn(it.id) in names) add(it.id) }
         }
         scope.launch {
-            // A card the catalog doesn't know may be for another machine (a
-            // IIgs game): usually already checked when its page opened.
-            val group = browser.library.groupOf(game)
             emulator.bootActions.bootGame(GameBoot(
                 uri = uri.toString(), name = name, folderPath = path.joinToString("/"),
                 keepDrives = keep,
                 title = game.fullTitle, gameDisks = game.disks.map { it.fileName }.toSet(),
-                group = group, model = game.model,
+                groups = game.machine.autoGroupsWith(machine), model = game.model,
                 catalogModel = game.catalogModelOf(browser.library.models, emuState.machine.lastModels),
                 familyStart = start, romChoice = game.romChoiceFor(name), disk = game.diskIn(name)
             ))
@@ -85,17 +83,20 @@ fun DiskBrowserContent(
         list = DiskFileList(
             subfolders = listing?.subfolders.orEmpty(),
             files = listing?.files.orEmpty(),
+            playable = { doc -> listing?.playable(doc.name) != false },
             canGoBack = listing?.place?.hasParent == true,
             onOpenFile = { doc ->
                 // The row is the listing's: its folder gives the disk's path.
                 val path = listing?.pathOf(doc.name)
-                if (choosing != null) {
+                if (listing?.playable(doc.name) == false) {
+                    refused = FileTap.notPlayable(doc.name)
+                } else if (choosing != null) {
                     choosing.onChosen(Uri.parse(doc.uri), doc.name, path)
                     browser.finishChoosing()
                 } else {
                     when (val tap = FileTap.of(doc.name, emuState.machine.model, emulator.slot(targetDrive), emulator.machines::makersTaking)) {
                         is FileTap.Insert -> emulator.loadDiskFromUri(Uri.parse(doc.uri), doc.name, tap.slot.id, path)
-                        is FileTap.NotForThisModel -> notForThisModel = tap.message
+                        is FileTap.Refused -> refused = tap
                     }
                 }
             },
@@ -151,14 +152,13 @@ fun DiskBrowserContent(
                         emulator.loadDiskFromUri(uri, name, drive, path.joinToString("/"))
                     },
                     onEject = { drive -> emulator.ejectDrive(drive) },
-                    onBoot = { game, uri, name, path -> boot(game, uri, name, path, null) },
+                    onBoot = { game, machine, uri, name, path -> boot(game, machine, uri, name, path, null) },
                     lastModels = { emuState.machine.lastModels },
-                    onStartProgram = { game, uri, name, path, target -> boot(game, uri, name, path, target) },
+                    onStartProgram = { game, machine, uri, name, path, target -> boot(game, machine, uri, name, path, target) },
                     onShowSaves = { game -> onShowSaves(game.presentDisks.map { it.fileName }.toSet()) },
                     onEditPrograms = { game -> editingPrograms = game },
                     onShowList = onShowList,
-                    onDismiss = { browser.close() },
-                    onDrumStep = emulator.haptics::dialTick
+                    onDismiss = { browser.close() }
                 ),
                 modifier = modifier
             )
@@ -172,12 +172,12 @@ fun DiskBrowserContent(
         key(game.id) {
             // Covers the title page, whose buttons stay tagged under it.
             HintCover {
-                ProgramsOnDiskScreen(game, browser.library, onDone = { editingPrograms = null })
+                ProgramsScreen(game, browser.library, onDone = { editingPrograms = null })
             }
         }
     }
-    notForThisModel?.let { message ->
-        NoticeDialog(title = FileTap.NOT_FOR_THIS_MODEL, message = message, onDismiss = { notForThisModel = null })
+    refused?.let { tap ->
+        NoticeDialog(title = tap.title, message = tap.message, onDismiss = { refused = null })
     }
     }
 }

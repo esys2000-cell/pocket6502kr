@@ -28,28 +28,62 @@ class ModelCatalogTest {
         assertEquals(OrbModel.entries.map { it.keyboard }.distinct(), orb.keyboards.all)
     }
 
+    /** A card's pick is any model of its family (the card checked its drives); AUTO picks among [LastModels.auto]'s groups. */
     @Test
-    fun aGamesGroupOffersItsModelsAndItsOwnChoiceWinsOverTheGroups() {
+    fun aGamesCardPickOfItsFamilyWins() {
         assertEquals(OrbModel.entries.filter { it.group == OrbModel.MARK_GROUP }, orb.modelsOf(OrbModel.MARK_GROUP))
         assertEquals(listOf<MachineModel>(OrbModel.GRAND), orb.modelsOf(OrbModel.GRAND_GROUP))
         val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
-        assertEquals("SYS: the group's", OrbModel.DEFAULT, last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Default))
-        assertEquals(OrbModel.MARK_III, last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Own(OrbModel.MARK_III)))
-        assertEquals("a model of another group isn't the game's", OrbModel.DEFAULT,
-            last.forGame(OrbModel.MARK_GROUP, own = GameChoice.Own(OrbModel.GRAND)))
+        assertEquals("AUTO: the family's last used", OrbModel.DEFAULT, last.forGame(marks, own = GameChoice.Default))
+        assertEquals(OrbModel.MARK_III, last.forGame(marks, own = GameChoice.Own(OrbModel.MARK_III)))
+        assertEquals("the Grand: AUTO wouldn't pick it, but the card did", OrbModel.GRAND, last.forGame(marks, own = GameChoice.Own(OrbModel.GRAND)))
+        assertEquals("another family's model isn't the game's", OrbModel.DEFAULT, last.forGame(marks, own = GameChoice.Own(KitModel.ONE)))
+    }
+
+    /** The family remembers one model, the Grand included, as the Apple II's does its IIgs. */
+    @Test
+    fun theFamilysLastUsedIsAnyOfItsModelsAndStartsTheGamesItsDrivesTake() {
+        val grandLast = LastModels.of(orb, kept = { OrbModel.GRAND.storedId }, current = null)
+        assertEquals("the Grand is the family's", OrbModel.GRAND, grandLast.forFamily(OrbModel.FAMILY))
+        assertEquals("a game both take starts on the Grand", OrbModel.GRAND, grandLast.forGame(both, GameChoice.Default))
+        assertEquals("one only the Marks take starts on the Marks' default", orb.defaultOf(OrbModel.MARK_GROUP),
+            grandLast.forGame(marks, GameChoice.Default))
     }
 
     @Test
     fun aGamesCatalogModelStartsItUnlessItsOwnIsChosen() {
         val last = LastModels.of(orb, kept = { null }, current = OrbModel.DEFAULT.storedId)
-        val catalog = orb.catalogModel(OrbModel.MARK_III.catalogName, last.forGame(OrbModel.MARK_GROUP))
+        val catalog = orb.catalogModel(OrbModel.MARK_III.catalogName, last.forFamily(OrbModel.FAMILY))
         assertEquals("a catalog name is its model's", OrbModel.MARK_III, catalog)
-        assertEquals("the catalog's over SYS", OrbModel.MARK_III, last.forGame(OrbModel.MARK_GROUP, GameChoice.Default, catalog))
+        assertEquals("the catalog's over the family's", OrbModel.MARK_III, last.forGame(marks, GameChoice.Default, catalog))
         assertEquals("the player's own over the catalog's", OrbModel.MARK_I,
-            last.forGame(OrbModel.MARK_GROUP, GameChoice.Own(OrbModel.MARK_I), catalog))
-        assertEquals("another group's isn't the game's", OrbModel.DEFAULT,
-            last.forGame(OrbModel.MARK_GROUP, GameChoice.Default, OrbModel.GRAND))
+            last.forGame(marks, GameChoice.Own(OrbModel.MARK_I), catalog))
+        assertEquals("one whose drives don't take its disks isn't the game's", OrbModel.DEFAULT,
+            last.forGame(marks, GameChoice.Default, OrbModel.GRAND))
         assertEquals("a name no model has", null, orb.catalogModel("Mark IX", OrbModel.DEFAULT))
+    }
+
+    /** The catalog names a model of the game's family, whichever model the family last used. */
+    @Test
+    fun aCatalogModelIsFoundFromAnyModelOfTheFamily() {
+        assertEquals(OrbModel.MARK_III, orb.catalogModel(OrbModel.MARK_III.catalogName, OrbModel.GRAND))
+    }
+
+    private val marks = listOf(OrbModel.MARK_GROUP)
+    private val both = listOf(OrbModel.MARK_GROUP, OrbModel.GRAND_GROUP)
+
+    /** The app's catalog keeps each family's own default, not only the first family's (the Atari's 130XE, not its first model). */
+    @Test
+    fun aCombinedCatalogKeepsEachFamilysOwnDefault() {
+        val orbsDefaultNotFirst = ModelCatalog(listOf(OrbModel.MARK_I, OrbModel.MARK_III, OrbModel.GRAND), OrbModel.MARK_III,
+            OrbModel.CATALOG.keyboards.profileFormat)
+        val app = ModelCatalog.combined(listOf(KitModel.CATALOG, orbsDefaultNotFirst), KitModel.CATALOG.keyboards.profileFormat)
+        assertEquals("the first family's is the app's", KitModel.ONE, app.default)
+        assertEquals("the Orbs' own, though not their first", OrbModel.MARK_III, app.defaultOf(OrbModel.FAMILY))
+        assertEquals(OrbModel.MARK_III, app.defaultOf(OrbModel.MARK_GROUP))
+        assertEquals("a group without it: its first", OrbModel.GRAND, app.defaultOf(OrbModel.GRAND_GROUP))
+        assertEquals("AUTO falls back to it", OrbModel.MARK_III,
+            LastModels.of(app, kept = { null }, current = KitModel.ONE.storedId).forFamily(OrbModel.FAMILY))
     }
 
     @Test

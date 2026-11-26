@@ -44,7 +44,7 @@ class AtariDcmTest {
     }
 
     @Test
-    fun aDcmsDos2FilesAreListedForProgramsOnDisk() {
+    fun aDcmsDos2FilesAreListedForPrograms() {
         val listed = AtariDosPrograms.files("Pack.dcm", AtariPrograms.dcm(AtariPrograms.dosDisk(files)))
         assertEquals(listOf("HELLO.COM", "NOTES"), listed?.map { it.name })
         assertNotNull("HELLO.COM is a program", listed!!.first().startType)

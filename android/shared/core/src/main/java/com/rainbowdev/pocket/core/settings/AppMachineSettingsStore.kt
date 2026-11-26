@@ -7,7 +7,7 @@ import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MachineSettingsStore
 import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.ModelCatalog
-import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.PocketConstants
 import com.rainbowdev.pocket.core.VideoModeChoice
 import com.rainbowdev.pocket.core.VideoModes
@@ -19,7 +19,7 @@ import com.rainbowdev.pocket.core.VideoModes
  * | Setting | File | Key | Default |
  * |---|---|---|---|
  * | Model | input_system | machine_model (Pocket6502's `apple_model` before its settings step 6) | none: the catalog's default ([ModelCatalog.default]) |
- * | Each group's last model (what its games start on) | input_system | [ModelGroup.settingKey] (`apple_ii_model`) | [com.rainbowdev.pocket.core.LastModels.of] |
+ * | Each family's last model (what its games start on) | input_system | [ModelFamily.settingKey] (`c64_model`; Pocket6502's Apple II's was `apple_ii_model` before its settings step 7) | [com.rainbowdev.pocket.core.LastModels.of] |
  * | Video mode, for each set of modes | input_system | [VideoModes.settingKey] (`video_mode`, `video_mode_c64`) | [VideoModes.default] |
  * | Border | input_system | show_border | on |
  * | What's in each control port | input_system | `<ports' id>_control_port_<n>` (`c64_control_port_1`), [ControlPorts.stored]'s names | none: what the ports start with ([ControlPortHardware.default]) |
@@ -38,12 +38,12 @@ class AppMachineSettingsStore(context: Context, private val family: FamilySettin
 
     override fun setModel(model: MachineModel) = input.save { putInt(MODEL, model.storedId) }
 
-    /** Under the group's own key ([ModelGroup.settingKey]); the II / IIe group's is `apple_ii_model`. */
-    override fun lastModelId(group: ModelGroup): Int? =
-        group.settingKey?.let { key -> input.getInt(key, -1).takeIf { it >= 0 } }
+    /** Under the family's own key ([ModelFamily.settingKey]). */
+    override fun lastModelId(family: ModelFamily): Int? =
+        family.settingKey?.let { key -> input.getInt(key, -1).takeIf { it >= 0 } }
 
     override fun setLastModel(model: MachineModel) {
-        val key = model.group.settingKey ?: return
+        val key = model.group.family.settingKey ?: return
         input.save { putInt(key, model.storedId) }
     }
 

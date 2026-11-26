@@ -105,7 +105,7 @@ class KeyInputHandler(
     fun typesCapitals(now: KeyboardNow?): Boolean = when {
         now == null -> false
         now.unshiftedLetters == LetterCase.CAPITALS -> true
-        else -> keyboard().hasLowerCase && capsLockActive
+        else -> keyboard().let { it.hasLowerCase && it.actions.capsLock != null } && capsLockActive
     }
 
     /** This machine's keyboard has [action] (TAB, CAPS, ↑ … aren't on the II). */
@@ -179,12 +179,17 @@ class KeyInputHandler(
         get() = heldModifierTokens.values
             .filterTo(mutableSetOf()) { it == "LSHIFT" || it == "RSHIFT" }
 
-    /** The keys lit as down: every modifier held or locked (CTRL, ⇧, C=…), every locking key down, and CAPS while it's on. */
+    /**
+     * The keys lit as down: every modifier held or locked (CTRL, ⇧, C=…),
+     * every locking key down, and the app's CAPS LOCK key while it's on (none
+     * on a keyboard whose CAPS is the machine's own, [KeyActions.capsLock]).
+     * The keys the machine lights itself are [KeyboardNow.lit].
+     */
     val activeKeyboardActions: Set<String>
         get() = buildSet {
             addAll(heldModifierTokens.values)
             addAll(lockedKeys.keys)
-            if (capsLockActive) add("CAPS")
+            if (capsLockActive) keyboard().actions.capsLock?.let(::add)
         }
 
     /** The keys latched down ([lockedKeys]): a locking key down, a modifier locked. */
@@ -219,7 +224,8 @@ class KeyInputHandler(
             KeyActionBehavior.MomentaryModifier,
             KeyActionBehavior.Repeat,
             KeyActionBehavior.Character,
-            KeyActionBehavior.Key -> Unit
+            KeyActionBehavior.Key,
+            KeyActionBehavior.LitByMachine -> Unit
         }
         val modifiers = Modifiers(shift = activeShiftKeys.isNotEmpty(), ctrl = ctrlActive, capsLock = capsLockActive)
         val code = layout.encode(action, modifiers) ?: return

@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.GameChoice
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.Packing
 import com.rainbowdev.pocket.core.RomChoice
@@ -39,13 +40,15 @@ class GameLibrary(
     private val scope: CoroutineScope,
     /** The family's: which machine a game starts on, and its ROM choices. */
     val rules: GameRules,
+    /** Which machine each file is for: asks the families a file could be for (MEDIA_RECOGNITION_DESIGN.md). */
+    private val machines: FileMachines,
     /** The ROMs a game can be started on (the IIgs's, the Atari's OS): its page's ROM row. */
     val roms: RomChoices,
     /** The models a game can be started on: its page's MODEL row, its group's. */
     val models: ModelCatalog,
     /** The family's slots: where BOOT puts each card's disk ([LibraryGame.bootKind]). */
     private val slots: List<MediaSlot>,
-    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS ON DISK, START A PROGRAM). */
+    /** Every machine's disk readers: a game's are its own machine's ([MachineReaders.of]; PROGRAMS, START A PROGRAM). */
     val programs: MachineReaders,
     private val store: LibraryStore
 ) {
@@ -54,6 +57,9 @@ class GameLibrary(
 
     /** Reads which disk a zip holds: the first an app's drive takes. */
     private val unpack = DiskUnpack(slots.flatMapTo(HashSet()) { it.formats })
+
+    /** The largest disk any drive takes: as far as a packed file is unpacked to recognise it. */
+    private val largestDisk = slots.maxOf { it.maxBytes }
 
     /** A disk file of the folder, as listed. */
     data class FileRef(val name: String, val uri: Uri)
@@ -172,7 +178,7 @@ class GameLibrary(
     suspend fun setPicture(disks: DiskFolder, diskPath: String, save: suspend (java.io.File) -> Boolean): String {
         // Mid-game the browser is closed: load the catalog just for this, without keeping it.
         val cat = catalog ?: withContext(Dispatchers.IO) { DiskCatalog.load(context, rules.catalogAssets) }
-        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, roms, models, slots) }
+        val lookup = withContext(Dispatchers.IO) { GamePictures.find(disks, diskPath, cat, store, rules, machines, roms, models, slots) }
         return when (lookup) {
             is GamePictures.Lookup.Problem -> lookup.message
             is GamePictures.Lookup.Found -> {
@@ -234,6 +240,7 @@ class GameLibrary(
                 folderChanged = true
             }
             if (snapshot.missesSizes) fillMissingSizes(newFolder)
+            lookAtNewFiles(newFolder) { it.files.map { (name, _) -> name } }
         }
     }
 
@@ -241,7 +248,7 @@ class GameLibrary(
      * Gives the disks of [target]'s saved list that have no size theirs, from
      * one listing of the folder (BUILD's), and rebuilds the cards: disks whose
      * size says their machine (3.5" IIgs disks) get their badge without an
-     * UPDATE. The sizes' one use is [LibraryStore.Snapshot.diskGroups].
+     * UPDATE, once they're looked at again at their size.
      */
     private suspend fun fillMissingSizes(target: DiskPlace) {
         val listed = withContext(Dispatchers.IO) {
@@ -286,19 +293,19 @@ class GameLibrary(
                 treeUri = target.disks.treeUri,
                 path = target.path,
                 sizes = sizes,
-                groupChecks = before?.checksStillValid(sizes).orEmpty(),
+                recognitions = before?.recognitionsStillValid(sizes).orEmpty(),
                 zipDisks = zipDisks
-            )
+            ).let { listed -> withContext(Dispatchers.IO) { recognized(target, listed, listed.files.map { it.first }) } }
             progress = 0 to disks.size
             val cat = catalog()
-            val diskGroups = snapshot.diskGroups(rules)
+            val folderFiles = snapshot.folderFiles(machines, rules)
             // Cards appear as they're ready: group in slices, growing the shown list.
             val names = disks.map { it.name }
             val slice = 400
             var done = 0
             while (done < names.size && folder == target) {
                 done = minOf(names.size, done + slice)
-                val partial = withContext(Dispatchers.Default) { cards(snapshot, cat, edits, names.take(done), diskGroups) }
+                val partial = withContext(Dispatchers.Default) { cards(snapshot, cat, edits, names.take(done), folderFiles) }
                 showBuilt(target, snapshot, partial, edits, Status.BUILDING)
                 progress = done to names.size
             }
@@ -342,13 +349,11 @@ class GameLibrary(
                 val have = snapshot.files.mapTo(HashSet()) { it.first }
                 val new = disks.filter { (name, _) -> name !in have }.distinctBy { it.first }
                 if (new.isEmpty()) return@launch
-                val updated = snapshot.copy(
-                    files = snapshot.files + new,
-                    folderModified = withContext(Dispatchers.IO) {
-                        target.disks.lastModified(target.documentId)
-                    }
-                )
-                withContext(Dispatchers.IO) { store.saveSnapshot(target.libraryKey, updated) }
+                val updated = withContext(Dispatchers.IO) {
+                    val listed = snapshot.copy(files = snapshot.files + new, folderModified = target.disks.lastModified(target.documentId))
+                    // A few files just saved: recognised now, so their cards show their machine at once.
+                    recognized(target, listed, new.map { it.first }).also { store.saveSnapshot(target.libraryKey, it) }
+                }
                 updated
             }
             remakeCards(target, updated)
@@ -367,76 +372,63 @@ class GameLibrary(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { editFolder(saved.folder.libraryKey) { it.withDownload(saved, card) } }
     }
 
-    fun rename(game: LibraryGame, title: String?) {
-        val key = settledFolder?.libraryKey ?: return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            val renames = e.renames.toMutableMap()
-            if (title.isNullOrBlank()) renames.remove(id) else renames[id] = title.trim()
-            e.copy(renames = renames)
-        }
-    }
+    /** RENAME: [game]'s title from now on, or the catalog's or its files' again (blank). */
+    fun rename(game: LibraryGame, title: String?) =
+        editCard(game) { it.copy(name = title?.trim()?.ifEmpty { null }) }
 
     /**
-     * PROGRAMS ON DISK: [programs] is the user's list (one program or none makes
+     * PROGRAMS: [programs] is the user's list (one program or none makes
      * it a single title); null brings back the catalog's list.
      */
     fun setPrograms(game: LibraryGame, programs: List<String>?, starts: Map<String, StartFile> = starts(game)) {
-        val key = settledFolder?.libraryKey ?: return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            val clean = programs?.let(LibraryEdits::cleanPrograms)
-            // A start belongs to a title on the card: the user's list, else the catalog's.
-            val kept = (clean ?: catalogPrograms(game)).toSet()
-            val keptStarts = starts.filterKeys { it in kept }
-            e.copy(
-                programs = if (clean == null) e.programs - id else e.programs + (id to clean),
-                starts = if (keptStarts.isEmpty()) e.starts - id else e.starts + (id to keptStarts)
-            )
-        }
+        val clean = programs?.let(LibraryEdits::cleanPrograms)
+        // A start belongs to a title on the card: the user's list, else the catalog's.
+        val kept = (clean ?: catalogPrograms(game)).toSet()
+        editCard(game) { it.copy(programs = clean, starts = starts.filterKeys { title -> title in kept }) }
     }
 
     /** START A PROGRAM: the files saved for [game]'s programs (program → file). */
-    fun starts(game: LibraryGame): Map<String, StartFile> = edits.starts[game.id].orEmpty()
+    fun starts(game: LibraryGame): Map<String, StartFile> = edits.of(game.id).starts
 
     /**
      * Makes [fileName] the disk BOOT starts for [game] (★ BOOT on its row, or
      * the answer when BOOT asked). The disk BOOT starts anyway keeps no edit.
      */
     fun setBoot(game: LibraryGame, fileName: String) {
-        val key = settledFolder?.libraryKey ?: return
-        val pick = game.bootPick(fileName)
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            if (pick == null) e.copy(boots = e.boots - id)
-            else e.copy(boots = e.boots + (id to pick.lowercase()))
-        }
+        val pick = game.bootPick(fileName)?.lowercase()
+        editCard(game) { it.copy(boot = pick) }
     }
 
-    /** ROM on a game's page: the ROM BOOT starts [game] on from now on, or AUTO (no edit kept). */
+    /** ROM in BOOT STARTS IT ON: the ROM BOOT starts [game] on from now on ([StartsOnPicks.rom]). */
     fun setRomChoice(game: LibraryGame, rom: GameChoice<RomChoice>) {
-        val key = settledFolder?.libraryKey ?: return
-        val choices = roms.choicesFor(game.group)
-        if (choices.isEmpty() || (rom is GameChoice.Own && rom.value !in choices)) return
-        edit { e0 ->
-            val (e, id) = pinned(e0, game, key)
-            e.copy(roms = when (rom) {
-                GameChoice.Default -> e.roms - id
-                is GameChoice.Own -> e.roms + (id to rom.value.label)
-            })
-        }
+        editCard(game, StartsOnPicks.rom(game, rom, roms) ?: return)
     }
 
-    /** MODEL on a game's page: the model BOOT starts [game] on from now on, one of its group's, or SYS (no edit kept). */
+    /** MODEL in BOOT STARTS IT ON: the model BOOT starts [game] on from now on ([StartsOnPicks.model]). */
     fun setModel(game: LibraryGame, model: GameChoice<MachineModel>) {
+        editCard(game, StartsOnPicks.model(game, model) ?: return)
+    }
+
+    /** FAMILY in BOOT STARTS IT ON, for files of more than one family ([StartsOnPicks.family]). */
+    fun setFamily(game: LibraryGame, family: GameChoice<ModelFamily>) {
+        editCard(game, StartsOnPicks.family(game, family) ?: return)
+    }
+
+    /**
+     * The answer when BOOT asked (MR-c): the machine BOOT starts [game] on
+     * from now on, one its disks could be.
+     */
+    fun setMachine(game: LibraryGame, machine: ModelGroup) {
+        if (machine !in game.machine.candidates) return
+        editCard(game) { it.copy(machine = machine.id) }
+    }
+
+    /** Changes [game]'s choices, its card given a saved id first ([pinned]) so they stay its own. */
+    private fun editCard(game: LibraryGame, change: CardChange) {
         val key = settledFolder?.libraryKey ?: return
-        if (model is GameChoice.Own && model.value !in models.modelsOf(game.group)) return
         edit { e0 ->
             val (e, id) = pinned(e0, game, key)
-            e.copy(models = when (model) {
-                GameChoice.Default -> e.models - id
-                is GameChoice.Own -> e.models + (id to model.value.storedId)
-            })
+            e.withCard(id, change)
         }
     }
 
@@ -444,7 +436,7 @@ class GameLibrary(
     fun catalogPrograms(game: LibraryGame): List<String> =
         catalog?.games?.get(game.id)?.contains.orEmpty()
 
-    /** The folder's file [fileName], for reading the disk (PROGRAMS ON DISK). */
+    /** The folder's file [fileName], for reading the disk (PROGRAMS). */
     fun fileUri(fileName: String): Uri? = files[fileName]?.uri
 
     /**
@@ -454,7 +446,7 @@ class GameLibrary(
      * [ProgramReader.maxBytes] are read, so a hard disk never is.
      */
     fun readFiles(game: LibraryGame, fileName: String): List<DiskFile>? {
-        val reader = programs.of(game.group).forDisk(fileName) ?: return null
+        val reader = game.group?.let(programs::of)?.forDisk(fileName) ?: return null
         val uri = fileUri(fileName) ?: return null
         return runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
@@ -562,57 +554,72 @@ class GameLibrary(
         cat: DiskCatalog,
         edits: LibraryEdits,
         names: List<String> = snapshot.files.map { it.first },
-        diskGroups: Map<String, ModelGroup> = snapshot.diskGroups(rules)
-    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, roms, models, slots, edits, diskGroups, snapshot.diskNames)
+        folderFiles: FolderFiles = snapshot.folderFiles(machines, rules)
+    ): List<LibraryGame> = GameGrouper.build(names, cat, rules, roms, models, slots, edits, folderFiles)
 
     /**
-     * The model group [game] starts on. For a card whose group isn't sure
-     * ([LibraryGame.groupSure]), first checks each of its disks not checked yet
-     * ([GameRules.groupByContents]), remembers the answers in the folder's
-     * snapshot, and rebuilds the cards when one turned out to have a group.
-     * Called when the card's page opens and before BOOT. The answer is the
-     * snapshot's, so it's the same when the other call did the checking,
-     * and the cards are rebuilt then too if they don't show it yet.
+     * The machine [game] starts on, its disks looked at first if nothing has
+     * yet ([CardMachine.Assumed]: a folder listed by an older version, until
+     * its files are), kept in the folder's snapshot, and the cards rebuilt.
+     * Called when the card's page opens and before BOOT.
      */
-    suspend fun groupOf(game: LibraryGame): ModelGroup {
-        if (game.groupSure) return game.group
-        val target = settledFolder ?: return game.group
-        val names = game.presentDisks.map { it.fileName }
-        val snapshot = withContext(Dispatchers.IO) {
-            store.writes.withLock {
-                val snapshot = store.snapshot(target.libraryKey) ?: return@withLock null
-                val looked = names.filter { snapshot.needsGroupCheck(it, rules) }
-                    .mapNotNull { name -> lookAt(name, snapshot.rules(rules))?.let { name to it } }.toMap()
-                if (looked.isEmpty()) return@withLock snapshot
-                val updated = snapshot.copy(
-                    // statSize is -1 when the storage doesn't say: no size kept then.
-                    sizes = snapshot.sizes + looked.mapValues { it.value.size }.filterValues { it > 0 },
-                    groupChecks = snapshot.groupChecks + looked
-                )
-                store.saveSnapshot(target.libraryKey, updated)
-                updated
-            }
-        } ?: return game.group
-        val diskGroups = snapshot.diskGroups(rules)
-        val found = names.firstNotNullOfOrNull { diskGroups[it.lowercase()] }
-        if (found != null) remakeCards(target, snapshot)
-        return found ?: game.group
+    suspend fun machineOf(game: LibraryGame): CardMachine {
+        if (game.machine !is CardMachine.Assumed) return game.machine
+        val target = settledFolder ?: return game.machine
+        lookAtNewFiles(target) { game.presentDisks.map { it.fileName } }
+        return games.firstOrNull { it.id == game.id }?.machine ?: game.machine
     }
 
     /**
-     * Opens the folder's disk [fileName] once: its size (a disk listed without
-     * one, from a download or an older folder), and the group it's for: by
-     * that size, else by what's on it ([snapshotRules], the folder's). Null when it can't be opened.
+     * Recognises those of [target]'s files [names] picks (from its saved
+     * snapshot) that need it, keeps the answers and rebuilds the cards; does
+     * nothing when none do. Under the store's lock, so no other change to
+     * the snapshot is lost.
      */
-    private fun lookAt(fileName: String, snapshotRules: GameRules): LibraryStore.GroupCheck? {
-        val uri = fileUri(fileName) ?: return null
-        val fd = runCatching { context.contentResolver.openFileDescriptor(uri, "r") }.getOrNull() ?: return null
-        // The stream owns the descriptor: closing it closes the descriptor.
-        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { stream ->
-            val size = fd.statSize
-            val group = snapshotRules.groupBySize(fileName, size) ?: snapshotRules.groupByContents(fileName, stream.channel)
-            LibraryStore.GroupCheck(size, group?.id)
+    private suspend fun lookAtNewFiles(target: DiskPlace, names: (LibraryStore.Snapshot) -> List<String>) {
+        val updated = withContext(Dispatchers.IO) {
+            store.writes.withLock {
+                val snapshot = store.snapshot(target.libraryKey) ?: return@withLock null
+                recognized(target, snapshot, names(snapshot)).takeIf { it !== snapshot }
+                    ?.also { store.saveSnapshot(target.libraryKey, it) }
+            }
+        } ?: return
+        remakeCards(target, updated)
+    }
+
+    /**
+     * [snapshot] with each of [names] that needs it recognised
+     * ([LibraryStore.Snapshot.needsLook]): the families it could be for are
+     * asked ([FileMachines.recognize]), and the file is opened only if one
+     * reads it. The same snapshot when none needed it. A file that can't be
+     * opened gets no answer, so it's looked at again next time. Slow: on
+     * the IO dispatcher.
+     */
+    private fun recognized(target: DiskPlace, snapshot: LibraryStore.Snapshot, names: Collection<String>): LibraryStore.Snapshot {
+        val ids = snapshot.files.toMap()
+        val found = names.filter { snapshot.needsLook(it, machines, rules) }.mapNotNull { name ->
+            val id = ids[name] ?: return@mapNotNull null
+            val disk = snapshot.diskNames.of(name) ?: return@mapNotNull null
+            val size = snapshot.sizeOf(name)
+            val file = OpenedMediaFile(name, disk, snapshot.diskSizeOf(name), unpack, largestDisk) {
+                openFile(target, id)
+            }
+            val claims = file.use { runCatching { machines.recognize(it) }.getOrNull() } ?: return@mapNotNull null
+            name to LibraryStore.Recognized(size, claims.map { LibraryStore.KeptClaim(it.group.id, it.certainty) })
         }
+        return if (found.isEmpty()) snapshot else snapshot.copy(recognitions = snapshot.recognitions + found)
+    }
+
+    /** [target]'s file with the document [id], opened for reading; throws [java.io.IOException] when it can't be. */
+    private fun openFile(target: DiskPlace, id: String): java.io.FileInputStream {
+        val uri = Uri.parse(target.disks.uri(id))
+        val fd = try {
+            context.contentResolver.openFileDescriptor(uri, "r")
+        } catch (e: SecurityException) {
+            throw java.io.IOException("Can't open $uri", e)
+        } ?: throw java.io.IOException("Can't open $uri")
+        // The stream owns the descriptor: closing it closes the descriptor.
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(fd)
     }
 
     /**
@@ -650,7 +657,7 @@ class GameLibrary(
             name to FileRef(name, Uri.parse(target.disks.uri(id)))
         }
         subfolders = snapshot.folders.map { SubFolder(it.first, it.second) }.sortedBy { it.name.lowercase() }
-        folderRules = snapshot.rules(rules)
+        folderRules = snapshot.rules(rules, machines)
         games = built
         status = newStatus
         shownFolder = target

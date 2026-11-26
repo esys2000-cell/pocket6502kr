@@ -56,7 +56,7 @@ internal object C64Scenes {
             back()
             tap("SYS")
             tap("ROMS")
-            scrollTo(LAST_ROM, listHolding("APPLE II")) ?: throw TourError("no $LAST_ROM in ROM SETUP")
+            scrollToHeading(C64Model.GROUP.title, listHolding("APPLE II")) ?: throw TourError("no ${C64Model.GROUP.title} in ROM SETUP")
             shot("c64-07-rom-setup")
             back()
         },
@@ -133,8 +133,6 @@ internal object C64Scenes {
     /** With FAST LOADING, the first program is in well inside this. */
     private const val TAPE_LOADED_MS = 20_000L
     private const val PADDLES_PROFILE = "game-paddles-c64"
-    /** ROM SETUP's last C64 ROM: scrolled to, the C64's section shows whole. */
-    private const val LAST_ROM = "dos1541ii-251968-03.bin"
     private const val GAME_START_MS = 25_000L
     /** Without a save: Arkanoid shows only colour bars at 25 s (2026-11-12). */
     private const val ARKANOID_START_MS = 60_000L

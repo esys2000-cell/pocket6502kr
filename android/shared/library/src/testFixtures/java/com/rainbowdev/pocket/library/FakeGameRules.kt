@@ -5,7 +5,6 @@ import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.media.DiskNaming
 import java.io.InputStream
-import java.nio.channels.FileChannel
 
 /**
  * A family's game rules whose every answer says whose they are, [who]:
@@ -15,7 +14,9 @@ import java.nio.channels.FileChannel
 class FakeGameRules(
     private val who: String,
     private val home: ModelGroup,
-    private val machine: String
+    private val machine: String,
+    /** Every group its family has, which it knows by id. */
+    private val groups: List<ModelGroup> = listOf(home)
 ) : GameRules {
     override val catalogAssets = listOf("$who.json")
     override val naming = object : DiskNaming {
@@ -29,14 +30,12 @@ class FakeGameRules(
     }
     override fun gamesGroupFor(fileName: String) = home
     override fun groupNamed(machine: String) = home.takeIf { machine == this.machine }
-    override fun group(id: String) = home.takeIf { it.id == id }
-    override fun groupBySize(fileName: String, size: Long) = home
-    override fun groupByContents(fileName: String, channel: FileChannel) = home
+    override fun group(id: String) = groups.firstOrNull { it.id == id }
     override fun startProblem(fileName: String, open: () -> InputStream) = who
 }
 
 /** The Orb's games: of the Marks. */
-val ORB_GAMES = FakeGameRules("orb", OrbModel.MARK_GROUP, "Mark")
+val ORB_GAMES = FakeGameRules("orb", OrbModel.MARK_GROUP, "Mark", OrbModel.CATALOG.groups)
 
 /** The Kit's games. */
 val KIT_GAMES = FakeGameRules("kit", KitModel.GROUP, "Kit")
@@ -46,5 +45,10 @@ val ORB_GAMES_APART: GameRules = object : GameRules by ORB_GAMES {
     override val naming = object : DiskNaming by ORB_GAMES.naming {
         override fun groups(names: List<String>) = names.indices.map { listOf(it) }
     }
-    override fun forDisks(disks: com.rainbowdev.pocket.core.DiskNames): GameRules = this
+    override fun forFolder(folder: FolderFiles): GameRules = this
 }
+
+/** An app with the Orb and the Kit: which machine each file is for ([FileMachines]). */
+val ORB_AND_KIT_FILES = FileMachines(
+    listOf(FileMachines.Family(ORB_GAMES, OrbModel.CATALOG), FileMachines.Family(KIT_GAMES, KitModel.CATALOG))
+)

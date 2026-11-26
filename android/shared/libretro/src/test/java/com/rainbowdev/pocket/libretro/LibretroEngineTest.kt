@@ -4,6 +4,7 @@ import com.rainbowdev.pocket.core.ControlPorts
 import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
+import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardNow
@@ -81,19 +82,20 @@ class LibretroEngineTest {
                 dialPad = dial?.let(pads::get)
             )
         }
-        override var border: ScreenBorder? = ScreenBorder { ORB_SCREEN }
+        override var border: CoreBorder? = ScreenBorder { ORB_SCREEN }
         override var lights = mapOf(DRIVE_LIGHT to listOf(OrbSlots.D1.id, OrbSlots.D2.id))
-        override var loadingLights = setOf(DRIVE_LIGHT)
+        override var heads = emptyMap<Int, SlotId>()
+        override var fastLoading: CoreFastLoading? = CoreFastLoading.FlatOutWhileLit(setOf(DRIVE_LIGHT))
         override var resetStartsMedia = true
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel) = FrameSize(384, 272)
         override fun pixelAspect(model: MachineModel) = ORB_PIXEL
-        override fun game(start: EngineStart, folder: File): GamePlan {
+        override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
             given = start
             cantStart?.let { return GamePlan.CantStart(it) }
             val afterLoad = start.media[OrbSlots.D1.id]?.takeIf { driveOneAfterLoad }
             val listed = if (afterLoad != null) start.media - OrbSlots.D1.id else start.media
-            val list = File(folder, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
+            val list = File(folders.game, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
             val swap = MediaSwap(OrbSlots.D1.id, setOf("dsk"), afterLoad)
             return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap, sectorReads), keyboard)
         }
@@ -328,11 +330,30 @@ class LibretroEngineTest {
         val process = started()
         engine.capabilities.fastLoading!!.set(true)
         assertEquals(listOf("fastLoading=true"), process.calls.filter { it.startsWith("fastLoading") })
+        assertEquals("the host runs flat out while the drive light is on", setOf(DRIVE_LIGHT), process.lastLoad?.loadingLights)
     }
 
     @Test
-    fun aCoreWithNoLoadingLightHasNoFastLoading() {
-        machine.loadingLights = emptySet()
+    fun aCoreThatLoadsFastItselfIsToldByItsOptionsAndTheHostKeepsTime() {
+        machine.fastLoading = CoreFastLoading.ByOptions(on = mapOf(ORB_DISK to "quick"), off = mapOf(ORB_DISK to "real"))
+        val fast = engine.start(engineStart(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk"), fastLoading = true))
+        assertEquals(EngineStartResult.Started, fast)
+        val process = launcher.launched.last()
+        assertEquals("from the first frame, as FAST LOADING is", "quick", process.lastLoad?.game?.options?.get(ORB_DISK))
+        assertEquals("no light runs it flat out", emptySet<Int>(), process.lastLoad?.loadingLights)
+
+        process.coreOptions = setOf(ORB_DISK)
+        assertEquals(SettingResult.Set, engine.capabilities.fastLoading!!.set(false))
+        assertEquals(listOf("options {$ORB_DISK=real}"), process.calls.filter { it.startsWith("options") })
+        assertEquals("not the host's flat out", emptyList<String>(), process.calls.filter { it.startsWith("fastLoading") })
+
+        process.coreOptions = emptySet()
+        assertTrue("a core without the option refuses, and says so", engine.capabilities.fastLoading!!.set(true) is SettingResult.Failed)
+    }
+
+    @Test
+    fun aCoreWithNoWayToLoadFastHasNoFastLoading() {
+        machine.fastLoading = null
         assertNull(engine.capabilities.fastLoading)
     }
 
@@ -383,6 +404,25 @@ class LibretroEngineTest {
         assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
     }
 
+    /** A core that reports its screen frame by frame: the host cuts each frame to it, and BORDER asks nothing of the core. */
+    @Test
+    fun aCoreThatReportsItsScreenIsCutToItByTheHostAndTheCoreIsAskedNothing() {
+        machine.border = CoreReportsScreen { FrameSize(320, 200) }
+        val start = engineStart(showBorder = false)
+        assertEquals(EngineStartResult.Started, engine.start(start))
+        val process = launcher.launched.last()
+        engine.snapshotFrame()
+        assertEquals("hidden: each frame cut to the screen its core reported", FrameCut.ToScreen, process.lastCrop)
+        assertEquals("the picture area: its hidden screen's shape, whatever its frames", FrameSize(320, 200), engine.frameSize(start.model, showBorder = false))
+
+        val before = process.calls.size
+        assertEquals(SettingResult.Set, engine.capabilities.border!!.show(true))
+        assertEquals("the core is asked nothing: the host's cut changes", emptyList<String>(), process.calls.drop(before))
+        engine.snapshotFrame()
+        assertEquals("shown: the whole frame", FrameCrop.NONE, process.lastCrop)
+        assertEquals(FrameSize(384, 272), engine.frameSize(start.model, showBorder = true))
+    }
+
     @Test
     fun aGrabHasTheMachinesPixelShape() {
         val start = engineStart()
@@ -420,6 +460,24 @@ class LibretroEngineTest {
         assertEquals(emptyMap<Any, Any>(), drives.snapshot()!!.slots)
         assertEquals(0, engine.insert(OrbSlots.D1.id, "/disks/two.dsk"))
         assertEquals(setOf(OrbSlots.D1.id), drives.snapshot()!!.slots.keys)
+    }
+
+    @Test
+    fun theDrivePillShowsWhereTheHeadIsForACoreThatSays() {
+        val drives = engine.capabilities.mediaActivity!!
+        val process = started(media = mapOf(OrbSlots.D1.id to "/disks/one.dsk", OrbSlots.D2.id to "/disks/two.dsk"))
+        assertNull("no core drive is a slot: no track, not a made-up 0", drives.snapshot()!!.track)
+
+        machine.heads = mapOf(1 to OrbSlots.D1.id, 2 to OrbSlots.D2.id)
+        process.heads[1] = DriveHead(18, side = null)
+        process.heads[2] = DriveHead(40, side = 1)
+        val idle = drives.snapshot()!!
+        assertEquals("none lit: the first drive's head, where it last read", OrbSlots.D1.id to 18, idle.active to idle.track)
+
+        process.lightsOn = 1 shl DRIVE_LIGHT  // the Orb's drive light is D1's and D2's
+        process.heads.remove(1)
+        val reading = drives.snapshot()!!
+        assertEquals("the lit drive that says where its head is", Triple(OrbSlots.D2.id, 40, 1), Triple(reading.active, reading.track, reading.side))
     }
 
     @Test
@@ -876,6 +934,8 @@ class LibretroEngineTest {
         const val ORB_PIXEL = 0.9f
         const val ZIPPED = "A zipped disk's writes would go nowhere."
         const val ORB_PORT = "orb_port"
+        const val ORB_DISK = "orb_disk_speed"
+        const val ORB_CROP = "orb_crop"
         const val ORB_PALETTE = "orb_palette"
         /** The Orb's deck: TAPE, taking a .tap during play. */
         val ORB_DECK = CoreTapeDeck(OrbSlots.TAPE.id, setOf("tap"))

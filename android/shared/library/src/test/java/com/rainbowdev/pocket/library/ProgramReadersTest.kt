@@ -78,4 +78,27 @@ class ProgramReadersTest {
         assertNull(none.forDisk("Lode.dsk"))
         assertEquals(emptyList<ProgramSuggestion>(), none.suggestions(emptyList()))
     }
+
+    @Test
+    fun bootStartsADiskAsItIsUnlessItsReaderSaysToAskWhich() {
+        val files = listOf(DiskFile("PUCK", FileType("A")), DiskFile("MAN", FileType("A")), DiskFile("NOTES", null))
+        assertNull("every reader so far: BOOT starts the disk", readers.bootChoices("Atom.dsk", files))
+        val asking = object : ProgramReader by OrbPrograms {
+            override fun bootChoices(files: List<DiskFile>) = files.filter { it.startType != null }.map { ProgramSuggestion(it.name.lowercase(), it.name) }
+        }
+        val rows = ProgramReaders(listOf(asking)).bootChoices("Atom.DSK", files)!!
+        assertEquals(listOf("puck", "man"), rows.map { it.program })
+        assertEquals("each start as START A PROGRAM's", StartFile("atom.dsk", "PUCK", FileType("A")), rows.first().start)
+    }
+
+    @Test
+    fun startAProgramsNoteIsEachDiskSystemsOwnOnce() {
+        val orbStarts = listOf(StartFile("atom.dsk", "PUCK", FileType("A")), StartFile("bobs.dsk", "MAN", FileType("A")))
+        assertEquals("once for its disks, in its system's words", listOf(ProgramReader.SKIPS_THE_MENU), readers.directStartNotes(orbStarts))
+        val silent = object : ProgramReader by OrbPrograms {
+            override val directStartNote: String? = null
+        }
+        assertEquals("a system with nothing to say says nothing", emptyList<String>(), ProgramReaders(listOf(silent)).directStartNotes(orbStarts))
+    }
 }
+

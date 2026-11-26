@@ -112,13 +112,19 @@ class TouchKeys(private val keys: KeyInputHandler, private val buzz: () -> Unit)
     fun waitsAgain(action: String): Boolean =
         action == lastWaited && waitsInARow >= WAITS_BEFORE_HINT && waiting[action]?.live() == true && keys.locks(action)
 
-    /** [action] stays down, so its key has a light: CTRL, ⇧, C=, REPT, CAPS, SHIFT LOCK. */
+    /**
+     * [action]'s key has a light: it stays down (CTRL, ⇧, C=, REPT, CAPS, SHIFT
+     * LOCK), or the machine lights it (the Atari's CAPS, [KeyActionBehavior.LitByMachine]).
+     */
     fun hasLight(action: String): Boolean = goesWithNext(action) || keys.metadata(action)?.behavior.let {
-        it == KeyActionBehavior.ToggleModifier || it == KeyActionBehavior.Lock
+        it == KeyActionBehavior.ToggleModifier || it == KeyActionBehavior.Lock || it == KeyActionBehavior.LitByMachine
     }
 
     /** [action] is down now: held, tapped and waiting, or locked (it shows lit). */
     fun isDown(action: String) = action in keys.activeKeyboardActions || waiting[action]?.live() == true
+
+    /** [action]'s key shows lit: [isDown], or among [machineLit], the keys the machine lights itself ([com.rainbowdev.pocket.core.KeyboardNow.lit]). */
+    fun isLit(action: String, machineLit: Set<String>) = isDown(action) || action in machineLit
 
     /** [action] is locked down (a modifier, or a locking key: the C64's SHIFT LOCK), or locks when let go. */
     fun isLocked(action: String) = action in keys.lockedActions || locking[action]?.live() == true

@@ -31,6 +31,8 @@ fun SplitStrip(
     letters: StripLetters,
     family: KeyboardLayout,
     fronts: KeyFronts,
+    /** The keys the machine lights itself ([com.rainbowdev.pocket.core.KeyboardNow.lit]). */
+    machineLit: Set<String>,
     width: Dp,
     cancellation: Int,
     onHaptic: () -> Unit
@@ -45,7 +47,7 @@ fun SplitStrip(
             look = look,
             big = big,
             lamp = lamp,
-            lit = lamp && touch.isDown(action),
+            lit = lamp && touch.isLit(action, machineLit),
             locked = touch.isLocked(action),
             front = fronts[action],
             keyDown = touch::isDown,

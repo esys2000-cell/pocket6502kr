@@ -52,8 +52,8 @@ value class HintId(val key: String) {
         val PAGE_NO_PICTURE = HintId("page_no_picture")
         val PAGE_START_PROGRAM = HintId("page_start_program")
         val PAGE_LOAD_SAVE = HintId("page_load_save")
-        val PAGE_STARTS_ON = HintId("page_starts_on")
-        val PAGE_ROM_CHOICE = HintId("page_rom_choice")
+        /** The line under ▶ BOOT saying what it starts a game on: AUTO explained, and that it can be changed. */
+        val PAGE_STARTS_ON = HintId("page_boot_starts_on")
 
         // Save states
         val SAVES_SELECT = HintId("saves_select")
@@ -94,7 +94,7 @@ value class HintId(val key: String) {
         val ROM_CHOICES = HintId("rom_choices")
         val ROM_RESCAN = HintId("rom_rescan")
 
-        // PROGRAMS ON DISK
+        // PROGRAMS
         val PROGRAMS_ADD_FROM_DISK = HintId("programs_add_from_disk")
         val PROGRAMS_FILE_ICONS = HintId("programs_file_icons")
         val PROGRAMS_SAVE = HintId("programs_save")
@@ -211,10 +211,8 @@ class HintTarget(val name: String, val layer: HintLayer) {
         val PAGE_PICTURE = HintTarget("PAGE_PICTURE", HintLayer.LIBRARY)
         val PAGE_START_PROGRAM = HintTarget("PAGE_START_PROGRAM", HintLayer.LIBRARY)
         val PAGE_LOAD_SAVE = HintTarget("PAGE_LOAD_SAVE", HintLayer.LIBRARY)
-        /** The box on a game's page saying what BOOT starts it on (MODEL, ROM), which opens its drums. */
+        /** The line under ▶ BOOT on a game's page saying what it starts the game on, which opens BOOT STARTS IT ON. */
         val PAGE_STARTS_ON = HintTarget("PAGE_STARTS_ON", HintLayer.LIBRARY)
-        /** The same box, only for a game that has a ROM drum. */
-        val PAGE_ROM_CHOICE = HintTarget("PAGE_ROM_CHOICE", HintLayer.LIBRARY)
 
         // Save states
         val SAVES_SELECT = HintTarget("SAVES_SELECT", HintLayer.SAVE_STATES)
@@ -256,7 +254,7 @@ class HintTarget(val name: String, val layer: HintLayer) {
         /** "Start … from which file?": the ● file, or the first when none is picked. */
         val DIALOG_START_FILE = HintTarget("DIALOG_START_FILE", HintLayer.DIALOG)
 
-        // PROGRAMS ON DISK (it covers the title page, so it counts as a popup)
+        // PROGRAMS (it covers the title page, so it counts as a popup)
         /** The first program in the disk's list (left pane). */
         val PROGRAMS_DISK_ROW = HintTarget("PROGRAMS_DISK_ROW", HintLayer.DIALOG)
         /** The first ? or ! file icon on the card's list. */

@@ -7,12 +7,6 @@ package com.rainbowdev.pocket.core
 data class PictureShape(val frame: FrameSize, val pixelAspect: Float) {
     /** The picture's width over its height. */
     val aspect: Float get() = frame.width * pixelAspect / frame.height
-
-    /** Frame pixels per screen pixel, across and down, with the picture drawn in its shape fit-centred in [widthPx] × [heightPx]. */
-    fun scaleIn(widthPx: Float, heightPx: Float): FrameScale {
-        val drawnWidth = minOf(widthPx, heightPx * aspect)
-        return FrameScale(x = frame.width / drawnWidth, y = frame.height / (drawnWidth / aspect))
-    }
 }
 
 /** Frame pixels per screen pixel, across ([x]) and down ([y]). */

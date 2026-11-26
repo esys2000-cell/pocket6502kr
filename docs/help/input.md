@@ -7,7 +7,7 @@ The app remembers the mode you chose and opens with it next time. The very
 first time, it opens in Full mode with the keys hidden. Tap the keyboard
 button on the toolbar to show them.
 
-<div class="screenshot"><img alt="The INPUT menu open over Wavy Navy. It lists SPLIT, FULL, CONTROLLER, TOUCHSCREEN, WORDS, PROFILES, HAPTICS and PASTE. Callout 1 is beside the word ACTIVE on the TOUCHSCREEN line; callout 2 is beside The Bard's Tale on the PROFILES line" src="screenshots/32-input-menu-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The INPUT menu open over Wavy Navy, in three groups with a line between them: SPLIT, FULL and WORDS; then CONTROLLER, TOUCHSCREEN and PROFILES; then HAPTICS and PASTE. Callout 1 is beside the word ACTIVE on the TOUCHSCREEN line; callout 2 is beside The Bard's Tale on the PROFILES line. The strips show The Bard's Tale's controls" src="screenshots/32-input-menu-annotated.jpg"/></div>
 
 <p class="caption">Above: The <strong>INPUT</strong> menu.</p>
 
@@ -16,15 +16,22 @@ button on the toolbar to show them.
 <li><strong>The profile in use</strong> - here, The Bard's Tale</li>
 </ul>
 
+The menu has three groups, with a line between them:
+
+- **SPLIT**, **FULL** and **WORDS**, the ways to type.
+- **CONTROLLER** and **TOUCHSCREEN**, which play the profile chosen in
+    **PROFILES**, and PROFILES itself.
+- **HAPTICS** and **PASTE**.
+
 What each item does:
 
 <table class="gesture-table">
 <tr><th>Menu item</th><th>What it does</th></tr>
 <tr><td>SPLIT</td><td>Puts the machine's keys on the left and right strips, one key per button. See <a href="#split">Split</a></td></tr>
 <tr><td>FULL</td><td>Shows a large keyboard over the whole screen. See <a href="#full">Full</a></td></tr>
+<tr><td>WORDS</td><td>You build a whole command a word at a time, with words suggested as you type. RETURN then sends it. Good for adventures and BASIC. See <a href="#words">Words</a></td></tr>
 <tr><td>CONTROLLER</td><td>You play with a game controller. It uses the buttons of the profile in use. The strips stay empty. See <a href="#controller">Controller</a></td></tr>
 <tr><td>TOUCHSCREEN</td><td>Shows your profile's own controls on the strips. If you have no profile yet, this makes one. To use a ready-made one instead, see <a href="profiles.md#builtin-profiles">Built-in game profiles</a></td></tr>
-<tr><td>WORDS</td><td>You build a whole command a word at a time, with words suggested as you type. RETURN then sends it. Good for adventures and BASIC. See <a href="#words">Words</a></td></tr>
 <tr><td>PROFILES</td><td>Opens the <a href="profiles.md#profiles">profile manager</a>. There you choose, edit and share profiles</td></tr>
 <tr><td>HAPTICS</td><td>Makes the phone vibrate when you press a control on the screen. It's off until you turn it on. See <a href="#haptics">Haptics</a></td></tr>
 <tr><td>PASTE</td><td>Types the text on your phone's clipboard into the machine, for example a BASIC program. See <a href="#paste">Pasting Text</a></td></tr>
@@ -386,7 +393,7 @@ How each control works:
 <tr><th>Control</th><th>How it works</th></tr>
 <tr><td>Key</td><td>Pressed while your finger is on it</td></tr>
 <tr><td>D-pad</td><td>It has eight directions and a centre. Slide your finger to change direction. As on a digital joystick, up, down, left and right have wider areas than the diagonals, so they're easier to hold. A direction stays on until you clearly move off it. The centre can have a key: then lifting your finger off a direction taps that key once. For example, the key a game uses to stop your character walking (see <a href="profiles.md#custom-input-editor">Keys on a D-pad</a>). You can change this for each D-pad (see <a href="profiles.md#dpad-settings">D-pad settings</a>)</td></tr>
-<tr><td>Joystick</td><td>Works like the machine's joystick. It springs back to the centre when you let go. The ring in the middle shows the dead zone, where the stick does nothing. A digital joystick (the C64's, the Atari's) has eight arrows round it, like a compass. The arrow it's pushing lights up. Straight directions are easier to hold than diagonals. A direction stays on until you clearly move off it</td></tr>
+<tr><td>Joystick</td><td>Works like the machine's joystick. It springs back to the centre when you let go. The ring in the middle shows the dead zone, where the stick does nothing. A digital joystick (the C64's, the Atari's, the Amiga's) has eight arrows round it, like a compass. The arrow it's pushing lights up. Straight directions are easier to hold than diagonals. A direction stays on until you clearly move off it</td></tr>
 <tr><td>Fire buttons</td><td>The joystick's fire buttons, named as on the machine. One button can press two at once</td></tr>
 </table>
 

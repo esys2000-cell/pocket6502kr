@@ -5,14 +5,14 @@ The library shows each game as a **title card**. A game with several disks
 still has only one card, with a clean name. Games for every machine are in the
 same library, and each card says which machine its game runs on.
 
-<div class="screenshot"><img alt="The library. Callout 1 is on the drives D1, D2 and HD at the left, all empty. 2 is on Change Folder, 3 between the buttons Asimov (Apple II) and Atarimania (Atari). 4 is on the top bar, which shows 51 TITLES, FIND, REFRESH, LIST and a red close button. 5 is on the folder card C64GAMES, among the folder cards ATARI, C64GAMES, IIgs and ROMS. 6 is at the foot of the A-Z strip on the right edge. On the row of Apple II game cards, 7 is beside the APPLE II tab of Adventure Construction Set, 8 beside the 2 DISKS label of A Question of Scruples, 9 beside the 4 PROGRAMS label of a compilation disk, and 10 beside the words 4am crack under A Question of Scruples" src="screenshots/03-library-grid-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The library. Callout 1 is on the drives D1, D2 and HD at the left, all empty. 2 is beside Change Folder and 3 beside Online Libraries, the two buttons under them. 4 is on the top bar, which shows 53 TITLES, FIND, REFRESH, LIST and a red close button. 5 is on the folder card C64GAMES, among the folder cards AMIGA, ATARI, C64GAMES, IIgs and ROMS. 6 is at the foot of the A-Z strip on the right edge. On the row of Apple II game cards, 7 is beside the APPLE II tab of A Question of Scruples, 8 beside its 2 DISKS label, 9 beside the 4 PROGRAMS label of a compilation disk, and 10 beside the words 4am crack under A Question of Scruples" src="screenshots/03-library-grid-annotated.jpg"/></div>
 
 <p class="caption">Above: The library. Folders come first, then the games.</p>
 
 <ul class="callout-list">
 <li><strong>Drives</strong> - what's in each of the machine's drives. When a drive has a disk in it, ⏏ takes the disk out. To put a disk in, use the buttons on the game's <a href="#title-page">title page</a></li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are. Before you choose one, it says <strong>Set Folder</strong></li>
-<li><strong>Online libraries</strong> - <strong>Asimov (Apple II)</strong> and <strong>Atarimania (Atari)</strong>. You can browse them and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online Libraries</strong> - browse online archives and download from them (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Top bar</strong> - how many titles the folder has, then <strong>FIND</strong>, <strong>REFRESH</strong>, <strong>☰ LIST</strong> and <strong>✕</strong>, which closes the library</li>
 <li><strong>Title cards</strong> - one for each game or folder. Tap a card to open it</li>
 <li><strong>A-Z strip</strong> - jumps to a letter</li>
@@ -62,7 +62,9 @@ this page.
     PICTURE](#pictures). Until you choose one, the card shows the game's name
     on a coloured background. The same game always gets the same colour.
 - **The tab (7)** at the picture's top-left corner. It names the machine the
-    game runs on.
+    game runs on. It says **UNKNOWN** when the game's files could be for more
+    than one machine and the app can't tell which (see [Which machine a game
+    is for](#which-machine)).
 - **The strip under the picture.** On its left, it says **IN** and a drive's
     name, in amber, when one of the game's disks is in that drive. On its
     right, it shows one of these:
@@ -117,8 +119,8 @@ its disks in the drives.
 <ul class="callout-list">
 <li><strong>The picture</strong> - the card's picture. Without one, it says <strong>▣ NO PICTURE YET</strong> and how to set one. When the card has a picture, <strong>CLEAR PICTURE</strong> under it removes the picture</li>
 <li><strong>Name</strong> - the game's name, subtitle and tags, and how many files it has</li>
-<li><strong>Buttons</strong> - start the game, load a save, and see the programs on the disk</li>
-<li><strong>The box</strong> - what BOOT starts the game on (see <a href="#game-model">What a game starts on</a>)</li>
+<li><strong>Buttons</strong> - start the game, load a save, and see the game's programs</li>
+<li><strong>What BOOT starts it on</strong> - the line under the buttons (see <a href="#game-model">What a game starts on</a>)</li>
 <li><strong>Disk rows</strong> - one row for each disk, in order</li>
 <li><strong>★ BOOT</strong> - lit on the disk that BOOT starts</li>
 <li><strong>RENAME</strong> - changes the name on the card</li>
@@ -137,8 +139,8 @@ its disks in the drives.
 - **▶ BOOT** starts the game.
 - **★ LOAD SAVE** shows this game's save states only. When you load one, you
     go straight to the game.
-- **PROGRAMS ON DISK** lists the programs on the disk (see [PROGRAMS ON
-    DISK](#programs-on-disk)).
+- **PROGRAMS** lists the game's programs (see
+    [PROGRAMS](#programs-on-disk)).
 - **▶ START A PROGRAM** is only on a disk with several programs (see [START A
     PROGRAM](#start-a-program)).
 
@@ -160,66 +162,73 @@ grey while the box is empty. Your files aren't renamed.
 
 ## What a game starts on {#game-model}
 
-Each game's page has a box that shows what **▶ BOOT** will start the game on.
+Under a game's buttons, a line says what **▶ BOOT** starts it on, for example
+*▶ BOOT uses Apple IIe Enhanced*. It's only for BOOT: a disk you put
+in a drive yourself runs on whatever machine is on.
 
 <div class="screenshot"><img alt="The page of the Atari game Tass Times in Tonetown. Callout 1 is on the box under the buttons, which reads MODEL SYS · 130XE on its first line and ROM AUTO · Atari's own OS on its second, with a › at its right end" src="screenshots/atari-07-title-page-annotated.jpg"/></div>
 
 <p class="caption">Above: The page of <strong>Tass Times in Tonetown</strong>.</p>
 
 <ul class="callout-list">
-<li><strong>The box</strong> - what BOOT starts this game on</li>
+<li><strong>What BOOT starts it on</strong> - tap it to change it for this game</li>
 </ul>
-
-The box has one line for each setting:
-
-- **MODEL** is the computer model. Here it says **SYS · 130XE**: the game
-    starts on the model chosen in SYS → MODEL, which is the 130XE.
-- **ROM** is the computer's operating system. Here it says **AUTO · Atari's
-    own OS**: the app chooses, and it chose Atari's own OS.
 
 ### Changing what a game starts on
 
-1. Tap the box. The **BOOT STARTS IT ON** window opens.
-2. Drag the drum up or down until the setting you want is in the middle. You
-    can also tap the setting just above or below the middle.
+1. Tap the line. The **▶ BOOT STARTS IT ON** window opens.
+2. Tap a setting in a row. It's lit, and saved straight away.
 3. Tap **DONE**.
 
-The change is saved straight away. It only affects this game.
-
-<div class="screenshot"><img alt="The BOOT STARTS IT ON window for the IIgs game Alien Mind. Callout 1 is on the drum's middle, which shows AUTO; 2 on the setting below it, 03; 3 on the line AUTO starts it on IIgs ROM 01, the only ROM it runs on; 4 on DONE" src="screenshots/46-starts-on-drums-annotated.jpg"/></div>
-
-<p class="caption">Above: The BOOT STARTS IT ON window for <strong>Alien Mind</strong>, an Apple IIgs game.</p>
-
-<ul class="callout-list">
-<li><strong>The drum</strong> - the setting in the middle is the one in use. Here it's AUTO</li>
-<li><strong>The next setting</strong> - tap it to move the drum to it</li>
-<li><strong>What it means</strong> - here, that AUTO starts the game on ROM 01, because the game only runs on that ROM</li>
-<li><strong>DONE</strong> - closes the window</li>
-</ul>
+It only affects this game. A row with nothing to choose shows its one setting,
+dimmed.
 
 ### The settings
 
-**MODEL** (on machines that have more than one model):
+**FAMILY** is the line of computers: APPLE II, COMMODORE 64, ATARI 8-BIT or
+AMIGA. You can only choose it when the game's files could be for more than
+one, such as a *.nib* file (see [Which machine a game is for](#which-machine)).
 
-- **SYS** - the game starts on the model chosen in [SYS → MODEL](system.md).
-    This is how every game starts until you change it.
+**MODEL** is the computer model. It lists the models of the family that can
+read the game's disks. An Apple II game on a 5.25" disk lists every Apple II
+model, the IIgs too. One on a 3.5" disk lists only the IIgs.
+
+- **AUTO** - the model the game needs, if the app's game list knows it, for
+    example the 130XE for an Atari game that needs its extra memory.
+    Otherwise, the model you last chose in [SYS → MODEL](system.md) for that
+    family. AUTO's button says which model it is.
 - **A model's name** - the game always starts on that model. Your other games
     don't change.
-- **GAME** - shown instead of SYS when the game needs one particular model,
-    for example an Atari game that needs the 130XE's extra memory. The game
-    starts on that model. If you chose PAL or NTSC in SYS → MODEL, it keeps
-    your choice.
 
-**ROM** (on machines whose games can need different ROMs):
+**ROM** is the computer's operating system. It has choices only on the IIgs
+and the Atari. Otherwise it says **FIXED**.
 
-- **AUTO** - the app chooses the ROM. The window tells you which one.
+- **AUTO** - the app chooses the ROM. AUTO's button says which.
 - **A ROM's name** - the game always starts on that ROM.
 
 More about ROMs: [Apple IIgs games](apple-ii.md#iigs-games) and [the
 Atari's ROMs](atari-8-bit.md#roms).
 
 If BOOT needs a ROM that isn't in your ROM folder, the page tells you, under
-the box.
+the line.
+
+### Which machine a game is for {#which-machine}
+
+Some file types are used by more than one machine. For example, a *.nib*
+file can be an Apple II disk or a Commodore 64 disk. The app looks inside
+these files to see which machine each one is for: when you open a folder,
+and when you tap **UPDATE** or **REFRESH**. It only opens the files it has
+to.
+
+Sometimes the files can't tell. Then:
+
+1. The card's tab says **UNKNOWN**.
+2. The first time you tap **▶ BOOT**, the app asks which machine the game is
+    for. The machine most of the folder's other games are for is at the top.
+3. Tap one. The game starts on it, and BOOT uses it from now on.
+
+If a game doesn't start, it may be on the wrong machine. Tap the line under
+the buttons and choose another **FAMILY**.
 
 ## Starting a game (BOOT) {#booting}
 
@@ -271,9 +280,16 @@ doesn't ask again.
     saved on them is written back to your files. Disks of the same game stay
     where they are.
 - BOOT starts the game straight away, even if another game is running. If
-    BOOT asks which disk, the game starts as soon as you pick one. If you want
+    BOOT asks which disk or which program, the game starts as soon as you
+    pick one. If you want
     to come back to the game you're playing, save it first. Tap <span
     class="kbd">SAVES</span> → **★ SAVE** before you open the library.
+
+**When BOOT asks which program:** a few files hold several programs and
+don't say which one to start, such as an Amiga WHDLoad game with a version
+for each machine (see [WHDLoad games](amiga.md#whdload)). Then BOOT asks
+**Which program do you want to start?** and lists them. Tap one to start it.
+BOOT asks each time, so you can pick a different one next time.
 
 ## Putting a disk in a drive {#putting-in}
 
@@ -415,7 +431,7 @@ are still one Ultima V card, with its own BOOT.
 
 <div class="tip">Sort your games into folders first, then play. Your changes
 to a card are kept for each folder, so they don't follow a disk to a new
-folder. This goes for pictures, RENAME, MOVE TO TITLE and PROGRAMS ON DISK. A
+folder. This goes for pictures, RENAME, MOVE TO TITLE and PROGRAMS. A
 save state made before the move still loads, because it has its own copy of the
 disk. But what the game then writes to disk doesn't reach the file you
 moved.</div>
@@ -428,7 +444,7 @@ and their place in their own game.
 
 You can delete games and folders straight from the cards.
 
-<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card Adventure Construction Set each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards ATARI, IIgs and ROMS and the game cards A2-fs and a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The library with three cards selected. The top bar says 3 SELECTED, with callout 2 beside it, and has DELETE and CANCEL at the right, with callout 3 just left of them. The folder card C64GAMES, the game card A Question of Scruples and the game card A2-fs · Apple Panic each have a white border and a tick in a white box at the top right corner. Callout 1 is just under the tick on C64GAMES. The folder cards AMIGA, ATARI, IIgs and ROMS and the game card a2sudoku aren't selected. The drives on the left are empty" src="screenshots/03-library-select-annotated.jpg"/></div>
 
 <p class="caption">Above: A folder and two games selected.</p>
 
@@ -470,7 +486,8 @@ as **4 PROGRAMS**, in amber.
 There are two ways to start one of the programs:
 
 - Tap **▶ BOOT**. The disk starts and shows its own menu. Pick the program
-    there, as on the real machine.
+    there, as on the real machine. A file with no menu of its own, such as an
+    Amiga WHDLoad game, has BOOT ask which program instead.
 - Tap **▶ START A PROGRAM** to skip the menu (see [START A
     PROGRAM](#start-a-program)).
 
@@ -483,21 +500,21 @@ card says *6 PROGRAMS*.
 <p class="caption">Above: The page of a compilation disk with six driving games.</p>
 
 <ul class="callout-list">
-<li><strong>The name</strong> - it lists all the games, so it's cut off after two lines with "…". PROGRAMS ON DISK shows them all</li>
+<li><strong>The name</strong> - it lists all the games, so it's cut off after two lines with "…". PROGRAMS shows them all</li>
 <li><strong>▶ START A PROGRAM</strong> - starts one program and skips the disk's menu</li>
-<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs</li>
+<li><strong>PROGRAMS</strong> - opens the card's list of programs</li>
 </ul>
 
-## PROGRAMS ON DISK {#programs-on-disk}
+## PROGRAMS {#programs-on-disk}
 
-Tap **PROGRAMS ON DISK** on a title page to see the card's list of programs and
-change it. The **Programs on this disk** screen opens. It has two sides. The
+Tap **PROGRAMS** on a title page to see the card's list of programs and
+change it. The **Programs** screen opens. It has two sides. The
 left side shows files on the disk. The right side shows the programs on the
 card.
 
 <div class="screenshot"><img alt="The Programs on this disk screen. On the left, ON THE DISK (6) lists one file, Gran Prix; callout 1 is beside that heading, and callout 2 beside the ADD ALL FROM DISK button at the bottom left. On the right, callout 3 is beside the heading ON THE CARD (6), and callout 4 beside the line under it: ✓ linked, ! fix, ? no file · tap to pick file. Six numbered programs follow, each with an icon, a name box and the buttons ▲, ▼ and ✕: Autobahn, Burnout and Formula 1 Racer with a tick, Intlgranprix with a question mark, then Night Driver+ and Spy Hunter with a tick. Callout 5 is just below the icon of the last program. Callout 6 is on the Add a program… box, with an ADD button at its right. Callout 7 is beside the SAVE and CANCEL buttons" src="screenshots/27-programs-on-disk-annotated.jpg"/></div>
 
-<p class="caption">Above: <strong>Programs on this disk</strong> for the same compilation disk. Five programs have a ✓. <em>Intlgranprix</em> has a <strong>?</strong>, because no file on the disk has that name. The file <em>Gran Prix</em> is still on the left.</p>
+<p class="caption">Above: <strong>Programs</strong> for the same compilation disk. Five programs have a ✓. <em>Intlgranprix</em> has a <strong>?</strong>, because no file on the disk has that name. The file <em>Gran Prix</em> is still on the left.</p>
 
 <ul class="callout-list">
 <li><strong>ON THE DISK</strong> - the files on the disk that aren't on the card yet</li>
@@ -556,7 +573,7 @@ card as it was.
 ## START A PROGRAM {#start-a-program}
 
 On a disk with several programs, **▶ START A PROGRAM** starts one of them
-straight away. It skips the disk's own menu.
+straight away. On most machines, it skips the disk's own menu.
 
 1. Tap **▶ START A PROGRAM** on the title page. The **Start which program?**
     window opens.
@@ -572,11 +589,13 @@ straight away. It skips the disk's own menu.
 <li><strong>A program</strong> - its name, and under it the file it starts and the file's type</li>
 <li><strong>▶ START</strong> - starts that program</li>
 <li><strong>The amber line</strong> - how many of the card's programs have no file to start. These programs aren't in the list</li>
-<li><strong>PROGRAMS ON DISK</strong> - opens the card's list of programs, so you can link those programs to their files</li>
+<li><strong>PROGRAMS</strong> - opens the card's list of programs, so you can link those programs to their files</li>
 </ul>
 
 **Good to know:**
 
+- Under the list, a note may say what starting a program directly means for
+    that kind of disk. On a disk with a menu, it says the menu is skipped.
 - Pocket6502 starts the program's file instead of the disk's menu. The disk
     itself is never changed.
 - It doesn't always work. If Pocket6502 can't start the file, the disk starts
@@ -596,7 +615,7 @@ A program that can't be started this way is marked *won't start directly*.
 ## Linking a program to its file {#linking}
 
 START A PROGRAM needs to know which file on the disk each program is. In
-PROGRAMS ON DISK, the icon before each program shows whether it knows. The line
+PROGRAMS, the icon before each program shows whether it knows. The line
 under **ON THE CARD** explains the three icons.
 
 <table class="gesture-table">
@@ -613,7 +632,7 @@ To pick a program's file:
     program's name are at the top. The file in use has a **●**.
 2. Tap a file. On a game with several disks, each file also says which disk
     it's on.
-3. Tap **SAVE** on the Programs on this disk screen to keep your choice.
+3. Tap **SAVE** on the Programs screen to keep your choice.
 
 <div class="screenshot"><img alt='The window Start "Autobahn" from which file? It lists AUTOBAHN with a filled dot, then GRAN PRIX, FORMULA 1 RACER, SPY HUNTER and BURNOUT with empty dots, each marked Binary, with more below, and a CANCEL button. Callout 1 is just right of AUTOBAHN' src="screenshots/29-link-file-annotated.jpg"/></div>
 
@@ -634,7 +653,7 @@ library then shows the folder's files as a list. To go back to the cards, tap
 you rename folders and delete disks and folders (see [Renaming and
 deleting](#renaming-deleting)).
 
-<div class="screenshot"><img alt="The file list. On the left are the drives: D1 holds Wavy Navy (4am crack).dsk and is highlighted, D2 and HD are empty; callout 1 is on the D2 row. Callout 3 is beside the padlock and callout 2 beside the eject button, both at the right of the D1 row. Callout 4 is on Change Folder and callout 5 between Asimov (Apple II) and Atarimania (Atari). On the right, callout 7 is beside the heading LOCAL (78), and callout 6 is beside the list of files, which starts with the folders ATARI, C64GAMES, IIgs and ROMS and continues with files marked DSK or ZIP. Callout 8 is just below the scroll bar at the right edge. GRID and a red close button are at the top right" src="screenshots/03-disk-browser-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The file list. On the left are the drives: D1 holds Wavy Navy (4am crack).dsk and is highlighted, D2 and HD are empty; callout 1 is on the D2 row. Callout 3 is beside the padlock and callout 2 beside the eject button, both at the right of the D1 row. Callout 4 is on Change Folder and callout 5 on Online Libraries, the two buttons at the bottom left. On the right, callout 7 is beside the heading LOCAL (83), and callout 6 is beside the list of files, which starts with the folders AMIGA, ATARI, C64GAMES, IIgs and ROMS and continues with files marked DSK or ZIP. Callout 8 is just below the scroll bar at the right edge. GRID and a red close button are at the top right" src="screenshots/03-disk-browser-annotated.jpg"/></div>
 
 <p class="caption">Above: The file list, with <strong>Wavy Navy</strong> in drive D1.</p>
 
@@ -643,9 +662,9 @@ deleting](#renaming-deleting)).
 <li><strong>⏏</strong> - takes out what's in that drive</li>
 <li><strong>Padlock</strong> - write-protects the disk (see below)</li>
 <li><strong>Change Folder</strong> - chooses the folder where your games' files are</li>
-<li><strong>Online libraries</strong> - browse and download games (see <a href="#online-libraries">Online libraries</a>)</li>
+<li><strong>Online Libraries</strong> - browse online archives and download from them (see <a href="#online-libraries">Online libraries</a>)</li>
 <li><strong>Your files</strong> - the folders and games' files in your folder</li>
-<li><strong>LOCAL (78)</strong> - how many items the folder has</li>
+<li><strong>LOCAL (83)</strong> - how many items the folder has</li>
 <li><strong>Scroll bar</strong> - drag it to move quickly through a long list</li>
 </ul>
 
@@ -674,8 +693,10 @@ goes to CART.
 - The disk in the highlighted drive is highlighted in the list too.
 - Each file has a coloured badge that shows its type, such as DSK or ZIP.
 - Long names scroll so you can read them.
-- The list shows the games in the folder for every machine, whatever model
-    is chosen in SYS → MODEL, and zip files. A zip file is checked when you
+- The list shows every file in the folder, for every machine, whatever
+    model is chosen in SYS → MODEL. A file no machine in the app plays, such
+    as a text file or a picture, is shown dimmer. Tap it and the app says
+    why. You can still rename or delete it. A zip file is checked when you
     put it in a drive.
 - If you tap a file the chosen model can't use, the app tells you which
     machine it's for. Choose one of that machine's models in SYS → MODEL to
@@ -708,18 +729,33 @@ disk that's in a drive, or the folder it's in. Eject the disk first.</div>
 
 ## Online libraries {#online-libraries}
 
-The version of the app from Google Play has a button for each online library,
-on every machine. A game you download goes into the folder you're looking at.
-Its card shows straight away, with the name the library gives it.
+The version of the app from Google Play has an **Online Libraries** button,
+on every machine. It opens a list of the online libraries: each machine's,
+with the sites it comes from. Tap one to browse it. In a library, **..** at
+the top goes back to this list.
 
-- **Asimov (Apple II)** - the Asimov archive of Apple II software, arranged in
+<div class="screenshot"><img alt="Online Libraries on the right, next to your folder's files, LOCAL (83), on the left. The list has three rows: APPLE II with Asimov under it, ATARI 8-BIT with Atarimania, and AMIGA with WHDownload · Amiga 500 Archive. A red close button is at the top right" src="screenshots/47-online-libraries.jpg"/></div>
+
+<p class="caption">Above: Online Libraries, a row for each machine's library.</p>
+
+What you download goes into the folder you're looking at. Its card shows
+straight away, with the name the library gives it.
+
+- **APPLE II · Asimov** - the Asimov archive of Apple II software, arranged in
     its own folders. See [Asimov Library](apple-ii.md#asimov-library).
-- **Atarimania (Atari)** - Atari 8-bit games from
-    [Atarimania](https://www.atarimania.com), used with their permission.
+- **ATARI 8-BIT · Atarimania** - Atari 8-bit games from
+    [Atarimania](https://www.atarimania.com).
+- **AMIGA · WHDownload · Amiga 500 Archive** - Amiga games from two sites, in
+    one list: WHDLoad games from [WHDownload](https://www.whdownload.com), and
+    floppy disks from [Amiga 500 Archive](https://amiga500archive.com). See
+    [Amiga games online](#amiga-online).
+
+Leaving a library, with **..** or **✕**, stops its downloads that haven't
+finished.
 
 To download a game from Atarimania:
 
-1. Tap **Atarimania (Atari)**.
+1. Tap **Online Libraries**, then **ATARI 8-BIT**.
 2. Tap the first letter of the game's name.
 3. Find the game. Each row shows its title, year and publisher. A game sold
     by more than one publisher shows them all, such as *Ultima IV · 1985 ·
@@ -730,7 +766,7 @@ Some games have more than one version. Their row shows how many in brackets,
 for example *(3)*, and has no ⬇. Tap the row to see the versions, then tap
 **⬇** on the one you want.
 
-<div class="screenshot"><img alt="Atarimania open at the letter H, on the right, next to your folder's files, on the left. Callout 1 is beside the heading LOCAL (9) of your folder's files. Callout 2 is beside the path /H/ under the heading ATARIMANIA. The list starts with .. and goes on with H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision and more, each with a download button at its left and ZIP at its right. Callout 3 is on the Hacker · 1985 · Activision row, after its text. Callout 4 is just left of the download button of the first game, H2O" src="screenshots/atari-09-atarimania-annotated.jpg"/></div>
+<div class="screenshot"><img alt="Atarimania open at the letter H, on the right, next to your folder's files, on the left. Callout 1 is beside the heading LOCAL (83) of your folder's files, which start with the folders AMIGA, ATARI, C64GAMES, IIgs and ROMS. Callout 2 is beside the path /H/ under the heading ATARIMANIA. The list starts with .. and goes on with H2O · ABBUC, H3x0r 1K · 2009 · MatoSimi, H3x0r Deluxe · 2010 · MatoSimi, Hacker · 1985 · Activision and more, each with a download button at its left and ZIP at its right. Callout 3 is on the Hacker · 1985 · Activision row, after its text. Callout 4 is just left of the download button of the first game, H2O" src="screenshots/atari-09-atarimania-annotated.jpg"/></div>
 
 <p class="caption">Above: Atarimania at the letter H, next to the files in your folder.</p>
 
@@ -747,15 +783,44 @@ After the download:
     files into your folder. The game's notes aren't kept.
 - All the files from one download share one card. BOOT starts the first side.
 - A game that needs a particular Atari model starts on that model. Its title
-    page shows **GAME** on the MODEL line of the box (see [What a game starts
+    page shows **AUTO** on its MODEL line (see [What a game starts
     on](#game-model)).
 
 While a game downloads, its ⬇ shows the progress, in the same way as in
 Asimov. The table under [Asimov Library](apple-ii.md#asimov-library) explains
 it.
 
-You need a library folder before you can download. Until you set one, each
-library's button has **· Set Folder** after its name.
+### Amiga games online {#amiga-online}
+
+The Amiga's library lists every download by its file's own name, the name
+it's saved under. A game's files are listed together.
+
+1. Tap **Online Libraries**, then **AMIGA**.
+2. Tap the first letter of the game's name.
+3. Find the game's files, and tap **⬇** on the one you want. The file type at
+    the right of each row says what it is:
+
+<table class="gesture-table">
+<tr><th>File type</th><th>What you get</th></tr>
+<tr><td>ZIP</td><td>The game's floppy disks, for the A500, from Amiga 500 Archive, such as <em>A-Train (Maxis + Artdink + Ocean)</em>: the names in brackets are who made or cracked that copy</td></tr>
+<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload, such as <em>ATrain_v1.2_1010</em> (see <a href="amiga.md#whdload">WHDLoad games</a>). Some games have more than one: <em>De</em> in the name is German, <em>512k</em> for an Amiga with less memory, <em>AGA</em> for the A1200's chips</td></tr>
+</table>
+
+After the download:
+
+- Floppy disks come as a zip file. Pocket6502 unpacks the disks into your
+    folder. All the disks share one card, and BOOT starts the first.
+- A WHDLoad game is one *.lha* file, with its own card. It needs WHDLoad's
+    two files in ROM SETUP (see [WHDLoad games](amiga.md#whdload)).
+- A game you have both ways gets two cards: the floppy one starts on the
+    A500, the WHDLoad one on the A1200.
+
+The CD32 and CDTV versions on WHDownload aren't listed: Pocket6502 has no CD
+drive.
+
+You need a library folder before you can download. Until you set one, the
+button reads **Online Libraries · Set Folder**, and tapping it asks you to
+choose a folder.
 
 ## Games that save to disk
 

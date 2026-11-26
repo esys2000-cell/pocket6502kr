@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import com.rainbowdev.pocket.core.ModelFamily
+import com.rainbowdev.pocket.library.ONLINE_LIBRARIES
 import android.util.LogPrinter
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -85,8 +87,11 @@ class TourDriver(val shotsDir: File) {
         close()
         val models = app.machines.models
         settings.apply {
-            // One scene's model doesn't carry into the next; BOOT picks the game's machine anyway.
+            // One scene's model doesn't carry into the next. BOOT starts a game on its family's
+            // last-used model, so each family's goes back to its default too, whatever the phone
+            // last played (a II Plus there gave a SPLIT keyboard instead of the IIe's TOUCHSCREEN).
             machine.setModel(models.default)
+            models.families.forEach { machine.setLastModel(models.defaultOf(it)) }
             input.inputSelection = InputSelection.FIRST_LAUNCH.chooseSplit()
             input.fullKeyboardOpacityPercent = FullKeyboardOpacity.DEFAULT
             // The help's SPLIT and WORDS pictures are A–Z, whatever the phone was switched to.
@@ -317,15 +322,10 @@ class TourDriver(val shotsDir: File) {
         tap(text)
     }
 
-    /**
-     * Turns the drum titled [title] (a game page's MODEL or ROM) to [stop]:
-     * up, else down, until it shows, then taps it, which brings it to the window.
-     */
-    fun turnDrum(title: String, stop: String) {
-        val drum = find(By.scrollable(true).desc(title)) ?: throw TourError("no $title drum (on screen: ${textsOnScreen()})")
-        scrollTo(stop, drum, Direction.UP) ?: scrollTo(stop, drum)
-            ?: throw TourError("no \"$stop\" on the $title drum (on screen: ${textsOnScreen()})")
-        tap(stop)
+    /** Taps [label] in a list of choices (a game page's MACHINE, MODEL or ROM), marked ● when it's in use and ○ when not. */
+    fun choose(label: String) {
+        (findNow(By.text("○ $label")) ?: shown("● $label")).click()
+        settle(STEP_MS)
     }
 
     /** The smallest scrollable list showing [inList] (e.g. a dialog's first row). */
@@ -344,6 +344,38 @@ class TourDriver(val shotsDir: File) {
             ?: throw TourError("no \"$text\" on the toolbar (on screen: ${textsOnScreen()})")
         tap(text)
     }
+
+    /**
+     * Scrolls [list] down until [heading] shows, then up to the list's top
+     * (as far as the list goes): a section of a long list framed from its
+     * heading, whatever follows it. A scroll travels short of what it's asked
+     * (touch slop), so it's measured again after each
+     * and the rest scrolled, until the heading is in place. The heading, or
+     * null when there's none.
+     */
+    fun scrollToHeading(heading: String, list: UiObject2): UiObject2? {
+        if (scrollTo(heading, list) == null) return null
+        val bounds = list.visibleBounds
+        val target = bounds.top + (HEADING_MARGIN_DP * density).toInt()
+        // Where the heading is now, read afresh: a UiObject2's bounds are the screen's as it is when asked.
+        fun top(): Int? = findText(heading, timeoutMs = 0)?.visibleBounds?.top
+        repeat(HEADING_SCROLLS) {
+            val before = top() ?: return null
+            val gap = before - target
+            if (gap <= HEADING_TOLERANCE_PX) return findText(heading, timeoutMs = 0)
+            // A finger dragged up over the list by the gap, slowly so it doesn't fling.
+            val from = bounds.bottom - bounds.height() / 10
+            device.swipe(bounds.centerX(), from, bounds.centerX(), (from - gap).coerceAtLeast(bounds.top), HEADING_SWIPE_STEPS)
+            settle(POLL_MS)
+            val after = top() ?: return null
+            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${before - after}px moved (list $bounds, heading at $after)")
+            // The list's end, or a drag too short to move it: as close as it gets.
+            if (after == before) return findText(heading, timeoutMs = 0)
+        }
+        return findText(heading, timeoutMs = 0)
+    }
+
+    private val density: Float get() = context.resources.displayMetrics.density
 
     /** Scrolls [list] down until something matches [selector] (all of it on screen): it, or null when nothing does. */
     fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list, Direction.DOWN) { findNow(selector) }
@@ -482,6 +514,21 @@ class TourDriver(val shotsDir: File) {
     }
 
     fun settle(ms: Long = STEP_MS) = Thread.sleep(ms)
+
+    /** From the library's pane: ONLINE LIBRARIES, then the online library for [family], by its row's name ("APPLE II"). */
+    fun openOnlineLibrary(family: ModelFamily) {
+        tap(ONLINE_LIBRARIES)
+        tap(family.title)
+    }
+
+    /**
+     * Taps the machine's picture, the middle of the screen between the strips:
+     * with a mouse plugged in, a click of its left button.
+     */
+    fun tapPicture(settleMs: Long = STEP_MS) {
+        device.click(device.displayWidth / 2, device.displayHeight / 2)
+        settle(settleMs)
+    }
 
     fun waitFor(text: String, timeoutMs: Long = FIND_TIMEOUT_MS) {
         findText(text, timeoutMs) ?: throw TourError("\"$text\" never showed (on screen: ${textsOnScreen()})")
@@ -656,9 +703,10 @@ class TourDriver(val shotsDir: File) {
         dir.listFiles { f -> f.name.endsWith(".edits.json") }?.forEach { file ->
             val codec = EditsCodec(app.machines.programs)
             val edits = codec.decode(file.readText())
-            if (edits.boots.isNotEmpty()) {
-                file.writeText(codec.encode(edits.copy(boots = emptyMap())))
-                Log.i(TAG, "forgot ${edits.boots.size} boot pick(s) in ${file.name}")
+            val picked = edits.choices.filterValues { it.boot != null }.keys
+            if (picked.isNotEmpty()) {
+                file.writeText(codec.encode(picked.fold(edits) { e, id -> e.withCard(id) { it.copy(boot = null) } }))
+                Log.i(TAG, "forgot ${picked.size} boot pick(s) in ${file.name}")
             }
         }
     }
@@ -779,6 +827,14 @@ class TourDriver(val shotsDir: File) {
         /** Only for a list that never ends: [scrollUntil] stops at a list's end. */
         private const val MAX_SCROLLS = 200
         private const val SCROLL_PERCENT = 0.8f
+        /** Room above a heading [scrollToHeading] brings up. */
+        private const val HEADING_MARGIN_DP = 16
+        /** A heading's drag in steps of about 5 ms: slow enough not to fling. */
+        private const val HEADING_SWIPE_STEPS = 60
+        /** Scrolls [scrollToHeading] makes at most, each for what the last fell short by. */
+        private const val HEADING_SCROLLS = 6
+        /** Close enough to the heading's place: a scroll this short is only touch slop. */
+        private const val HEADING_TOLERANCE_PX = 12
         private const val STEP_MS = 800L
         /** A [hold] lasts this many long-press times: well past one, whatever the phone's timing. */
         private const val HOLD_PRESSES = 2L

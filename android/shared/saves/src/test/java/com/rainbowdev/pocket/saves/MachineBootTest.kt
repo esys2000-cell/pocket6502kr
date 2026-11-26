@@ -3,11 +3,15 @@ package com.rainbowdev.pocket.saves
 import com.rainbowdev.pocket.core.D1
 import com.rainbowdev.pocket.core.D2
 import com.rainbowdev.pocket.core.EngineStartResult
-import com.rainbowdev.pocket.core.HD
-import com.rainbowdev.pocket.core.KitSlots
 import com.rainbowdev.pocket.core.GameChoice
+import com.rainbowdev.pocket.core.HD
+import com.rainbowdev.pocket.core.KitModel
+import com.rainbowdev.pocket.core.KitSlots
+import com.rainbowdev.pocket.core.LastModels
 import com.rainbowdev.pocket.core.MachineModel
+import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelUse
+import com.rainbowdev.pocket.core.orbMachineUi
 import com.rainbowdev.pocket.core.OrbModel
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
@@ -42,7 +46,7 @@ class MachineBootTest {
 
     private fun game(name: String, keep: Set<SlotId> = emptySet(), grand: Boolean = false, rom: OrbRom? = null) =
         GameBoot(rig.userFile(name), name, "Games/$name", keep, name.substringBefore('.'), setOf(name),
-            group = if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP, romChoice = rom)
+            groups = listOf(if (grand) OrbModel.GRAND_GROUP else OrbModel.MARK_GROUP), romChoice = rom)
 
     @Test
     fun aColdBootStartsTheDrivesWithTheKeptWriteProtect() = runBlocking {
@@ -161,11 +165,29 @@ class MachineBootTest {
             twoFamilies.boot.bootDrives(null, romChoice = null)
             val name = "Karateka.dsk"
             twoFamilies.boot.bootGame(
-                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), group = OrbModel.MARK_GROUP)
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Karateka", setOf(name), groups = listOf(OrbModel.MARK_GROUP))
             )
             assertEquals("Karateka.dsk", twoFamilies.drives.fileName(D1))
             assertEquals("the Kit's cartridge is kept for the Kit's next start", "Lode Runner.kit", twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
             assertTrue(twoFamilies.machine.alive)
+        }
+    }
+
+    /**
+     * A file two families' drives take (the Orb's and the Kit's `.crt`) goes in
+     * the drive of the machine its card is for, not the first family's.
+     */
+    @Test
+    fun aSharedFormatsGameGoesInItsOwnMachinesDrive() = runBlocking {
+        val both = ModelCatalog(OrbModel.entries + KitModel.entries, OrbModel.DEFAULT, profileFormat = "orb-custom-profile")
+        val ui = orbMachineUi().copy(lastModels = LastModels.of(both, { null }, OrbModel.DEFAULT.storedId))
+        MachineRig(ui, slots = OrbSlots.ALL + KitSlots.ALL).use { twoFamilies ->
+            val name = "Blocks.crt"
+            twoFamilies.boot.bootGame(
+                GameBoot(twoFamilies.userFile(name), name, null, emptySet(), "Blocks", setOf(name), groups = listOf(KitModel.GROUP))
+            )
+            assertEquals("the Kit's port, not the Orb's", name, twoFamilies.drives.fileName(KitSlots.CARTRIDGE.id))
+            assertFalse("the Orb's port stays empty", twoFamilies.drives.hasDisk(OrbSlots.CARTRIDGE.id))
         }
     }
 
@@ -254,22 +276,32 @@ class MachineBootTest {
     }
 
     @Test
-    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheGroups() = runBlocking {
+    fun aGameStartsOnItsOwnModelAndAutoGamesStillStartOnTheFamilys() = runBlocking {
         boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
         assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
-        assertEquals("the game's own: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
-        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals("the game's own: its family's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
 
         boot.bootGame(game("Ultima.dsk"))
-        assertEquals("a game on SYS starts on the group's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+        assertEquals("a game on AUTO starts on the family's again", listOf(OrbModel.MARK_I, OrbModel.DEFAULT), models)
+    }
+
+    /** The Grand chosen in SYS → MODEL is the family's: a game its drives take starts on it too. */
+    @Test
+    fun aGameTheFamilysLastModelTakesStartsOnIt() = runBlocking {
+        machineUi.update { it.copy(lastModels = it.lastModels.using(OrbModel.GRAND)) }
+        boot.bootGame(game("Karateka.dsk").copy(groups = listOf(OrbModel.MARK_GROUP, OrbModel.GRAND_GROUP)))
+        assertEquals(listOf<MachineModel>(OrbModel.GRAND), models)
+        boot.bootGame(game("Ultima.dsk"))
+        assertEquals("one only the Marks take starts on their default", listOf(OrbModel.GRAND, OrbModel.DEFAULT), models)
     }
 
     @Test
     fun aGameStartsOnItsCatalogsModelWhichLeavesSysAsItWas() = runBlocking {
         boot.bootGame(game("Karateka.dsk").copy(catalogModel = OrbModel.MARK_I))
         assertEquals(listOf<MachineModel>(OrbModel.MARK_I), models)
-        assertEquals("the catalog's is the game's: its group's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
-        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forGame(OrbModel.MARK_GROUP))
+        assertEquals("the catalog's is the game's: its family's stays", listOf(ModelUse.GROUPS_UNCHANGED), rig.modelUses)
+        assertEquals(OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
     }
 
     @Test
@@ -352,6 +384,18 @@ class MachineBootTest {
         assertNull(machine.romChoice)
     }
 
+    /** SYS → MODEL on the model a game started on (its own): it keeps running, and is AUTO's from now on. */
+    @Test
+    fun choosingTheRunningModelMakesItAutosWithoutSwitchingOff() = runBlocking {
+        boot.bootGame(game("Karateka.dsk").copy(model = GameChoice.Own(OrbModel.MARK_I)))
+        assertEquals("the game's own left AUTO's as it was", OrbModel.DEFAULT, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
+        var poweredOff = false
+        boot.chooseModel(OrbModel.MARK_I) { poweredOff = true }
+        assertFalse("it's running already: nothing to switch off", poweredOff)
+        assertTrue(machine.alive)
+        assertEquals("but it's the family's AUTO now", OrbModel.MARK_I, machineUi.current.lastModels.forFamily(OrbModel.FAMILY))
+    }
+
     @Test
     fun aModelWithoutItsRomsIsNotSwitchedToAndTheGameCarriesOn() = runBlocking {
         boot.bootDrives(null, romChoice = null)
@@ -386,10 +430,10 @@ class MachineBootTest {
         assertEquals(0, rig.starts)
         boot.bootDrives(null, romChoice = null)
         boot.chooseModel(OrbModel.MARK_I, powerOff)
-        assertEquals("already the model: nothing to do", 0, powerOffs)
+        assertEquals("already the model: nothing to switch off", 0, powerOffs)
         assertTrue(machine.alive)
         boot.chooseModel(OrbModel.GRAND, powerOff)
-        assertEquals(listOf(OrbModel.MARK_I, OrbModel.GRAND), models)
+        assertEquals("each choice is kept, the running one too", listOf(OrbModel.MARK_I, OrbModel.MARK_I, OrbModel.GRAND), models)
         assertEquals("the running game is switched off as POWER OFF does", 1, powerOffs)
         assertEquals("the new model isn't started", 1, rig.starts)
         assertFalse(machine.alive)

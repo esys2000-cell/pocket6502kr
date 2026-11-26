@@ -1,0 +1,48 @@
+Tell the frontend where drive 8's head is.
+
+Pocket6502's drive pill shows the track the drive's head is on, as the
+Apple II's does. libretro has no interface for it: the app's libretro
+host defines one in its extensions to libretro.h (pocket_libretro.h, on
+the include path by the app's builds), an environment call in libretro's
+range for frontends' own handing over a callback, as the tape deck
+(0007) does. This makes the call in retro_init, for every machine.
+
+- head: drive 8's track, the 1541's own numbering (current_half_track
+  halved: 1 to 35, past 35 on a long disk), one-sided; false with no disk
+  in (GCR_image_loaded) or for any other drive.
+
+--- a/libretro/libretro-core.c
++++ b/libretro/libretro-core.c
+@@ -7917,6 +7917,23 @@
+ };
+ #endif
+ 
++/* Pocket6502's drive heads (pocket_libretro.h): where drive 8's head is,
++ * the 1541's own track (its half track halved: 1 to 35, and on to 42),
++ * with a disk in; one-sided. */
++static bool pocket_drive_head(unsigned drive, unsigned *track, int *side)
++{
++   drive_t *unit8 = diskunit_context[0] ? diskunit_context[0]->drives[0] : NULL;
++   if (drive != 1 || unit8 == NULL || !unit8->GCR_image_loaded)
++      return false;
++   *track = (unsigned)unit8->current_half_track / 2;
++   *side  = -1;
++   return true;
++}
++
++static const struct pocket_drive_heads pocket_heads = {
++   pocket_drive_head,
++};
++
+ void retro_init(void)
+ {
+    struct retro_log_callback log;
+@@ -7952,6 +7969,8 @@
+    /* Pocket6502's tape deck */
+    environ_cb(POCKET_ENVIRONMENT_SET_TAPE_CONTROL, (void *)&pocket_tape);
+ #endif
++   /* Pocket6502's drive heads */
++   environ_cb(POCKET_ENVIRONMENT_SET_DRIVE_HEADS, (void *)&pocket_heads);
+ 
+    /* Keyboard callback */
+    static struct retro_keyboard_callback keyboard_callback = {retro_keyboard_event};

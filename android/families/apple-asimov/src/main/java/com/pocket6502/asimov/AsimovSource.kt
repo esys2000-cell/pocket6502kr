@@ -1,6 +1,7 @@
 package com.pocket6502.asimov
 
 import com.pocket6502.apple.core.AppleFormats
+import com.pocket6502.apple.core.AppleModel
 import com.pocket6502.apple.core.AppleSlots
 import com.rainbowdev.pocket.online.OnlineEntry
 import com.rainbowdev.pocket.online.OnlineMedia
@@ -10,9 +11,9 @@ import java.net.URLDecoder
 
 /** The Asimov archive's Apple II disks: its folders, by their address, read from the mirror's folder pages ([pages]). */
 class AsimovSource(private val pages: OnlinePages) : OnlineSource<String> {
-    override val libraryName = "Asimov (Apple II)"
+    override val family = AppleModel.FAMILY
+    override val sites = listOf("Asimov")
     override val title = "ASIMOV"
-    override val siteName = "Asimov"
     override val media = MEDIA
     override val top = TOP_URL
 

@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.MachineSpeeds
 import com.rainbowdev.pocket.core.MachineTerms
 import com.rainbowdev.pocket.core.MediaSlot
 import com.rainbowdev.pocket.core.ModelCatalog
+import com.rainbowdev.pocket.core.ModelFamily
 import com.rainbowdev.pocket.core.ModelGroup
 import com.rainbowdev.pocket.core.MouseHardware
 import com.rainbowdev.pocket.core.PortInput
@@ -83,8 +84,10 @@ enum class AppleModel(
          * even from the IIgs (decided 2026-11-05): the IIgs runs most Apple II
          * games, but too fast at its stock 2.8 MHz, and without save states.
          */
-        val APPLE_II_GROUP = ModelGroup("apple_ii", "APPLE II", settingKey = "apple_ii_model", tag = "APPLE II")
-        val IIGS_GROUP = ModelGroup("apple_iigs", "APPLE IIgs", settingKey = null, tag = "IIgs")
+        /** The II to the IIe Enhanced and the IIgs: one line, so SYS → MODEL remembers one of them. */
+        val FAMILY = ModelFamily("apple_ii", "APPLE II", settingKey = "apple_ii_family_model")
+        val APPLE_II_GROUP = ModelGroup("apple_ii", "APPLE II", tag = "APPLE II", family = FAMILY)
+        val IIGS_GROUP = ModelGroup("apple_iigs", "APPLE IIgs", tag = "IIgs", family = FAMILY, runs = setOf(APPLE_II_GROUP))
 
         fun fromNativeId(id: Int): AppleModel? = entries.find { it.nativeId == id }
 

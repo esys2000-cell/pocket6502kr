@@ -11,6 +11,12 @@ class DrivePillTextTest {
     }
 
     @Test
+    fun aDriveWhoseHeadIsntReportedShowsNoTrack() {
+        assertEquals("no made-up T00", "", drivePillText(null, side = null, mode = ""))
+        assertEquals("R", drivePillText(null, side = 1, mode = "R"))
+    }
+
+    @Test
     fun threeAndAHalfInchShowsTheSide() {
         assertEquals("T43·1 R", drivePillText(43, side = 1, mode = "R"))
         assertEquals("T00·0", drivePillText(0, side = 0, mode = ""))

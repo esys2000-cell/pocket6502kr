@@ -2,6 +2,7 @@ package com.pocket6502
 
 import com.pocket6502.apple.core.APPLEWIN_FRAME
 import com.pocket6502.apple.core.AppleModel
+import com.rainbowdev.pocket.amiga.AmigaModel
 import com.rainbowdev.pocket.atari.AtariModel
 import com.rainbowdev.pocket.commodore.C64Model
 import com.rainbowdev.pocket.libretro.EngineProcesses
@@ -19,10 +20,11 @@ class Pocket6502FamiliesTest {
     private val app by lazy { AppMachines(Pocket6502Families.create(folder.root, EngineProcesses(ProcessLauncher { null }))) }
 
     @Test
-    fun theAppTakesTheAppleThenTheCommodoreThenTheAtari() {
-        assertEquals(listOf("apple", "commodore", "atari"), app.families.map { it.id })
+    fun theAppTakesTheAppleThenTheCommodoreThenTheAtariThenTheAmiga() {
+        assertEquals(listOf("apple", "commodore", "atari", "amiga"), app.families.map { it.id })
         assertEquals("commodore", app.familyOf(C64Model.C64).id)
         assertEquals("atari", app.familyOf(AtariModel.XE_130).id)
+        assertEquals("amiga", app.familyOf(AmigaModel.A500).id)
     }
 
     @Test
