@@ -21,7 +21,8 @@
       "pages": [
         { "slug": "apple-ii", "title": "Apple II" },
         { "slug": "commodore-64", "title": "Commodore 64" },
-        { "slug": "atari-8-bit", "title": "Atari 8-bit" }
+        { "slug": "atari-8-bit", "title": "Atari 8-bit" },
+        { "slug": "amiga", "title": "Amiga" }
       ]
     }
   ]
