@@ -36,6 +36,7 @@ dependencies {
     api(project(":shared:library"))
     api(project(":shared:libretro"))
     api(project(":shared:roms"))
+    api(project(":shared:words"))
     implementation(project(":shared:media"))
     testImplementation(libs.junit)
     // The family as an app takes it (AppMachines), and its profiles as the shared code reads them.
@@ -46,9 +47,14 @@ dependencies {
     testImplementation(testFixtures(project(":shared:libretro")))
 }
 
-// The user's own Kickstarts and disks (never in the repository): the tests
-// that need them skip without.
 tasks.withType<Test>().configureEach {
+    // The word list and profile tests read the assets from disk: they're the
+    // tests' inputs, so a change to any of them runs the tests again.
+    inputs.dir("src/main/assets")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("assets")
+    // The user's own Kickstarts and disks (never in the repository): the tests
+    // that need them skip without.
     val roms = rootDir.parentFile.resolve("roms/amiga")
     systemProperty("pocket.amiga.roms", roms.path)
     inputs.files(fileTree(roms)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("roms")

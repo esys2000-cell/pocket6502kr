@@ -37,7 +37,7 @@ object AmigaFamily {
             ),
             library = FamilyLibrary(games = AmigaLibrary.rules, programs = emptyList(), snapshotUpgrades = emptyList()),
             hints = AmigaHints.FAMILY,
-            wordLists = emptyList(),
+            wordLists = AmigaWordLists.ALL,
             saveUpgrades = emptyList(),
             createOwners = { FamilyOwners(startSteps = emptyList(), screens = NoFamilyScreens) }
         )

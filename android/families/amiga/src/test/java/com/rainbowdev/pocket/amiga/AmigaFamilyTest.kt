@@ -21,6 +21,7 @@ class AmigaFamilyTest {
     fun anAppTakesItAsItsFamily() {
         val app = AppMachines(listOf(family))
         assertEquals("the A500 first", AmigaModel.A500, app.models.default)
+        assertEquals(listOf(AmigaWordLists.AMIGADOS), app.wordLists)
         assertEquals("SYS → MODEL's heading, not the C64's COMMODORE", "AMIGA", family.maker)
         assertEquals("text drawn as graphics: WORDS leaves the picture's taps to the mouse", false, AmigaModel.A500.textOnScreen)
         assertEquals("PUAE's whole frame, the border shown to start with", FrameSize(720, 574), app.startFrame)

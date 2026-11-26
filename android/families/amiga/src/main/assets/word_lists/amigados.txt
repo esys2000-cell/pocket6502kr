@@ -1,0 +1,218 @@
+dir	1.000	v
+dir df0:	0.994	v
+dir df1:	0.987	v
+dir ram:	0.981	v
+cd	0.974	v
+cd df0:	0.968	v
+cd df1:	0.961	v
+cd ram:	0.955	v
+cd /	0.948	v
+cd :	0.942	v
+list	0.935	v
+list df0:	0.929	v
+copy	0.923	v
+copy df0: to ram: all	0.916	v
+delete	0.910	v
+type	0.903	v
+info	0.897	v
+execute	0.890	v
+execute s:startup-sequence	0.884	v
+run	0.877	v
+ed	0.871	v
+ed s:startup-sequence	0.865	v
+ed s:user-startup	0.858	v
+makedir	0.852	v
+rename	0.845	v
+assign	0.839	v
+avail	0.832	v
+version	0.826	v
+endcli	0.819	v
+newcli	0.813	v
+newshell	0.806	v
+endshell	0.800	v
+loadwb	0.794	v
+format	0.787	v
+format drive df0: name empty	0.781	v
+diskcopy	0.774	v
+diskcopy df0: to df1:	0.768	v
+diskcopy df0: to df0:	0.761	v
+install	0.755	v
+install df0:	0.748	v
+relabel	0.742	v
+protect	0.735	v
+filenote	0.729	v
+search	0.723	v
+more	0.716	v
+echo	0.710	v
+date	0.703	v
+df0:	0.700	n
+setdate	0.697	v
+setclock	0.690	v
+df1:	0.687	n
+path	0.684	v
+prompt	0.677	v
+ram:	0.674	n
+resident	0.671	v
+stack	0.665	v
+s:startup-sequence	0.662	n
+stack 20000	0.658	v
+status	0.652	v
+s:user-startup	0.649	n
+break	0.645	v
+wait	0.639	v
+sys:	0.636	n
+which	0.632	v
+why	0.626	v
+s:	0.623	n
+fault	0.619	v
+failat	0.613	v
+c:	0.610	n
+join	0.606	v
+sort	0.600	v
+to	0.600	p
+df2:	0.598	n
+mount	0.594	v
+diskchange	0.587	v
+df3:	0.585	n
+addbuffers	0.581	v
+from	0.575	p
+lock	0.574	v
+dh0:	0.572	n
+setpatch	0.568	v
+setmap	0.561	v
+dh1:	0.559	n
+setkeyboard	0.555	v
+as	0.550	p
+setfont	0.548	v
+rad:	0.547	n
+setenv	0.542	v
+getenv	0.535	v
+libs:	0.534	n
+set	0.529	v
+get	0.523	v
+devs:	0.521	n
+unset	0.516	v
+unsetenv	0.510	v
+fonts:	0.508	n
+alias	0.503	v
+all	0.500	
+unalias	0.497	v
+l:	0.495	n
+if	0.490	v
+quick	0.490	
+else	0.484	v
+t:	0.483	n
+clone	0.480	
+endif	0.477	v
+skip	0.471	v
+env:	0.470	n
+dates	0.470	
+endskip	0.465	v
+nopro	0.460	
+lab	0.458	v
+envarc:	0.457	n
+quit	0.452	v
+com	0.450	
+ask	0.445	v
+locale:	0.444	n
+noreq	0.440	
+eval	0.439	v
+edit	0.432	v
+prt:	0.431	n
+buffers	0.430	
+changetaskpri	0.426	v
+name	0.420	
+cpu	0.419	v
+par:	0.419	n
+iconx	0.413	v
+drive	0.410	
+makelink	0.406	v
+ser:	0.406	n
+remrad	0.400	v
+noicons	0.400	
+requestchoice	0.394	v
+con:	0.393	n
+ffs	0.390	
+requestfile	0.387	v
+conclip	0.381	v
+raw:	0.380	n
+intl	0.380	
+adddatatypes	0.374	v
+dircache	0.370	
+binddrivers	0.368	v
+nil:	0.367	n
+diskdoctor	0.361	v
+full	0.360	
+ff	0.355	v
+pipe:	0.355	n
+opt	0.350	
+fastmemfirst	0.348	v
+nofastmem	0.342	v
+clips:	0.342	n
+keys	0.340	
+memacs	0.335	v
+files	0.330	
+multiview	0.329	v
+s:shell-startup	0.329	n
+showconfig	0.323	v
+dirs	0.320	
+clock	0.316	v
+s:startupii	0.316	n
+calculator	0.310	v
+lformat	0.310	
+keyshow	0.303	v
+s:cli-startup	0.303	n
+pat	0.300	
+cmd	0.297	v
+devs:mountlist	0.291	n
+graphicdump	0.290	v
+since	0.290	
+initprinter	0.284	v
+upto	0.280	
+devs:system-configuration	0.278	n
+printfiles	0.277	v
+rexxmast	0.271	v
+sub	0.270	
+rx	0.265	v
+sys:system	0.265	n
+nohead	0.260	
+rxc	0.258	v
+rxset	0.252	v
+sys:utilities	0.252	n
+block	0.250	
+hi	0.245	v
+sys:tools	0.240	n
+nodates	0.240	
+ts	0.239	v
+te	0.232	v
+inter	0.230	
+sys:prefs	0.227	n
+tco	0.226	v
+add	0.220	
+tcc	0.219	v
+sys:rexxc	0.214	n
+waitforport	0.213	v
+remove	0.210	
+spat	0.206	v
+sys:wbstartup	0.201	n
+dpat	0.200	v
+vols	0.200	
+assigns	0.190	
+sys:storage	0.188	n
+devices	0.180	
+ram:t	0.176	n
+defer	0.170	
+#?	0.163	n
+exists	0.160	
+#?.info	0.150	n
+val	0.150	
+warn	0.140	
+error	0.130	
+fail	0.120	
+not	0.110	
+eq	0.100	
+gt	0.090	
+ge	0.080	
+hex	0.070	
+pure	0.060	
++s	0.050	
