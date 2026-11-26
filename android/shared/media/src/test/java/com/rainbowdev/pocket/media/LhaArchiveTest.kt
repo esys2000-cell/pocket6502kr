@@ -89,7 +89,7 @@ class LhaArchiveTest {
 
         init {
             val r = Lcg(6502)
-            val words = "the quick brown fox jumps over a lazy amiga with its paula and denise chips".split(" ")
+            val words = "the quick brown fox jumps over a lazy orb with its glowing chips and keys".split(" ")
             readme = List(3000) { words[r.next() % words.size] }.joinToString(" ").toByteArray()
             val chunk = ByteArray(9000) { r.next().toByte() }
             val far = ByteArray(31000) { r.next().toByte() }
