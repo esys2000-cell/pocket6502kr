@@ -107,10 +107,10 @@ internal fun ScreenOverlays(
     }
     // GET needs leave to save in the ROM folder: said first, then the picker opens when the player taps for it.
     val waitingForFolder = emuState.roms.waitingForFolder
-    if (waitingForFolder.isNotEmpty()) {
+    if (waitingForFolder != null) {
         ConfirmDialog(
             title = "ALLOW SAVING IN YOUR ROM FOLDER",
-            message = "To save ${waitingForFolder.joinToString(" and ")} in your ROM folder, choose the folder again. " +
+            message = "To save $waitingForFolder in your ROM folder, choose the folder again. " +
                 "Android then lets the app save there. You only do this once.",
             confirmLabel = "CHOOSE FOLDER",
             titleColor = PocketTheme.colors.Phosphor,
@@ -136,7 +136,6 @@ internal fun ScreenOverlays(
             canGet = emuState.roms.canGet,
             fetching = emuState.roms.fetching,
             missing = emuState.roms.missing,
-            onGetMissing = emulator::getMissingRoms,
             onGet = emulator::getRom,
             onSelectFolder = {
                 activity?.markPickerOpening()

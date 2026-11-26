@@ -112,16 +112,14 @@ listed in ROM SETUP under **AMIGA**, in **SUPPORT FILES**:
 <tr><td>skick346.lha</td><td>WHDLoad's tables for Kickstart 1.3 and 3.1, for games that start a Kickstart</td><td><a href="https://aminet.net/package/util/boot/skick346">Aminet</a></td></tr>
 </table>
 
-To get them, BOOT a WHDLoad game. ROM SETUP opens, shows the two files and
-says they're missing. Then:
+To get them:
 
-1. Tap **GET** under the message. The app downloads both from their makers'
-    sites into your ROM folder. Each file's row fills up as it comes in.
-2. If the app asks you to choose your ROM folder again, tap **CHOOSE
+1. Open <span class="kbd">SYS</span> → **ROMS**. If you BOOT a WHDLoad game
+    without them, ROM SETUP opens by itself and shows you the two rows.
+2. Tap **GET** on each file's row. The app downloads it from its makers'
+    site into your ROM folder, and the row fills up as it comes in.
+3. If the app asks you to choose your ROM folder again, tap **CHOOSE
     FOLDER** and pick the same folder. You only do this once.
-
-You can also tap **GET** on each file's row in <span class="kbd">SYS</span> →
-**ROMS** at any time.
 
 You can also download the files yourself and put them in your ROM folder.
 Any newer WHDLoad will do. Each row shows the version it found, such as

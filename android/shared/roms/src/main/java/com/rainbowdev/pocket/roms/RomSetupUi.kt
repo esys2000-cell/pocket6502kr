@@ -64,10 +64,9 @@ fun RomSetupOverlay(
     canGet: Boolean,
     /** The file GET is fetching: its row shows how far it's come. */
     fetching: RomFetching?,
-    /** What [message] says a start lacks: the list scrolls to them and pulses them, and GET under the message fetches them. */
+    /** What [message] says a start lacks: the list scrolls to them and pulses them. */
     missing: List<String>,
     onGet: (RomSpec) -> Unit,
-    onGetMissing: () -> Unit,
     onSelectFolder: () -> Unit,
     onRescan: () -> Unit,
     onClose: () -> Unit
@@ -174,11 +173,6 @@ fun RomSetupOverlay(
                             fontSize = 10.sp
                         )
                     }
-                    // What a start lacks that GET can fetch: all of it, in one tap.
-                    val toGet = statuses.filter { it.spec.canonicalName in missing && it.spec.download != null && it.state != RomValidationState.VALID }
-                    if (canGet && toGet.isNotEmpty()) {
-                        RomSetupButton("GET", !busy, onGetMissing, modifier = Modifier.fillMaxWidth())
-                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -205,7 +199,7 @@ fun RomSetupOverlay(
                 }
             }
 
-            // A start's missing ROMs: scrolled to, then pulsed twice so the eye finds them.
+            // A start's missing ROMs: scrolled to, then pulsed slowly for a few seconds so the eye finds them.
             val listItems = romListItems(sections)
             val listState = rememberLazyListState()
             val pulse = remember { Animatable(0f) }
@@ -462,7 +456,7 @@ private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.VALID -> "PRESENT"
 }
 
-/** A missing row's pulse: lit and dimmed this many times, each way this long. */
-private const val PULSES = 2
-private const val PULSE_MS = 280
+/** A missing row's pulse: lit and dimmed this many times, each way this long: slow and long enough to catch the eye, 5 seconds in all. */
+private const val PULSES = 5
+private const val PULSE_MS = 500
 

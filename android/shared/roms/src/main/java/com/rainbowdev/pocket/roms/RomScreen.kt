@@ -21,15 +21,14 @@ data class RomUi(
     /** ROM SETUP can fetch a file that says where it's from ([RomSpec.download]): a build with [RomDownloads]. */
     val canGet: Boolean = false,
     /**
-     * The files GET will fetch once the ROM folder is chosen again, which
-     * lets the app save in it: the screen opens the folder picker. Empty
-     * when nothing waits.
+     * The file GET will fetch once the ROM folder is chosen again, which
+     * lets the app save in it: the screen asks for the folder. Null when
+     * nothing waits.
      */
-    val waitingForFolder: List<String> = emptyList(),
+    val waitingForFolder: String? = null,
     /**
      * The ROMs the [message] says are missing for a start: the screen
-     * scrolls to them and pulses them, and offers GET for those it can
-     * fetch. Empty for any other message.
+     * scrolls to them and pulses them. Empty for any other message.
      */
     val missing: List<String> = emptyList(),
     /** The file GET is fetching, and how far it's come: its row shows a bar. Null when none is. */
@@ -113,10 +112,10 @@ class RomScreen(
      */
     fun folderPicked(folder: String) {
         files.keep(folder)
-        val waiting = shown.current.waitingForFolder.mapNotNull(catalog::find)
-        shown.update { it.copy(waitingForFolder = emptyList()) }
+        val waiting = shown.current.waitingForFolder?.let(catalog::find)
+        shown.update { it.copy(waitingForFolder = null) }
         importFolder(folder)
-        if (waiting.isNotEmpty()) get(waiting, folder)
+        waiting?.let { get(it, folder) }
     }
 
     /**
@@ -136,7 +135,7 @@ class RomScreen(
 
     /** The player didn't choose the folder (CANCEL, or the picker closed): a GET waiting for it doesn't happen. */
     fun folderPickCancelled() {
-        shown.update { it.copy(waitingForFolder = emptyList()) }
+        shown.update { it.copy(waitingForFolder = null) }
     }
 
     /**
@@ -145,31 +144,24 @@ class RomScreen(
      * it there. Without a ROM folder it asks for one; without leave to save
      * in it, it asks for the folder again ([RomUi.waitingForFolder]).
      */
-    fun get(spec: RomSpec) = get(listOf(spec), shown.current.folder)
+    fun get(spec: RomSpec) = get(spec, shown.current.folder)
 
-    /** GET for every ROM a start lacks ([RomUi.missing]) that can be fetched and isn't there yet, one after another. */
-    fun getMissing() {
-        val there = source.statuses().filter { it.state == RomValidationState.VALID }.map { it.spec.canonicalName }.toSet()
-        val toGet = shown.current.missing.mapNotNull(catalog::find).filter { it.download != null && it.canonicalName !in there }
-        if (toGet.isNotEmpty()) get(toGet, shown.current.folder)
-    }
-
-    /** GET [specs] into [folder], the ROM folder (the one kept, or the one just picked): one job, each in turn, stopping at a failure. */
-    private fun get(specs: List<RomSpec>, folder: String?) {
+    /** GET into [folder], the ROM folder: the one kept, or the one just picked. */
+    private fun get(spec: RomSpec, folder: String?) {
         val fetch = checkNotNull(downloads) { "this build can't fetch files" }
-        val names = inSentence(specs.map { it.canonicalName })
+        val name = spec.canonicalName
         if (folder == null) {
-            shown.update { it.copy(message = "Choose your ROM folder first. $names will be saved there.") }
+            shown.update { it.copy(message = "Choose your ROM folder first. $name will be saved there.") }
             return
         }
         if (!files.canSave(folder)) {
             // The screen says why and opens the picker when the player taps for it.
-            shown.update { it.copy(waitingForFolder = specs.map { it.canonicalName }, message = null) }
+            shown.update { it.copy(waitingForFolder = name, message = null) }
             return
         }
-        shown.update { it.copy(busy = true, message = null, fetching = RomFetching(specs.first().canonicalName, RomDownloadProgress(0, null))) }
+        shown.update { it.copy(busy = true, message = null, fetching = RomFetching(name, RomDownloadProgress(0, null))) }
         exclusive {
-            val outcome = specs.firstNotNullOfOrNull { spec -> fetchInto(spec, folder, fetch) } ?: "$names ${if (specs.size == 1) "is" else "are"} in your ROM folder."
+            val outcome = fetchInto(spec, folder, fetch) ?: "$name is in your ROM folder."
             refresh()
             shown.update { it.copy(busy = false, message = outcome, fetching = null) }
         }
@@ -179,7 +171,6 @@ class RomScreen(
     private suspend fun fetchInto(spec: RomSpec, folder: String, fetch: RomDownloads): String? {
         val download = checkNotNull(spec.download) { "${spec.canonicalName} has nowhere to get it from" }
         val fetched = File(files.directory, ".${spec.canonicalName}.download")
-        shown.update { it.copy(fetching = RomFetching(spec.canonicalName, RomDownloadProgress(0, null))) }
         try {
             return when (val result = fetch.download(download, fetched, progressOf(spec.canonicalName))) {
                 is RomDownloadResult.Failed -> "Couldn't get ${spec.canonicalName}. ${result.why}."
@@ -245,9 +236,5 @@ class RomScreen(
     private companion object {
         /** How often the row moves for a file of no known size. */
         const val UNSIZED_STEP = 64L * 1024
-
-        /** "a", "a and b", "a, b and c". */
-        fun inSentence(names: List<String>): String =
-            if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
     }
 }
