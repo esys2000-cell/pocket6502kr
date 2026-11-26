@@ -98,25 +98,19 @@ internal class AmigaWhdload(
         /**
          * Our boot script: into the slave's folder on DH0, then WHDLoad with
          * the slave, preloaded, the program's icon's settings as its icon
-         * would give them, and its saves in WHDSaves:.
+         * would give them ([WhdloadProgram.arguments]), and its saves in WHDSaves:.
          */
         fun startupSequence(program: WhdloadProgram): String {
             val folder = program.slave.substringBeforeLast('/', "")
-            val options = (listOf(PRELOAD) + program.settings).distinctBy { it.substringBefore('=').uppercase() }
-            val arguments = (listOf(quoted(program.slave.substringAfterLast('/'))) + options.map(::argument) + SAVE_PATH).joinToString(" ")
+            val options = (listOf(PRELOAD) + program.arguments).distinctBy { it.substringBefore('=').lowercase() }
+            val arguments = (listOf(quoted(program.slave.substringAfterLast('/'))) + options + SAVE_PATH).joinToString(" ")
             return "CD ${quoted("DH0:$folder")}\nWHDLoad:C/WHDLoad $arguments\n"
         }
 
-        private const val PRELOAD = "PRELOAD"
-        private const val SAVE_PATH = "SAVEPATH=WHDSaves:"
+        private const val PRELOAD = "Preload"
+        private const val SAVE_PATH = "SavePath=WHDSaves:"
 
         private fun quoted(text: String) = "\"$text\""
-
-        /** A setting as a command's argument: KEY=VALUE, the value quoted when it has a space. */
-        private fun argument(setting: String): String {
-            val value = setting.substringAfter('=', "")
-            return if (' ' in value && !value.startsWith('"')) "${setting.substringBefore('=')}=${quoted(value)}" else setting
-        }
 
         /** The relocation table for [core]'s Kickstart in Aminet's package. */
         fun table(core: AmigaCoreModel) = "Kickstarts/${core.kickstart}.RTB"

@@ -27,6 +27,7 @@ WHDOWNLOAD_PAGE = CACHE / "whdownload_all.html.gz"  # the ALL page as read
 A500A_NAMES = CACHE / "a500a_games.json"            # [zip name, ...]: the all-games zip's contents
 A500A_DISKS = CACHE / "a500a_disks"                 # <zip name>.json: [[file, size], ...] inside it
 FAILED = CACHE / "failed.json"                      # {key: reason}: retried by a later run
+WHDLOAD_SAMPLE = CACHE / "whdload_sample"           # a spread of WHDownload's .lha files (sample_whdload.py)
 
 SECONDS_BETWEEN = 1.0
 pace = Pace(SECONDS_BETWEEN)

@@ -61,6 +61,12 @@ tasks.withType<Test>().configureEach {
     val disks = rootDir.parentFile.resolve("disks/amiga")
     systemProperty("pocket.amiga.disks", disks.path)
     inputs.files(fileTree(disks)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("disks")
+    // A spread of WHDownload's games, fetched by tools/amiga/sample_whdload.py into the
+    // online library tools' cache: the WHDLoad sample test skips without them.
+    val cache = System.getenv("AMIGA_ONLINE_CACHE") ?: "${System.getProperty("user.home")}/.cache/pocket6502/amiga"
+    val sample = file("$cache/whdload_sample")
+    systemProperty("pocket.amiga.whdloadSample", sample.path)
+    inputs.files(fileTree(sample)).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("whdloadSample")
 }
 
 // The core built for the PC, for pcTest. The tests skip, saying so, without
