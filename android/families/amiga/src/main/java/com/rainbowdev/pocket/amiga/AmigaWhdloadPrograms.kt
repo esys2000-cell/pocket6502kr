@@ -11,8 +11,10 @@ import java.io.IOException
 
 /**
  * A WHDLoad game's programs (WHDLOAD_DESIGN.md, WH-c): its slaves. BOOT
- * starts the main one ([AmigaWhdloadGame.main]); START A PROGRAM starts any,
- * the others offered as the game's programs (an ECS and an AGA version).
+ * starts the main one ([AmigaWhdloadGame.main]); START A PROGRAM starts any.
+ * An archive with more than one (an ECS and an AGA version) offers them all
+ * as its programs, the main one first, so its card lists every version and
+ * START A PROGRAM (shown for two or more) reaches each.
  */
 object AmigaWhdloadPrograms : ProgramReader {
     /** A slave: WHDLoad starts the game with it. */
@@ -32,11 +34,12 @@ object AmigaWhdloadPrograms : ProgramReader {
         null
     }
 
-    /** The slaves BOOT doesn't start: all but the main one (all of them when there's none), named without ".slave". */
+    /** Every slave when there's more than one, the main one first, each named without ".slave"; none for one, which BOOT starts. */
     override fun suggestions(files: List<DiskFile>): List<ProgramSuggestion> {
         val slaves = files.filter { it.startType == SLAVE }.map { it.name }
+        if (slaves.size < 2) return emptyList()
         val main = AmigaWhdloadGame.main(slaves)
-        return (slaves - setOfNotNull(main)).map { ProgramSuggestion(it.substringAfterLast('/').substringBeforeLast('.'), it) }
+        return slaves.sortedBy { it != main }.map { ProgramSuggestion(it.substringAfterLast('/').substringBeforeLast('.'), it) }
     }
 
     override fun canStart(type: FileType) = type == SLAVE

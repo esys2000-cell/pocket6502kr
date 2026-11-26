@@ -138,13 +138,19 @@ class AmigaWhdloadTest {
     }
 
     @Test
-    fun programsListsTheSlavesBootDoesntStart() {
+    fun programsOffersEveryVersionOfAGameWithMoreThanOne() {
         val twin = AmigaWhdloadPrograms.files("Twin.lha", resource("Twin.lha").readBytes())!!
         assertEquals(setOf("Twin/TwinECS.slave", "Twin/TwinAGA.slave"), twin.filter { it.startType != null }.map { it.name }.toSet())
         assertEquals(
             "no main one: both, named without .slave",
             setOf(ProgramSuggestion("TwinECS", "Twin/TwinECS.slave"), ProgramSuggestion("TwinAGA", "Twin/TwinAGA.slave")),
             AmigaWhdloadPrograms.suggestions(twin).toSet()
+        )
+        val duo = AmigaWhdloadPrograms.files("Duo.lha", resource("Duo.lha").readBytes())!!
+        assertEquals(
+            "a main one and one more: both, the main one first, so START A PROGRAM (two or more) reaches the other",
+            listOf(ProgramSuggestion("Duo", "Duo/Duo.slave"), ProgramSuggestion("DuoAGA", "Duo/DuoAGA.slave")),
+            AmigaWhdloadPrograms.suggestions(duo)
         )
         val bonus = AmigaWhdloadPrograms.files("Bonus.lha", resource("Bonus.lha").readBytes())!!
         assertEquals("its data is a file, not a program", mapOf("Bonus/Bonus.slave" to true, "Bonus/data" to false), bonus.associate { it.name to (it.startType != null) })
