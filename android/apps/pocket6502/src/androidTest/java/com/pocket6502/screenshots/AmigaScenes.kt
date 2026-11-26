@@ -18,7 +18,7 @@ import com.rainbowdev.pocket.ui.AppSettings
 internal object AmigaScenes {
     val scenes = listOf(
         // Speedball 2, with the Joystick profile: the digital stick's compass arrows.
-        // A click (a tap on the picture, the mouse in PORT 1) gets past the disk's intro, which loops until one; the shot is the game's title.
+        // A click (a tap on the picture, the mouse in PORT 1) gets past the disk's intro, which loops until one, to the game's own screens.
         scene("amiga-01-joystick") {
             launch {
                 onTheAmiga()
@@ -101,10 +101,10 @@ internal object AmigaScenes {
     private const val BOOT_ASKS = "Which program do you want to start?"
     private const val GAME_START_MS = 30_000L
     /**
-     * From the click to the middle of Speedball 2's title, FAST LOADING on:
-     * timed on the PC's PUAE at 50 frames a second (the click at 30 s, the
-     * loading to 48 s, the makers' names to 66 s, the title 68 to 72 s, then
-     * the arena's story).
+     * From the click to Speedball 2's own screens, FAST LOADING on: timed on
+     * the PC's PUAE at 50 frames a second (the click at 30 s, the loading to
+     * 48 s, the makers' names to 66 s, the title 68 to 72 s, then the arena's
+     * story). On the phone it lands a little later, on the arena.
      */
     private const val PAST_INTRO_MS = 40_000L
     private const val KEYBOARD_OPACITY_PERCENT = 45

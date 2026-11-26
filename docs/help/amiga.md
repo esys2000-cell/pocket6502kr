@@ -322,9 +322,9 @@ are 1 to 8 and 0 for your party, SPACE to pass a turn, F1 for the music and
 F2 for the sound effects. On the right strip are the commands, A to Z, with
 their names.
 
-<div class="screenshot"><img alt="Speedball 2's disk starting, a black screen with stars and a pink CLASSIC logo, with the built-in Joystick profile: F1 and SPACE at the top of the left strip, RETURN and ESC at the top of the right, the joystick at the bottom left and FIRE at the bottom right" src="screenshots/amiga-01-joystick.jpg"/></div>
+<div class="screenshot"><img alt="Speedball 2's arena, YEAR: typing in over it, with the built-in Joystick profile: F1 and SPACE at the top of the left strip, RETURN and ESC at the top of the right, the joystick at the bottom left and FIRE at the bottom right" src="screenshots/amiga-01-joystick.jpg"/></div>
 
-<p class="caption">Above: the built-in <strong>Joystick</strong> profile, as <strong>Speedball 2</strong> starts.</p>
+<p class="caption">Above: <strong>Speedball 2</strong> with the built-in <strong>Joystick</strong> profile.</p>
 
 ## Speed and sound {#speed}
 
