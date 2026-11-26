@@ -49,6 +49,10 @@ Good to know:
 WHDLoad games also need two free files, under **SUPPORT FILES** in ROM
 SETUP. See [WHDLoad games](#whdload).
 
+<div class="screenshot"><img alt="ROM SETUP at the Amiga's rows. Under AMIGA 500, A500 and A500 NTSC are READY, and kick13.rom is PRESENT. Under AMIGA 1200, A1200 and A1200 NTSC are READY, and kick31.rom is PRESENT. Under SUPPORT FILES, WHDLoad_usr.lha, WHDLOAD 20.1, and skick346.lha, KICKSTART TABLES, are both PRESENT" src="screenshots/amiga-05-rom-setup.jpg"/></div>
+
+<p class="caption">Above: the Amiga's Kickstarts in ROM SETUP, and WHDLoad's two files under <strong>SUPPORT FILES</strong>.</p>
+
 ## Files it takes {#files}
 
 <table class="gesture-table">
@@ -149,6 +153,10 @@ Good to know:
     there is the name BOOT's question shows too.
 - To start the game again, use <span class="kbd">SYS</span> → **RESET**.
 
+<div class="screenshot"><img alt="The question Which program do you want to start? over the Pacman Twins game page, listing Pacman and Pacman AGA, with a CANCEL button" src="screenshots/amiga-07-boot-asks.jpg"/></div>
+
+<p class="caption">Above: a <em>.lha</em> with two versions of a game. BOOT asks which one to start.</p>
+
 ## The library {#library}
 
 The Amiga's games are named from their file names. All the disks of one game
@@ -161,6 +169,10 @@ The Amiga has no online library yet.
 The on-screen keyboard has the keys of the A500's keyboard (US). Along the
 top are ESC, the ten function keys, DEL and HELP. The cursor keys are beside
 the bottom rows. The number pad isn't shown.
+
+<div class="screenshot"><img alt="The full keyboard at 45% opacity over Kickstart 1.3's picture of a hand holding a Workbench disk. The top row has ESC, F1 to F10, DEL and HELP; CTL and CAPS start the third row; the bottom row has ALT, the Amiga keys and the space bar, and the cursor keys are at the right" src="screenshots/amiga-02-keyboard.jpg"/></div>
+
+<p class="caption">Above: the Amiga's keyboard over Kickstart's insert-disk picture.</p>
 
 <table class="gesture-table">
 <tr><th>Key</th><th>What it does</th></tr>
@@ -232,6 +244,10 @@ works as the Amiga key in the same place on the keyboard.
 The Amiga has two control ports, for the mouse and a joystick. To choose
 what's in each port, tap <span class="kbd">SYS</span> → **CONTROL PORTS**.
 It has one row for each port. Tap a row to choose what's in that port.
+
+<div class="screenshot"><img alt="The SYSTEM menu's CONTROL PORTS page over Kickstart's picture, in Split: PORT 1 MOUSE and PORT 2 JOYSTICK" src="screenshots/amiga-04-control-ports.jpg"/></div>
+
+<p class="caption">Above: the mouse in PORT 1 and the joystick in PORT 2, as they start.</p>
 
 <table class="gesture-table">
 <tr><th>Device</th><th>What it is</th></tr>
@@ -305,6 +321,10 @@ their names.
 ## Speed and sound {#speed}
 
 These settings are in <span class="kbd">SYS</span> (see [System](system.md)):
+
+<div class="screenshot"><img alt="The SYS menu in Split over Kickstart's picture, listing RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROL PORTS MOUSE · JOY, MODEL A500 and ROMS USER SUPPLIED" src="screenshots/amiga-03-sys-menu.jpg"/></div>
+
+<p class="caption">Above: the Amiga's SYS menu.</p>
 
 - **SPEED** - 0.5X, 1X (normal speed), 2X or 3X.
 - **FAST LOADING** - when it's ON, the drives read a disk at once, instead of
