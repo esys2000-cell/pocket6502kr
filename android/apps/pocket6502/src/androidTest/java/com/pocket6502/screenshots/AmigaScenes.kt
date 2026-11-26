@@ -3,7 +3,6 @@ package com.pocket6502.screenshots
 import com.rainbowdev.pocket.amiga.AmigaKeyboard
 import com.rainbowdev.pocket.amiga.AmigaModel
 import com.rainbowdev.pocket.amiga.AmigaPorts
-import com.rainbowdev.pocket.amiga.AmigaRoms
 import com.rainbowdev.pocket.amiga.AmigaWordLists
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.ui.AppSettings
@@ -52,7 +51,7 @@ internal object AmigaScenes {
             back()
             tap("SYS")
             tap("ROMS")
-            scrollTo(LAST_ROM, listHolding("APPLE II")) ?: throw TourError("no $LAST_ROM in ROM SETUP")
+            scrollToHeading(AmigaModel.A500_GROUP.title, listHolding("APPLE II")) ?: throw TourError("no ${AmigaModel.A500_GROUP.title} in ROM SETUP")
             shot("amiga-05-rom-setup")
             back()
         },
@@ -94,8 +93,6 @@ internal object AmigaScenes {
     /** Speedball 2's card, as the library names speedball2.adf. */
     private const val GAME = "Speedball"
     private const val JOYSTICK_PROFILE = "game-joystick-amiga"
-    /** ROM SETUP's last Amiga file, its Kickstart tables: scrolled to, the Kickstarts and SUPPORT FILES show. */
-    private val LAST_ROM = AmigaRoms.KICKSTART_TABLES.canonicalName
     /** A WHDLoad game with two WHDLoad icons (Pacman 500, its icon and a second): BOOT asks between them. */
     private const val WHDLOAD_TWINS = "Pacman Twins"
     private const val BOOT_ASKS = "Which program do you want to start?"

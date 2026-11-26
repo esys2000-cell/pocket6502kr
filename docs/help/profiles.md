@@ -6,7 +6,7 @@ each game.
 To open the profile manager, tap <span class="kbd">INPUT</span>, then
 **PROFILES**.
 
-<div class="screenshot"><img alt="The profile manager on the APPLE IIe tab. Callout 1 is above the row of tabs (APPLE II, APPLE IIe, APPLE IIgs, C64 and ATARI). Callout 2 is next to the line COMPATIBLE WITH CURRENT MODEL. Callout 3 is on the list, which shows MY PROFILES: Joystick first, marked ACTIVE at its right end, then Choplifter Copy, New Profile and wasteland, which is lit up bright green. Callout 4 is above SHARE and IMPORT in the row of buttons at the bottom. Callout 5 is next to FIND, top right" src="screenshots/11-profiles-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The profile manager on the APPLE IIe tab. Callout 1 is above the row of tabs (APPLE II, APPLE IIe, APPLE IIgs, C64, ATARI and AMIGA). Callout 2 is next to the line COMPATIBLE WITH CURRENT MODEL. Callout 3 is on the list, which shows MY PROFILES: wasteland first, lit up bright green and marked ACTIVE at its right end, then Choplifter Copy, Joystick and New Profile. Callout 4 is above SHARE and IMPORT in the row of buttons at the bottom. Callout 5 is next to FIND, top right" src="screenshots/11-profiles-annotated.jpg"/></div>
 
 <p class="caption">Above: The profile manager on the APPLE IIe tab.</p>
 

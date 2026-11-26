@@ -339,7 +339,7 @@ The 800XL and 130XE have two. The 400/800 has four.
 To choose what is plugged into each port, tap <span class="kbd">SYS</span> →
 **CONTROLLER PORTS**.
 
-<div class="screenshot"><img alt="The SYS menu in Split over the Atari's screen, listing RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROLLER PORTS JOY · –, MODEL 130XE and ROMS USER SUPPLIED. Callout 1 is just right of the CONTROLLER PORTS row" src="screenshots/atari-03-sys-menu-annotated.jpg"/></div>
+<div class="screenshot"><img alt="The SYS menu in Split over the Atari's screen, listing RESET, POWER OFF, SPEED 1X, FAST LOADING OFF, AUDIO 100%, CONTROLLER PORTS JOY · –, MODEL 130XE and ROMS USER SUPPLIED. Callout 1 is just right of the CONTROLLER PORTS row. On the right strip, CAPS has its light on" src="screenshots/atari-03-sys-menu-annotated.jpg"/></div>
 
 <p class="caption">Above: The Atari's SYS menu.</p>
 

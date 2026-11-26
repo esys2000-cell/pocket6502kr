@@ -343,6 +343,23 @@ class TourDriver(val shotsDir: File) {
         tap(text)
     }
 
+    /**
+     * Scrolls [list] down until [heading] shows, then up to the list's top
+     * (as far as the list goes): a section of a long list framed from its
+     * heading, whatever follows it. The heading, or null when there's none.
+     */
+    fun scrollToHeading(heading: String, list: UiObject2): UiObject2? {
+        val found = scrollTo(heading, list) ?: return null
+        val listTop = list.visibleBounds.top
+        val gap = found.visibleBounds.top - listTop - (HEADING_MARGIN_DP * density).toInt()
+        // Slowly, so the list doesn't fling past where the swipe ends.
+        if (gap > 0) list.scroll(Direction.DOWN, gap.toFloat() / list.visibleBounds.height(), HEADING_SCROLL_SPEED)
+        settle(POLL_MS)
+        return findText(heading, timeoutMs = 0)
+    }
+
+    private val density: Float get() = context.resources.displayMetrics.density
+
     /** Scrolls [list] down until something matches [selector] (all of it on screen): it, or null when nothing does. */
     fun scrollTo(selector: BySelector, list: UiObject2): UiObject2? = scrollUntil(list, Direction.DOWN) { findNow(selector) }
 
@@ -787,6 +804,10 @@ class TourDriver(val shotsDir: File) {
         /** Only for a list that never ends: [scrollUntil] stops at a list's end. */
         private const val MAX_SCROLLS = 200
         private const val SCROLL_PERCENT = 0.8f
+        /** Room above a heading [scrollToHeading] brings up. */
+        private const val HEADING_MARGIN_DP = 16
+        /** Pixels a second: slow enough not to fling. */
+        private const val HEADING_SCROLL_SPEED = 600
         private const val STEP_MS = 800L
         /** A [hold] lasts this many long-press times: well past one, whatever the phone's timing. */
         private const val HOLD_PRESSES = 2L
