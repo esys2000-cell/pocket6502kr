@@ -8,7 +8,8 @@ import java.io.IOException
 /**
  * A WHDLoad game's archive as a player starts it (WHDLOAD_DESIGN.md, WH-c):
  * by its icons, as on Workbench. Each icon that runs WHDLoad with a slave in
- * the archive is a [WhdloadProgram], with the icon's settings; an archive
+ * the archive is a [WhdloadProgram], with the icon's settings WHDLoad takes
+ * ([WhdloadOptions]); an archive
  * with no such icon is started by its slaves. One program: BOOT starts it
  * ([main]); several: BOOT asks which.
  */
@@ -25,8 +26,9 @@ internal class AmigaWhdloadGame(private val lha: LhaArchive) {
         if (isSlave(entry.path)) return WhdloadProgram(entry.path, entry.path, emptyList())
         val icon = iconOf(entry.path) ?: return null
         val slave = slaveOf(entry.path, icon) ?: return null
-        val settings = icon.settings.filterNot { setting -> OVERRIDDEN.any { setting.startsWith("$it=", ignoreCase = true) } }
-        return WhdloadProgram(entry.path, slave, settings)
+        // The icon's settings WHDLoad takes, as its arguments; not those the app sets itself.
+        val arguments = icon.settings.mapNotNull(WhdloadOptions::argument).filterNot { it.substringBefore('=') in OVERRIDDEN }
+        return WhdloadProgram(entry.path, slave, arguments)
     }
 
     private fun iconOf(path: String): AmigaIcon? =
@@ -47,8 +49,8 @@ internal class AmigaWhdloadGame(private val lha: LhaArchive) {
         val ICON = FileType("ICON")
 
         private const val SLAVE_SETTING = "SLAVE"
-        /** Settings the app sets itself: the slave, and where saves go ([AmigaWhdload]). */
-        private val OVERRIDDEN = listOf(SLAVE_SETTING, "SAVEPATH")
+        /** Options the app sets itself: the slave, and where saves go ([AmigaWhdload]). */
+        private val OVERRIDDEN = setOf("Slave", "SavePath")
         private const val MAX_ICON_BYTES = 256L * 1024
 
         private fun isSlave(path: String) = path.endsWith(".slave", ignoreCase = true)
@@ -81,5 +83,9 @@ internal class AmigaWhdloadGame(private val lha: LhaArchive) {
     }
 }
 
-/** One way to start a WHDLoad game: its [path] in the archive (an icon or a slave), the [slave] WHDLoad runs, and the icon's [settings] for it. */
-internal data class WhdloadProgram(val path: String, val slave: String, val settings: List<String>)
+/**
+ * One way to start a WHDLoad game: its [path] in the archive (an icon or a
+ * slave), the [slave] WHDLoad runs, and the icon's settings for it as
+ * WHDLoad's [arguments] ("Custom1=1", [WhdloadOptions.argument]).
+ */
+internal data class WhdloadProgram(val path: String, val slave: String, val arguments: List<String>)

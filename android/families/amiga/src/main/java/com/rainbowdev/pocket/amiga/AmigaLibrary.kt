@@ -9,12 +9,13 @@ import java.io.InputStream
 
 /**
  * The Amiga's library ([GameRules]): a WHDLoad game the A1200s', any other
- * the A500s' ([gamesGroupFor]), named and grouped by its files' names, with
- * the words every archive shares ("Disk 1", "(4am crack)"); no catalog yet.
+ * the A500s' ([gamesGroupFor]). Files the catalog knows ([CATALOG]) are
+ * named and grouped by it, a game's disks and versions together; others by
+ * their names, with the words every archive shares ("Disk 1", "(4am crack)").
  */
 object AmigaLibrary {
     val rules: GameRules = object : GameRules {
-        override val catalogAssets = emptyList<String>()
+        override val catalogAssets = listOf(CATALOG)
         override val naming = ArchiveDiskNaming(ArchiveWords.COMMON)
 
         /** A WHDLoad game the A1200s' (only they start it); any other file the A500s', which the A1200s run too. */
@@ -27,4 +28,10 @@ object AmigaLibrary {
 
         override fun startProblem(fileName: String, open: () -> InputStream): String? = null
     }
+
+    /**
+     * WHDownload's WHDLoad games and Amiga 500 Archive's floppy games, by
+     * their files (tools/amiga/build_catalog.py, notes AMIGA_ONLINE_DESIGN.md).
+     */
+    const val CATALOG = "amiga_catalog.json"
 }

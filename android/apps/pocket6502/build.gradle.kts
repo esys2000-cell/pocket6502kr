@@ -26,7 +26,8 @@ android {
         create("offline") {
             dimension = "onlineLibrary"
         }
-        // The online libraries (Asimov's Apple II games, Atarimania's Atari games):
+        // The online libraries (Asimov's Apple II games, Atarimania's Atari games,
+        // WHDownload's and Amiga 500 Archive's Amiga games):
         // the only flavour with network code.
         create("online") {
             dimension = "onlineLibrary"
@@ -55,6 +56,7 @@ dependencies {
     // Its online libraries: only the online flavour has them.
     "onlineImplementation"(project(":families:apple-asimov"))
     "onlineImplementation"(project(":families:atari-online"))
+    "onlineImplementation"(project(":families:amiga-online"))
     "onlineImplementation"(project(":shared:online"))
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))

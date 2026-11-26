@@ -29,6 +29,17 @@ class AmigaIconTest {
     }
 
     @Test
+    fun aNewIconsPictureInTheToolTypesIsntSettings() {
+        // As Turrican II's icon on WHDownload has it: its settings, then the picture NewIcons keeps in tool types.
+        val turrican = AmigaIcon("WHDLoad", listOf(
+            "Slave=Turrican2.slave", "Preload",
+            "*** DON'T EDIT THE FOLLOWING LINES!! ***",
+            "IM1=C||%!`B0", "IM1=H.gD3b0", "IM2=\\2mG!"
+        ))
+        assertEquals("the settings before the picture, none of its lines", listOf("Slave=Turrican2.slave", "Preload"), turrican.settings)
+    }
+
+    @Test
     fun aDrawersIconAndAnotherProgramsArentWhdloads() {
         val drawer = icon("Game.info")
         assertNull("a drawer's runs nothing", drawer.defaultTool)

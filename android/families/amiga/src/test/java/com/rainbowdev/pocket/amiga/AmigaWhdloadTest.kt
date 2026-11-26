@@ -55,7 +55,7 @@ class AmigaWhdloadTest {
         assertArrayEquals("WHDLoad from the player's package", whdload.read(whdload.find("WHDLoad/C/WHDLoad")!!), File(helper, "C/WHDLoad").readBytes())
         assertEquals(
             "into the slave's folder, then WHDLoad with it, its saves in WHDSaves:",
-            "CD \"DH0:Bonus\"\nWHDLoad:C/WHDLoad \"Bonus.slave\" PRELOAD SAVEPATH=WHDSaves:\n",
+            "CD \"DH0:Bonus\"\nWHDLoad:C/WHDLoad \"Bonus.slave\" Preload SavePath=WHDSaves:\n",
             File(helper, "S/Startup-Sequence").readText()
         )
         assertArrayEquals("Kickstart 1.3 as its chip: the first half of the 512 KB copy", chip, File(helper, "Devs/Kickstarts/kick34005.A500").readBytes())
@@ -175,13 +175,13 @@ class AmigaWhdloadTest {
         assertTrue(whdload.prepare(resource("Icons.lha"), "Game/Game.info", folders) is AmigaWhdload.Prepared.Ready)
         assertEquals(
             "its slave, PRELOAD and CUSTOM1 from its icon (not its bracketed one or its comment), saves in WHDSaves:",
-            "CD \"DH0:Game\"\nWHDLoad:C/WHDLoad \"Game.slave\" PRELOAD CUSTOM1=1 SAVEPATH=WHDSaves:\n",
+            "CD \"DH0:Game\"\nWHDLoad:C/WHDLoad \"Game.slave\" Preload Custom1=1 SavePath=WHDSaves:\n",
             File(saves, "${AmigaWhdload.HELPER}/S/Startup-Sequence").readText()
         )
         whdload.prepare(resource("Icons.lha"), "Game/Game AGA.info", folders)
         assertEquals(
             "a setting with a space, quoted",
-            "CD \"DH0:Game\"\nWHDLoad:C/WHDLoad \"GameAGA.slave\" PRELOAD DATA=\"my data\" SAVEPATH=WHDSaves:\n",
+            "CD \"DH0:Game\"\nWHDLoad:C/WHDLoad \"GameAGA.slave\" Preload Data=\"my data\" SavePath=WHDSaves:\n",
             File(saves, "${AmigaWhdload.HELPER}/S/Startup-Sequence").readText()
         )
     }
@@ -197,7 +197,7 @@ class AmigaWhdloadTest {
         )
         assertTrue("it starts: $plan", plan is GamePlan.Ready)
         assertEquals(
-            "CD \"DH0:Twin\"\nWHDLoad:C/WHDLoad \"TwinECS.slave\" PRELOAD SAVEPATH=WHDSaves:\n",
+            "CD \"DH0:Twin\"\nWHDLoad:C/WHDLoad \"TwinECS.slave\" Preload SavePath=WHDSaves:\n",
             File(saves, "${AmigaWhdload.HELPER}/S/Startup-Sequence").readText()
         )
     }

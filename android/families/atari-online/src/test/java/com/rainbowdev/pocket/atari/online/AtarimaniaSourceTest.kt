@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari.online
 
+import com.rainbowdev.pocket.online.LetterShelves
 import com.rainbowdev.pocket.online.OnlineEntry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -24,7 +25,7 @@ class AtarimaniaSourceTest {
 
     @Test
     fun theTopListsTheLettersThatHaveGamesThenTheOthers() {
-        assertEquals(listOf("B", "E", AtarimaniaSource.OTHERS), list(AtarimaniaPlace.Top).map { it.name })
+        assertEquals(listOf("B", "E", LetterShelves.OTHERS), list(AtarimaniaPlace.Top).map { it.name })
     }
 
     @Test
@@ -67,12 +68,5 @@ class AtarimaniaSourceTest {
         val games = AtarimaniaIndex.bundled().games
         assertTrue(games.isNotEmpty())
         assertTrue(games.all { game -> game.title.isNotBlank() && game.downloads.isNotEmpty() && game.downloads.all { it.endsWith(".zip", ignoreCase = true) } })
-    }
-
-    @Test
-    fun aTitleStartingWithAnythingButALetterIsUnderTheOthers() {
-        assertEquals("B", AtarimaniaSource.shelf("Boulder Dash"))
-        assertEquals("B", AtarimaniaSource.shelf("'Bruce' Lee"))
-        assertEquals(AtarimaniaSource.OTHERS, AtarimaniaSource.shelf("3-D Pac"))
     }
 }

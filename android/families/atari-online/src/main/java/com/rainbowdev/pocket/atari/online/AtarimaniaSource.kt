@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.atari.online
 
 import com.rainbowdev.pocket.atari.AtariSlots
+import com.rainbowdev.pocket.online.LetterShelves
 import com.rainbowdev.pocket.online.OnlineEntry
 import com.rainbowdev.pocket.online.OnlineMedia
 import com.rainbowdev.pocket.online.OnlineSource
@@ -23,9 +24,8 @@ class AtarimaniaSource(private val index: () -> AtarimaniaIndex) : OnlineSource<
     private val games by lazy { index().games }
 
     override suspend fun list(place: AtarimaniaPlace): List<OnlineEntry<AtarimaniaPlace>> = when (place) {
-        AtarimaniaPlace.Top -> games.map { shelf(it.title) }.distinct().sortedWith(compareBy({ it == OTHERS }, { it }))
-            .map { OnlineEntry.Place(it, AtarimaniaPlace.Shelf(it)) }
-        is AtarimaniaPlace.Shelf -> games.filter { shelf(it.title) == place.name }.map(::entry)
+        AtarimaniaPlace.Top -> LetterShelves.filledBy(games.map { it.title }).map { OnlineEntry.Place(it, AtarimaniaPlace.Shelf(it)) }
+        is AtarimaniaPlace.Shelf -> games.filter { LetterShelves.of(it.title) == place.name }.map(::entry)
         is AtarimaniaPlace.Game -> place.game.downloads.map { dump -> file(dump, release(dump)) }
     }
 
@@ -41,13 +41,6 @@ class AtarimaniaSource(private val index: () -> AtarimaniaIndex) : OnlineSource<
 
     companion object {
         const val DUMPS = "https://www.atarimania.com/8bit/dumps/"
-
-        /** Games whose titles start with anything but a letter. */
-        const val OTHERS = "0–9"
-
-        /** The letter a title is listed under, else [OTHERS]. */
-        fun shelf(title: String): String =
-            title.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.takeIf { it in 'A'..'Z' }?.toString() ?: OTHERS
 
         /** A download as its version's name: "Elite_V1.01.zip" → "Elite V1.01". */
         fun release(dump: String): String = dump.removeSuffix(".zip").replace('_', ' ')
