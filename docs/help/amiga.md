@@ -228,8 +228,12 @@ The Amiga comes with these profiles:
 <table class="gesture-table">
 <tr><th>Profile</th><th>What it has</th></tr>
 <tr><td>Gamepad</td><td>Only a controller's buttons (see <a href="#controller">Controller</a>)</td></tr>
-<tr><td>Joystick</td><td>A joystick and its <strong>FIRE</strong> button. Also F1 and SPACE at the top left, and RETURN and ESC at the top right. These are the keys games ask for most often</td></tr>
+<tr><td>Joystick</td><td>A joystick and its <strong>FIRE</strong> button</td></tr>
+<tr><td>Mouse</td><td>A touchpad on the left strip, with LEFT and RIGHT, the mouse's buttons, side by side on the right. Keep the MOUSE in PORT 1</td></tr>
 </table>
+
+Joystick and Mouse also have F1 and SPACE at the top left, and RETURN and
+ESC at the top right. These are the keys games ask for most often.
 
 ## Speed and sound {#speed}
 

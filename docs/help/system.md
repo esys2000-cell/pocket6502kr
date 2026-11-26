@@ -16,7 +16,7 @@ Some items show their current setting on the right, for example **1X** next to
 <tr><td>RESET</td><td>Restarts the machine and the game in its drives. If the machine isn't running yet, RESET starts it</td></tr>
 <tr><td>POWER OFF</td><td>Switches the machine off and takes you back to the start screen. It is greyed out when nothing is running. See <a href="#power-off">Switching off</a></td></tr>
 <tr><td>SPEED &gt;</td><td>How fast the machine runs. 1X is the real machine's speed. Your machine's page lists the speeds it has</td></tr>
-<tr><td>FAST LOADING</td><td>Only on the C64 and the Atari. It makes tapes and disks load in seconds instead of minutes. See the list below</td></tr>
+<tr><td>FAST LOADING</td><td>Only on the C64, the Atari and the Amiga. It makes tapes and disks load in seconds instead of minutes. See the list below</td></tr>
 <tr><td>AUDIO &gt;</td><td>The sound. You can mute it or change the speaker's volume. If the machine has a sound card, its volume is here too</td></tr>
 <tr><td>Ports &gt;</td><td>Only on a machine with ports for a joystick, a mouse or paddles. It is named as on the machine. It shows what is plugged into each port. Your machine's page lists them</td></tr>
 <tr><td>MODEL &gt;</td><td>Chooses which machine and model you use. See the list below</td></tr>
@@ -30,13 +30,14 @@ More about some of the items:
     brings back the speed it was saved at.
 - **FAST LOADING ON** - while the machine loads from a tape or a disk, it runs
     as fast as your phone can, with the sound off. Some games load more while
-    you play, for example their next level. Those loads are fast too.
+    you play, for example their next level. Those loads are fast too. On the
+    Amiga, the drives read each disk at once instead, and the sound stays on.
 - **FAST LOADING OFF** - loading runs at the speed set in **SPEED**. You hear
     the music some games play while they load. This is how it starts. The app
     remembers your choice.
 - **MODEL** - the page lists every model of every machine, under the maker's
-    name (**APPLE**, **COMMODORE**, **ATARI**). Your machine's page lists its
-    models.
+    name (**APPLE**, **COMMODORE**, **ATARI**, **AMIGA**). Your machine's page
+    lists its models.
 - **Changing the model** - the new model starts switched off. If a game is
     running, it is switched off first, the same way as with **POWER OFF**. To
     start the new model, tap **RESET**, or start a game with **BOOT**.
@@ -80,7 +81,8 @@ ROMs of its own, it says **BUILT IN**.
 
 Each machine's page lists the files it needs:
 [Apple II](apple-ii.md#roms) (including the IIgs),
-[Commodore 64](commodore-64.md#roms) and [Atari 8-bit](atari-8-bit.md#roms).
+[Commodore 64](commodore-64.md#roms), [Atari 8-bit](atari-8-bit.md#roms) and
+[Amiga](amiga.md#roms).
 
 <div class="screenshot"><img alt="The ROM SETUP screen. Callout 1 is between the title ROM SETUP and the HELP button, above the instructions and the folder name. Callout 2 is to the right of the APPLE II models II, II Plus, IIe Original and IIe Enhanced, all READY. Callout 3 is above the buttons CHANGE FOLDER, RESCAN and CLOSE. Callout 4 is on the row for the file Apple2_Plus.rom, in the list of ROM files. Callout 5 is just left of PRESENT on the row for Apple2.rom" src="screenshots/09-rom-setup-annotated.jpg"/></div>
 
@@ -118,7 +120,7 @@ Each ROM file in the list shows one status (5):
 ### How the list is arranged
 
 The list has a heading for each machine: **APPLE II**, **APPLE IIgs**,
-**COMMODORE 64** and **ATARI 8-BIT**. Under each heading:
+**COMMODORE 64**, **ATARI 8-BIT** and **AMIGA**. Under each heading:
 
 1. The machine's models, each READY or MISSING (2).
 2. Its **MACHINE ROMS**.
