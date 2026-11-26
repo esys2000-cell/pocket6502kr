@@ -25,8 +25,13 @@ data class RomUi(
      * lets the app save in it: the screen opens the folder picker. Null
      * when nothing waits.
      */
-    val waitingForFolder: String? = null
+    val waitingForFolder: String? = null,
+    /** The file GET is fetching, and how far it's come: its row shows a bar. Null when none is. */
+    val fetching: RomFetching? = null
 )
+
+/** A GET under way: [name]'s file ([RomSpec.canonicalName]), [progress] so far. */
+data class RomFetching(val name: String, val progress: RomDownloadProgress)
 
 /**
  * SYS → ROMS: the ROM screen (the ROM list, choosing and rescanning the
@@ -108,6 +113,21 @@ class RomScreen(
         waiting?.let { get(it, folder) }
     }
 
+    /**
+     * Shows [name]'s progress on its row: as each whole percent comes in, or
+     * each [UNSIZED_STEP] of a file of no known size, not once per piece.
+     */
+    private fun progressOf(name: String): (RomDownloadProgress) -> Unit {
+        var shownStep = -1L
+        return { progress ->
+            val step = progress.fraction?.let { (it * 100).toLong() } ?: (progress.bytes / UNSIZED_STEP)
+            if (step != shownStep) {
+                shownStep = step
+                shown.update { it.copy(fetching = RomFetching(name, progress)) }
+            }
+        }
+    }
+
     /** The folder picker closed with no folder: a GET waiting for one doesn't happen. */
     fun folderPickCancelled() {
         shown.update { it.copy(waitingForFolder = null) }
@@ -137,9 +157,10 @@ class RomScreen(
             return
         }
         shown.update { it.copy(busy = true, message = "Getting ${spec.canonicalName} from ${download.site}…") }
+        shown.update { it.copy(fetching = RomFetching(spec.canonicalName, RomDownloadProgress(0, null))) }
         exclusive {
             val fetched = File(files.directory, ".${spec.canonicalName}.download")
-            val outcome = when (val result = fetch.download(download, fetched)) {
+            val outcome = when (val result = fetch.download(download, fetched, progressOf(spec.canonicalName))) {
                 is RomDownloadResult.Failed -> "Couldn't get ${spec.canonicalName}. ${result.why}."
                 RomDownloadResult.Done -> runCatching {
                     files.save(folder, spec.canonicalName, fetched)
@@ -153,7 +174,7 @@ class RomScreen(
             }
             fetched.delete()
             refresh()
-            shown.update { it.copy(busy = false, message = outcome) }
+            shown.update { it.copy(busy = false, message = outcome, fetching = null) }
         }
     }
 
@@ -202,5 +223,10 @@ class RomScreen(
             busy = if (rescanning) false else s.busy
         ) }
         return RomCheck(check.canBoot, check.warning)
+    }
+
+    private companion object {
+        /** How often the row moves for a file of no known size. */
+        const val UNSIZED_STEP = 64L * 1024
     }
 }

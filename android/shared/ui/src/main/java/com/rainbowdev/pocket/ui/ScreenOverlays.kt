@@ -124,6 +124,7 @@ internal fun ScreenOverlays(
             message = emuState.roms.message,
             canClose = true,
             canGet = emuState.roms.canGet,
+            fetching = emuState.roms.fetching,
             onGet = emulator::getRom,
             onSelectFolder = {
                 activity?.markPickerOpening()

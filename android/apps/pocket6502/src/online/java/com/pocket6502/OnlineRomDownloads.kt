@@ -3,6 +3,7 @@ package com.pocket6502
 import com.rainbowdev.pocket.online.DownloadText
 import com.rainbowdev.pocket.online.OnlineFetch
 import com.rainbowdev.pocket.roms.RomDownload
+import com.rainbowdev.pocket.roms.RomDownloadProgress
 import com.rainbowdev.pocket.roms.RomDownloadResult
 import com.rainbowdev.pocket.roms.RomDownloads
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,9 +21,9 @@ class OnlineRomDownloads(
     private val fetch: OnlineFetch,
     private val io: CoroutineDispatcher = Dispatchers.IO
 ) : RomDownloads {
-    override suspend fun download(download: RomDownload, into: File): RomDownloadResult = withContext(io) {
+    override suspend fun download(download: RomDownload, into: File, progress: (RomDownloadProgress) -> Unit): RomDownloadResult = withContext(io) {
         try {
-            fetch.fetch(download.url, into) { _, _ -> }
+            fetch.fetch(download.url, into) { read, total -> progress(RomDownloadProgress(read, total.takeIf { it > 0 })) }
             RomDownloadResult.Done
         } catch (e: CancellationException) {
             throw e

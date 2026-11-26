@@ -62,8 +62,13 @@ class RomScreenTest {
     /** What the site gives: the file's text, or a failure. */
     private var site: (String) -> RomDownloadResult = { RomDownloadResult.Done }
     private val fetched = mutableListOf<String>()
-    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { download, into ->
+    /** What the site sends as it comes in, and what the row showed at each step. */
+    private var pieces: List<RomDownloadProgress> = emptyList()
+    private val rowShowed = mutableListOf<RomFetching?>()
+    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { download, into, progress ->
         fetched += download.url
+        rowShowed += romUi.current.fetching
+        pieces.forEach { progress(it); rowShowed += romUi.current.fetching }
         site(download.url).also { if (it == RomDownloadResult.Done) into.writeText("from ${download.url}") }
     })
 
@@ -211,5 +216,22 @@ class RomScreenTest {
         assertEquals("Couldn't get tool.arc. Tools.example is having problems (error 503).", romUi.current.message)
         assertEquals(emptyList<Pair<String, String>>(), roms.saved)
         assertFalse(romUi.current.busy)
+    }
+
+    @Test
+    fun theRowShowsTheDownloadComingInAWholePercentAtATime() {
+        roms.writable += "content://tree/ROMs"
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        pieces = listOf(RomDownloadProgress(10, 1000), RomDownloadProgress(14, 1000), RomDownloadProgress(500, 1000), RomDownloadProgress(1000, 1000))
+        getting.get(tool)
+        runQueued()
+        assertEquals(
+            "from nothing, each new percent, not each piece",
+            listOf(0L, 10L, 10L, 500L, 1000L),
+            rowShowed.map { it!!.progress.bytes }
+        )
+        assertEquals("the row it's for", setOf("tool.arc"), rowShowed.map { it!!.name }.toSet())
+        assertNull("gone once it's in", romUi.current.fetching)
     }
 }

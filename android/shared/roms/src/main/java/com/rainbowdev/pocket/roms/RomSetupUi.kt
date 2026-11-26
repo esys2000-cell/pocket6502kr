@@ -31,6 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import com.rainbowdev.pocket.core.MachineModel
 import com.rainbowdev.pocket.design.LocalAppConfig
 import com.rainbowdev.pocket.design.components.blockTouchesBehind
@@ -53,6 +56,8 @@ fun RomSetupOverlay(
     canClose: Boolean,
     /** A missing file that says where it's from can be fetched (GET); otherwise its row says where to get it. */
     canGet: Boolean,
+    /** The file GET is fetching: its row shows how far it's come. */
+    fetching: RomFetching?,
     onGet: (RomSpec) -> Unit,
     onSelectFolder: () -> Unit,
     onRescan: () -> Unit,
@@ -234,7 +239,12 @@ fun RomSetupOverlay(
                                 unusableHint = status.spec.canonicalName == firstUnusable,
                                 choiceHint = status.spec.canonicalName == firstChoice,
                                 fetch = status.spec.download?.takeIf { status.state != RomValidationState.VALID }?.let { download ->
-                                    if (canGet && !busy) RomFetch.Get { onGet(status.spec) } else RomFetch.From(download.site)
+                                    when {
+                                        fetching?.name == status.spec.canonicalName -> RomFetch.Coming(fetching.progress)
+                                        canGet && !busy -> RomFetch.Get { onGet(status.spec) }
+                                        canGet -> null
+                                        else -> RomFetch.From(download.site)
+                                    }
                                 }
                             )
                         }
@@ -250,9 +260,10 @@ fun RomSetupOverlay(
  * when it can't be [usable]. The hints about an unusable ROM and a choice
  * of ROMs point at the row with [unusableHint] and [choiceHint].
  */
-/** What a row offers for a missing file that says where it's from: GET, or the site to get it from. */
+/** What a row offers for a missing file that says where it's from: GET, how far its download has come, or the site to get it from. */
 private sealed interface RomFetch {
     data class Get(val onGet: () -> Unit) : RomFetch
+    data class Coming(val progress: RomDownloadProgress) : RomFetch
     data class From(val site: String) : RomFetch
 }
 
@@ -296,6 +307,9 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
                 )
             }
         }
+        if (fetch is RomFetch.Coming) {
+            DownloadBar(fetch.progress, Modifier.padding(end = 10.dp))
+        }
         if (fetch is RomFetch.Get) {
             Text(
                 "GET",
@@ -317,6 +331,37 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
             fontFamily = PocketTheme.fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp
+        )
+    }
+}
+
+/**
+ * A download's progress, as the online libraries' rows show theirs: the
+ * bar fills with how much has come in, and says the percent, or the size
+ * so far when the site gave none.
+ */
+@Composable
+private fun DownloadBar(progress: RomDownloadProgress, modifier: Modifier = Modifier) {
+    val colors = PocketTheme.colors
+    val fraction = progress.fraction
+    Box(
+        modifier = modifier
+            .width(76.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .border(1.dp, colors.Divider, RoundedCornerShape(4.dp))
+            .drawBehind {
+                drawRect(colors.PanelRaised)
+                if (fraction != null) drawRect(colors.OnlineProgress, size = Size(size.width * fraction, size.height))
+            }
+            .padding(vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            fraction?.let { "${(it * 100).toInt()}%" } ?: FileSize.text(progress.bytes),
+            color = colors.PhosphorBright,
+            fontFamily = PocketTheme.fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.sp
         )
     }
 }
