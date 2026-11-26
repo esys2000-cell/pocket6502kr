@@ -52,12 +52,42 @@ class AppleTextScreenTest {
     }
 
     @Test
-    fun inverseAndFlashingReadAsLetters() {
-        assertEquals('A', AppleTextScreen.char(0x01))   // inverse A
-        assertEquals('A', AppleTextScreen.char(0x41))   // flashing A
-        assertEquals('A', AppleTextScreen.char(0xC1))   // normal A
-        assertEquals('a', AppleTextScreen.char(0xE1))   // IIe lower case
-        assertEquals(' ', AppleTextScreen.char(0xA0))
+    fun inverseAndFlashingReadAsLettersInThePrimarySet() {
+        val set = AppleCharacterSet.PRIMARY
+        assertEquals('A', set.char(0x01))   // inverse A
+        assertEquals('A', set.char(0x41))   // flashing A
+        assertEquals('A', set.char(0xC1))   // normal A
+        assertEquals('a', set.char(0xE1))   // IIe lower case
+        assertEquals(' ', set.char(0xA0))
+    }
+
+    /** [text] as the 80-column firmware stores it in inverse: capitals $00–$1F, lower case $60–$7F. */
+    private fun inverse(text: String) = text.map { c -> if (c.isLowerCase()) c.code else c.code and 0x3F }
+
+    @Test
+    fun anInfocomStatusLineInInverseLowerCaseIsTappedAsItsWords() {
+        val raw = screen(1, 0)
+        inverse(" West of House").forEachIndexed { x, b -> raw[2 + x] = b }
+        raw[0] = 1 or 8 or 16   // text, ALTCHARSET, MouseText (an enhanced IIe)
+        val text = decode(raw)!!
+        assertEquals("the status line reads as written, not as digits and signs",
+            " West of House".padEnd(40), text.line(0))
+        assertEquals("west", text.wordAt(x = 2.5f / 40, y = 0.5f / 24))
+    }
+
+    @Test
+    fun mouseTextIsNoText() {
+        val set = AppleCharacterSet.ALTERNATE_WITH_MOUSETEXT
+        assertEquals("MouseText's glyphs aren't letters", ' ', set.char(0x41))
+        assertEquals('a', set.char(0x61))
+        assertEquals('A', set.char(0x01))
+    }
+
+    @Test
+    fun theOriginalIieAlternateSetHasInverseCapitalsWhereMouseTextWouldBe() {
+        val set = AppleCharacterSet.ALTERNATE
+        assertEquals('A', set.char(0x41))
+        assertEquals('a', set.char(0x61))
     }
 
     /** The IIgs's picture: the 560 × 400 screen at (72, 32) of a 704 × 462 frame. */

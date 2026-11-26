@@ -140,12 +140,15 @@ int kegs_machine_set_speed_percent(int percent);
 // INPUT -> WORDS: the text screen, as AppleWin's nativeReadTextScreen gives
 // it (AppleTextScreen.from): [flags, columns, 24 x columns bytes as stored].
 // flags: KEGS_TEXT_MODE (all text), KEGS_TEXT_MIXED (4 lines under
-// graphics), KEGS_TEXT_PAGE2; 0 for graphics only and super hi-res, which
+// graphics), KEGS_TEXT_PAGE2, KEGS_TEXT_ALTCHARSET (the alternate character
+// set, with MouseText, is showing); 0 for graphics only and super hi-res, which
 // have no text to read. Returns how many ints it wrote, or 0 if [cap] is
 // under KEGS_TEXT_SCREEN_MAX. Emulator thread, or locked.
 #define KEGS_TEXT_MODE 1
 #define KEGS_TEXT_MIXED 2
 #define KEGS_TEXT_PAGE2 4
+#define KEGS_TEXT_ALTCHARSET 8
+#define KEGS_TEXT_MOUSETEXT 16   // always with ALTCHARSET: the IIgs's alternate set has it
 #define KEGS_TEXT_ROWS 24
 #define KEGS_TEXT_SCREEN_MAX (2 + KEGS_TEXT_ROWS * 80)
 int kegs_machine_read_text_screen(int *out, int cap);

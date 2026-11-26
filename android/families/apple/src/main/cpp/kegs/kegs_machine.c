@@ -636,6 +636,7 @@ int kegs_machine_read_text_screen(int *out, int cap) {
         if (stat & ALL_STAT_TEXT) flags |= KEGS_TEXT_MODE;
         if (stat & ALL_STAT_MIX_T_GR) flags |= KEGS_TEXT_MIXED;
         if (flags && page2) flags |= KEGS_TEXT_PAGE2;
+        if (flags && (stat & ALL_STAT_ALTCHARSET)) flags |= KEGS_TEXT_ALTCHARSET | KEGS_TEXT_MOUSETEXT;
     }
     int columns = col80 ? 80 : 40;
     int n = 0;
