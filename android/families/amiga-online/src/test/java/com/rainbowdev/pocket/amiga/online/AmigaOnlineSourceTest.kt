@@ -53,12 +53,12 @@ class AmigaOnlineSourceTest {
         val others = train[2] as OnlineEntry.Place
         assertEquals("A-Train · other versions (1)", others.name)
         val german = list(others.place).single() as OnlineEntry.File
-        assertEquals("De", german.shown)
-        assertEquals("saved under its own name", "ATrain_v1.2_De.lha", german.name)
+        assertEquals("shown by the name it's saved under", "ATrain_v1.2_De", german.shown)
+        assertEquals("ATrain_v1.2_De.lha", german.name)
     }
 
     @Test
-    fun anOtherVersionWithNothingToSetItApartIsShownByItsFilesName() {
+    fun anOtherVersionIsShownByItsFilesOwnName() {
         val elite = AmigaOnlineIndex.Game("Elite", whdload = listOf(
             AmigaOnlineIndex.Whdload("games/E/Elite_v1.3.lha"), AmigaOnlineIndex.Whdload("games/E/Elite_v1.4.lha")))
         val source = AmigaOnlineSource { AmigaOnlineIndex(listOf(elite)) }

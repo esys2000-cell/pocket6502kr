@@ -14,8 +14,9 @@ import java.net.URLEncoder
  * away: its floppies ("A-Train · Maxis + Artdink + Ocean", A500 Archive's
  * zip) and its WHDLoad game ("A-Train", WHDownload's `.lha`), told apart by
  * the file type the browser shows; its other downloads (another release, a
- * language, a 512 KB version: "De") are in one more row, "A-Train · other
- * versions (2)", which opens to them. ⬇ downloads from the site: an A500 Archive zip,
+ * language, a 512 KB version) are in one more row, "A-Train · other
+ * versions (2)", which opens to them by their files' own names
+ * ("ATrain_v1.2_De", the name they're saved under). ⬇ downloads from the site: an A500 Archive zip,
  * which the shared engine unpacks into the folder, or a WHDLoad `.lha`.
  */
 class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSource<AmigaOnlinePlace> {
@@ -43,12 +44,10 @@ class AmigaOnlineSource(private val index: () -> AmigaOnlineIndex) : OnlineSourc
 
     /**
      * A game's downloads but its main ones: its other floppy releases, then its
-     * other WHDLoad versions, each by what sets it apart (its crackers, its
-     * version), else its file's name.
+     * other WHDLoad versions, each by its file's own name, which it's saved under.
      */
     private fun others(game: AmigaOnlineIndex.Game): List<OnlineEntry.File> =
-        (game.floppy.drop(1).map(::file) + game.whdload.drop(1).map(::file))
-            .map { if (it.shown.isEmpty()) it.copy(shown = it.name.substringBeforeLast('.')) else it }
+        (game.floppy.drop(1).map(::file) + game.whdload.drop(1).map(::file)).map { it.copy(shown = it.name.substringBeforeLast('.')) }
 
     private fun file(floppy: AmigaOnlineIndex.Floppy) =
         OnlineEntry.File(floppy.zip, A500A_GAMES + escaped(floppy.zip), floppy.credits.orEmpty())

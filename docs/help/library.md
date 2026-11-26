@@ -793,7 +793,7 @@ it.
 <table class="gesture-table">
 <tr><th>File type</th><th>What you get</th></tr>
 <tr><td>ZIP</td><td>The game's floppy disks, for the A500, from Amiga 500 Archive. The names after the title are who made or cracked that copy</td></tr>
-<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload (see <a href="amiga.md#whdload">WHDLoad games</a>). Its other versions are named such as <em>De</em> (in German), <em>512 KB</em> (for an Amiga with less memory) or <em>AGA</em> (for the A1200's chips)</td></tr>
+<tr><td>LHA</td><td>The game as a WHDLoad game, for the A1200, from WHDownload (see <a href="amiga.md#whdload">WHDLoad games</a>). In <em>other versions</em>, each shows its file's name, such as <em>ATrain_v1.2_De</em>: <em>De</em> is German, <em>512k</em> for an Amiga with less memory, <em>AGA</em> for the A1200's chips</td></tr>
 </table>
 
 After the download:
