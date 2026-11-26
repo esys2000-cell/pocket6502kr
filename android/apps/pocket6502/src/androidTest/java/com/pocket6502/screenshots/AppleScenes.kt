@@ -173,7 +173,8 @@ internal object AppleScenes {
             openLibrary()
             hold(folderCard("C64GAMES"))
             cardInView("A Question of").click()
-            cardInView("Adventure Construction").click()
+            // A card on the first row of games, in view whatever folders come before them.
+            cardInView("A2-fs").click()
             waitFor("CANCEL")
             shot("03-library-select")
             tap("CANCEL")

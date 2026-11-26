@@ -10,15 +10,15 @@
     {
       "on": "Change Folder",
       "at": [
-        250,
-        346
+        316,
+        391
       ]
     },
     {
-      "on": "the online libraries",
+      "on": "Online Libraries",
       "at": [
-        250,
-        413
+        316,
+        435
       ]
     },
     {
@@ -31,7 +31,7 @@
     {
       "on": "a title card",
       "at": [
-        614,
+        783,
         233
       ]
     },
@@ -45,29 +45,29 @@
     {
       "on": "machine tab",
       "at": [
-        942,
-        274
+        604,
+        276
       ]
     },
     {
       "on": "2 DISKS",
       "at": [
-        397,
+        543,
         388
       ]
     },
     {
       "on": "4 PROGRAMS",
       "at": [
-        538,
+        709,
         388
       ]
     },
     {
       "on": "tags under the name",
       "at": [
-        458,
-        447
+        604,
+        452
       ]
     }
   ]
