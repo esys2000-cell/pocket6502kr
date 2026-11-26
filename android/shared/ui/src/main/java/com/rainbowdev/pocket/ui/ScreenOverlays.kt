@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import com.rainbowdev.pocket.controls.ControllerFoundDialog
 import com.rainbowdev.pocket.controls.CustomProfileDestination
@@ -101,7 +102,14 @@ internal fun ScreenOverlays(
     }
 
     val romFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        uri?.let { emulator.romFolderPicked(it.toString()) }
+        if (uri != null) emulator.romFolderPicked(uri.toString()) else emulator.romFolderPickCancelled()
+    }
+    // GET needs leave to save in the ROM folder: the picker asks for it.
+    LaunchedEffect(emuState.roms.waitingForFolder) {
+        if (emuState.roms.waitingForFolder != null) {
+            activity?.markPickerOpening()
+            romFolderPicker.launch(null)
+        }
     }
     SlideOverlay(visible = emuState.roms.showSetup) {
         RomSetupOverlay(
@@ -115,6 +123,8 @@ internal fun ScreenOverlays(
             busy = emuState.roms.busy,
             message = emuState.roms.message,
             canClose = true,
+            canGet = emuState.roms.canGet,
+            onGet = emulator::getRom,
             onSelectFolder = {
                 activity?.markPickerOpening()
                 romFolderPicker.launch(null)

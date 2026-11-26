@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.RomCheck
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
+import java.io.File
 
 /** SYS → ROMS as the screen shows it. */
 data class RomUi(
@@ -16,7 +17,15 @@ data class RomUi(
     val busy: Boolean = false,
     val message: String? = null,
     /** The ROM folder the user chose (a document tree URI), or null. */
-    val folder: String? = null
+    val folder: String? = null,
+    /** ROM SETUP can fetch a file that says where it's from ([RomSpec.download]): a build with [RomDownloads]. */
+    val canGet: Boolean = false,
+    /**
+     * The file GET will fetch once the ROM folder is chosen again, which
+     * lets the app save in it: the screen opens the folder picker. Null
+     * when nothing waits.
+     */
+    val waitingForFolder: String? = null
 )
 
 /**
@@ -33,9 +42,15 @@ class RomScreen(
      * Runs a ROM import in [MachineController.exclusive], so it never
      * rewrites ROM files while a boot reads them.
      */
-    private val exclusive: (suspend () -> Unit) -> Unit
+    private val exclusive: (suspend () -> Unit) -> Unit,
+    /** Fetches what GET asks for; null in a build that can't (no GET). */
+    private val downloads: RomDownloads? = null
 ) : BootRoms {
     private val setup = RomSetup(source, catalog)
+
+    init {
+        shown.update { it.copy(canGet = downloads != null) }
+    }
 
     /** The ROMs [model] needs with media in [withMedia] that aren't there (see [BootRoms.ensure]). */
     fun missing(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
@@ -81,10 +96,61 @@ class RomScreen(
         ) }
     }
 
-    /** ROM SETUP's folder picker chose [folder]: kept readable, then imported. */
+    /**
+     * ROM SETUP's folder picker chose [folder]: kept, then imported; a GET
+     * that waited for it ([RomUi.waitingForFolder]) then goes on.
+     */
     fun folderPicked(folder: String) {
-        files.keepReadable(folder)
+        files.keep(folder)
+        val waiting = shown.current.waitingForFolder?.let(catalog::find)
+        shown.update { it.copy(waitingForFolder = null) }
         importFolder(folder)
+        waiting?.let { get(it, folder) }
+    }
+
+    /** The folder picker closed with no folder: a GET waiting for one doesn't happen. */
+    fun folderPickCancelled() {
+        shown.update { it.copy(waitingForFolder = null) }
+    }
+
+    /**
+     * GET: fetches [spec]'s file from its site ([RomSpec.download]) into the
+     * ROM folder, then reads the folder again, as though the player had put
+     * it there. Without a ROM folder it asks for one; without leave to save
+     * in it, it asks for the folder again ([RomUi.waitingForFolder]).
+     */
+    fun get(spec: RomSpec) = get(spec, shown.current.folder)
+
+    /** GET into [folder], the ROM folder: the one kept, or the one just picked. */
+    private fun get(spec: RomSpec, folder: String?) {
+        val download = checkNotNull(spec.download) { "${spec.canonicalName} has nowhere to get it from" }
+        val fetch = checkNotNull(downloads) { "this build can't fetch files" }
+        if (folder == null) {
+            shown.update { it.copy(message = "Choose your ROM folder first. ${spec.canonicalName} is saved there.") }
+            return
+        }
+        if (!files.canSave(folder)) {
+            shown.update { it.copy(
+                waitingForFolder = spec.canonicalName,
+                message = "To save ${spec.canonicalName} in your ROM folder, choose the folder again and allow access."
+            ) }
+            return
+        }
+        shown.update { it.copy(busy = true, message = "Getting ${spec.canonicalName} from ${download.site}…") }
+        exclusive {
+            val fetched = File(files.directory, ".${spec.canonicalName}.download")
+            runCatching {
+                fetch.download(download.url, fetched)
+                files.save(folder, spec.canonicalName, fetched)
+                files.importFolder(folder)
+            }.onSuccess { statuses ->
+                shown.update { it.copy(statuses = statuses, busy = false, message = "${spec.canonicalName} is in your ROM folder.") }
+            }.onFailure { failure ->
+                refresh()
+                shown.update { it.copy(busy = false, message = "Couldn't get ${spec.canonicalName} from ${download.site}: ${failure.message}") }
+            }
+            fetched.delete()
+        }
     }
 
     /** Imports the ROMs in [folder] (chosen, or rescanned) and keeps the folder if that worked. */

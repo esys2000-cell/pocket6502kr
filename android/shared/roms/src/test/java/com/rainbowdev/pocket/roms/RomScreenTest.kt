@@ -11,6 +11,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import org.junit.rules.TemporaryFolder
+import org.junit.Rule
 import kotlinx.coroutines.runBlocking
 
 class RomScreenTest {
@@ -26,9 +29,17 @@ class RomScreenTest {
         override fun statuses() = listOf(if (have) valid else missing)
 
         override var folder: String? = null
-        val keptReadable = mutableListOf<String>()
-        override fun keepReadable(folder: String) {
-            keptReadable += folder
+        val kept = mutableListOf<String>()
+        override fun keep(folder: String) {
+            kept += folder
+            writable += folder
+        }
+        /** The folders the app may save in: those kept since it asked for that. */
+        val writable = mutableSetOf<String>()
+        override fun canSave(folder: String) = folder in writable
+        val saved = mutableListOf<Pair<String, String>>()
+        override suspend fun save(folder: String, name: String, file: File) {
+            saved += folder to "$name: ${file.readText()}"
         }
         var readable = true
         val imports = mutableListOf<String>()
@@ -38,19 +49,29 @@ class RomScreenTest {
             have = true
             return statuses()
         }
-        override val directory = "/data/roms"
+        override val directory: String get() = temp.root.path
     }
     private val romUi = ScreenPart.of(RomUi())
     /** Imports queued as the ViewModel would (in machine.exclusive), run when the test says. */
     private val queued = mutableListOf<suspend () -> Unit>()
     private val screen = RomScreen(romUi, roms, roms, OrbRoms.catalog, exclusive = { queued += it })
 
+    @get:Rule val temp = TemporaryFolder()
+    /** A support file ROM SETUP can GET, and what the site gives. */
+    private val tool = RomSpec("tool.arc", RomMatch.image(4, "t"), setOf(OrbModel.MARK_III), "TOOL", RomKind.SUPPORT, download = RomDownload("tools.example", "https://tools.example/tool.arc"))
+    private var site: (String) -> String = { url -> "from $url" }
+    private val fetched = mutableListOf<String>()
+    private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { url, into ->
+        fetched += url
+        into.writeText(site(url))
+    })
+
     private fun runQueued() = runBlocking { queued.forEach { it() }; queued.clear() }
 
     @Test
-    fun aPickedFolderIsKeptReadableThenImported() {
+    fun aPickedFolderIsKeptThenImported() {
         screen.folderPicked("content://tree/ROMs")
-        assertEquals(listOf("content://tree/ROMs"), roms.keptReadable)
+        assertEquals(listOf("content://tree/ROMs"), roms.kept)
         runQueued()
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
         assertEquals("content://tree/ROMs", roms.folder)
@@ -117,7 +138,77 @@ class RomScreenTest {
     fun bundledRomsNeedNoFolderButTheGrandStillReadsOne() {
         roms.bundled = true
         assertNull(screen.directoryFor(OrbModel.DEFAULT))
-        assertEquals("/data/roms", screen.directoryFor(OrbModel.GRAND))
+        assertEquals(temp.root.path, screen.directoryFor(OrbModel.GRAND))
         assertTrue(screen.missing(OrbModel.MARK_III_PLUS, withMedia = setOf(HD)).isEmpty())
+    }
+
+    @Test
+    fun getIsOfferedOnlyWithSomethingToFetchWith() {
+        val withoutDownloads = ScreenPart.of(RomUi())
+        RomScreen(withoutDownloads, roms, roms, OrbRoms.catalog, exclusive = {})
+        assertFalse("nothing to fetch with: no GET", withoutDownloads.current.canGet)
+        getting
+        assertTrue(romUi.current.canGet)
+    }
+
+    @Test
+    fun getFetchesTheFileIntoTheRomFolderThenReadsTheFolderAgain() {
+        roms.writable += "content://tree/ROMs"
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        getting.get(tool)
+        assertTrue("busy while it fetches", romUi.current.busy)
+        runQueued()
+        assertEquals(listOf("https://tools.example/tool.arc"), fetched)
+        assertEquals("saved in the ROM folder under its own name", listOf("content://tree/ROMs" to "tool.arc: from https://tools.example/tool.arc"), roms.saved)
+        assertEquals("then the folder read again, as though put there", listOf("content://tree/ROMs", "content://tree/ROMs"), roms.imports)
+        assertEquals("tool.arc is in your ROM folder.", romUi.current.message)
+        assertFalse(romUi.current.busy)
+        assertEquals("the fetched copy isn't kept", emptyList<String>(), temp.root.list()!!.toList())
+    }
+
+    @Test
+    fun withoutLeaveToSaveGetAsksForTheFolderAgainThenGoesOn() {
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        getting.get(tool)
+        assertEquals("the picker opens for it", "tool.arc", romUi.current.waitingForFolder)
+        assertEquals(emptyList<String>(), fetched)
+        getting.folderPicked("content://tree/ROMs")
+        assertNull(romUi.current.waitingForFolder)
+        runQueued()
+        assertEquals(listOf("content://tree/ROMs"), roms.kept)
+        assertEquals(listOf("content://tree/ROMs" to "tool.arc: from https://tools.example/tool.arc"), roms.saved)
+    }
+
+    @Test
+    fun aCancelledPickerFetchesNothing() {
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        getting.get(tool)
+        getting.folderPickCancelled()
+        assertNull(romUi.current.waitingForFolder)
+        runQueued()
+        assertEquals(emptyList<String>(), fetched)
+    }
+
+    @Test
+    fun withoutARomFolderGetAsksForOneFirst() {
+        getting.get(tool)
+        assertEquals("Choose your ROM folder first. tool.arc is saved there.", romUi.current.message)
+        assertTrue(queued.isEmpty())
+    }
+
+    @Test
+    fun aFailedFetchSaysWhyAndSavesNothing() {
+        roms.writable += "content://tree/ROMs"
+        getting.importFolder("content://tree/ROMs")
+        runQueued()
+        site = { throw java.io.IOException("HTTP 503") }
+        getting.get(tool)
+        runQueued()
+        assertEquals("Couldn't get tool.arc from tools.example: HTTP 503", romUi.current.message)
+        assertEquals(emptyList<Pair<String, String>>(), roms.saved)
+        assertFalse(romUi.current.busy)
     }
 }

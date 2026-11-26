@@ -123,6 +123,24 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
             )
         }
 
+    /**
+     * Saves [file] in the ROM folder [uri] as [name], in place of a file of
+     * that name: written beside it first, so a failed copy leaves the old one.
+     */
+    suspend fun save(uri: Uri, name: String, file: File) = withContext(Dispatchers.IO) {
+        val folder = DocumentFile.fromTreeUri(context, uri) ?: error("Could not open the ROM folder")
+        val partial = folder.findFile("$name.part")?.also { it.delete() }
+            ?: folder.createFile("application/octet-stream", "$name.part")
+            ?: error("The ROM folder can't be written to. Choose it again in ROMS.")
+        val written = checkNotNull(context.contentResolver.openOutputStream(partial.uri, "w")) { "The ROM folder can't be written to." }
+        written.use { out -> file.inputStream().use { it.copyTo(out) } }
+        folder.findFile(name)?.delete()
+        if (!partial.renameTo(name)) {
+            partial.delete()
+            error("$name couldn't be saved in the ROM folder.")
+        }
+    }
+
     companion object {
         /** Copies up to [maxBytes]; false (stopping early) if [input] has more. */
         internal fun copyAtMost(input: java.io.InputStream, output: java.io.OutputStream, maxBytes: Long): Boolean {

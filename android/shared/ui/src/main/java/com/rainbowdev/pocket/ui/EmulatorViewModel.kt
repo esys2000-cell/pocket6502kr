@@ -70,6 +70,7 @@ import com.rainbowdev.pocket.media.TapeDeckControls
 import com.rainbowdev.pocket.roms.AppRoms
 import com.rainbowdev.pocket.roms.RomOrigin
 import com.rainbowdev.pocket.roms.RomScreen
+import com.rainbowdev.pocket.roms.RomSpec
 import com.rainbowdev.pocket.roms.RomStatus
 import com.rainbowdev.pocket.roms.RomUi
 import com.rainbowdev.pocket.saves.AppSaveFiles
@@ -328,7 +329,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
     val machineSettings = MachineSettingsUi(machineUi, ui, machine, settings, machineStore, AppLog.android(LOG_TAG))
 
     /** SYS → ROMS and the ROM side of every boot (see [RomScreen]). */
-    private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = jobs::launch)
+    private val roms = RomScreen(romUi, appRoms, appRoms, machines.roms, exclusive = jobs::launch, downloads = app.romDownloads)
 
     /** The keys' fronts while nothing runs (see [PowerOnKeys]). */
     private val powerOnKeys = PowerOnKeys(screenState.part({ it.powerOnFronts }) { s, part -> s.copy(powerOnFronts = part) }, machines.powerOnFronts, roms)
@@ -429,6 +430,11 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** ROM SETUP's folder picker chose [folder] (see [RomScreen.folderPicked]). */
     fun romFolderPicked(folder: String) = roms.folderPicked(folder)
+
+    fun romFolderPickCancelled() = roms.folderPickCancelled()
+
+    /** ROM SETUP's GET for [spec]: fetched into the ROM folder. */
+    fun getRom(spec: RomSpec) = roms.get(spec)
 
     fun dismissError() = ui.dismissReport()
 

@@ -62,6 +62,8 @@ class Pocket6502Application : PocketApplication() {
 
     override val onlineLibraries = OnlineFeature.libraries
 
+    override val romDownloads = OnlineFeature.romDownloads
+
     override val settingsSteps = SettingsMigrationSteps.ALL
 
     override fun createFamilies(context: Context) =

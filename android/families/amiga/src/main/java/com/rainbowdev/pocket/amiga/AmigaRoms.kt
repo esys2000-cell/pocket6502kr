@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.roms.RomCatalog
+import com.rainbowdev.pocket.roms.RomDownload
 import com.rainbowdev.pocket.roms.RomImage
 import com.rainbowdev.pocket.roms.RomKind
 import com.rainbowdev.pocket.roms.RomMatch
@@ -41,7 +42,7 @@ object AmigaRoms {
         canonicalName = "WHDLoad_usr.lha",
         match = RomMatch.Contents(setOf("lha"), largestSize = 8L * 1024 * 1024, recogniser = AmigaWhdload.WHDLOAD_PACKAGE),
         models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD GAMES", kind = RomKind.SUPPORT,
-        forSlot = AmigaSlots.HD.id
+        forSlot = AmigaSlots.HD.id, download = RomDownload("whdload.de", "https://whdload.de/whdload/WHDLoad_usr.lha")
     )
 
     /**
@@ -53,7 +54,7 @@ object AmigaRoms {
         canonicalName = "skick346.lha",
         match = RomMatch.Contents(setOf("lha"), largestSize = 1024L * 1024, recogniser = AmigaWhdload.KICKSTART_TABLE_PACKAGE),
         models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD'S KICKSTART TABLES", kind = RomKind.SUPPORT,
-        forSlot = AmigaSlots.HD.id
+        forSlot = AmigaSlots.HD.id, download = RomDownload("aminet.net", "https://aminet.net/util/boot/skick346.lha")
     )
 
     val catalog = RomCatalog(listOf(KICKSTART_13, KICKSTART_31_A1200, WHDLOAD, KICKSTART_TABLES))

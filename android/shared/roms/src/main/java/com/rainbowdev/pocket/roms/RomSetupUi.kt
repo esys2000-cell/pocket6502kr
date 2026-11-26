@@ -51,6 +51,9 @@ fun RomSetupOverlay(
     busy: Boolean,
     message: String?,
     canClose: Boolean,
+    /** A missing file that says where it's from can be fetched (GET); otherwise its row says where to get it. */
+    canGet: Boolean,
+    onGet: (RomSpec) -> Unit,
     onSelectFolder: () -> Unit,
     onRescan: () -> Unit,
     onClose: () -> Unit
@@ -229,7 +232,10 @@ fun RomSetupOverlay(
                                 },
                                 usable = isUsable(status),
                                 unusableHint = status.spec.canonicalName == firstUnusable,
-                                choiceHint = status.spec.canonicalName == firstChoice
+                                choiceHint = status.spec.canonicalName == firstChoice,
+                                fetch = status.spec.download?.takeIf { status.state != RomValidationState.VALID }?.let { download ->
+                                    if (canGet && !busy) RomFetch.Get { onGet(status.spec) } else RomFetch.From(download.site)
+                                }
                             )
                         }
                     }
@@ -244,8 +250,14 @@ fun RomSetupOverlay(
  * when it can't be [usable]. The hints about an unusable ROM and a choice
  * of ROMs point at the row with [unusableHint] and [choiceHint].
  */
+/** What a row offers for a missing file that says where it's from: GET, or the site to get it from. */
+private sealed interface RomFetch {
+    data class Get(val onGet: () -> Unit) : RomFetch
+    data class From(val site: String) : RomFetch
+}
+
 @Composable
-private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableHint: Boolean, choiceHint: Boolean) {
+private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableHint: Boolean, choiceHint: Boolean, fetch: RomFetch? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -274,6 +286,29 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
                 color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp
+            )
+            if (fetch is RomFetch.From) {
+                Text(
+                    "FREE FROM ${fetch.site.uppercase()}",
+                    color = PocketTheme.colors.PhosphorMuted,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 9.sp
+                )
+            }
+        }
+        if (fetch is RomFetch.Get) {
+            Text(
+                "GET",
+                color = PocketTheme.colors.PhosphorBright,
+                fontFamily = PocketTheme.fontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
+                    .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                    .phosphorClickable(onClick = fetch.onGet)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
         Text(

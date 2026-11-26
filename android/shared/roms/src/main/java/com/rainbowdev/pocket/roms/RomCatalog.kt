@@ -38,7 +38,9 @@ data class RomSpec(
     /** Built into bundled builds (AppleWin's own copy). */
     val bundled: Boolean = false,
     /** Whether its models start without it. */
-    val need: RomNeed = RomNeed.Required
+    val need: RomNeed = RomNeed.Required,
+    /** Where the player can get it, free, from its makers (ROM SETUP's GET); null for a machine's own ROM. */
+    val download: RomDownload? = null
 ) {
     init {
         require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
@@ -53,6 +55,9 @@ data class RomSpec(
 
 /** One file a ROM can be: its bytes' count and its SHA-256, in lower-case hex. */
 data class RomImage(val size: Long, val sha256: String)
+
+/** Where a file ROM SETUP can fetch comes from: its [site], as the player knows it ("whdload.de"), and the file's [url]. */
+data class RomDownload(val site: String, val url: String)
 
 /** How a file in the ROM folder is known to be a [RomSpec]. */
 sealed interface RomMatch {
