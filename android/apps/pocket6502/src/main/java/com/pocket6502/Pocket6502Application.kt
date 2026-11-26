@@ -51,7 +51,7 @@ class Pocket6502Application : PocketApplication() {
                 (if (BuildConfig.BUNDLED_ROMS) ", except the Apple II ROMs that come with AppleWin" else "") +
                 ", and no games. The Atari 8-bit runs on AltirraOS and Altirra BASIC, " +
                 "free replacements for its own. The names the library gives Atari 8-bit " +
-                "games come from Atarimania (atarimania.com), used with its permission. Users are solely responsible for ensuring " +
+                "games come from Atarimania (atarimania.com). Users are solely responsible for ensuring " +
                 "that any software they load or download complies with applicable " +
                 "copyright laws in their jurisdiction. The developers do not condone " +
                 "or encourage piracy."
