@@ -31,6 +31,7 @@ import com.rainbowdev.pocket.design.components.FindBar
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import com.rainbowdev.pocket.design.theme.phosphorClickable
+import com.rainbowdev.pocket.library.CloseButton
 import com.rainbowdev.pocket.library.DownloadSaved
 import com.rainbowdev.pocket.library.FastScrollThumb
 import com.rainbowdev.pocket.library.OnlineLibrary
@@ -200,18 +201,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     }
                 }
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "✕",
-                    color = PocketTheme.colors.ErrorDark,
-                    fontSize = 18.sp,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(PocketTheme.colors.ErrorPanelBg)
-                        .phosphorClickable(onClick = onClose)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+                CloseButton(onClose)
             }
 
             if (trail.isNotEmpty()) {
