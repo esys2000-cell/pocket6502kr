@@ -15,6 +15,9 @@ under **AMIGA**. Every Amiga game starts on the model you used last. A game's
 page can change that for one game (see
 [What a game starts on](library.md#game-model)).
 
+A WHDLoad game always starts on an A1200: the A500 can't run WHDLoad. If you
+last used an A500, it starts on the A1200. Its card is marked **A1200**.
+
 Which model to pick:
 
 - Start with the A500. Use the A1200 for games made for it (AGA games).
@@ -104,7 +107,7 @@ the A500 has 1.3. A500 games run on the A1200 too. A game that needs the
 A500's own Kickstart starts it inside WHDLoad, from your Kickstart 1.3.
 
 WHDLoad games need two free files, as well as your Kickstarts. They are
-listed in ROM SETUP under **AMIGA**, in **SUPPORT FILES**:
+listed in ROM SETUP under **AMIGA 1200**, in **SUPPORT FILES**:
 
 <table class="gesture-table">
 <tr><th>File</th><th>What it is</th><th>Where from</th></tr>

@@ -125,7 +125,8 @@ Each ROM file in the list shows one status (5):
 ### How the list is arranged
 
 The list has a heading for each machine: **APPLE II**, **APPLE IIgs**,
-**COMMODORE 64**, **ATARI 8-BIT** and **AMIGA**. Under each heading:
+**COMMODORE 64**, **ATARI 8-BIT**, **AMIGA 500** and **AMIGA 1200**. Under
+each heading:
 
 1. The machine's models, each READY or MISSING (2).
 2. Its **MACHINE ROMS**.

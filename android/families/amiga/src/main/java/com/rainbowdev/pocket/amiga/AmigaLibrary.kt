@@ -1,22 +1,25 @@
 package com.rainbowdev.pocket.amiga
 
 import com.rainbowdev.pocket.core.ModelGroup
+import com.rainbowdev.pocket.core.fileExtension
 import com.rainbowdev.pocket.library.GameRules
 import com.rainbowdev.pocket.media.ArchiveDiskNaming
 import com.rainbowdev.pocket.media.ArchiveWords
 import java.io.InputStream
 
 /**
- * The Amiga's library ([GameRules]): every game is in the one group, named
- * and grouped by its files' names, with the words every archive shares
- * ("Disk 1", "(4am crack)"); no catalog yet.
+ * The Amiga's library ([GameRules]): a WHDLoad game the A1200s', any other
+ * the A500s' ([gamesGroupFor]), named and grouped by its files' names, with
+ * the words every archive shares ("Disk 1", "(4am crack)"); no catalog yet.
  */
 object AmigaLibrary {
     val rules: GameRules = object : GameRules {
         override val catalogAssets = emptyList<String>()
         override val naming = ArchiveDiskNaming(ArchiveWords.COMMON)
 
-        override fun gamesGroupFor(fileName: String): ModelGroup = AmigaModel.CATALOG.gamesGroup
+        /** A WHDLoad game the A1200s' (only they start it); any other file the A500s', which the A1200s run too. */
+        override fun gamesGroupFor(fileName: String): ModelGroup =
+            if (fileExtension(fileName) in AmigaSlots.WHDLOAD_GAMES) AmigaModel.A1200_GROUP else AmigaModel.A500_GROUP
 
         override fun groupNamed(machine: String): ModelGroup? = null
 

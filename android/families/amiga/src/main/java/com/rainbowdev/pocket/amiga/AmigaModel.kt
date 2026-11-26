@@ -41,7 +41,7 @@ enum class AmigaModel(
     override val slots: List<MediaSlot> get() = AmigaSlots.of(core)
     /** A WHDLoad game in HD before a disk in DF0: Kickstart starts from either, the hard drive first. */
     override val bootOrder: List<MediaSlot> get() = slots.filter { it.boots }.sortedBy { if (it == AmigaSlots.HD) 0 else 1 }
-    override val group: ModelGroup get() = GROUP
+    override val group: ModelGroup get() = core.group
     override val keyboard: KeyboardLayout get() = AmigaKeyboard
     override val videoModes: VideoModes? get() = null
     /** The overscan round the standard screen, in its background colour: VIEW → BORDER shows or hides it ([AmigaMachine.border]). */
@@ -69,9 +69,18 @@ enum class AmigaModel(
         /** Multiples of the Amiga's own clock, as the other machines'. */
         val SPEEDS = MachineSpeeds(listOf(50, 100, 200, 300), "speed_percent_amiga", MachineSpeeds::multiple)
 
-        /** One group: every Amiga game runs on the model last used. */
+        /** The Amiga family: its games start on the model last used, where that one can start them. */
         val FAMILY = ModelFamily("amiga", "AMIGA", settingKey = "amiga_model")
-        val GROUP = ModelGroup("amiga", "AMIGA", tag = "AMIGA", family = FAMILY)
+
+        /** The A500s, and the floppy games made for them ("amiga": the id the family's first had). */
+        val A500_GROUP = ModelGroup("amiga", "AMIGA 500", tag = "AMIGA", family = FAMILY)
+
+        /**
+         * The A1200s, and the WHDLoad games, which only they start (WHDLoad needs
+         * Kickstart 2.0). They run the A500s' floppy games too, as the IIgs runs
+         * the Apple II's: one may start on an A1200, a WHDLoad game never on an A500.
+         */
+        val A1200_GROUP = ModelGroup("amiga_1200", "AMIGA 1200", tag = "A1200", family = FAMILY, runs = setOf(A500_GROUP))
 
         /** The first model: the A500, the Amiga most games were made for. */
         val DEFAULT = A500

@@ -1,5 +1,7 @@
 package com.rainbowdev.pocket.amiga
 
+import com.rainbowdev.pocket.core.ModelGroup
+
 /**
  * The machine PUAE builds, whichever TV it was made for ([AmigaTv]): the
  * A500 and the A1200, each the same chips and Kickstart on either TV but
@@ -20,5 +22,8 @@ enum class AmigaCoreModel(
     val runsWhdload: Boolean
 ) {
     A500("A500", "Amiga 500", "A500", "kick34005.A500", kickstartBytes = 256 * 1024, runsWhdload = false),
-    A1200("A1200", "Amiga 1200", "A1200", "kick40068.A1200", kickstartBytes = 512 * 1024, runsWhdload = true)
+    A1200("A1200", "Amiga 1200", "A1200", "kick40068.A1200", kickstartBytes = 512 * 1024, runsWhdload = true);
+
+    /** The group its models are in, PAL and NTSC: the games that start on it. */
+    val group: ModelGroup get() = if (runsWhdload) AmigaModel.A1200_GROUP else AmigaModel.A500_GROUP
 }
