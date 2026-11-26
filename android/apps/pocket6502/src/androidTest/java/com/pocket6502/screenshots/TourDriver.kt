@@ -352,25 +352,25 @@ class TourDriver(val shotsDir: File) {
      * null when there's none.
      */
     fun scrollToHeading(heading: String, list: UiObject2): UiObject2? {
-        var found = scrollTo(heading, list) ?: return null
-        val margin = (HEADING_MARGIN_DP * density).toInt()
+        if (scrollTo(heading, list) == null) return null
+        val bounds = list.visibleBounds
+        val target = bounds.top + (HEADING_MARGIN_DP * density).toInt()
+        // Where the heading is now, read afresh: a UiObject2's bounds are the screen's as it is when asked.
+        fun top(): Int? = findText(heading, timeoutMs = 0)?.visibleBounds?.top
         repeat(HEADING_SCROLLS) {
-            val gap = found.visibleBounds.top - list.visibleBounds.top - margin
-            if (gap <= HEADING_TOLERANCE_PX) return found
-            // A finger dragged up over the list by the gap, slowly so it doesn't fling
-            // (a short UiObject2.scroll leaves this list where it was).
-            val bounds = list.visibleBounds
+            val before = top() ?: return null
+            val gap = before - target
+            if (gap <= HEADING_TOLERANCE_PX) return findText(heading, timeoutMs = 0)
+            // A finger dragged up over the list by the gap, slowly so it doesn't fling.
             val from = bounds.bottom - bounds.height() / 10
             device.swipe(bounds.centerX(), from, bounds.centerX(), (from - gap).coerceAtLeast(bounds.top), HEADING_SWIPE_STEPS)
             settle(POLL_MS)
-            val moved = findText(heading, timeoutMs = 0) ?: return null
-            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${found.visibleBounds.top - moved.visibleBounds.top}px moved; " +
-                "list $bounds, swiped from $from, heading at ${moved.visibleBounds}")
-            // The list's end: it went no further.
-            if (moved.visibleBounds.top == found.visibleBounds.top) return moved
-            found = moved
+            val after = top() ?: return null
+            Log.i(TAG, "scrollToHeading $heading: ${gap}px to go, ${before - after}px moved (list $bounds, heading at $after)")
+            // The list's end, or a drag too short to move it: as close as it gets.
+            if (after == before) return findText(heading, timeoutMs = 0)
         }
-        return found
+        return findText(heading, timeoutMs = 0)
     }
 
     private val density: Float get() = context.resources.displayMetrics.density
