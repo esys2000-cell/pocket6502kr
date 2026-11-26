@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.StartProblem
 import com.rainbowdev.pocket.libretro.CoreFastLoading
 import com.rainbowdev.pocket.libretro.CoreFile
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.CorePorts
 import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
@@ -101,16 +102,24 @@ class AmigaMachine(
     override fun pixelAspect(model: MachineModel): Float =
         amiga(model).tv.standardScreen.let { DISPLAY_ASPECT * it.height / it.width }
 
-    override fun game(start: EngineStart, folder: File): GamePlan {
+    override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
         val model = amiga(start.model)
-        val system = File(folder, SYSTEM_FOLDER).apply { mkdirs() }
+        val system = File(folders.game, SYSTEM_FOLDER).apply { mkdirs() }
         if (!copyKickstart(model, start.romDirectory, system)) {
             return GamePlan.CantStart(StartProblem.Failed("The ${model.fullName} needs its Kickstart. Add it in SYS → ROMS."))
         }
+        val hd = start.media[AmigaSlots.HD.id]
         val df0 = start.media[AmigaSlots.DF0.id]
         val df1 = start.media[AmigaSlots.DF1.id]
-        if (df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
-        val list = File(folder, GAME_FILE).apply { writeText(listOfNotNull(df0, df1).joinToString("") { "$it\n" }) }
+        if (hd == null && df1 != null && df0 == null) return GamePlan.CantStart(StartProblem.Failed(DF1_NEEDS_DF0))
+        if (hd != null) {
+            val whdload = AmigaWhdload(File(checkNotNull(start.romDirectory) { "the Amiga's ROMs are the player's" }))
+            val slave = AmigaSlaveStart.of(start.familyStart)?.slave
+            val prepared = whdload.prepare(File(hd), slave, AmigaWhdload.Folders(saves = folders.saves, system = system))
+            if (prepared is AmigaWhdload.Prepared.CantStart) return GamePlan.CantStart(StartProblem.Failed(prepared.problem))
+        }
+        // The WHDLoad game first, which PUAE boots (DH0), then the floppies in their drives.
+        val list = File(folders.game, GAME_FILE).apply { writeText(listOfNotNull(hd, df0, df1).joinToString("") { "$it\n" }) }
         return GamePlan.Ready(LibretroGame(list.path, options(model), system.path, MediaSwap(AmigaSlots.DF0.id, AmigaSlots.DISKS)), AmigaStartKeyboard)
     }
 
@@ -121,7 +130,7 @@ class AmigaMachine(
      * own: a Kickstart for another CPU stops the machine.
      */
     private fun copyKickstart(model: AmigaModel, roms: String?, system: File): Boolean {
-        val rom = AmigaRoms.catalog.specs.single { model in it.models }
+        val rom = AmigaRoms.kickstart(model.core)
         val copy = roms?.let { File(it, rom.canonicalName) }?.takeIf { it.isFile } ?: return false
         copy.copyTo(File(system, model.core.kickstart), overwrite = true)
         return true
@@ -174,7 +183,8 @@ class AmigaMachine(
         /**
          * Every start, whatever the model ([options] adds its own): its
          * Kickstart, by the name PUAE gives the model (`auto`: unset, it looks
-         * for none and starts AROS); hires with lines doubled, whatever a
+         * for none and starts AROS); a WHDLoad game in HD booted from the
+         * folder [AmigaWhdload] builds; hires with lines doubled, whatever a
          * screen asks, and the whole frame where a TV showed it, uncropped
          * and unmoved (VIEW → BORDER's crop is the app's: [border]); no drive clicks
          * (PUAE's emulated floppy noise, 20% by default:
@@ -188,6 +198,7 @@ class AmigaMachine(
          */
         private val OPTIONS = mapOf(
             "puae_kickstart" to "auto",
+            "puae_use_whdload" to "enabled",
             "puae_video_resolution" to "hires",
             "puae_video_vresolution" to "double",
             "puae_crop" to "disabled",

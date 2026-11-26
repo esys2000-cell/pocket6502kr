@@ -94,11 +94,11 @@ interface LibretroMachine {
     fun pixelAspect(model: MachineModel): Float
 
     /**
-     * The game [start] makes, any files it needs written in [folder] (empty,
-     * and the engine's own); or why it can't start (a ROM that isn't there).
-     * Its media are [coreFile]'s.
+     * The game [start] makes, any files it needs written in [folders]; or
+     * why it can't start (a ROM that isn't there). Its media are
+     * [coreFile]'s.
      */
-    fun game(start: EngineStart, folder: File): GamePlan
+    fun game(start: EngineStart, folders: CoreFolders): GamePlan
 
     /**
      * The file the core is given for the working copy [path] in [slot], at
@@ -176,6 +176,14 @@ fun interface CoreTextScreen {
 fun interface CoreMemory {
     fun read(space: String, address: Long, size: Int): ByteArray?
 }
+
+/**
+ * The folders a start's files go in: [game], emptied for each start and the
+ * engine's own, for what the start writes; and [saves], the core's save
+ * folder, kept from start to start, where the core keeps its saves and
+ * reads what the start leaves there for it.
+ */
+data class CoreFolders(val game: File, val saves: File)
 
 /** How VIEW → BORDER hides a core's border ([LibretroMachine.border]). */
 sealed interface CoreBorder

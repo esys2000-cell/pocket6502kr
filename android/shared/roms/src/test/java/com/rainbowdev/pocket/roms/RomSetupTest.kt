@@ -36,7 +36,7 @@ class RomSetupTest {
     /** A ROM that isn't bundled is checked for even in a bundled build: the engine reads it from the ROM folder. */
     @Test
     fun aBundledBuildStillChecksTheGrandRoms() = runBlocking {
-        val grandRom = RomSpec("Grand_A.rom", 131_072, "x", setOf(OrbModel.GRAND), "GRAND · ROM A", RomKind.MACHINE, choice = OrbRom.ROM_A)
+        val grandRom = RomSpec("Grand_A.rom", RomMatch.image(131_072, "x"), setOf(OrbModel.GRAND), "GRAND · ROM A", RomKind.MACHINE, choice = OrbRom.ROM_A)
         val source = FakeSource(have = false, bundled = true, spec = grandRom)
         val grand = OrbModel.GRAND
         assertEquals(listOf(RomStatus(grandRom, RomValidationState.MISSING)), RomSetup(source, OrbRoms.catalog).missingFor(grand, emptySet()))
@@ -88,6 +88,6 @@ class RomSetupTest {
     }
 
     private companion object {
-        val MARK3 = RomSpec("Mark3.rom", 16_384, "x", setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true)
+        val MARK3 = RomSpec("Mark3.rom", RomMatch.image(16_384, "x"), setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true)
     }
 }

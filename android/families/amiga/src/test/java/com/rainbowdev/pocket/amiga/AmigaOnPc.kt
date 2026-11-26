@@ -1,7 +1,12 @@
 package com.rainbowdev.pocket.amiga
 
+import com.rainbowdev.pocket.core.SlotId
+import com.rainbowdev.pocket.core.engineStart
+import com.rainbowdev.pocket.libretro.CoreFolders
 import com.rainbowdev.pocket.libretro.EngineProcess
+import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GameLoad
+import com.rainbowdev.pocket.libretro.GamePlan
 import com.rainbowdev.pocket.libretro.LibretroGame
 import com.rainbowdev.pocket.libretro.LoadResult
 import com.rainbowdev.pocket.libretro.PcHost
@@ -52,6 +57,10 @@ class AmigaOnPc : ExternalResource() {
         rom.copyTo(File(system, model.core.kickstart))
     }
 
+    /** The user's ROM folder's file [name] (roms/amiga); skips the test without it. */
+    fun rom(name: String): File =
+        File(System.getProperty(ROMS_PROPERTY).orEmpty(), name).also { assumeTrue("no $it (the user's own; roms/amiga)", it.isFile) }
+
     /** A disk of the test's own, [bytes] in a file named [name]: its working copy, as the app's. */
     fun disk(name: String, bytes: ByteArray): File = File(folders.root, name).apply { writeBytes(bytes) }
 
@@ -73,6 +82,28 @@ class AmigaOnPc : ExternalResource() {
         assertEquals(LoadResult.Loaded, process.load(load))
         process.run()
     }
+
+    /**
+     * Starts [model] as the app does, through [AmigaMachine.game], with
+     * [media] in its drives and the player's ROM folder (roms/amiga, its files
+     * under their canonical names) as the app's ROM files; what the start
+     * made of them ([GamePlan.CantStart]: nothing runs).
+     */
+    fun startAsTheApp(model: AmigaModel, media: Map<SlotId, File>): GamePlan {
+        val roms = File(System.getProperty(ROMS_PROPERTY).orEmpty())
+        val machine = AmigaMachine()
+        val start = engineStart(model = model, media = media.mapValues { it.value.path }, romDirectory = roms.path)
+        val plan = machine.game(start, CoreFolders(game = folders.newFolder(), saves = saves))
+        if (plan !is GamePlan.Ready) return plan
+        started = model
+        val process = PcProcessLauncher().launch {}.also { launched = it }
+        assertEquals(LoadResult.Loaded, process.load(GameLoad(core.path, plan.game, saves.path, TypingTable.of(emptyMap()))))
+        process.run()
+        return plan
+    }
+
+    /** The picture now, the core's whole frame: width, height, then each pixel's RGB; null before one. */
+    fun frame(): IntArray? = process.snapshotFrame(FrameCrop.NONE)
 
     /** The Amiga's big-endian long at [address]; null where no RAM is. */
     fun long(address: Long): Long? =

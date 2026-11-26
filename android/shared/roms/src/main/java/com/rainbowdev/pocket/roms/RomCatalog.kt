@@ -9,15 +9,15 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * A ROM a model starts from. It's found in the player's ROM folder by its
- * contents, whatever the file is called: its [size] and [sha256], or one of
- * its [otherImages]. It's kept in the app under [canonicalName], the name
- * its engine reads.
+ * A ROM a model starts from, or a file it needs beside them. It's found in
+ * the player's ROM folder by its contents, whatever the file is called
+ * ([match]), and kept in the app under [canonicalName], the name its
+ * engine reads.
  */
 data class RomSpec(
     val canonicalName: String,
-    val size: Long,
-    val sha256: String,
+    /** How a file is known to be it: an exact image, or what's inside. */
+    val match: RomMatch,
     /** The models it's for: that need it, or run on it when it's there ([need]). */
     val models: Set<MachineModel>,
     /** What the ROM screen says it's for ("IIe ENHANCED"). */
@@ -39,24 +39,15 @@ data class RomSpec(
     val bundled: Boolean = false,
     /** Whether its models start without it. */
     val need: RomNeed = RomNeed.Required,
-    /**
-     * The same ROM dumped another way, taken as it is: Kickstart 1.3's
-     * 256 KB stored twice over in 512 KB, as many copies are.
-     */
-    val otherImages: List<RomImage> = emptyList()
+    /** Where the player can get it, free, from its makers (ROM SETUP's GET); null for a machine's own ROM. */
+    val download: RomDownload? = null
 ) {
     init {
         require(models.map { it.group }.distinct().size == 1) { "$canonicalName is for the models of one group" }
     }
 
-    /** Every file that is this ROM: [size] and [sha256], then [otherImages]. */
-    val images: List<RomImage> get() = listOf(RomImage(size, sha256)) + otherImages
-
     /** The most bytes a file of it has: an import reads no more. */
-    val largestSize: Long get() = images.maxOf { it.size }
-
-    /** A file of [bytes] whose SHA-256 is [hash] is this ROM. */
-    fun isImage(bytes: Long, hash: String): Boolean = images.any { it.size == bytes && it.sha256 == hash }
+    val largestSize: Long get() = match.largestSize
 
     /** The group whose models need it: the system the ROM screen lists it under. */
     val group: ModelGroup get() = models.first().group
@@ -64,6 +55,57 @@ data class RomSpec(
 
 /** One file a ROM can be: its bytes' count and its SHA-256, in lower-case hex. */
 data class RomImage(val size: Long, val sha256: String)
+
+/** Where a file ROM SETUP can fetch comes from: its [site], as the player knows it ("whdload.de"), and the file's [url]. */
+data class RomDownload(val site: String, val url: String)
+
+/** How a file in the ROM folder is known to be a [RomSpec]. */
+sealed interface RomMatch {
+    /** The most bytes a file of it has. */
+    val largestSize: Long
+
+    /**
+     * A chip's dump: one of these exact files. The same ROM can be dumped
+     * more than one way (Kickstart 1.3's 256 KB stored twice over in 512 KB,
+     * as many copies are), each image taken as it is.
+     */
+    data class Images(val images: List<RomImage>) : RomMatch {
+        init {
+            require(images.isNotEmpty()) { "a ROM has at least one image" }
+        }
+
+        override val largestSize: Long get() = images.maxOf { it.size }
+
+        /** A file of [bytes] whose SHA-256 is [hash] is one of them. */
+        fun has(bytes: Long, hash: String): Boolean = images.any { it.size == bytes && it.sha256 == hash }
+    }
+
+    /**
+     * Software that changes with each release (a tool, not a chip's dump):
+     * any file named with one of [extensions] and of at most
+     * [largestSize] bytes that its family's [recogniser] says is it.
+     */
+    class Contents(val extensions: Set<String>, override val largestSize: Long, val recogniser: RomRecogniser) : RomMatch
+
+    companion object {
+        /** A ROM with one image. */
+        fun image(size: Long, sha256: String) = Images(listOf(RomImage(size, sha256)))
+    }
+}
+
+/** A family's check of a file's contents ([RomMatch.Contents]): never throws, says why not. */
+fun interface RomRecogniser {
+    fun recognise(file: File): RomRecognition
+}
+
+/** What a [RomRecogniser] made of a file. */
+sealed interface RomRecognition {
+    /** It's the file, and [identity] says which ("WHDLOAD 20.1"). */
+    data class Is(val identity: String) : RomRecognition
+
+    /** It isn't, and [why], for ROM SETUP ("WHDLOAD 17.2: 18 OR LATER NEEDED"). */
+    data class Not(val why: String) : RomRecognition
+}
 
 /** Whether a ROM's models need it ([RomSpec.need]). */
 sealed interface RomNeed {
@@ -94,12 +136,16 @@ enum class RomOrigin {
 enum class RomKind(val section: String) {
     MACHINE("MACHINE ROMS"),
     CHARACTER("CHARACTER ROMS"),
-    FIRMWARE("CONTROLLER FIRMWARE")
+    FIRMWARE("CONTROLLER FIRMWARE"),
+    /** Files the machine needs beside its ROMs for some games: tools, tables. */
+    SUPPORT("SUPPORT FILES")
 }
 
 data class RomStatus(
     val spec: RomSpec,
-    val state: RomValidationState
+    val state: RomValidationState,
+    /** What a file found by its contents is ([RomRecognition.Is]), or why it isn't the file; null otherwise. */
+    val identity: String? = null
 ) {
     /** The free ROM its models run on instead while it isn't there ([RomNeed.Optional]); null otherwise. */
     val standingIn: String? get() = (spec.need as? RomNeed.Optional)?.standIn?.takeIf { state == RomValidationState.MISSING }
@@ -117,6 +163,8 @@ enum class RomValidationState {
     MISSING,
     INVALID_SIZE,
     INVALID_HASH,
+    /** A file found by its contents ([RomMatch.Contents]) that its recogniser says isn't it. */
+    INVALID_CONTENTS,
     VALID
 }
 
@@ -131,14 +179,18 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
     /**
      * This catalogue's ROMs among [top] (a ROM folder's entries) and in its
      * subfolders, by their contents, whatever the files are called: a file
-     * of one of a ROM's sizes is read for its SHA-256 ([RomSpec.isImage]).
-     * Read level by level, each folder's entries in name order, so the copy
-     * nearest the top wins, the same one every time. A subfolder or a file
-     * that can't be read is skipped, and said so.
+     * of one of a ROM's sizes is read for its SHA-256
+     * ([RomMatch.Images.has]); a file named and sized as one found by its
+     * contents is copied into [scratch] for its recogniser
+     * ([RomMatch.Contents]). Read level by level, each folder's entries in
+     * name order, so the copy nearest the top wins, the same one every
+     * time. A subfolder or a file that can't be read is skipped, and said so.
      */
-    fun <E : RomFolderEntry<E>> findIn(top: List<E>): RomSearch<E> {
+    fun <E : RomFolderEntry<E>> findIn(top: List<E>, scratch: File): RomSearch<E> {
         val found = mutableMapOf<String, E>()
-        val sizes = specs.flatMapTo(HashSet()) { spec -> spec.images.map { it.size } }
+        val byImage = specs.filter { it.match is RomMatch.Images }
+        val byContents = specs.filter { it.match is RomMatch.Contents }
+        val sizes = byImage.flatMapTo(HashSet()) { spec -> (spec.match as RomMatch.Images).images.map { it.size } }
         var complete = true
         var level = top.sortedBy { it.name?.lowercase() }
         while (level.isNotEmpty()) {
@@ -149,7 +201,18 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
                     complete = false
                     continue
                 }
-                specs.firstOrNull { it.isImage(file.size, hash) }?.let { found.putIfAbsent(it.canonicalName, file) }
+                byImage.firstOrNull { (it.match as RomMatch.Images).has(file.size, hash) }?.let { found.putIfAbsent(it.canonicalName, file) }
+            }
+            for (file in files) {
+                val candidates = byContents.filter { it.canonicalName !in found && it.takesFileNamed(file.name, file.size) }
+                if (candidates.isEmpty()) continue
+                val copy = File(scratch, ".rom-candidate").apply { delete() }
+                if (!file.copyTo(copy, candidates.maxOf { it.largestSize })) {
+                    complete = false
+                    continue
+                }
+                candidates.firstOrNull { check(copy, it).state == RomValidationState.VALID }?.let { found[it.canonicalName] = file }
+                copy.delete()
             }
             level = folders.flatMap { folder ->
                 val entries = folder.entries()
@@ -202,15 +265,11 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
     }
 
     fun statuses(cacheDir: File): List<RomStatus> =
-        specs.map { spec ->
-            RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
-        }
+        specs.map { spec -> check(File(cacheDir, spec.canonicalName), spec) }
 
     /** The required ROMs that aren't valid; a group counts as there when one of it is valid. */
     fun missingFor(cacheDir: File, model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice? = null): List<RomStatus> =
-        missingAmong(requiredFor(model, withMedia, choice).map { spec ->
-            RomStatus(spec, validate(File(cacheDir, spec.canonicalName), spec))
-        })
+        missingAmong(requiredFor(model, withMedia, choice).map { spec -> check(File(cacheDir, spec.canonicalName), spec) })
 
     /**
      * Whether [model] can start from floppies with the ROMs in [statuses]
@@ -275,14 +334,31 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
                 its.mapNotNull { it.spec.standInChoice }
         }
 
-        fun validate(file: File, spec: RomSpec): RomValidationState {
-            if (!file.isFile) return RomValidationState.MISSING
-            if (spec.images.none { it.size == file.length() }) return RomValidationState.INVALID_SIZE
-            return if (spec.isImage(file.length(), sha256(file))) {
-                RomValidationState.VALID
-            } else {
-                RomValidationState.INVALID_HASH
+        fun validate(file: File, spec: RomSpec): RomValidationState = check(file, spec).state
+
+        /** [file] checked as [spec]: whether it's there and is it, and for one found by its contents, which it is or why not. */
+        fun check(file: File, spec: RomSpec): RomStatus {
+            if (!file.isFile) return RomStatus(spec, RomValidationState.MISSING)
+            return when (val match = spec.match) {
+                is RomMatch.Images -> RomStatus(spec, when {
+                    match.images.none { it.size == file.length() } -> RomValidationState.INVALID_SIZE
+                    match.has(file.length(), sha256(file)) -> RomValidationState.VALID
+                    else -> RomValidationState.INVALID_HASH
+                })
+                is RomMatch.Contents -> when {
+                    file.length() > match.largestSize -> RomStatus(spec, RomValidationState.INVALID_SIZE)
+                    else -> when (val recognition = match.recogniser.recognise(file)) {
+                        is RomRecognition.Is -> RomStatus(spec, RomValidationState.VALID, recognition.identity)
+                        is RomRecognition.Not -> RomStatus(spec, RomValidationState.INVALID_CONTENTS, recognition.why)
+                    }
+                }
             }
+        }
+
+        /** A file named [name] of [size] bytes may be [this], found by its contents: worth reading. */
+        private fun RomSpec.takesFileNamed(name: String?, size: Long): Boolean {
+            val match = match as? RomMatch.Contents ?: return false
+            return size <= match.largestSize && name?.substringAfterLast('.', "")?.lowercase() in match.extensions
         }
 
         fun sha256(file: File): String = file.inputStream().use(::sha256)

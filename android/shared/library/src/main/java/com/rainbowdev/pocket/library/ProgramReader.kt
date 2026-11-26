@@ -56,6 +56,29 @@ interface ProgramReader {
     /** Why a program of [type] may not start this way, for START A PROGRAM; null when it does. */
     fun startNote(type: FileType): String?
 
+    /**
+     * What starting one of its programs directly means on these disks, under
+     * START A PROGRAM's list ([SKIPS_THE_MENU] for a disk whose own menu or
+     * boot program is passed by); null when there's nothing to say (a
+     * WHDLoad game starts each program as BOOT would).
+     */
+    val directStartNote: String?
+
     /** The start that runs [file] as [program] ([FamilyStart.title]). */
     fun start(file: StartFile, program: String): FamilyStart
+
+    companion object {
+        /** A disk system whose programs START A PROGRAM loads past the disk's own menu or boot program. */
+        const val SKIPS_THE_MENU =
+            "This skips the disk's menu. A program that needs the menu to set things up first may not run, so use BOOT for it."
+    }
+
+    /**
+     * Whether BOOT can start the disk whose [files] these are as it is
+     * (null, as every disk so far), or must be told which of its programs to
+     * start: those it chooses from, named as [suggestions] names them, each
+     * a file [canStart] starts. A WHDLoad game with several and no main one
+     * is the first.
+     */
+    fun bootChoices(files: List<DiskFile>): List<ProgramSuggestion>? = null
 }

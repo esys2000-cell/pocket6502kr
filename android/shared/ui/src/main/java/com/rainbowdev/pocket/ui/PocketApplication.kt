@@ -14,6 +14,7 @@ import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskSlotManager
 import com.rainbowdev.pocket.media.DocumentUserFiles
 import com.rainbowdev.pocket.media.Drives
+import com.rainbowdev.pocket.roms.RomDownloads
 
 /**
  * Each app's Application: its [config], its [onlineLibraries] and its
@@ -29,6 +30,9 @@ abstract class PocketApplication : Application() {
 
     /** Its online libraries, none in a build without network code (SHARED_MODULES_DESIGN.md sections 4.15 and 9.13). */
     abstract val onlineLibraries: List<OnlineLibrary>
+
+    /** Fetches the files ROM SETUP's GET asks for; null in a build without network code (no GET). */
+    abstract val romDownloads: RomDownloads?
 
     /** Its settings' history: every step that converts settings older versions saved, numbered 1, 2, 3, …. */
     protected abstract val settingsSteps: List<SettingsMigration>

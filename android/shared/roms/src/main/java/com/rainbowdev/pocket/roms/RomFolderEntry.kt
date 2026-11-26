@@ -10,6 +10,9 @@ interface RomFolderEntry<E : RomFolderEntry<E>> {
     /** A file's SHA-256 in lower-case hex ([RomCatalog.sha256]); null when it can't be read. */
     fun sha256(): String?
 
+    /** Copies a file into [target], at most [maxBytes] of it; false when it can't be read or is bigger. */
+    fun copyTo(target: java.io.File, maxBytes: Long): Boolean
+
     /** A folder's entries; null when it can't be read. */
     fun entries(): List<E>?
 }

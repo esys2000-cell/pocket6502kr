@@ -18,17 +18,16 @@ object OrbRoms {
     private fun hash(n: Int) = n.toString().padStart(64, '0')
 
     val catalog = RomCatalog(listOf(
-        RomSpec("Mark1.rom", 12_288, hash(1), setOf(OrbModel.MARK_I), "MARK I", RomKind.MACHINE, bundled = true),
-        RomSpec("Mark2.rom", 12_288, hash(2), setOf(OrbModel.MARK_II), "MARK II", RomKind.MACHINE, bundled = true),
-        RomSpec("Mark3.rom", 16_384, hash(3), setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true),
-        RomSpec("Mark3_Plus.rom", 16_384, hash(4), setOf(OrbModel.MARK_III_PLUS), "MARK III PLUS", RomKind.MACHINE, bundled = true),
-        RomSpec(
-            "Mark_Video.rom", 2_048, hash(5), setOf(OrbModel.MARK_I, OrbModel.MARK_II), "MARK I / MARK II",
+        RomSpec("Mark1.rom", RomMatch.image(12_288, hash(1)), setOf(OrbModel.MARK_I), "MARK I", RomKind.MACHINE, bundled = true),
+        RomSpec("Mark2.rom", RomMatch.image(12_288, hash(2)), setOf(OrbModel.MARK_II), "MARK II", RomKind.MACHINE, bundled = true),
+        RomSpec("Mark3.rom", RomMatch.image(16_384, hash(3)), setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true),
+        RomSpec("Mark3_Plus.rom", RomMatch.image(16_384, hash(4)), setOf(OrbModel.MARK_III_PLUS), "MARK III PLUS", RomKind.MACHINE, bundled = true),
+        RomSpec("Mark_Video.rom", RomMatch.image(2_048, hash(5)), setOf(OrbModel.MARK_I, OrbModel.MARK_II), "MARK I / MARK II",
             RomKind.CHARACTER, bundled = true
         ),
-        RomSpec("Floppy.rom", 256, hash(6), marks, "MARKS · FLOPPY", RomKind.FIRMWARE, bundled = true),
-        RomSpec("HardDisk.bin", 256, hash(7), marks, "MARKS · HARD DISK", RomKind.FIRMWARE, forSlot = OrbSlots.HD.id, bundled = true),
-        RomSpec(OrbRom.ROM_B.file, 262_144, hash(8), setOf(OrbModel.GRAND), "GRAND · ROM B", RomKind.MACHINE, choice = OrbRom.ROM_B),
-        RomSpec(OrbRom.ROM_A.file, 131_072, hash(9), setOf(OrbModel.GRAND), "GRAND · ROM A", RomKind.MACHINE, choice = OrbRom.ROM_A)
+        RomSpec("Floppy.rom", RomMatch.image(256, hash(6)), marks, "MARKS · FLOPPY", RomKind.FIRMWARE, bundled = true),
+        RomSpec("HardDisk.bin", RomMatch.image(256, hash(7)), marks, "MARKS · HARD DISK", RomKind.FIRMWARE, forSlot = OrbSlots.HD.id, bundled = true),
+        RomSpec(OrbRom.ROM_B.file, RomMatch.image(262_144, hash(8)), setOf(OrbModel.GRAND), "GRAND · ROM B", RomKind.MACHINE, choice = OrbRom.ROM_B),
+        RomSpec(OrbRom.ROM_A.file, RomMatch.image(131_072, hash(9)), setOf(OrbModel.GRAND), "GRAND · ROM A", RomKind.MACHINE, choice = OrbRom.ROM_A)
     ))
 }

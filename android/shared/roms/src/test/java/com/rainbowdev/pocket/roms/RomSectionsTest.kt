@@ -49,10 +49,23 @@ class RomSectionsTest {
     @Test
     fun aRomIsForTheModelsOfOneSystem() {
         assertThrows(IllegalArgumentException::class.java) {
-            RomSpec("Both.rom", 1, "", setOf(OrbModel.MARK_III, OrbModel.GRAND), "BOTH", RomKind.MACHINE)
+            RomSpec("Both.rom", RomMatch.image(1, ""), setOf(OrbModel.MARK_III, OrbModel.GRAND), "BOTH", RomKind.MACHINE)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            RomSpec("None.rom", 1, "", emptySet(), "NONE", RomKind.MACHINE)
+            RomSpec("None.rom", RomMatch.image(1, ""), emptySet(), "NONE", RomKind.MACHINE)
         }
     }
+
+    @Test
+    fun theListIsEachSystemsHeadingModelsThenEachKindsHeadingAndRows() {
+        val grand = OrbModel.GRAND_GROUP
+        val items = romListItems(romSections(listOf(grand), statuses.filter { it.spec.group == grand }))
+        assertEquals(
+            listOf(grand.id, "${grand.id}/models", "${grand.id}/MACHINE", "Grand_B.rom", "Grand_A.rom"),
+            items.map { it.key }
+        )
+        assertEquals("a ROM's row, where the list scrolls to it", 3, items.firstRowOf(setOf("Grand_B.rom", "Grand_A.rom")))
+        assertEquals(null, items.firstRowOf(setOf("Mark1.rom")))
+    }
 }
+

@@ -43,27 +43,32 @@ Good to know:
 - There is no built-in stand-in for Kickstart. Without yours, the model
     can't start.
 
+WHDLoad games also need two free files, under **SUPPORT FILES** in ROM
+SETUP. See [WHDLoad games](#whdload).
+
 ## Files it takes {#files}
 
 <table class="gesture-table">
 <tr><th>Files</th><th>What they are</th></tr>
 <tr><td><em>.adf</em></td><td>Floppy disks</td></tr>
 <tr><td><em>.adz</em>, <em>.dms</em></td><td>Packed floppy disks. They are always write-protected (see <a href="#packed-disks">Packed disks</a>)</td></tr>
+<tr><td><em>.lha</em></td><td>WHDLoad games, on the A1200 (see <a href="#whdload">WHDLoad games</a>)</td></tr>
 </table>
 
 An *.adf* can also be inside a *.zip* or a *.gz*.
 
-Hard drive files (*.hdf*) and WHDLoad games can't be used yet.
+Hard drive files (*.hdf*) can't be used yet.
 
 ## Drives {#drives}
 
 The Amiga has two floppy drives. Each has a light, and WRITE PROTECT, on the
-toolbar.
+toolbar. The A1200 also has a hard drive.
 
 <table class="gesture-table">
 <tr><th>Drive</th><th>What it is</th></tr>
 <tr><td>DF0</td><td>The Amiga's own drive. The Amiga starts from the disk in it</td></tr>
 <tr><td>DF1</td><td>The extra drive many owners plugged in. Games with two or more disks can read the next disk from it, so you swap disks less</td></tr>
+<tr><td>HD</td><td>Only on the A1200: a WHDLoad game. The A1200 starts from it before DF0. It goes in when the Amiga starts</td></tr>
 </table>
 
 What happens when you put a disk in while a game is running:
@@ -87,6 +92,57 @@ To save games on a disk:
 
 1. Unpack it to an *.adf*.
 2. Put the *.adf* in the drive.
+
+## WHDLoad games {#whdload}
+
+WHDLoad runs floppy games installed on a hard drive. Each game is one *.lha*
+file. There are no disks to swap, games load fast, and they save to the hard
+drive. Most Amiga games can be found this way.
+
+WHDLoad games run on the **A1200**: WHDLoad needs Kickstart 2.0 or later, and
+the A500 has 1.3. A500 games run on the A1200 too. A game that needs the
+A500's own Kickstart starts it inside WHDLoad, from your Kickstart 1.3.
+
+WHDLoad games need two free files, as well as your Kickstarts. They are
+listed in ROM SETUP under **AMIGA**, in **SUPPORT FILES**:
+
+<table class="gesture-table">
+<tr><th>File</th><th>What it is</th><th>Where from</th></tr>
+<tr><td>WHDLoad_usr.lha</td><td>WHDLoad itself, version 18.2 or later</td><td><a href="https://whdload.de/">whdload.de</a></td></tr>
+<tr><td>skick346.lha</td><td>WHDLoad's tables for Kickstart 1.3 and 3.1, for games that start a Kickstart</td><td><a href="https://aminet.net/package/util/boot/skick346">Aminet</a></td></tr>
+</table>
+
+To get them:
+
+1. Open <span class="kbd">SYS</span> → **ROMS**. If you BOOT a WHDLoad game
+    without them, ROM SETUP opens by itself and shows you the two rows.
+2. Tap **GET** on each file's row. The app downloads it from its makers'
+    site into your ROM folder, and the row fills up as it comes in.
+3. If the app asks you to choose your ROM folder again, tap **CHOOSE
+    FOLDER** and pick the same folder. You only do this once.
+
+You can also download the files yourself and put them in your ROM folder.
+Any newer WHDLoad will do. Each row shows the version it found, such as
+**WHDLOAD 20.1**.
+
+To play a WHDLoad game:
+
+1. Put its *.lha* file in your disk folder.
+2. Tap BOOT on its card. It starts on the A1200, from HD.
+
+Good to know:
+
+- A game's saves go in WHDLoad's own save folder, not into its *.lha* file.
+    The *.lha* file is never changed.
+- Some *.lha* files hold more than one version of a game, such as one for
+    the A500's chips and one for the A1200's. BOOT starts the main one: the
+    one named like the game's folder. If none is, BOOT asks **Which program
+    do you want to start?** and lists them, each time.
+- To start another version than BOOT's, add the versions in
+    [PROGRAMS](library.md#programs-on-disk), then use
+    [START A PROGRAM](library.md#start-a-program). A name you give a version
+    there is the name BOOT's question shows too.
+- To start the game again, use <span class="kbd">SYS</span> → **RESET**.
 
 ## The library {#library}
 

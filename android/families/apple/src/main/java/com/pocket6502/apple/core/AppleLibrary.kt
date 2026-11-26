@@ -58,6 +58,7 @@ object AppleLibrary {
         override val maxBytes = DiskDirectory.MAX_FILE_BYTES
         override val maxNameLength = AutoStart.MAX_NAME
         override val formats = "DOS 3.3 / ProDOS"
+        override val directStartNote: String? = ProgramReader.SKIPS_THE_MENU
 
         override val extensions = DiskDirectory.EXTENSIONS
 

@@ -90,12 +90,12 @@ class LibretroEngineTest {
         override fun speedLimits(model: MachineModel) = 50..300
         override fun frameSize(model: MachineModel) = FrameSize(384, 272)
         override fun pixelAspect(model: MachineModel) = ORB_PIXEL
-        override fun game(start: EngineStart, folder: File): GamePlan {
+        override fun game(start: EngineStart, folders: CoreFolders): GamePlan {
             given = start
             cantStart?.let { return GamePlan.CantStart(it) }
             val afterLoad = start.media[OrbSlots.D1.id]?.takeIf { driveOneAfterLoad }
             val listed = if (afterLoad != null) start.media - OrbSlots.D1.id else start.media
-            val list = File(folder, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
+            val list = File(folders.game, "orb.m3u").apply { writeText(listed.values.joinToString("\n")) }
             val swap = MediaSwap(OrbSlots.D1.id, setOf("dsk"), afterLoad)
             return GamePlan.Ready(LibretroGame(list.path, gameOptions, "/roms", swap, sectorReads), keyboard)
         }

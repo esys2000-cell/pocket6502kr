@@ -63,6 +63,21 @@ object StartPrograms {
         }
     }
 
+    /**
+     * BOOT's question ([ProgramReaders.bootChoices]): [choices], each named as
+     * the card's PROGRAMS name it ([rows] of [programs], [saved], [directories]),
+     * else as its reader names it.
+     */
+    fun bootRows(
+        choices: List<Row>,
+        programs: List<String>,
+        saved: Map<String, StartFile>,
+        directories: Map<String, List<DiskFile>>
+    ): List<Row> {
+        val named = rows(programs, saved, directories).associateBy { it.start }
+        return choices.map { named[it.start] ?: it }
+    }
+
     /** [directories]: each readable disk's file name → its directory. */
     fun rows(
         programs: List<String>,

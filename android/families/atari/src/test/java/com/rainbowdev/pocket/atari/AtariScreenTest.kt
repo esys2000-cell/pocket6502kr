@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.libretro.coreFolders
 import com.rainbowdev.pocket.core.engineStart
 import com.rainbowdev.pocket.libretro.FrameCrop
 import com.rainbowdev.pocket.libretro.GamePlan
@@ -22,7 +23,7 @@ class AtariScreenTest {
     @Test
     fun theFrameIsTheWholeScreenWithBasicsPlayfieldInside() {
         val machine = AtariMachine()
-        val plan = machine.game(engineStart(model = AtariModel.XE_130, media = emptyMap()), atari.newFolder()) as GamePlan.Ready
+        val plan = machine.game(engineStart(model = AtariModel.XE_130, media = emptyMap()), atari.coreFolders()) as GamePlan.Ready
         atari.start(plan.game)
         atari.awaitScreen("Ready")
         val frame = eventually(10_000) { atari.frame() }

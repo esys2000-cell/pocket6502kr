@@ -93,8 +93,10 @@ fun StartProgramDialog(
                 }
             }
         }
-        Text("This skips the disk's menu. A program that needs the menu to set things up first may not run, so use BOOT for it.",
-            color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        // What starting directly means on these disks, in their own systems' words (none for some).
+        for (note in programs.directStartNotes(rows.map { it.start })) {
+            Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
+        }
         for (note in rows.mapNotNull { programs.startNote(it.start) }.distinct()) {
             Text(note, color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 10.sp, lineHeight = 13.sp)
         }
