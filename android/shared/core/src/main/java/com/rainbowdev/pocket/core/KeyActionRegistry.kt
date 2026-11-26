@@ -58,6 +58,13 @@ class KeyActions(actions: List<KeyActionMetadata>) {
     private val byName = actions.associateBy(KeyActionMetadata::action)
 
     /**
+     * The key that flips the app's CAPS LOCK on this keyboard
+     * ([KeyActionBehavior.ToggleModifier]); null when it has none, its CAPS
+     * the machine's own key (the Amiga's, with its own light).
+     */
+    val capsLock: String? = actions.firstOrNull { it.behavior == KeyActionBehavior.ToggleModifier }?.action
+
+    /**
      * What kind of key [action] is: one of this keyboard's named keys, or any
      * ASCII character (whether the keyboard can type that character is
      * [KeyboardLayout.has]'s to say); null for a named key it hasn't got.

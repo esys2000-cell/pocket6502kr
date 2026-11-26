@@ -2,9 +2,15 @@ package com.rainbowdev.pocket.input
 
 import com.rainbowdev.pocket.core.JoystickKind
 import com.rainbowdev.pocket.core.JoystickState
-import com.rainbowdev.pocket.core.KeyboardLayout
+import com.rainbowdev.pocket.core.KeyActionBehavior
+import com.rainbowdev.pocket.core.KeyActionCategory
+import com.rainbowdev.pocket.core.KeyActionMetadata
+import com.rainbowdev.pocket.core.KeyActionRegistry
+import com.rainbowdev.pocket.core.KeyActions
 import com.rainbowdev.pocket.core.KeyDef
+import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.core.LetterCase
+import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.OrbKeyCodes
 import com.rainbowdev.pocket.core.OrbKeyboard
 import com.rainbowdev.pocket.input.FakeInputEngine.Call
@@ -638,4 +644,25 @@ class KeyInputHandlerTest {
         digital.setPaddleAxesSource("touch:stick", 1f, 0f)
         assertEquals(listOf(Call.Joystick(0, JoystickState.RIGHT)), digitalEngine.inputCalls)
     }
+
+    /** A keyboard whose CAPS is the machine's own key, not the app's CAPS LOCK (the Amiga's). */
+    private val ownCaps = object : KeyboardLayout by OrbKeyboard.FULL {
+        override val actions = KeyActions(
+            KeyActionRegistry.SHARED.filter { it.action != "CAPS" } + KeyActionMetadata("CAPS", KeyActionCategory.SYSTEM, KeyActionBehavior.Key)
+        )
+        override fun encode(action: String, modifiers: Modifiers): Int? =
+            if (action == "CAPS") OWN_CAPS_CODE else OrbKeyboard.FULL.encode(action, modifiers)
+    }
+    private val OWN_CAPS_CODE = 0x62
+
+    @Test
+    fun aKeyboardWhoseCapsIsItsOwnKeyNeitherLightsItNorTypesCapitalsForTheAppsCapsLock() {
+        val input = KeyInputHandler(engine, { ownCaps }, touchHaptic = {}, ticker = ticker)
+        assertTrue("the app's CAPS LOCK starts on", input.capsLockActive)
+        assertFalse("the machine's own CAPS isn't lit by it", "CAPS" in input.activeKeyboardActions)
+        assertFalse("nor are letters typed for you in capitals", input.typesCapitals(OrbKeyboard.FULL.now))
+        input.pressKey(1, key("CAPS"))
+        assertEquals("pressed, it goes to the machine as a key", listOf(Call.KeyDown(1, OWN_CAPS_CODE)), engine.inputCalls)
+    }
 }
+
