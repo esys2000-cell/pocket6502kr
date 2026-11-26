@@ -92,6 +92,20 @@ fun BookmarksOverlay(
         pickMenuOpen = false
     }
 
+    /** Ticks [bookmark], or unticks it if it's ticked. */
+    fun toggleTick(bookmark: GameBookmark) {
+        tickedIds = if (bookmark.id in tickedIds) tickedIds - bookmark.id else tickedIds + bookmark.id
+    }
+
+    /** A save held, as a card in the library is: selecting starts, with it ticked; while selecting, a hold is a tap. */
+    fun hold(bookmark: GameBookmark) {
+        if (!selecting) {
+            selectedId = null
+            selecting = true
+        }
+        toggleTick(bookmark)
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -175,9 +189,12 @@ fun BookmarksOverlay(
                                     if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.Border,
                                     RoundedCornerShape(6.dp)
                                 )
-                                .phosphorClickable {
+                                .phosphorClickable(
+                                    onLongClick = { hold(bookmark) },
+                                    onLongClickLabel = if (selecting && isSelected) "Untick" else "Tick"
+                                ) {
                                     if (selecting) {
-                                        tickedIds = if (isSelected) tickedIds - bookmark.id else tickedIds + bookmark.id
+                                        toggleTick(bookmark)
                                     } else {
                                         selectedId = if (isSelected) null else bookmark.id
                                     }

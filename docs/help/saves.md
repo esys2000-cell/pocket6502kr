@@ -82,7 +82,8 @@ Good to know:
 ## Deleting several saves at once {#deleting-saves}
 
 1. In the SAVE STATES list, tap **SELECT**. Each save gets a tick box, and the
-    buttons along the bottom change.
+    buttons along the bottom change. Or long-press a save: selecting starts
+    with that save ticked, as in the [library](library.md).
 2. Tap the saves you want to delete, to tick them. Tap a ticked save to
     untick it. The top of the list shows how many are ticked.
 3. Tap **DELETE (n)**, where n is the number ticked. It asks first, and tells
