@@ -16,6 +16,7 @@ object OrbPrograms : ProgramReader {
     override val maxBytes = 1 shl 20
     override val maxNameLength = 30
     override val formats = "ORB DOS"
+    override val directStartNote: String? = ProgramReader.SKIPS_THE_MENU
     override val extensions = setOf("dsk")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
@@ -38,6 +39,7 @@ object GrandPrograms : ProgramReader {
     override val maxBytes = 1 shl 20
     override val maxNameLength = 16
     override val formats = "GRAND DOS"
+    override val directStartNote: String? = ProgramReader.SKIPS_THE_MENU
     override val extensions = setOf("gdk")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null

@@ -17,6 +17,7 @@ object C64Programs : ProgramReader {
     override val maxBytes = D64Directory.MAX_BYTES
     override val maxNameLength = D64Directory.MAX_NAME
     override val formats = "1541 DOS"
+    override val directStartNote: String? = ProgramReader.SKIPS_THE_MENU
     override val extensions = setOf("d64")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? =

@@ -45,6 +45,10 @@ class ProgramReaders(val readers: List<ProgramReader>) {
     /** How [file]'s type is shown ([ProgramReader.typeLabel]); its token when no reader reads its disk. */
     fun typeLabel(file: StartFile): String = forDisk(file.disk)?.typeLabel(file.type) ?: file.type.token
 
+    /** What starting the [starts] directly means, each of their disks' readers' note once ([ProgramReader.directStartNote]). */
+    fun directStartNotes(starts: List<StartFile>): List<String> =
+        starts.mapNotNull { forDisk(it.disk) }.distinct().mapNotNull { it.directStartNote }.distinct()
+
     /** Why [file] may not start this way ([ProgramReader.startNote]); null when it does. */
     fun startNote(file: StartFile): String? = forDisk(file.disk)?.startNote(file.type)
 

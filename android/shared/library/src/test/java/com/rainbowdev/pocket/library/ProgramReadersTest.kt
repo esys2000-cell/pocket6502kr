@@ -90,5 +90,15 @@ class ProgramReadersTest {
         assertEquals(listOf("puck", "man"), rows.map { it.program })
         assertEquals("each start as START A PROGRAM's", StartFile("atom.dsk", "PUCK", FileType("A")), rows.first().start)
     }
+
+    @Test
+    fun startAProgramsNoteIsEachDiskSystemsOwnOnce() {
+        val orbStarts = listOf(StartFile("atom.dsk", "PUCK", FileType("A")), StartFile("bobs.dsk", "MAN", FileType("A")))
+        assertEquals("once for its disks, in its system's words", listOf(ProgramReader.SKIPS_THE_MENU), readers.directStartNotes(orbStarts))
+        val silent = object : ProgramReader by OrbPrograms {
+            override val directStartNote: String? = null
+        }
+        assertEquals("a system with nothing to say says nothing", emptyList<String>(), ProgramReaders(listOf(silent)).directStartNotes(orbStarts))
+    }
 }
 

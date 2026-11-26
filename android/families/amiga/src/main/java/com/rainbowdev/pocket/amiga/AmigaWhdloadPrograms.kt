@@ -24,6 +24,7 @@ object AmigaWhdloadPrograms : ProgramReader {
     override val maxBytes = 64 * 1024 * 1024
     override val maxNameLength = 255
     override val formats = "WHDLoad"
+    override val directStartNote: String? = null
     override val extensions = AmigaSlots.WHDLOAD_GAMES
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = try {

@@ -7,6 +7,7 @@ object KitPrograms : ProgramReader {
     override val maxBytes = 1 shl 16
     override val maxNameLength = 8
     override val formats = "KIT ROM"
+    override val directStartNote: String? = null
     override val extensions = setOf("kit")
 
     override fun files(fileName: String, bytes: ByteArray): List<DiskFile>? = null
