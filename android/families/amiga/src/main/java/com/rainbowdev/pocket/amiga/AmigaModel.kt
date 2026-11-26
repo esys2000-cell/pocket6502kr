@@ -38,9 +38,9 @@ enum class AmigaModel(
 
     override val terms: MachineTerms get() = TERMS
     override val speeds: MachineSpeeds get() = SPEEDS
-    override val slots: List<MediaSlot> get() = AmigaSlots.ALL
-    /** Kickstart starts from DF0. */
-    override val bootOrder: List<MediaSlot> get() = listOf(AmigaSlots.DF0)
+    override val slots: List<MediaSlot> get() = AmigaSlots.of(core)
+    /** A WHDLoad game in HD before a disk in DF0: Kickstart starts from either, the hard drive first. */
+    override val bootOrder: List<MediaSlot> get() = slots.filter { it.boots }.sortedBy { if (it == AmigaSlots.HD) 0 else 1 }
     override val group: ModelGroup get() = GROUP
     override val keyboard: KeyboardLayout get() = AmigaKeyboard
     override val videoModes: VideoModes? get() = null

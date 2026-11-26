@@ -32,5 +32,35 @@ object AmigaRoms {
         models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · KICKSTART 3.1", kind = RomKind.MACHINE
     )
 
-    val catalog = RomCatalog(listOf(KICKSTART_13, KICKSTART_31_A1200))
+    /**
+     * WHDLoad, from whdload.de: the user package's program runs a WHDLoad
+     * game ([AmigaWhdload]). Found by what's inside, any version from 18.2
+     * (WHDLoad updates); needed only with a game in HD.
+     */
+    val WHDLOAD = RomSpec(
+        canonicalName = "WHDLoad_usr.lha",
+        match = RomMatch.Contents(setOf("lha"), largestSize = 8L * 1024 * 1024, recogniser = AmigaWhdload.WHDLOAD_PACKAGE),
+        models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD GAMES", kind = RomKind.SUPPORT,
+        forSlot = AmigaSlots.HD.id
+    )
+
+    /**
+     * Aminet's SKick package (util/boot/skick346.lha): the relocation tables
+     * WHDLoad needs beside a Kickstart image, for the games whose slave
+     * boots Kickstart 1.3 or 3.1. Needed only with a game in HD.
+     */
+    val KICKSTART_TABLES = RomSpec(
+        canonicalName = "skick346.lha",
+        match = RomMatch.Contents(setOf("lha"), largestSize = 1024L * 1024, recogniser = AmigaWhdload.KICKSTART_TABLE_PACKAGE),
+        models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD'S KICKSTART TABLES", kind = RomKind.SUPPORT,
+        forSlot = AmigaSlots.HD.id
+    )
+
+    val catalog = RomCatalog(listOf(KICKSTART_13, KICKSTART_31_A1200, WHDLOAD, KICKSTART_TABLES))
+
+    /** [core]'s Kickstart: the A500's 1.3, the A1200's 3.1. */
+    fun kickstart(core: AmigaCoreModel): RomSpec = when (core) {
+        AmigaCoreModel.A500 -> KICKSTART_13
+        AmigaCoreModel.A1200 -> KICKSTART_31_A1200
+    }
 }
