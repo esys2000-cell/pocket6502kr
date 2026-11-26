@@ -33,8 +33,8 @@ class C64PowerOnFrontsTest {
 
     @Test
     fun romsThatArentTheC64sLeaveTheKeysPlain() {
-        temp.newFile(C64Roms.KERNAL.canonicalName).writeBytes(ByteArray(C64Roms.KERNAL.size.toInt()) { 0xFF.toByte() })
-        temp.newFile(C64Roms.CHARACTERS.canonicalName).writeBytes(ByteArray(C64Roms.CHARACTERS.size.toInt()))
+        temp.newFile(C64Roms.KERNAL.canonicalName).writeBytes(ByteArray(C64Roms.KERNAL.largestSize.toInt()) { 0xFF.toByte() })
+        temp.newFile(C64Roms.CHARACTERS.canonicalName).writeBytes(ByteArray(C64Roms.CHARACTERS.largestSize.toInt()))
         assertEquals(KeyFronts.NONE, C64PowerOnFronts.read(C64Model.C64, temp.root.path))
     }
 }

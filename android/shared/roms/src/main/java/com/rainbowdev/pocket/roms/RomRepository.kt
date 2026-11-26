@@ -57,7 +57,7 @@ class RomRepository(private val context: Context, private val catalog: RomCatalo
             val destination = cacheDir
             val imported = mutableListOf<String>()
             val issues = mutableListOf<RomImportIssue>()
-            val search = catalog.findIn(listing.map { DocumentEntry(it, context.contentResolver) })
+            val search = catalog.findIn(listing.map { DocumentEntry(it, context.contentResolver) }, scratch = destination)
             val documentsByName = search.found.mapValues { it.value.document }
             if (documentsByName.isEmpty() && catalog.specs.any { File(destination, it.canonicalName).exists() }) {
                 throw RomFolderEmptyException()
@@ -148,6 +148,9 @@ private class DocumentEntry(val document: DocumentFile, private val resolver: Co
     override val isFile: Boolean get() = runCatching { document.isFile }.getOrDefault(false)
     override val size: Long get() = runCatching { document.length() }.getOrDefault(0L)
     override fun sha256(): String? = runCatching { resolver.openInputStream(document.uri)?.use { RomCatalog.sha256(it) } }.getOrNull()
+    override fun copyTo(target: File, maxBytes: Long): Boolean = runCatching {
+        resolver.openInputStream(document.uri)?.use { input -> target.outputStream().use { RomRepository.copyAtMost(input, it, maxBytes) } }
+    }.getOrNull() == true
     override fun entries(): List<DocumentEntry>? =
         runCatching { document.listFiles().map { DocumentEntry(it, resolver) } }.getOrNull()
 }

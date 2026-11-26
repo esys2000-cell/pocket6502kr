@@ -14,7 +14,7 @@ import org.junit.Test
 import kotlinx.coroutines.runBlocking
 
 class RomScreenTest {
-    private val mark3 = RomSpec("Mark3.rom", 16_384, "x", setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true)
+    private val mark3 = RomSpec("Mark3.rom", RomMatch.image(16_384, "x"), setOf(OrbModel.MARK_III), "MARK III", RomKind.MACHINE, bundled = true)
     private val valid = RomStatus(mark3, RomValidationState.VALID)
     private val missing = RomStatus(mark3, RomValidationState.MISSING)
 

@@ -10,6 +10,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import org.junit.rules.TemporaryFolder
 
 class RomCatalogTest {
@@ -22,8 +23,7 @@ class RomCatalogTest {
         file.writeText("abc")
         val matchingSpec = RomSpec(
             canonicalName = file.name,
-            size = 3,
-            sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            match = RomMatch.image(3, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
             models = setOf(OrbModel.MARK_III),
             usage = "FIXTURE",
             kind = RomKind.MACHINE
@@ -32,19 +32,19 @@ class RomCatalogTest {
         assertEquals(RomValidationState.VALID, RomCatalog.validate(file, matchingSpec))
         assertEquals(
             RomValidationState.INVALID_SIZE,
-            RomCatalog.validate(file, matchingSpec.copy(size = 4))
+            RomCatalog.validate(file, matchingSpec.copy(match = RomMatch.image(4, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
         )
         assertEquals(
             RomValidationState.INVALID_HASH,
-            RomCatalog.validate(file, matchingSpec.copy(sha256 = "00"))
+            RomCatalog.validate(file, matchingSpec.copy(match = RomMatch.image(3, "00")))
         )
-        val otherDump = matchingSpec.copy(size = 4, sha256 = "00", otherImages = listOf(RomImage(3, matchingSpec.sha256)))
+        val otherDump = matchingSpec.copy(match = RomMatch.Images(listOf(RomImage(4, "00"), RomImage(3, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
         assertEquals("another dump of the ROM is it too", RomValidationState.VALID, RomCatalog.validate(file, otherDump))
     }
 
     /** A machine ROM for [model], optional ([RomNeed.Optional]) or not. */
     private fun machineRom(name: String, model: OrbModel, need: RomNeed = RomNeed.Required) = RomSpec(
-        canonicalName = name, size = 3, sha256 = "00", models = setOf(model), usage = "FIXTURE", kind = RomKind.MACHINE, need = need
+        canonicalName = name, match = RomMatch.image(3, "00"), models = setOf(model), usage = "FIXTURE", kind = RomKind.MACHINE, need = need
     )
 
     @Test
@@ -162,7 +162,7 @@ class RomCatalogTest {
     fun aRomIsFoundByItsContentsWhateverItsCalled() {
         val basic = file("My BASIC (1983).rom", BASIC)
         val kernal = file("kernal-901227-03.bin", KERNAL)
-        val search = catalog.findIn(listOf(basic, kernal))
+        val search = catalog.findIn(listOf(basic, kernal), scratch)
         assertEquals("each kept under the name its engine reads", mapOf("basic.bin" to basic, "kernal.bin" to kernal), search.found)
         assertTrue(search.complete)
     }
@@ -170,19 +170,19 @@ class RomCatalogTest {
     @Test
     fun aFileOfARomsSizeButOtherContentsIsntIt() {
         val lookalike = file("basic.bin", RomImage(BASIC.size, hash(99)))
-        assertEquals("named as it is, but not its bytes", emptyMap<String, Entry>(), catalog.findIn(listOf(lookalike)).found)
+        assertEquals("named as it is, but not its bytes", emptyMap<String, Entry>(), catalog.findIn(listOf(lookalike), scratch).found)
     }
 
     @Test
     fun anotherDumpOfARomIsFoundAsIt() {
         val twice = file("kernal stored twice.rom", KERNAL_TWICE)
-        assertEquals(mapOf("kernal.bin" to twice), catalog.findIn(listOf(twice)).found)
+        assertEquals(mapOf("kernal.bin" to twice), catalog.findIn(listOf(twice), scratch).found)
     }
 
     @Test
     fun aRomInASubfolderIsFound() {
         val basic = file("basic", BASIC)
-        val search = catalog.findIn(listOf(folder("Machines", folder("Firmware", basic))))
+        val search = catalog.findIn(listOf(folder("Machines", folder("Firmware", basic))), scratch)
         assertEquals(mapOf("basic.bin" to basic), search.found)
         assertTrue(search.complete)
     }
@@ -190,23 +190,23 @@ class RomCatalogTest {
     @Test
     fun theCopyNearestTheTopWins() {
         val top = file("z top", BASIC)
-        assertSame(top, catalog.findIn(listOf(folder("A", file("a deeper", BASIC)), top)).found["basic.bin"])
+        assertSame(top, catalog.findIn(listOf(folder("A", file("a deeper", BASIC)), top), scratch).found["basic.bin"])
         val shallower = file("basic", BASIC)
-        val search = catalog.findIn(listOf(folder("A", folder("Deep", file("basic", BASIC))), folder("Z", shallower)))
+        val search = catalog.findIn(listOf(folder("A", folder("Deep", file("basic", BASIC))), folder("Z", shallower)), scratch)
         assertSame(shallower, search.found["basic.bin"])
     }
 
     @Test
     fun aSubfolderThatCantBeReadIsSkippedAndSaidSo() {
         val kernal = file("kernal", KERNAL)
-        val search = catalog.findIn(listOf(unreadable("Locked"), kernal))
+        val search = catalog.findIn(listOf(unreadable("Locked"), kernal), scratch)
         assertEquals(mapOf("kernal.bin" to kernal), search.found)
         assertFalse(search.complete)
     }
 
     @Test
     fun aFileThatCantBeReadIsSkippedAndSaidSo() {
-        val search = catalog.findIn(listOf(file("locked", RomImage(BASIC.size, ""), readable = false)))
+        val search = catalog.findIn(listOf(file("locked", RomImage(BASIC.size, ""), readable = false)), scratch)
         assertEquals(emptyMap<String, Entry>(), search.found)
         assertFalse("its ROM may be in it: an earlier copy is kept", search.complete)
     }
@@ -214,7 +214,7 @@ class RomCatalogTest {
     @Test
     fun aFileOfNoRomsSizeIsntRead() {
         val notes = file("notes.txt", RomImage(3, hash(1)))
-        catalog.findIn(listOf(notes))
+        catalog.findIn(listOf(notes), scratch)
         assertEquals("no ROM is 3 bytes: nothing to read it for", 0, notes.reads)
     }
 
@@ -223,18 +223,28 @@ class RomCatalogTest {
         override val isFile: Boolean,
         private val inside: List<Entry>?,
         override val size: Long = 0,
-        private val hash: String? = null
+        private val hash: String? = null,
+        private val bytes: ByteArray? = null
     ) : RomFolderEntry<Entry> {
-        /** How often its contents were read for their hash. */
+        /** How often its contents were read, for their hash or a copy. */
         var reads = 0
             private set
 
         override fun sha256(): String? = hash.also { reads++ }
+        override fun copyTo(target: File, maxBytes: Long): Boolean {
+            reads++
+            val contents = bytes ?: return false
+            if (contents.size > maxBytes) return false
+            target.writeBytes(contents)
+            return true
+        }
         override fun entries() = inside
     }
 
     private fun file(name: String, image: RomImage, readable: Boolean = true) =
         Entry(name, isFile = true, inside = null, size = image.size, hash = image.sha256.takeIf { readable })
+    private fun tool(name: String, contents: String) =
+        Entry(name, isFile = true, inside = null, size = contents.length.toLong(), bytes = contents.toByteArray())
     private fun folder(name: String, vararg inside: Entry) = Entry(name, isFile = false, inside = inside.toList())
     private fun unreadable(name: String) = Entry(name, isFile = false, inside = null)
 
@@ -246,8 +256,56 @@ class RomCatalogTest {
         val KERNAL_TWICE = RomImage(32_768, hash(3))
     }
 
+    @get:Rule val temp = TemporaryFolder()
+    private val scratch: File get() = temp.root
+
+    /** A tool found by what's inside: a file saying "TOOL <version>", 2 or later. */
+    private val tool = RomSpec(
+        "tool.arc", RomMatch.Contents(setOf("arc"), largestSize = 64, recogniser = { file ->
+            val words = file.readText().split(' ')
+            val version = words.getOrNull(1)?.toIntOrNull()
+            when {
+                words.first() != "TOOL" || version == null -> RomRecognition.Not("NOT THE TOOL")
+                version < 2 -> RomRecognition.Not("TOOL $version: 2 OR LATER NEEDED")
+                else -> RomRecognition.Is("TOOL $version")
+            }
+        }),
+        setOf(OrbModel.MARK_III), "TOOL", RomKind.SUPPORT
+    )
+
     private val catalog = RomCatalog(listOf(
-        RomSpec("basic.bin", BASIC.size, BASIC.sha256, setOf(OrbModel.MARK_III), "BASIC", RomKind.MACHINE),
-        RomSpec("kernal.bin", KERNAL.size, KERNAL.sha256, setOf(OrbModel.MARK_III), "KERNAL", RomKind.MACHINE, otherImages = listOf(KERNAL_TWICE))
+        RomSpec("basic.bin", RomMatch.image(BASIC.size, BASIC.sha256), setOf(OrbModel.MARK_III), "BASIC", RomKind.MACHINE),
+        RomSpec("kernal.bin", RomMatch.Images(listOf(KERNAL, KERNAL_TWICE)), setOf(OrbModel.MARK_III), "KERNAL", RomKind.MACHINE),
+        tool
     ))
+
+    @Test
+    fun aFileFoundByItsContentsIsTheOneItsRecogniserTakes() {
+        val old = tool("tool 1.arc", "TOOL 1")
+        val other = tool("notes.arc", "SOMETHING ELSE")
+        val current = tool("tool 3.arc", "TOOL 3")
+        val search = catalog.findIn(listOf(old, other, current), scratch)
+        assertEquals("the one its recogniser takes, whatever it's called", current, search.found["tool.arc"])
+        assertTrue(search.complete)
+        assertEquals("nothing left behind in the scratch folder", emptyList<String>(), scratch.list()!!.toList())
+    }
+
+    @Test
+    fun onlyFilesNamedAndSizedAsItAreReadForTheirContents() {
+        val wrongName = tool("tool.txt", "TOOL 3")
+        val tooBig = Entry("big.arc", isFile = true, inside = null, size = 65, bytes = ByteArray(65))
+        assertEquals(emptyMap<String, Entry>(), catalog.findIn(listOf(wrongName, tooBig), scratch).found)
+        assertEquals("another extension isn't read", 0, wrongName.reads)
+        assertEquals("nor a file bigger than it can be", 0, tooBig.reads)
+    }
+
+    @Test
+    fun aCheckedFileFoundByItsContentsSaysWhichItIsOrWhyNot() {
+        val here = temp.newFile("tool.arc")
+        here.writeText("TOOL 3")
+        assertEquals(RomStatus(tool, RomValidationState.VALID, "TOOL 3"), RomCatalog.check(here, tool))
+        here.writeText("TOOL 1")
+        assertEquals(RomStatus(tool, RomValidationState.INVALID_CONTENTS, "TOOL 1: 2 OR LATER NEEDED"), RomCatalog.check(here, tool))
+        assertEquals(RomValidationState.MISSING, RomCatalog.check(File(temp.root, "none.arc"), tool).state)
+    }
 }

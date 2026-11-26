@@ -49,10 +49,10 @@ class RomSectionsTest {
     @Test
     fun aRomIsForTheModelsOfOneSystem() {
         assertThrows(IllegalArgumentException::class.java) {
-            RomSpec("Both.rom", 1, "", setOf(OrbModel.MARK_III, OrbModel.GRAND), "BOTH", RomKind.MACHINE)
+            RomSpec("Both.rom", RomMatch.image(1, ""), setOf(OrbModel.MARK_III, OrbModel.GRAND), "BOTH", RomKind.MACHINE)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            RomSpec("None.rom", 1, "", emptySet(), "NONE", RomKind.MACHINE)
+            RomSpec("None.rom", RomMatch.image(1, ""), emptySet(), "NONE", RomKind.MACHINE)
         }
     }
 }

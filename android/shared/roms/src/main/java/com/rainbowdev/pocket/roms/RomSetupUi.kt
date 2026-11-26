@@ -270,7 +270,7 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
                 fontSize = 12.sp
             )
             Text(
-                "${FileSize.inBytes(status.spec.size.toLong())} · ${status.spec.usage}",
+                "${status.describedBy()} · ${status.spec.usage}",
                 color = PocketTheme.colors.PhosphorMuted,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 9.sp
@@ -284,6 +284,16 @@ private fun RomRow(status: RomStatus, source: String, usable: Boolean, unusableH
             fontSize = 9.sp
         )
     }
+}
+
+/**
+ * What a row says of its ROM's file: an image's size (the first, the
+ * ROM's own); for a file found by its contents, which one is there
+ * ("WHDLOAD 20.1") or why it isn't the file, else any version will do.
+ */
+private fun RomStatus.describedBy(): String = when (val match = spec.match) {
+    is RomMatch.Images -> FileSize.inBytes(match.images.first().size)
+    is RomMatch.Contents -> identity ?: "ANY VERSION"
 }
 
 /** A model under its system's heading: its name, and READY, or MISSING (red) while it lacks a ROM. */
@@ -337,5 +347,6 @@ private fun RomValidationState.displayLabel(): String = when (this) {
     RomValidationState.MISSING -> "MISSING"
     RomValidationState.INVALID_SIZE -> "WRONG SIZE"
     RomValidationState.INVALID_HASH -> "WRONG HASH"
+    RomValidationState.INVALID_CONTENTS -> "WRONG FILE"
     RomValidationState.VALID -> "PRESENT"
 }
