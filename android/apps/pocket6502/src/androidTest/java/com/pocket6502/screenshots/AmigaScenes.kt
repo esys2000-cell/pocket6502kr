@@ -65,7 +65,7 @@ internal object AmigaScenes {
             tap(AmigaWordLists.AMIGADOS.label)
             shot("amiga-06-word-lists")
         },
-        // A WHDLoad game with two icons (PacmanTwins): BOOT asks which program, by the icons' names.
+        // A WHDLoad game with two icons (PacmanTwins.lha, its card Pacman Twins): BOOT asks which program, by the icons' names.
         scene("amiga-07-boot-asks") {
             launch { onTheAmiga() }
             ejectAll()
@@ -89,12 +89,13 @@ internal object AmigaScenes {
 
     /** The disk folder's subfolder with the phone's Amiga games. */
     private const val FOLDER = "AMIGA"
-    private const val GAME = "Speedball 2"
+    /** Speedball 2's card, as the library names speedball2.adf. */
+    private const val GAME = "Speedball"
     private const val JOYSTICK_PROFILE = "game-joystick-amiga"
     /** ROM SETUP's last Amiga file, its Kickstart tables: scrolled to, the Kickstarts and SUPPORT FILES show. */
     private val LAST_ROM = AmigaRoms.KICKSTART_TABLES.canonicalName
     /** A WHDLoad game with two WHDLoad icons (Pacman 500, its icon and a second): BOOT asks between them. */
-    private const val WHDLOAD_TWINS = "PacmanTwins"
+    private const val WHDLOAD_TWINS = "Pacman Twins"
     private const val BOOT_ASKS = "Which program do you want to start?"
     private const val GAME_START_MS = 30_000L
     private const val KEYBOARD_OPACITY_PERCENT = 45
