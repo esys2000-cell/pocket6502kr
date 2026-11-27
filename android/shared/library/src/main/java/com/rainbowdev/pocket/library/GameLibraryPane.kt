@@ -15,8 +15,17 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import android.util.Log
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -158,6 +167,13 @@ fun GameLibraryPane(
     // Back in a subfolder: up to its parent, as ".. (back)" does. At the top, the library closes (EmulatorScreen).
     BackHandler(enabled = canGoBack) { actions.onBack() }
     val scope = rememberCoroutineScope()
+    // A controller's d-pad in the grid moves in straight lines (GridMoves): each tile's focus,
+    // the one the d-pad is on, and the grid's own entry (its first tile on screen).
+    val tileFocus = remember(shownFolder) { mutableMapOf<Int, FocusRequester>() }
+    fun tileFocus(index: Int) = tileFocus.getOrPut(index) { FocusRequester() }
+    var focusedTile by remember(shownFolder) { mutableIntStateOf(-1) }
+    fun Modifier.gridTile(index: Int) = focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
+    val gridEntry = remember { FocusRequester() }
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
             find.matches(listOf(g.fullTitle) + g.contains + g.presentDisks.map { it.fileName })
@@ -178,7 +194,8 @@ fun GameLibraryPane(
     val canHold = selection.isEmpty && (shown.isNotEmpty() || (!find.filtering && subfolders.isNotEmpty()))
     fun tileOf(selected: Boolean, onHold: () -> Unit) = TileSelection(selected, anySelected = !selection.isEmpty, onHold = onHold)
 
-    Column(modifier = modifier.padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
+    // A controller enters the library at the cards (the last one it was on), not at the top bar.
+    Column(modifier = modifier.focusRestorer(gridEntry).padding(start = 12.dp, end = 8.dp, top = 12.dp)) {
         // Top bar. No folder name: a long one pushed the count off screen, and
         // the cards below already show where you are.
         if (!selection.isEmpty) SelectionBar(
@@ -251,33 +268,47 @@ fun GameLibraryPane(
 
         Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
+                columns = GridCells.Fixed(GRID_COLUMNS),
                 state = gridState,
-                // DIAGNOSTIC (temporary): which part of the library holds the focus.
                 modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold)
-                    .onFocusChanged { Log.d("PocketFocus", "card grid: hasFocus=${it.hasFocus} isFocused=${it.isFocused}") },
+                    .focusRequester(gridEntry)
+                    .onPreviewKeyEvent { event ->
+                        val step = gridStep(event) ?: return@onPreviewKeyEvent false
+                        val tiles = (if (canGoBack && !find.filtering) 1 else 0) + (if (find.filtering) 0 else subfolders.size) + shown.size
+                        // Off the grid's edge: Compose's own search takes the focus beside it (the drive panel, the top bar).
+                        val target = GridMoves(GRID_COLUMNS, tiles).from(focusedTile, step) ?: return@onPreviewKeyEvent false
+                        scope.launch {
+                            if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
+                            tileFocus(target).requestFocus()
+                        }
+                        true
+                    },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp)
             ) {
                 if (canGoBack && !find.filtering) {
-                    item(key = "..") { FolderCard(".. (back)", onClick = actions.onBack) }
+                    item(key = "..") { FolderCard(".. (back)", modifier = Modifier.gridTile(0), onClick = actions.onBack) }
                 }
                 if (!find.filtering) {
+                    val foldersFrom = if (canGoBack) 1 else 0
                     items(subfolders.size, key = { folderKeys[it] }) { index ->
                         val sub = subfolders[index]
                         FolderCard(
                             sub.name,
+                            modifier = Modifier.gridTile(foldersFrom + index),
                             selection = tileOf(sub.documentId in selection.folders) { editing.onToggleFolder(sub) }
                         ) { actions.onOpenSubfolder(sub) }
                     }
                 }
                 // Card ids come from saved edits too: never let a repeat crash the grid.
+                val gamesFrom = (if (canGoBack && !find.filtering) 1 else 0) + (if (find.filtering) 0 else subfolders.size)
                 items(shown.size, key = { gameKeys[it] }) { index ->
                     val game = shown[index]
                     val drive = drives.holding(game.presentDisks.mapTo(HashSet()) { it.fileName })?.slot?.label
                     GameCard(
                         game = game,
+                        modifier = Modifier.gridTile(gamesFrom + index),
                         inDrive = drive,
                         picture = library.pictureFile(game),
                         pictureStamp = library.pictureStamp(game),
@@ -458,5 +489,20 @@ private class GridPositions {
             onDispose { positions[folder] = Position(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset) }
         }
         return state
+    }
+}
+
+/** The library grid's cards a row. */
+private const val GRID_COLUMNS = 4
+
+/** The d-pad direction [event] presses, or null for any other key or a key's release. */
+private fun gridStep(event: KeyEvent): GridStep? {
+    if (event.type != KeyEventType.KeyDown) return null
+    return when (event.key) {
+        Key.DirectionUp -> GridStep.UP
+        Key.DirectionDown -> GridStep.DOWN
+        Key.DirectionLeft -> GridStep.LEFT
+        Key.DirectionRight -> GridStep.RIGHT
+        else -> null
     }
 }

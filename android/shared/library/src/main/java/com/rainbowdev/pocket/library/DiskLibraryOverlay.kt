@@ -13,9 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.onFocusChanged
-import android.util.Log
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -65,12 +66,15 @@ fun DiskLibrary(
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
+    // A controller enters the library at the card pane (its cards), not at the drive panel's first button.
+    val paneEntry = remember { FocusRequester() }
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.Background)
             .blockTouchesBehind()
+            .focusRestorer(paneEntry)
     ) {
         val containerWidth = constraints.maxWidth
         val halfWidthPx = containerWidth / 2
@@ -101,13 +105,10 @@ fun DiskLibrary(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                // DIAGNOSTIC (temporary): which part of the library holds the focus.
-                .onFocusChanged { Log.d("PocketFocus", "panels' row (outside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
                 // Slid by the app (the online library's pane), never by the player: the scroller takes no focus,
                 // or a controller's d-pad would stop on it, framing nothing, instead of on the cards.
                 .focusProperties { canFocus = false }
                 .horizontalScroll(panelScrollState, enabled = false)
-                .onFocusChanged { Log.d("PocketFocus", "panels' row (inside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
         ) {
             DrivePanel(
                 drives = drives,
@@ -132,6 +133,7 @@ fun DiskLibrary(
             if (grid != null) {
                 grid(
                     Modifier
+                        .focusRequester(paneEntry)
                         .width(listWidth)
                         .fillMaxHeight()
                         .background(colors.Background)

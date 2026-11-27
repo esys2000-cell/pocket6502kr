@@ -22,8 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import android.util.Log
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,14 +69,11 @@ internal fun DrivePanel(
     modifier: Modifier
 ) {
     val colors = PocketTheme.colors
-    // DIAGNOSTIC (temporary): which part of the library holds the focus.
-    Column(modifier = modifier.onFocusChanged { Log.d("PocketFocus", "drive panel: hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }.padding(16.dp)) {
+    Column(modifier = modifier.padding(16.dp)) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .onFocusChanged { Log.d("PocketFocus", "drive panel's scroller (outside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
                 .verticalScroll(rememberScrollState())
-                .onFocusChanged { Log.d("PocketFocus", "drive panel's scroller (inside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
         ) {
             if (choosingFor != null) {
                 Text(

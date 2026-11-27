@@ -5,7 +5,6 @@ import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -184,8 +183,6 @@ abstract class PocketActivity : ComponentActivity() {
             KeyEvent.ACTION_UP -> pad.keyUp(event.deviceId, event.keyCode)
             else -> false
         }
-        // DIAGNOSTIC (temporary): a controller key the game didn't take, going on to the screen.
-        if (!taken) Log.d("PocketFocus", "controller key ${event.keyCode} action ${event.action} passed to the screen")
         if (taken || key != PadKey.Button(PadButton.B)) return taken
         // B outside the game, as Android's Back would be: on its release.
         if (event.action == KeyEvent.ACTION_UP) backFromController()
