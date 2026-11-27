@@ -5,15 +5,18 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import com.rainbowdev.pocket.design.components.focusFirstWhenShown
@@ -69,7 +72,10 @@ fun DiskLibrary(
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
-    val panelScrollState = rememberScrollState()
+    // How far the app has slid the row of panes left to show the online pane, in pixels. An offset the
+    // app animates, not a scroller: when a controller's d-pad moves the focus, Compose scrolls every
+    // scroller round it to show the focused item, which slid the online pane away on its own.
+    val panelSlide = remember { Animatable(0f) }
     // A controller enters the library at the pane shown, the cards or the list, not at the drive panel's first button.
     val paneEntry = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
@@ -78,6 +84,7 @@ fun DiskLibrary(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.Background)
+            .clipToBounds()
             .blockTouchesBehind()
             .focusRestorer(paneEntry)
     ) {
@@ -98,13 +105,13 @@ fun DiskLibrary(
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
                 withFrameNanos { }
-                panelScrollState.animateScrollTo(
-                    value = halfWidthPx,
+                panelSlide.animateTo(
+                    targetValue = halfWidthPx.toFloat(),
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
             } else {
-                panelScrollState.animateScrollTo(
-                    value = 0,
+                panelSlide.animateTo(
+                    targetValue = 0f,
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
                 showOnline = false
@@ -115,11 +122,10 @@ fun DiskLibrary(
 
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                // Slid by the app (the online library's pane), never by the player: the scroller takes no focus,
-                // or a controller's d-pad would stop on it, framing nothing, instead of on the cards.
-                .focusProperties { canFocus = false }
-                .horizontalScroll(panelScrollState, enabled = false)
+                .fillMaxHeight()
+                // The panes side by side, wider than the screen, slid left by the app alone.
+                .wrapContentWidth(Alignment.Start, unbounded = true)
+                .offset { IntOffset(-panelSlide.value.roundToInt(), 0) }
         ) {
             DrivePanel(
                 drives = drives,
