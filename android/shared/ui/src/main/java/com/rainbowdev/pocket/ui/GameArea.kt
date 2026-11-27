@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +37,8 @@ import com.rainbowdev.pocket.controls.CustomInputProfile
 import com.rainbowdev.pocket.controls.CustomProfileDialog
 import com.rainbowdev.pocket.controls.CustomProfilesUiState
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
+import com.rainbowdev.pocket.core.FrameSize
+import com.rainbowdev.pocket.core.PictureShape
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -173,7 +176,9 @@ internal fun GameArea(
                                 saveStates = saveStates,
                                 touchMouse = touchMouse,
                                 resizable = emuState.viewport.resizing && !keysOverPicture,
-                                height = layout.gameHeight
+                                height = layout.gameHeight,
+                                picture = picture,
+                                drawnFrame = drawnFrame
                             )
 
                             // WORDS: the command so far and the words to tap, on its own row.
@@ -244,8 +249,10 @@ internal fun GameArea(
 
 /**
  * The game's picture, with what sits on it: CONTINUE on the start screen,
- * WORDS' tap-a-word and wheel, the paste bar, and FIT / the padlock while
- * the picture is being resized ([resizable], pinch to resize).
+ * VIEW → MAGNIFIER's lens (drawn with the picture; its grip here), WORDS'
+ * tap-a-word and wheel, the paste bar, and FIT / the padlock while the
+ * picture is being resized ([resizable], pinch to resize). [picture] and
+ * [drawnFrame] say where the frame is drawn ([picturePlacement]).
  */
 @Composable
 private fun GamePicture(
@@ -257,9 +264,14 @@ private fun GamePicture(
     saveStates: SaveStatesState,
     touchMouse: TouchMouse,
     resizable: Boolean,
-    height: Dp
+    height: Dp,
+    picture: PictureShape,
+    drawnFrame: FrameSize
 ) {
-    Box(
+    // The lens hides while nothing runs and while the picture's size is changing.
+    val lens = lensLook(emuState.magnifier, shown = emuState.machine.emuRunning && !resizable)
+    SideEffect { surfaceState.setLens(lens) }
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
@@ -274,6 +286,7 @@ private fun GamePicture(
             }
     ) {
         EmulatorSurfaceView(surfaceState = surfaceState, modifier = Modifier.fillMaxSize())
+        val drawnAt = picturePlacement(picture, drawnFrame.width, drawnFrame.height, constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         // A machine with its mouse in (the IIgs): the picture is its touchpad (not while pinch-resizing).
         if (emuState.machine.emuRunning && emuState.machine.mouseIn && !resizable) {
             PictureTouchpadLayer(touchMouse, emulator.capturedMouse, Modifier.fillMaxSize())
@@ -303,7 +316,21 @@ private fun GamePicture(
                 words = words,
                 readScreen = emulator.screen::readText,
                 textOnScreen = emuState.machine.model.textOnScreen,
-                onHaptic = emulator.haptics::keyPressed
+                onHaptic = emulator.haptics::keyPressed,
+                seenAt = { at ->
+                    lens?.let { LensGeometry(drawnAt, it.zoom, it.place).seenAt(at.x, at.y) }
+                        ?.let { (x, y) -> Offset(x, y) } ?: at
+                }
+            )
+        }
+        // The grip goes over WORDS and the touchpad: it's the one touch the lens takes.
+        if (lens != null) {
+            LensGrip(
+                picture = drawnAt,
+                look = lens,
+                onMove = emulator.magnifier::moveTo,
+                onDrop = emulator.magnifier::keepPlace,
+                onGrab = emulator.haptics::keyPressed
             )
         }
         emuState.paste?.takeIf { it.shown }?.let { paste ->

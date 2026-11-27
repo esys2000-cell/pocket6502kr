@@ -7,15 +7,17 @@ import com.rainbowdev.pocket.core.settings.save
 
 /**
  * How the game picture is shown, in the app's settings: VIEW → SHADER
- * ([ShaderStore]) and the picture's size.
+ * ([ShaderStore]), VIEW → MAGNIFIER ([MagnifierStore]) and the picture's size.
  *
  * | Setting | File | Key | Default |
  * |---|---|---|---|
  * | Shader | input_system | video_shader | OFF |
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
+ * | Magnifier zoom | input_system | magnifier_zoom | OFF (no key); a [LensZoom] name |
+ * | Lens place | input_system | lens_across, lens_down | 0.5, 0.5 (the middle) |
  */
-class AppViewStore(context: Context) : ShaderStore, ViewportStore {
+class AppViewStore(context: Context) : ShaderStore, ViewportStore, MagnifierStore {
     private val input = SettingsFiles.open(context, SettingsFiles.INPUT)
 
     override var videoShaderId: String
@@ -41,10 +43,22 @@ class AppViewStore(context: Context) : ShaderStore, ViewportStore {
         get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(VIEWPORT_SCALE_RANGE)
         set(value) = input.save { putFloat(VIEWPORT_SCALE, value) }
 
+    /** An unknown name (from a newer version) reads as OFF. */
+    override var magnifierZoom: LensZoom?
+        get() = input.getString(MAGNIFIER_ZOOM, null)?.let { name -> LensZoom.entries.firstOrNull { it.name == name } }
+        set(value) = input.save { if (value == null) remove(MAGNIFIER_ZOOM) else putString(MAGNIFIER_ZOOM, value.name) }
+
+    override var lensPlace: LensPlace
+        get() = LensPlace.within(input.getFloat(LENS_ACROSS, LensPlace.MIDDLE.across), input.getFloat(LENS_DOWN, LensPlace.MIDDLE.down))
+        set(value) = input.save { putFloat(LENS_ACROSS, value.across); putFloat(LENS_DOWN, value.down) }
+
     private companion object {
         // Changing a key loses that setting unless a migration step moves it.
         const val VIDEO_SHADER = "video_shader"
         const val SHADER_SETTING_PREFIX = "shader."
         const val VIEWPORT_SCALE = "game_viewport_scale"
+        const val MAGNIFIER_ZOOM = "magnifier_zoom"
+        const val LENS_ACROSS = "lens_across"
+        const val LENS_DOWN = "lens_down"
     }
 }

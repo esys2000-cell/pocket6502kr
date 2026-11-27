@@ -111,6 +111,7 @@ internal fun gameToolbarActions(
         view = ViewActions(
             onViewportToggle = emulator.viewport::toggleResizing,
             onViewportMax = emulator.viewport::fit,
+            onPickMagnifier = emulator.magnifier::pick,
             onSelectVideoMode = emulator.machineSettings::selectVideoMode,
             onSetShowBorder = emulator.machineSettings::setShowBorder,
             onSelectVideoShader = emulator.shaderSettings::select,

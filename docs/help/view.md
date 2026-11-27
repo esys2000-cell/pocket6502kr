@@ -1,5 +1,5 @@
 The **VIEW** menu changes how the machine's screen looks on your phone: its
-size, its colours and its screen effect.
+size, a magnifier for small text, its colours and its screen effect.
 
 To open it, tap <span class="kbd">VIEW</span> on the toolbar at the bottom of
 the screen.
@@ -8,6 +8,7 @@ the screen.
 <tr><th>Item</th><th>What it does</th></tr>
 <tr><td>VIEWPORT</td><td>Lets you resize the machine's screen. It shows <strong>LOCKED</strong> or <strong>EDIT</strong>. See <a href="#resizing">Resizing the machine's screen</a></td></tr>
 <tr><td>MAX VIEWPORT</td><td>Makes the machine's screen as big as it can be</td></tr>
+<tr><td>MAGNIFIER &gt;</td><td>A lens that makes part of the machine's screen bigger, for small text. It shows <strong>OFF</strong> or the lens's zoom, for example <strong>2×</strong>. See <a href="#magnifier">The magnifier</a></td></tr>
 <tr><td>VIDEO &gt;</td><td>Only on a machine with a choice of colours. It chooses the kind of monitor the machine is plugged into, such as a colour TV or a green screen. Your machine's page lists the choices. Each machine keeps its own choice</td></tr>
 <tr><td>BORDER</td><td>Only on a machine with a border round its picture. <strong>SHOW</strong> shows the border. This is how it starts. <strong>HIDE</strong> leaves the border out, so the program's picture fills the machine's screen. Tap to switch. The change shows straight away</td></tr>
 <tr><td>SHADER &gt;</td><td>A screen effect, such as a curved old TV or scanlines. It shows the effect that is on, for example <strong>OFF</strong> or <strong>CRT</strong>. See <a href="#shaders">Shaders</a></td></tr>
@@ -27,6 +28,28 @@ button on the toolbar.
     screen.
 4. When you are happy with it, tap the open padlock next to FIT. You can also
     tap **VIEWPORT** again. The size is locked, and the game carries on.
+
+## The magnifier {#magnifier}
+
+Some screens are hard to read on a phone, such as 80-column text. The
+magnifier puts a lens over the machine's screen that shows the part under it
+bigger.
+
+1. Tap <span class="kbd">VIEW</span> → **MAGNIFIER**.
+2. Tap a zoom, from **1.5×** to **4×**. The lens appears. The menu stays open,
+    so you can try each zoom.
+3. To move the lens, drag the tab on its edge (**⠿**) with one finger.
+4. To put it away, tap **OFF**.
+
+- The lens can go anywhere on the machine's screen. Near an edge it shows
+    the part of the screen next to that edge, so the first and last letters of
+    a line can be read too.
+- With INPUT → WORDS, tap a word in the lens to pick it.
+- On a machine with a mouse, everything but the tab works as before: the
+    machine's screen is still the mouse's touchpad, under the lens too.
+- The lens's pixels stay sharp, whatever shader is on.
+- The lens is hidden while you resize the machine's screen.
+- The lens, its zoom and its place are remembered for next time.
 
 ## Shaders {#shaders}
 
