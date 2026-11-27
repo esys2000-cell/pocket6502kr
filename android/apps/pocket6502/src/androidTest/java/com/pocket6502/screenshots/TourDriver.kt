@@ -420,7 +420,16 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** Closes the open menu or dialog. */
+    /** A key pressed and let go, as a keyboard's arrow or a controller's d-pad sends it ([keyCode]: KEYCODE_DPAD_*). */
+    fun pressKey(keyCode: Int) {
+        device.pressKeyCode(keyCode)
+        settle(STEP_MS)
+    }
+
+    /** What has the focus now (framed for a controller's d-pad), or null; its description, else its text, for messages. */
+    fun focusedNow(): String? = findNow(By.focused(true))?.let { it.contentDescription ?: it.text ?: it.className }
+
+        /** Closes the open menu or dialog. */
     fun back() {
         device.pressBack()
         settle(STEP_MS)
