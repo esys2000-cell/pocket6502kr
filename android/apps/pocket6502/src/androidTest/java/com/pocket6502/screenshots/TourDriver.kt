@@ -420,23 +420,7 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** A key pressed and let go, as a keyboard's arrow or a controller's d-pad sends it ([keyCode]: KEYCODE_DPAD_*). */
-    fun pressKey(keyCode: Int) {
-        device.pressKeyCode(keyCode)
-        settle(STEP_MS)
-    }
-
-    /**
-     * What has the focus now (framed for a controller's d-pad), or null: its
-     * description, else its text. Android's own focus is on the view that
-     * holds the whole Compose screen (a nameless android.view.View); the
-     * button Compose has focused inside it is focused too, and named.
-     */
-    fun focusedNow(): String? = findAllNow(By.focused(true))
-        .mapNotNull { it.contentDescription ?: it.text }
-        .lastOrNull()
-
-        /** Closes the open menu or dialog. */
+    /** Closes the open menu or dialog. */
     fun back() {
         device.pressBack()
         settle(STEP_MS)
