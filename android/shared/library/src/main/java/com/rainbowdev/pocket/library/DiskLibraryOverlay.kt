@@ -23,7 +23,6 @@ import com.rainbowdev.pocket.design.components.focusFirstWhenShown
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -171,12 +170,8 @@ fun DiskLibrary(
                 )
             }
 
-            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's
-            // browser) and stays in it: past its last item it would land on a pane beside, and the row would
-            // slide to show it, hiding this one. CLOSE or B leave it.
-            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
-                .focusProperties { onExit = { cancelFocusChange() } }
-                .focusFirstWhenShown()
+            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight().focusFirstWhenShown()
             val library = openLibrary
             // Back (a controller's B too): a library's browser goes up to the list, the list closes the online pane.
             BackHandler(enabled = showOnline && library != null) { openLibrary = null }
