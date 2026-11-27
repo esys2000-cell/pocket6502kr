@@ -121,10 +121,12 @@ fun EmulatorToolbar(
     val libraryButton = remember { FocusRequester() }
     val keyboardButton = remember { FocusRequester() }
     // The bar button the d-pad was last on: START + SELECT goes back to it (SYS the first time).
+    // Only while the bar has the controller: Android's own picks (the first button, as a screen
+    // over the game closes) aren't the d-pad's.
     var lastOnBar by remember { mutableStateOf(menuButtons.getValue(ToolbarMenu.SYS)) }
     /** [requester]'s button: one the bar remembers having the focus, for the next START + SELECT. */
     fun Modifier.barButton(requester: FocusRequester): Modifier =
-        focusRequester(requester).onFocusChanged { if (it.hasFocus) lastOnBar = requester }
+        focusRequester(requester).onFocusChanged { if (it.hasFocus && barFocused) lastOnBar = requester }
     val inputModes = LocalInputModeManager.current
     val composeInputMode = inputModes.inputMode
 
