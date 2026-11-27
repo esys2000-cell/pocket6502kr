@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.rainbowdev.pocket.design.components.FocusRow
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.rowItem
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -20,7 +24,8 @@ import com.rainbowdev.pocket.design.theme.PocketTheme
 /**
  * The top bar of the list or the grid while rows or cards are selected:
  * "[count] SELECTED", then [actions] (the list's RENAME), DELETE and
- * CANCEL. DELETE waits while [busy] and needs [canDelete].
+ * CANCEL. DELETE waits while [busy] and needs [canDelete]. For a
+ * controller the buttons are one row; [actions] put theirs in it.
  */
 @Composable
 internal fun SelectionBar(
@@ -30,10 +35,11 @@ internal fun SelectionBar(
     canDelete: Boolean,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
-    actions: @Composable RowScope.() -> Unit = {}
+    actions: @Composable RowScope.(row: FocusRow) -> Unit = {}
 ) {
+    val row = remember { FocusRow() }
     Row(
-        modifier = Modifier.fillMaxWidth().height(32.dp).hintTarget(hint),
+        modifier = Modifier.focusRow(row).fillMaxWidth().height(32.dp).hintTarget(hint),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -44,9 +50,9 @@ internal fun SelectionBar(
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.weight(1f))
-        actions()
-        SmallButton("DELETE", enabled = canDelete && !busy, onClick = onDelete)
+        actions(row)
+        SmallButton("DELETE", enabled = canDelete && !busy, modifier = Modifier.rowItem(row), onClick = onDelete)
         Spacer(modifier = Modifier.width(6.dp))
-        SmallButton("CANCEL", onClick = onCancel)
+        SmallButton("CANCEL", modifier = Modifier.rowItem(row), onClick = onCancel)
     }
 }

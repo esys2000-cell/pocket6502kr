@@ -292,9 +292,9 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
         canDelete = deletable,
         onDelete = { deleting = chosen },
         onCancel = editing.onClear
-    ) {
+    ) { row ->
         if (renamable != null) {
-            SmallButton("RENAME", enabled = !editing.busy) { renaming = renamable }
+            SmallButton("RENAME", enabled = !editing.busy, modifier = Modifier.rowItem(row)) { renaming = renamable }
             Spacer(modifier = Modifier.width(6.dp))
         }
     }
