@@ -201,7 +201,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     }
                 }
                 Spacer(modifier = Modifier.width(6.dp))
-                CloseButton(onClose)
+                CloseButton(onClick = onClose)
             }
 
             if (trail.isNotEmpty()) {

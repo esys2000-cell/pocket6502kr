@@ -27,6 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
@@ -113,6 +116,7 @@ internal fun DiskFileListPane(
     val badgeWidth = with(LocalDensity.current) {
         badgeTextMeasurer.measure("WWW", badgeStyle).size.width.toDp()
     }
+    val topBar = remember { FocusRow() }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
@@ -123,6 +127,7 @@ internal fun DiskFileListPane(
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
         else Row(
             modifier = Modifier
+                .focusRow(topBar)
                 .fillMaxWidth()
                 .height(32.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -135,12 +140,14 @@ internal fun DiskFileListPane(
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (onShowGrid != null && !downloading) {
-                SmallButton("▦ GRID", onClick = onShowGrid)
+            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
+            val showGrid = onShowGrid?.takeIf { !downloading }
+            if (showGrid != null) {
+                SmallButton("▦ GRID", modifier = Modifier.rowItem(topBar, 0), onClick = showGrid)
                 Spacer(modifier = Modifier.width(6.dp))
             }
             if (!downloading) {
-                CloseButton(onClick = onDismiss)
+                CloseButton(modifier = Modifier.rowItem(topBar, if (showGrid != null) 1 else 0), onClick = onDismiss)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

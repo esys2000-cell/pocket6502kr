@@ -22,6 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -166,8 +170,15 @@ fun DriveStatusRow(
     emptyLabel: String = "empty",
     onEject: () -> Unit
 ) {
+    // A controller: ▲ ▼ land on the drive (in grid view, where tapping it does nothing, on its first
+    // button), its 🔒 and ⏏ only from it with ◀ ▶ (FocusRow). Numbered among those shown.
+    val buttons = remember { FocusRow() }
+    val padlockAt = if (onTap != null) 1 else 0
+    val ejectAt = padlockAt + if (onWriteProtect != null) 1 else 0
     Row(
         modifier = Modifier
+            .focusRow(buttons)
+            .then(if (onTap != null) Modifier.rowItem(buttons, 0) else Modifier)
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(6.dp))
@@ -210,6 +221,7 @@ fun DriveStatusRow(
                             if (writeProtected) PocketTheme.colors.Silver else PocketTheme.colors.BorderMuted,
                             RoundedCornerShape(4.dp)
                         )
+                        .rowItem(buttons, padlockAt)
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
                         .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = hintPadlock)
                         .semantics {
@@ -236,6 +248,7 @@ fun DriveStatusRow(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .background(PocketTheme.colors.ErrorPanelBg)
+                    .rowItem(buttons, ejectAt)
                     .phosphorClickable(onClick = onEject)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )

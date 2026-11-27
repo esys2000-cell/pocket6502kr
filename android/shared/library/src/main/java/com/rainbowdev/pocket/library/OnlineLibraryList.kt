@@ -47,7 +47,7 @@ internal fun OnlineLibraryList(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            CloseButton(onClose)
+            CloseButton(onClick = onClose)
         }
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {

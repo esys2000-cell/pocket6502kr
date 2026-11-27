@@ -15,6 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -174,6 +177,7 @@ fun GameLibraryPane(
     var focusedTile by remember(shownFolder) { mutableIntStateOf(-1) }
     fun Modifier.gridTile(index: Int) = focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
     val gridEntry = remember { FocusRequester() }
+    val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
             find.matches(listOf(g.fullTitle) + g.contains + g.presentDisks.map { it.fileName })
@@ -205,15 +209,18 @@ fun GameLibraryPane(
             canDelete = !deletion.isEmpty,
             onDelete = { confirming = deletion },
             onCancel = editing.onClear
-        ) else Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (library.status == GameLibrary.Status.READY) {
+        ) else Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
+            val ready = library.status == GameLibrary.Status.READY
+            val listAt = if (ready) 2 else 0
+            if (ready) {
                 FindBar(
                     find = find,
                     onChange = { find = it },
                     placeholder = "SEARCH TITLES",
                     shown = shown.size,
                     total = library.games.size,
-                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND)
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).rowItem(topBar, 0)
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
@@ -226,14 +233,14 @@ fun GameLibraryPane(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
-                SmallButton("REFRESH") { library.build() }
+                SmallButton("REFRESH", modifier = Modifier.rowItem(topBar, 1)) { library.build() }
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, onClick = actions.onShowList)
+            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.rowItem(topBar, listAt), onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
-            CloseButton(onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.rowItem(topBar, listAt + 1), onClick = actions.onDismiss)
         }
         Spacer(Modifier.height(6.dp))
 
@@ -375,9 +382,16 @@ val TOP_BAR_BUTTON_HEIGHT = 26.dp
 
 /** A small framed button; [active] lights it. A [hint] can point at it. */
 @Composable
-fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false, hint: HintTarget? = null, onClick: () -> Unit) {
+fun SmallButton(
+    label: String,
+    enabled: Boolean = true,
+    active: Boolean = false,
+    hint: HintTarget? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .then(hint?.let { Modifier.hintTarget(it) } ?: Modifier)
             .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(5.dp))
@@ -404,9 +418,9 @@ fun SmallButton(label: String, enabled: Boolean = true, active: Boolean = false,
 
 /** The red ✕ that closes the library, its list view and a game's page. */
 @Composable
-fun CloseButton(onClick: () -> Unit) {
+fun CloseButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .height(TOP_BAR_BUTTON_HEIGHT)
             .clip(RoundedCornerShape(4.dp))
             .background(PocketTheme.colors.ErrorPanelBg)

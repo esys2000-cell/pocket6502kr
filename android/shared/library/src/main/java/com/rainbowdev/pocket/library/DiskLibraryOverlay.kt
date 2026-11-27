@@ -12,6 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.onFocusChanged
+import com.rainbowdev.pocket.design.components.focusPane
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -21,7 +28,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import com.rainbowdev.pocket.design.components.focusFirstWhenShown
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -76,7 +82,10 @@ fun DiskLibrary(
     // scroller round it to show the focused item, which slid the online pane away on its own.
     val panelSlide = remember { Animatable(0f) }
     // A controller enters the library at the pane shown, the cards or the list, not at the drive panel's first button.
-    val paneEntry = remember { FocusRequester() }
+    val paneEntries = remember { LibraryPane.entries.associateWith { FocusRequester() } }
+    val paneEntry = paneEntries.getValue(LibraryPane.FILES)
+    // The pane a controller's focus is in.
+    var paneNow by remember { mutableStateOf(LibraryPane.FILES) }
     val inputMode = LocalInputModeManager.current.inputMode
 
     BoxWithConstraints(
@@ -125,6 +134,20 @@ fun DiskLibrary(
                 // The panes side by side, wider than the screen, slid left by the app alone.
                 .wrapContentWidth(Alignment.Start, unbounded = true)
                 .offset { IntOffset(-panelSlide.value.roundToInt(), 0) }
+                // A controller's ◀ ▶ that nothing in a pane took (a row's buttons, the grid's cards): the pane
+                // beside, where it was last; never a diagonal search. The drives are off the screen while the
+                // online pane is up.
+                .onKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    val step = when (event.key) {
+                        Key.DirectionLeft -> -1
+                        Key.DirectionRight -> 1
+                        else -> return@onKeyEvent false
+                    }
+                    val shown = if (downloadMode) listOf(LibraryPane.FILES, LibraryPane.ONLINE) else listOf(LibraryPane.DRIVES, LibraryPane.FILES)
+                    shown.getOrNull(shown.indexOf(paneNow) + step)?.let { paneEntries.getValue(it).requestFocus() }
+                    true
+                }
         ) {
             DrivePanel(
                 drives = drives,
@@ -141,6 +164,8 @@ fun DiskLibrary(
                     downloadMode = true
                 },
                 modifier = Modifier
+                    .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.DRIVES }
+                    .focusPane(paneEntries.getValue(LibraryPane.DRIVES))
                     .width(drivePanelWidth)
                     .fillMaxHeight()
                     .background(colors.Panel)
@@ -149,7 +174,8 @@ fun DiskLibrary(
             if (grid != null) {
                 grid(
                     Modifier
-                        .focusRequester(paneEntry)
+                        .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                        .focusPane(paneEntry)
                         .width(listWidth)
                         .fillMaxHeight()
                         .background(colors.Background)
@@ -163,7 +189,8 @@ fun DiskLibrary(
                     onShowGrid = gameGrid?.let { { showGrid = true } },
                     onDismiss = onDismiss,
                     modifier = Modifier
-                        .focusRequester(paneEntry)
+                        .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                        .focusPane(paneEntry)
                         .width(halfWidth)
                         .fillMaxHeight()
                         .background(colors.Background)
@@ -171,7 +198,10 @@ fun DiskLibrary(
             }
 
             // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
-            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight().focusFirstWhenShown()
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+                .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.ONLINE }
+                .focusPane(paneEntries.getValue(LibraryPane.ONLINE))
+                .focusFirstWhenShown()
             val library = openLibrary
             // Back (a controller's B too): a library's browser goes up to the list, the list closes the online pane.
             BackHandler(enabled = showOnline && library != null) { openLibrary = null }
@@ -373,3 +403,6 @@ fun FastScrollThumb(
         }
     }
 }
+
+/** The library's panes side by side, for a controller's ◀ ▶: the drives, the files (cards or list), the online pane. */
+private enum class LibraryPane { DRIVES, FILES, ONLINE }
