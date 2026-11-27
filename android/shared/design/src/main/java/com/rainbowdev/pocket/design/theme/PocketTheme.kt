@@ -15,6 +15,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
@@ -205,6 +206,17 @@ fun Modifier.focusFrame(interactionSource: InteractionSource): Modifier = compos
             insetRoundRect(colors.Panel, inset = ring + line / 2, corner = (corner - ring).coerceAtLeast(line), width = line)
         }
     }
+}
+
+/**
+ * Something a controller's d-pad can rest on to read it, though A does
+ * nothing there (a ROM's row in ROM SETUP): framed while focused, and its
+ * list scrolls to show it. Without stops, a list with nothing to press can't
+ * be scrolled with a d-pad at all.
+ */
+fun Modifier.focusStop(): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    focusFrame(interactionSource).focusable(interactionSource = interactionSource)
 }
 
 /** An outline [width] wide, [inset] in from every edge, its corners [corner] round. */
