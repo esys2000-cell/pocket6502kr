@@ -54,7 +54,7 @@ data class LensSize(val width: Float, val height: Float) {
          * what it covers, and reaches the rest by sliding (MG-h), so it
          * always keeps room to slide (MG-n).
          */
-        const val LARGEST = 0.8f
+        const val LARGEST = 0.95f
         /** From about a third of the picture to [LARGEST]; never narrower than its controls need, either ([LensGeometry]). */
         val WIDTHS = 0.35f..LARGEST
         /** From a line or two; the most is [LARGEST] of the picture less its controls' room ([LensGeometry]). */

@@ -57,8 +57,7 @@ bigger.
     before: the machine's screen is still the mouse's touchpad, under the lens
     too.
 - The lens shows part of what it covers. Slide it to read the rest. So it
-    never covers more than four fifths of the machine's screen: it always has
-    room to slide.
+    never covers all of the machine's screen: it always has room to slide.
 - The lens's pixels stay sharp, whatever shader is on.
 - The lens is hidden while you resize the machine's screen.
 - The lens, its zoom, its place and its size are remembered for next time.

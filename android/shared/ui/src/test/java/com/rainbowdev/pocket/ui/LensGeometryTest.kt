@@ -127,20 +127,21 @@ class LensGeometryTest {
         assertEquals("its strip is that width, magnified", 0.25f, narrow.strip.width, 1e-5f)
         assertEquals("a resize starts from the width drawn: no dead stretch", 0.6f, narrow.resizedBy(100f, 0f).width, 1e-5f)
         val wide = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 0.25f), LensControlsRoom(width = 5000f, height = 0f))
-        assertEquals("never wider than it may be, whatever its controls ask", 800f, wide.lens.width, 0.01f)
+        assertEquals("never wider than it may be, whatever its controls ask", LensSize.LARGEST * 1000f, wide.lens.width, 0.01f)
     }
 
     @Test
     fun atItsTallestTheLensLeavesRoomForItsControlsAndToSlide() {
-        // Controls needing 40 of the picture's 400 pixels down: the lens is at most 80% of 360, 288 tall.
+        // Controls needing 40 of the picture's 400 pixels down: the lens is at most LARGEST of the 360 left.
         val room = LensControlsRoom(width = 0f, height = 40f)
+        val tallest = LensSize.LARGEST * 360f
         val top = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 1f), room)
-        assertEquals(288f, top.lens.height, 0.01f)
+        assertEquals(tallest, top.lens.height, 0.01f)
         assertTrue("at the top, the controls fit under it", top.roomBelow >= 40f)
         val bottom = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 1f), LensSize(1f, 1f), room)
         assertTrue("at the bottom, they fit over it", bottom.lens.top - picture.top >= 40f)
-        assertEquals("its strip is the height drawn, magnified", 0.36f, top.strip.height, 1e-5f)
-        assertEquals("a resize starts from the height drawn", 0.62f, top.resizedBy(0f, -40f).height, 1e-5f)
+        assertEquals("its strip is the height drawn, magnified", tallest / 400f / 2f, top.strip.height, 1e-5f)
+        assertEquals("a resize starts from the height drawn", (tallest - 40f) / 400f, top.resizedBy(0f, -40f).height, 1e-5f)
     }
 
     @Test
@@ -149,8 +150,9 @@ class LensGeometryTest {
         val biggest = LensSize(1f, 1f)
         val first = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), biggest, room)
         val last = LensGeometry(picture, LensZoom.X2, LensPlace(1f, 1f), biggest, room)
-        assertTrue("room to slide across: a fifth of the picture", last.lens.left - first.lens.left >= 0.2f * picture.width - 0.01f)
-        assertTrue("and down", last.lens.top - first.lens.top >= 0.2f * (picture.height - 40f) - 0.01f)
+        val slack = 1f - LensSize.LARGEST
+        assertTrue("room to slide across", last.lens.left - first.lens.left >= slack * picture.width - 0.01f)
+        assertTrue("and down", last.lens.top - first.lens.top >= slack * (picture.height - 40f) - 0.01f)
         assertEquals("sliding reaches the first column", 0f, first.strip.left, 1e-6f)
         assertEquals("and the last", 1f, last.strip.left + last.strip.width, 1e-5f)
     }
