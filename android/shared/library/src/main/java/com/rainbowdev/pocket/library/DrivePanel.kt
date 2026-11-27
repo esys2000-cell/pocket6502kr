@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.remembersFocus
 import androidx.compose.runtime.remember
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
@@ -88,7 +89,7 @@ internal fun DrivePanel(
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                LibraryButton("Cancel", onCancelChoosing)
+                LibraryButton("Cancel", onClick = onCancelChoosing)
             } else {
                 Text(
                     text = "DRIVES",
@@ -140,10 +141,11 @@ internal fun DrivePanel(
             )
             LibraryButton(
                 if (hasDiskFolder) "Change Folder" else "Set Folder",
+                Modifier.remembersFocus("folder"),
                 onSetFolder
             )
             if (hasOnlineLibraries) {
-                LibraryButton(if (hasDiskFolder) ONLINE_LIBRARIES else "$ONLINE_LIBRARIES · Set Folder") {
+                LibraryButton(if (hasDiskFolder) ONLINE_LIBRARIES else "$ONLINE_LIBRARIES · Set Folder", Modifier.remembersFocus("online")) {
                     if (hasDiskFolder) onOpenOnline() else onSetFolder()
                 }
             }
@@ -178,7 +180,7 @@ fun DriveStatusRow(
     Row(
         modifier = Modifier
             .focusRow(buttons)
-            .then(if (onTap != null) Modifier.rowItem(buttons, 0) else Modifier)
+            .then(if (onTap != null) Modifier.remembersFocus("$label drive").rowItem(buttons, 0) else Modifier)
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(6.dp))
@@ -221,6 +223,7 @@ fun DriveStatusRow(
                             if (writeProtected) PocketTheme.colors.Silver else PocketTheme.colors.BorderMuted,
                             RoundedCornerShape(4.dp)
                         )
+                        .remembersFocus("$label padlock")
                         .rowItem(buttons, padlockAt)
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
                         .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = hintPadlock)
@@ -248,6 +251,7 @@ fun DriveStatusRow(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .background(PocketTheme.colors.ErrorPanelBg)
+                    .remembersFocus("$label eject")
                     .rowItem(buttons, ejectAt)
                     .phosphorClickable(onClick = onEject)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -257,13 +261,13 @@ fun DriveStatusRow(
 }
 
 @Composable
-fun LibraryButton(label: String, onClick: () -> Unit) {
+fun LibraryButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Text(
         text = label,
         color = PocketTheme.colors.PhosphorBright,
         fontSize = 11.sp,
         fontFamily = PocketTheme.fontFamily,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
             .background(PocketTheme.colors.Panel)

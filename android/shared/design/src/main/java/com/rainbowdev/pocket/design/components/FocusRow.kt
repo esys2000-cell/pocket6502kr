@@ -11,7 +11,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -74,16 +73,11 @@ fun Modifier.rowItem(row: FocusRow, index: Int): Modifier =
  * One pane of a screen made of panes side by side (the library's drives,
  * cards or list, online pane), for a controller's d-pad: ▲ ▼ stay in it,
  * stopping at its first and last item, never wandering into the pane
- * beside; [entry] gives it the focus back where it was last (◀ ▶ from the
- * pane beside: the screen decides which pane that is).
- *
- * Two groups, one in the other: focusRestorer sets its own "on exit" (it
- * saves the focused item there), which would replace this pane's if they
- * were one, and ▲ ▼ would leave the pane after all.
+ * beside. [entry] gives it the focus (its first item); where it was last
+ * is the pane's [FocusMemory].
  */
 fun Modifier.focusPane(entry: FocusRequester): Modifier =
     focusRequester(entry)
-        .focusRestorer()
         .focusProperties {
             onExit = {
                 if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {

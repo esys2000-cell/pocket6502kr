@@ -12,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LocalFocusMemory
+import com.rainbowdev.pocket.design.components.FocusMemory
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.key
@@ -84,8 +87,13 @@ fun DiskLibrary(
     // A controller enters the library at the pane shown, the cards or the list, not at the drive panel's first button.
     val paneEntries = remember { LibraryPane.entries.associateWith { FocusRequester() } }
     val paneEntry = paneEntries.getValue(LibraryPane.FILES)
-    // The pane a controller's focus is in.
+    // The pane a controller's focus is in, and where it was last in each (◀ ▶ go back there).
     var paneNow by remember { mutableStateOf(LibraryPane.FILES) }
+    val paneMemories = remember { LibraryPane.entries.associateWith { FocusMemory() } }
+    /** [pane] takes the focus: where it was last there, else its first item. */
+    fun enter(pane: LibraryPane) {
+        if (!paneMemories.getValue(pane).restore()) paneEntries.getValue(pane).requestFocus()
+    }
     val inputMode = LocalInputModeManager.current.inputMode
 
     BoxWithConstraints(
@@ -145,56 +153,61 @@ fun DiskLibrary(
                         else -> return@onKeyEvent false
                     }
                     val shown = if (downloadMode) listOf(LibraryPane.FILES, LibraryPane.ONLINE) else listOf(LibraryPane.DRIVES, LibraryPane.FILES)
-                    shown.getOrNull(shown.indexOf(paneNow) + step)?.let { paneEntries.getValue(it).requestFocus() }
+                    shown.getOrNull(shown.indexOf(paneNow) + step)?.let(::enter)
                     true
                 }
         ) {
-            DrivePanel(
-                drives = drives,
-                gridMode = grid != null,
-                familyRows = familyRows,
-                choosingFor = choosingFor,
-                onCancelChoosing = onCancelChoosing,
-                hasDiskFolder = hasDiskFolder,
-                onSetFolder = onSetFolder,
-                hasOnlineLibraries = onlineLibraries.isNotEmpty(),
-                onOpenOnline = {
-                    openLibrary = null
-                    showOnline = true
-                    downloadMode = true
-                },
-                modifier = Modifier
-                    .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.DRIVES }
-                    .focusPane(paneEntries.getValue(LibraryPane.DRIVES))
-                    .width(drivePanelWidth)
-                    .fillMaxHeight()
-                    .background(colors.Panel)
-            )
-
-            if (grid != null) {
-                grid(
-                    Modifier
-                        .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
-                        .focusPane(paneEntry)
-                        .width(listWidth)
-                        .fillMaxHeight()
-                        .background(colors.Background)
-                ) { showGrid = false }
-            } else {
-                DiskFileListPane(
-                    list = list,
+            // Each pane notes where a controller's focus was in it last (FocusMemory), for ◀ ▶ back into it.
+            CompositionLocalProvider(LocalFocusMemory provides paneMemories.getValue(LibraryPane.DRIVES)) {
+                DrivePanel(
+                    drives = drives,
+                    gridMode = grid != null,
+                    familyRows = familyRows,
+                    choosingFor = choosingFor,
+                    onCancelChoosing = onCancelChoosing,
                     hasDiskFolder = hasDiskFolder,
-                    drives = drives.drives,
-                    downloading = downloadMode,
-                    onShowGrid = gameGrid?.let { { showGrid = true } },
-                    onDismiss = onDismiss,
+                    onSetFolder = onSetFolder,
+                    hasOnlineLibraries = onlineLibraries.isNotEmpty(),
+                    onOpenOnline = {
+                        openLibrary = null
+                        showOnline = true
+                        downloadMode = true
+                    },
                     modifier = Modifier
-                        .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
-                        .focusPane(paneEntry)
-                        .width(halfWidth)
+                        .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.DRIVES }
+                        .focusPane(paneEntries.getValue(LibraryPane.DRIVES))
+                        .width(drivePanelWidth)
                         .fillMaxHeight()
-                        .background(colors.Background)
+                        .background(colors.Panel)
                 )
+            }
+
+            CompositionLocalProvider(LocalFocusMemory provides paneMemories.getValue(LibraryPane.FILES)) {
+                if (grid != null) {
+                    grid(
+                        Modifier
+                            .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                            .focusPane(paneEntry)
+                            .width(listWidth)
+                            .fillMaxHeight()
+                            .background(colors.Background)
+                    ) { showGrid = false }
+                } else {
+                    DiskFileListPane(
+                        list = list,
+                        hasDiskFolder = hasDiskFolder,
+                        drives = drives.drives,
+                        downloading = downloadMode,
+                        onShowGrid = gameGrid?.let { { showGrid = true } },
+                        onDismiss = onDismiss,
+                        modifier = Modifier
+                            .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                            .focusPane(paneEntry)
+                            .width(halfWidth)
+                            .fillMaxHeight()
+                            .background(colors.Background)
+                    )
+                }
             }
 
             // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).

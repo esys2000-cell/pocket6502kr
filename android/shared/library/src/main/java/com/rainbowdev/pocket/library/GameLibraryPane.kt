@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.remembersFocus
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.FocusRow
@@ -175,7 +176,8 @@ fun GameLibraryPane(
     val tileFocus = remember(shownFolder) { mutableMapOf<Int, FocusRequester>() }
     fun tileFocus(index: Int) = tileFocus.getOrPut(index) { FocusRequester() }
     var focusedTile by remember(shownFolder) { mutableIntStateOf(-1) }
-    fun Modifier.gridTile(index: Int) = focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
+    fun Modifier.gridTile(index: Int) =
+        remembersFocus("tile $index").focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
     val gridEntry = remember { FocusRequester() }
     val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {
@@ -220,7 +222,7 @@ fun GameLibraryPane(
                     placeholder = "SEARCH TITLES",
                     shown = shown.size,
                     total = library.games.size,
-                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).rowItem(topBar, 0)
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).remembersFocus("find").rowItem(topBar, 0)
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
@@ -233,14 +235,14 @@ fun GameLibraryPane(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
-                SmallButton("REFRESH", modifier = Modifier.rowItem(topBar, 1)) { library.build() }
+                SmallButton("REFRESH", modifier = Modifier.remembersFocus("refresh").rowItem(topBar, 1)) { library.build() }
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.rowItem(topBar, listAt), onClick = actions.onShowList)
+            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.remembersFocus("list").rowItem(topBar, listAt), onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
-            CloseButton(modifier = Modifier.rowItem(topBar, listAt + 1), onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.remembersFocus("close").rowItem(topBar, listAt + 1), onClick = actions.onDismiss)
         }
         Spacer(Modifier.height(6.dp))
 
