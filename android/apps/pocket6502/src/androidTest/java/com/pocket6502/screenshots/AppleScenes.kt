@@ -82,8 +82,8 @@ internal object AppleScenes {
             settle(15_000)
             shot("12-shader-curved-ultima")
         },
-        // VIEW → MAGNIFIER over Zork's opening text: the lens at 2× over the first lines,
-        // its three controls under it (the help annotates them).
+        // VIEW → MAGNIFIER over Zork's text (the user's save state, else its opening): the lens
+        // at 2× over the first lines, its three controls under it (the help annotates them).
         scene("48-magnifier") {
             launch {
                 view.magnifierOn = true
@@ -91,8 +91,7 @@ internal object AppleScenes {
                 view.lensPlace = LensPlace(0f, 0.12f)
                 view.lensSize = LensSize(0.7f, 0.3f)
             }
-            boot("Zork", waitMs = 5_000)
-            waitForScreenText("West of House", timeoutMs = 60_000)
+            resumeOrBoot("Zork", bootWaitMs = 30_000)
             settle(3_000)
             shot("48-magnifier")
         },
