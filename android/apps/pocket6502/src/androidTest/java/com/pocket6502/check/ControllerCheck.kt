@@ -59,6 +59,20 @@ class ControllerCheck {
         waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() !in TOOLBAR }
     }
 
+    /** The bar remembers where the d-pad left it: B on VIEW, then START + SELECT, and VIEW is framed again, not SYS. */
+    @Test
+    fun theBarComesBackWhereItWasLeft() = app.check {
+        startIIe()
+        pressStartAndSelect()
+        waitUntil("SYS framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
+        repeat(4) { pressKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        waitUntil("VIEW framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "View" }
+        back()
+        waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
+        pressStartAndSelect()
+        waitUntil("VIEW framed again", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "View" }
+    }
+
     /** After a touch, one START + SELECT frames SYS: it asks for d-pad mode itself (its keys go to the game, not to Compose). */
     @Test
     fun afterATouchOneStartAndSelectFramesSys() = app.check {

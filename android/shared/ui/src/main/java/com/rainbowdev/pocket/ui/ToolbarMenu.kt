@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -117,6 +118,13 @@ fun EmulatorToolbar(
     // a choice or a touch (CONTROLLER_MENUS_DESIGN.md decision 10).
     var barFocused by remember { mutableStateOf(false) }
     val menuButtons = remember { ToolbarMenu.entries.associateWith { FocusRequester() } }
+    val libraryButton = remember { FocusRequester() }
+    val keyboardButton = remember { FocusRequester() }
+    // The bar button the d-pad was last on: START + SELECT goes back to it (SYS the first time).
+    var lastOnBar by remember { mutableStateOf(menuButtons.getValue(ToolbarMenu.SYS)) }
+    /** [requester]'s button: one the bar remembers having the focus, for the next START + SELECT. */
+    fun Modifier.barButton(requester: FocusRequester): Modifier =
+        focusRequester(requester).onFocusChanged { if (it.hasFocus) lastOnBar = requester }
     val inputModes = LocalInputModeManager.current
     val composeInputMode = inputModes.inputMode
 
@@ -154,12 +162,12 @@ fun EmulatorToolbar(
         }
     }
     // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
-    // When the bar lets go, the focus may stay on a button: no frame shows while the game has the
-    // controller (LocalFocusFramesShown), and d-pad mode would hand a cleared focus straight back.
+    // Then the button the d-pad was last on. When the bar lets go, the focus may stay on it: no frame
+    // shows while the game has the controller (LocalFocusFramesShown).
     LaunchedEffect(barFocused) {
         if (barFocused) {
             inputModes.requestInputMode(ComposeInputMode.Keyboard)
-            menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
+            lastOnBar.requestFocus()
         }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.
@@ -207,7 +215,7 @@ fun EmulatorToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // SYS menu
-            Box(Modifier.focusRequester(menuButtons.getValue(ToolbarMenu.SYS))) {
+            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.SYS))) {
                 ToolbarCommandButton(
                     label = "SYS",
                     contentDescription = "System",
@@ -247,7 +255,7 @@ fun EmulatorToolbar(
             }
 
             // SAVES menu: save and load states, set the card picture
-            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON).focusRequester(menuButtons.getValue(ToolbarMenu.SAVES))) {
+            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON).barButton(menuButtons.getValue(ToolbarMenu.SAVES))) {
                 ToolbarCommandButton(
                     label = "SAVES",
                     contentDescription = "Save, load and set picture",
@@ -292,16 +300,18 @@ fun EmulatorToolbar(
             }
 
             // LIBRARY button
-            ToolbarCommandButton(
-                label = "LIBRARY",
-                contentDescription = "Game library"
-            ) {
-                closeMenus()
-                actions.onDiskLibrary()
+            Box(Modifier.barButton(libraryButton)) {
+                ToolbarCommandButton(
+                    label = "LIBRARY",
+                    contentDescription = "Game library"
+                ) {
+                    closeMenus()
+                    actions.onDiskLibrary()
+                }
             }
 
             // INPUT menu
-            Box(Modifier.focusRequester(menuButtons.getValue(ToolbarMenu.INPUT))) {
+            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.INPUT))) {
                 ToolbarCommandButton(
                     label = "INPUT",
                     contentDescription = "Input",
@@ -342,7 +352,7 @@ fun EmulatorToolbar(
             }
 
             // VIEW menu
-            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON).focusRequester(menuButtons.getValue(ToolbarMenu.VIEW))) {
+            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON).barButton(menuButtons.getValue(ToolbarMenu.VIEW))) {
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
@@ -384,7 +394,7 @@ fun EmulatorToolbar(
             }
 
             // HELP menu: ABOUT, the online help, hints
-            Box(Modifier.focusRequester(menuButtons.getValue(ToolbarMenu.HELP))) {
+            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.HELP))) {
                 ToolbarCommandButton(
                     label = "HELP",
                     contentDescription = "Help",
@@ -432,7 +442,7 @@ fun EmulatorToolbar(
         // goes back. In a FULL chosen in INPUT (or at launch) it hides and
         // shows the keys. Lit while the keys are showing.
         val inFull = inputMode == InputMode.FULL_KEYBOARD
-        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON)) {
+        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON).barButton(keyboardButton)) {
             ToolbarKeyboardButton(
                 contentDescription = when {
                     !inFull -> "Open the full keyboard"
