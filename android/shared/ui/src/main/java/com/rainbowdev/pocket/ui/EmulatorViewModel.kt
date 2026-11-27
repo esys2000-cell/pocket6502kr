@@ -560,7 +560,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         polls.stop()
         machine.abandon()
-        machineUi.update { it.copy(nativeReady = false, emuRunning = false) }
         // Queued on the control thread, so it runs after any native start
         // that was already in flight when the scope was cancelled. Always
         // stop: a cancelled boot may have created a machine without marking
