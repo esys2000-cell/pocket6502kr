@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import android.util.Log
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -98,7 +100,10 @@ fun DiskLibrary(
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                // DIAGNOSTIC (temporary): which part of the library holds the focus.
+                .onFocusChanged { Log.d("PocketFocus", "panels' row (outside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
                 .horizontalScroll(panelScrollState, enabled = false)
+                .onFocusChanged { Log.d("PocketFocus", "panels' row (inside): hasFocus=${it.hasFocus} isFocused=${it.isFocused}") }
         ) {
             DrivePanel(
                 drives = drives,

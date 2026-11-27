@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import android.util.Log
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -251,7 +253,9 @@ fun GameLibraryPane(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 state = gridState,
-                modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold),
+                // DIAGNOSTIC (temporary): which part of the library holds the focus.
+                modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold)
+                    .onFocusChanged { Log.d("PocketFocus", "card grid: hasFocus=${it.hasFocus} isFocused=${it.isFocused}") },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 12.dp)
