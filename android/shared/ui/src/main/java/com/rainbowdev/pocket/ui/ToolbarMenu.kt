@@ -52,6 +52,9 @@ enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
+/** The toolbar's menus: at most one is open. */
+private enum class ToolbarMenu { SYS, SAVES, INPUT, VIEW, HELP }
+
 @Composable
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
@@ -78,24 +81,23 @@ fun EmulatorToolbar(
     /** Goes up each time a controller's START + SELECT asks for the menus: SYS opens ([ControllerInput.menusWanted]). */
     menusWanted: Int = 0
 ) {
-    var showSystemMenu by remember { mutableStateOf(false) }
+    // The one menu open, if any: opening one closes the others.
+    var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
-    var showInputMenu by remember { mutableStateOf(false) }
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
-    var showViewMenu by remember { mutableStateOf(false) }
-    var showSavesMenu by remember { mutableStateOf(false) }
-    var showHelpMenu by remember { mutableStateOf(false) }
     var savesMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
-    /** SYS's button, or a controller's START + SELECT: SYS opens on its first page, every other menu shut. */
-    fun openSystemMenu() {
-        systemMenuPage = SystemMenuPage.ROOT
-        showInputMenu = false
-        showViewMenu = false
-        showSavesMenu = false
-        showHelpMenu = false
-        showSystemMenu = true
+    /** A menu's button (SYS also a controller's START + SELECT): [menu] opens on its first page, the game pausing. */
+    fun open(menu: ToolbarMenu) {
+        when (menu) {
+            ToolbarMenu.SYS -> systemMenuPage = SystemMenuPage.ROOT
+            ToolbarMenu.SAVES -> savesMenuOnStartPage = false
+            ToolbarMenu.INPUT -> inputMenuPage = InputMenuPage.ROOT
+            ToolbarMenu.VIEW -> viewMenuPage = ViewMenuPage.ROOT
+            ToolbarMenu.HELP -> Unit
+        }
+        openMenu = menu
         actions.onMenuOpen()
     }
     // Only a new START + SELECT opens it, not the count the toolbar was first drawn with.
@@ -103,15 +105,14 @@ fun EmulatorToolbar(
     LaunchedEffect(menusWanted) {
         if (menusWanted != menusOpened) {
             menusOpened = menusWanted
-            openSystemMenu()
+            open(ToolbarMenu.SYS)
         }
     }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showSavesMenu || showHelpMenu ||
-        quickSwap != null
+    val anyMenuOpen = openMenu != null || quickSwap != null
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
         if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
@@ -147,12 +148,12 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "SYS",
                     contentDescription = "System",
-                    active = showSystemMenu
-                ) { openSystemMenu() }
+                    active = openMenu == ToolbarMenu.SYS
+                ) { open(ToolbarMenu.SYS) }
                 DropdownMenu(
-                    expanded = showSystemMenu,
+                    expanded = openMenu == ToolbarMenu.SYS,
                     onDismissRequest = {
-                        showSystemMenu = false
+                        openMenu = null
                         systemMenuPage = SystemMenuPage.ROOT
                     },
                     modifier = Modifier
@@ -165,18 +166,18 @@ fun EmulatorToolbar(
                         makers = makers,
                         romOrigin = romOrigin,
                         onPageChange = { systemMenuPage = it },
-                        onReset = { showSystemMenu = false; actions.system.onReset() },
-                        onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
+                        onReset = { openMenu = null; actions.system.onReset() },
+                        onPowerOff = { openMenu = null; actions.system.onPowerOff() },
                         onSelectSpeed = actions.system.onSelectSpeed,
                         onSetFastLoading = actions.system.onSetFastLoading,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
                         onPlug = actions.system.onPlug,
-                        onSwitchSoundCard = { showSystemMenu = false; actions.system.onSwitchSoundCard(it) },
+                        onSwitchSoundCard = { openMenu = null; actions.system.onSwitchSoundCard(it) },
                         onShowAudio = actions.system.onShowAudio,
-                        onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
+                        onSelectModel = { openMenu = null; actions.system.onSelectModel(it) },
+                        onShowRoms = { openMenu = null; actions.system.onShowRoms() }
                     )
                 }
             }
@@ -186,18 +187,11 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "SAVES",
                     contentDescription = "Save, load and set picture",
-                    active = showSavesMenu
-                ) {
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    savesMenuOnStartPage = false
-                    showSavesMenu = true
-                    actions.onMenuOpen()
-                }
+                    active = openMenu == ToolbarMenu.SAVES
+                ) { open(ToolbarMenu.SAVES) }
                 DropdownMenu(
-                    expanded = showSavesMenu,
-                    onDismissRequest = { showSavesMenu = false; savesMenuOnStartPage = false },
+                    expanded = openMenu == ToolbarMenu.SAVES,
+                    onDismissRequest = { openMenu = null; savesMenuOnStartPage = false },
                     modifier = Modifier
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
@@ -210,20 +204,20 @@ fun EmulatorToolbar(
                                 label = mode.label,
                                 value = if (mode == emuState.session.onStart) "ACTIVE" else ""
                             ) {
-                                showSavesMenu = false
+                                openMenu = null
                                 savesMenuOnStartPage = false
                                 actions.saves.onSetSessionOnStart(mode)
                             }
                         }
                         return@DropdownMenu
                     }
-                    CommandMenuItem("★ SAVE") { showSavesMenu = false; actions.saves.onSave() }
-                    CommandMenuItem("▶ LOAD") { showSavesMenu = false; actions.saves.onLoad() }
+                    CommandMenuItem("★ SAVE") { openMenu = null; actions.saves.onSave() }
+                    CommandMenuItem("▶ LOAD") { openMenu = null; actions.saves.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
                             emuState.drives.anyDiskIn(emuState.machine.model))
-                    ) { showSavesMenu = false; actions.saves.onSetPicture() }
+                    ) { openMenu = null; actions.saves.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
                         value = emuState.session.onStart.shortLabel,
@@ -237,11 +231,7 @@ fun EmulatorToolbar(
                 label = "LIBRARY",
                 contentDescription = "Game library"
             ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                showSavesMenu = false
-                showHelpMenu = false
+                openMenu = null
                 actions.onDiskLibrary()
             }
 
@@ -250,20 +240,12 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "INPUT",
                     contentDescription = "Input",
-                    active = showInputMenu
-                ) {
-                    showSystemMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    inputMenuPage = InputMenuPage.ROOT
-                    showInputMenu = true
-                    actions.onMenuOpen()
-                }
+                    active = openMenu == ToolbarMenu.INPUT
+                ) { open(ToolbarMenu.INPUT) }
                 DropdownMenu(
-                    expanded = showInputMenu,
+                    expanded = openMenu == ToolbarMenu.INPUT,
                     onDismissRequest = {
-                        showInputMenu = false
+                        openMenu = null
                         inputMenuPage = InputMenuPage.ROOT
                     },
                     modifier = Modifier
@@ -281,14 +263,14 @@ fun EmulatorToolbar(
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
-                        onSplit = { showInputMenu = false; actions.input.onSplit() },
-                        onFull = { showInputMenu = false; actions.input.onFull() },
-                        onController = { showInputMenu = false; actions.input.onController() },
-                        onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
-                        onWords = { showInputMenu = false; actions.input.onWords() },
-                        onProfiles = { showInputMenu = false; actions.input.onProfiles() },
+                        onSplit = { openMenu = null; actions.input.onSplit() },
+                        onFull = { openMenu = null; actions.input.onFull() },
+                        onController = { openMenu = null; actions.input.onController() },
+                        onTouchscreen = { openMenu = null; actions.input.onTouchscreen() },
+                        onWords = { openMenu = null; actions.input.onWords() },
+                        onProfiles = { openMenu = null; actions.input.onProfiles() },
                         canPaste = emuState.machine.emuRunning,
-                        onPaste = { showInputMenu = false; actions.input.onPaste() }
+                        onPaste = { openMenu = null; actions.input.onPaste() }
                     )
                 }
             }
@@ -298,20 +280,12 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
-                    active = showViewMenu || (gameViewportUnlocked && !keysOverPicture)
-                ) {
-                    viewMenuPage = ViewMenuPage.ROOT
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    showViewMenu = true
-                    actions.onMenuOpen()
-                }
+                    active = openMenu == ToolbarMenu.VIEW || (gameViewportUnlocked && !keysOverPicture)
+                ) { open(ToolbarMenu.VIEW) }
                 DropdownMenu(
-                    expanded = showViewMenu,
+                    expanded = openMenu == ToolbarMenu.VIEW,
                     onDismissRequest = {
-                        showViewMenu = false
+                        openMenu = null
                         viewMenuPage = ViewMenuPage.ROOT
                     },
                     modifier = Modifier
@@ -331,9 +305,9 @@ fun EmulatorToolbar(
                         magnifierOn = emuState.magnifier.on,
                         onToggleMagnifier = actions.view.onToggleMagnifier,
                         onPageChange = { viewMenuPage = it },
-                        onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
-                        onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
-                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
+                        onViewportToggle = { openMenu = null; actions.view.onViewportToggle() },
+                        onViewportMax = { openMenu = null; actions.view.onViewportMax() },
+                        onSelectVideoMode = { openMenu = null; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
                         onSetShowBorder = actions.view.onSetShowBorder,
                         onSelectVideoShader = actions.view.onSelectVideoShader,
                         onShaderSettingChange = actions.view.onShaderSettingChange,
@@ -347,24 +321,17 @@ fun EmulatorToolbar(
                 ToolbarCommandButton(
                     label = "HELP",
                     contentDescription = "Help",
-                    active = showHelpMenu
-                ) {
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = true
-                    actions.onMenuOpen()
-                }
+                    active = openMenu == ToolbarMenu.HELP
+                ) { open(ToolbarMenu.HELP) }
                 DropdownMenu(
-                    expanded = showHelpMenu,
-                    onDismissRequest = { showHelpMenu = false },
+                    expanded = openMenu == ToolbarMenu.HELP,
+                    onDismissRequest = { openMenu = null },
                     modifier = Modifier
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     // ABOUT has the link to the online help page.
-                    CommandMenuItem("ABOUT") { showHelpMenu = false; actions.help.onAbout() }
+                    CommandMenuItem("ABOUT") { openMenu = null; actions.help.onAbout() }
                     CommandMenuSeparator()
                     // Stays open, so the ON/OFF change is seen.
                     CommandMenuItem(
@@ -372,7 +339,7 @@ fun EmulatorToolbar(
                         value = if (hintsEnabled) "ON" else "OFF"
                     ) { actions.help.onSetHintsEnabled(!hintsEnabled) }
                     CommandMenuItem("RESET HINTS", enabled = hintsEnabled) {
-                        showHelpMenu = false
+                        openMenu = null
                         actions.help.onResetHints()
                     }
                 }
@@ -407,11 +374,7 @@ fun EmulatorToolbar(
                 },
                 active = inFull && !fullKeyboardHidden
             ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                showSavesMenu = false
-                showHelpMenu = false
+                openMenu = null
                 actions.input.onToggleFull()
             }
         }
@@ -427,11 +390,7 @@ fun EmulatorToolbar(
                 activity = emuState.drives.diskActivity,
                 lights = driveLights,
                 onDriveTap = { drive: SlotId ->
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
+                    openMenu = null
                     actions.drives.onDriveTap(drive)
                 }
             )
