@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -144,9 +145,12 @@ fun EmulatorToolbar(
     // Only while the bar has the controller: Android's own picks (the first button, as a screen
     // over the game closes) aren't the d-pad's.
     var lastOnBar by remember { mutableStateOf(menuButtons.getValue(ToolbarMenu.SYS)) }
+    // The start screen (nothing running): the app has the controller, and the d-pad's moves on the bar
+    // are its own, so they count too.
+    val startScreen = !emuState.machine.emuRunning
     /** [requester]'s button: one the bar remembers having the focus, for the next START + SELECT. */
     fun Modifier.barButton(requester: FocusRequester): Modifier =
-        focusRequester(requester).onFocusChanged { if (it.hasFocus && barFocused) lastOnBar = requester }
+        focusRequester(requester).onFocusChanged { if (it.hasFocus && (barFocused || startScreen)) lastOnBar = requester }
     val inputModes = LocalInputModeManager.current
     val composeInputMode = inputModes.inputMode
 
@@ -210,6 +214,15 @@ fun EmulatorToolbar(
     LaunchedEffect(composeInputMode) {
         if (composeInputMode == ComposeInputMode.Touch) barFocused = false
     }
+    // The start screen without CONTINUE (or once it's hidden): a controller begins on the bar, where it
+    // was last (SYS the first time), not on Compose's own first pick by distance (VIEW).
+    val continueShown = emuState.continueOffered != null
+    LaunchedEffect(composeInputMode, startScreen, continueShown) {
+        if (composeInputMode == ComposeInputMode.Keyboard && startScreen && !continueShown && openMenu == null) {
+            withFrameNanos { }
+            lastOnBar.requestFocus()
+        }
+    }
     // B on the bar, no menu open: back to the game.
     BackHandler(enabled = barFocused && openMenu == null) { barFocused = false }
     // B on LIBRARY while walking: the walk ends, on the bar.
@@ -242,7 +255,11 @@ fun EmulatorToolbar(
                 at != null && openMenu == null && walk(event, at)
             }
             // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
-            .focusProperties { onExit = { if (barFocused) cancelFocusChange() } }
+            // ▼ onto the bar (from CONTINUE): the button it was last on, not whichever sits below.
+            .focusProperties {
+                onExit = { if (barFocused) cancelFocusChange() }
+                onEnter = { if (requestedFocusDirection == FocusDirection.Down) lastOnBar.requestFocus() }
+            }
             .focusGroup()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -295,22 +295,20 @@ private fun GamePicture(
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.
-        emuState.session.offer
-            ?.takeIf { !it.atOnce && !emuState.machine.emuRunning && !emuState.roms.showSetup }?.session
-            ?.let { session ->
-                ContinuePanel(
-                    session = session,
-                    slots = emulator.slots,
-                    models = emulator.models,
-                    onContinue = {
-                        emulator.saveStates.closeSessionOffer()
-                        saveStates.requestLaunch(session)
-                    },
-                    onHide = emulator.saveStates::closeSessionOffer,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
-                        .hintTarget(HintTarget.CONTINUE_PANEL)
-                )
-            }
+        emuState.continueOffered?.let { session ->
+            ContinuePanel(
+                session = session,
+                slots = emulator.slots,
+                models = emulator.models,
+                onContinue = {
+                    emulator.saveStates.closeSessionOffer()
+                    saveStates.requestLaunch(session)
+                },
+                onHide = emulator.saveStates::closeSessionOffer,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                    .hintTarget(HintTarget.CONTINUE_PANEL)
+            )
+        }
         // WORDS on the picture: tap a word in the game's text; the word wheel.
         // Only while the picture is free for it (WordsInput.onPicture).
         if (inputMode == InputMode.WORDS && words.onPicture) {
