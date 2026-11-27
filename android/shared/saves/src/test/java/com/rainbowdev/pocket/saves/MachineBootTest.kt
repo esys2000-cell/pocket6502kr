@@ -62,6 +62,18 @@ class MachineBootTest {
     }
 
     @Test
+    fun asTheAppClosesTheMachineStopsAndItsDisksAreWrittenBack() = runBlocking {
+        drives.insert(D1, "Karateka.dsk", "Games/Karateka.dsk")
+        boot.bootFromDrives()
+        drives.log.clear()
+        boot.abandon()
+        assertFalse("no more calls from the screen", machine.alive)
+        rig.awaitControlThread()
+        assertEquals("stopped on the control thread", "stop", engine.calls.last())
+        assertTrue("then every drive written back: ${drives.log}", "writeBack 1" in drives.log)
+    }
+
+    @Test
     fun aBootGivesTheModelItsVideoModeAndAModelWithNoneNone() = runBlocking {
         machineUi.update { it.copy(videoMode = OrbVideoMode.AMBER) }
         boot.boot(null, romChoice = null)

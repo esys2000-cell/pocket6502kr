@@ -71,8 +71,9 @@ data class GameBoot(
 /**
  * Starting and stopping the machine: cold boot, RESET, switching model,
  * BOOT on a game card, and the family's [StartStep]s before a start.
- * Every function but [warmReset] runs inside [MachineController.exclusive]
- * (the caller holds it), so only one start or stop is ever in flight.
+ * Every function but [warmReset] and [abandon] runs inside
+ * [MachineController.exclusive] (the caller holds it), so only one start or
+ * stop is ever in flight.
  */
 class MachineBoot(
     private val machine: MachineController,
@@ -100,6 +101,17 @@ class MachineBoot(
 ) {
     /** The game last started (see [RunningGame]). */
     val runningGame: RunningGame? get() = running.current
+
+    /**
+     * The app is closing: the polls end, then the machine stops behind any
+     * start in flight and its disks are written back, best effort (rescue
+     * copies are kept either way). Not inside [MachineController.exclusive]:
+     * the app's jobs are cancelled by now.
+     */
+    fun abandon() {
+        polls.stop()
+        machine.abandon { drives.writeBackAll() }
+    }
 
     /** Stops the running machine, if any. */
     suspend fun stop() {

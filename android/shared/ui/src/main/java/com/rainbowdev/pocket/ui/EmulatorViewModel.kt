@@ -283,8 +283,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
-     * Even if an operation is cancelled mid-way, onCleared() queues its stop
-     * behind it on this same thread.
+     * Even if an operation is cancelled mid-way, the stop as the app closes
+     * ([MachineBoot.abandon]) is queued behind it on this same thread.
      */
     private val controlExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "EmulatorControl")
@@ -558,17 +558,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         super.onCleared()
-        polls.stop()
-        machine.abandon()
-        // Queued on the control thread, so it runs after any native start
-        // that was already in flight when the scope was cancelled. Always
-        // stop: a cancelled boot may have created a machine without marking
-        // it alive. Stopping closes every image, then the disks are saved
-        // (best effort: the UI is gone, but rescue copies are still kept).
-        controlExecutor.execute {
-            engine.stop()
-            drives.writeBackAll()
-        }
+        boot.abandon()
+        // The control thread ends once what's queued on it, the stop last, has run.
         controlExecutor.shutdown()
     }
 
