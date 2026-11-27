@@ -39,8 +39,13 @@ internal class LensGeometry(
     private val size: LensSize,
     controls: LensControlsRoom = LensControlsRoom.NONE
 ) {
-    private val width = (picture.width * size.width).coerceIn(minOf(controls.width, picture.width), picture.width)
-    private val height = (picture.height * size.height).coerceAtMost(maxOf(picture.height - controls.height, 0f))
+    /** At most [LensSize.LARGEST] of the picture, so it can always slide; at least its controls' width, room allowing. */
+    private val width = (picture.width * LensSize.LARGEST).let { widest ->
+        (picture.width * size.width).coerceIn(minOf(controls.width, widest), widest)
+    }
+    /** At most [LensSize.LARGEST] of the picture less its controls' room, so it can slide and they fit. */
+    private val height = (picture.height * size.height)
+        .coerceAtMost(LensSize.LARGEST * maxOf(picture.height - controls.height, 0f))
     /** How far the lens can travel across and down, in surface pixels. */
     private val travelX = picture.width - width
     private val travelY = picture.height - height
