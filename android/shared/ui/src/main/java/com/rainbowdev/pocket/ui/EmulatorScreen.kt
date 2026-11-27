@@ -3,6 +3,8 @@ package com.rainbowdev.pocket.ui
 import android.app.Application
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import com.rainbowdev.pocket.design.theme.LocalFocusFramesShown
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -222,6 +224,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
     }
 
+    // Focus frames only while the app has the controller: nothing running, something over the game,
+    // a toolbar menu or its bar, a drive's quick swap. While the game has it, none shows.
+    val appHasController = !emuState.machine.emuRunning || covers.pausesGame || menu.isOpen || drives.quickSwap != null
+    CompositionLocalProvider(LocalFocusFramesShown provides appHasController) {
     GameArea(
         emulator = emulator,
         emuState = emuState,
@@ -251,6 +257,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         wordLists = wordLists.lists(keyboardFamily),
         onToggleWordList = wordLists::toggle
     )
+    }
     ScreenOverlays(
         emulator = emulator,
         emuState = emuState,

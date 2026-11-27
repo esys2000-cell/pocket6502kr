@@ -5,7 +5,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -93,9 +92,7 @@ fun EmulatorToolbar(
     /** HELP → HINTS is on. */
     hintsEnabled: Boolean = false,
     /** Goes up each time a controller's START + SELECT asks for the menus: the bar takes the focus ([ControllerInput.menusWanted]). */
-    menusWanted: Int = 0,
-    /** Where the focus goes back to when the bar lets go: the game's picture. */
-    gameFocus: FocusRequester? = null
+    menusWanted: Int = 0
 ) {
     // The one menu open, if any: opening one closes the others.
     var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
@@ -156,19 +153,13 @@ fun EmulatorToolbar(
             actions.onMenuOpen()
         }
     }
-    // Whether the focus is on the bar now (a button or one of its menus' buttons).
-    var barHasFocus by remember { mutableStateOf(false) }
+    // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
+    // When the bar lets go, the focus may stay on a button: no frame shows while the game has the
+    // controller (LocalFocusFramesShown), and d-pad mode would hand a cleared focus straight back.
     LaunchedEffect(barFocused) {
-        when {
-            // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
-            barFocused -> {
-                inputModes.requestInputMode(ComposeInputMode.Keyboard)
-                menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
-            }
-            // However the bar let go (B, a choice, a touch), the focus goes back to the game, so no frame is
-            // left on the bar. (Cleared, d-pad mode would hand it straight back to the bar's first button.)
-            // A screen that has just taken the focus (the library) keeps it.
-            barHasFocus -> gameFocus?.requestFocus()
+        if (barFocused) {
+            inputModes.requestInputMode(ComposeInputMode.Keyboard)
+            menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
         }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.
@@ -201,7 +192,6 @@ fun EmulatorToolbar(
             .background(PocketTheme.colors.PanelRaised)
             // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
             .focusProperties { onExit = { if (barFocused) cancelFocusChange() } }
-            .onFocusChanged { barHasFocus = it.hasFocus }
             .focusGroup()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

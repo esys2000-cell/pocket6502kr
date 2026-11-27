@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -165,6 +166,14 @@ fun PocketTheme(colors: PocketColors, font: FontFamily, content: @Composable () 
 }
 
 /**
+ * Whether [focusFrame]s are drawn: only while the app has the controller
+ * (a menu, a screen over the game, nothing running). While the game has
+ * it, a button that keeps the focus behind the scenes shows nothing: the
+ * d-pad drives the game, not the app.
+ */
+val LocalFocusFramesShown = compositionLocalOf { true }
+
+/**
  * The app's one focus look: a bright frame while [interactionSource] says
  * this is focused (a controller's d-pad or a keyboard's arrows have moved
  * to it). Everything that can take focus draws it, so focus is never lost
@@ -173,9 +182,10 @@ fun PocketTheme(colors: PocketColors, font: FontFamily, content: @Composable () 
 fun Modifier.focusFrame(interactionSource: InteractionSource): Modifier = composed {
     val colors = PocketTheme.colors
     val focused by interactionSource.collectIsFocusedAsState()
+    val shown = LocalFocusFramesShown.current
     drawWithContent {
         drawContent()
-        if (focused) {
+        if (focused && shown) {
             val corner = CornerRadius(6.dp.toPx())
             drawRoundRect(color = colors.PhosphorBright.copy(alpha = 0.25f), cornerRadius = corner, style = Stroke(8.dp.toPx()))
             drawRoundRect(color = colors.PhosphorBright, cornerRadius = corner, style = Stroke(3.dp.toPx()))
