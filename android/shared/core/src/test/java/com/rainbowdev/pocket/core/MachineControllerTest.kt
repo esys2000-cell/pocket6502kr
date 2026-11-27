@@ -204,6 +204,13 @@ class MachineControllerTest {
     }
 
     @Test
+    fun aModelsPictureSaysHowItsEngineDrawsItsLinesRunningOrNot() {
+        mark.lines = FrameLines.PICTURE_THEN_GAP
+        assertEquals("the Mark's engine, nothing started", FrameLines.PICTURE_THEN_GAP, switched.pictureShape(OrbModel.MARK_III, showBorder = true).lines)
+        assertEquals("the Grand's engine", FrameLines.PLAIN, switched.pictureShape(OrbModel.GRAND, showBorder = true).lines)
+    }
+
+    @Test
     fun theSwitchStartsTheModelsEngineAndStopsTheOtherFirst() = runBlocking {
         switched.start(withD1(model = OrbModel.GRAND))
         assertEquals(listOf("init"), grand.calls.take(1))

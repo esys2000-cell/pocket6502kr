@@ -64,7 +64,7 @@ class MachineController(
 
     /** [model]'s picture as its screen shows it, with or without its border; no machine needed. */
     fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape =
-        PictureShape(engine.frameSize(model, showBorder), engine.pixelAspect(model))
+        PictureShape(engine.frameSize(model, showBorder), engine.pixelAspect(model), engine.frameLines(model))
 
     /** The running engine's frames, for the screen. */
     val frames = FrameSource(engine::copyFrame)

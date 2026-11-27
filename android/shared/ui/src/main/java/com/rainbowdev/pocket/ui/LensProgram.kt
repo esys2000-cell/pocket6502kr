@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.ui
 import android.content.Context
 import android.graphics.Color
 import android.opengl.GLES20
+import com.rainbowdev.pocket.core.FrameLines
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -10,7 +11,8 @@ import kotlin.math.roundToInt
 
 /**
  * How VIEW → MAGNIFIER's lens is drawn: [zoom] at [place], [size] big, with
- * the room its [controls] need ([LensGeometry]),
+ * the room its [controls] need ([LensGeometry]), reading the frame's lines
+ * as [lines] says they're drawn,
  * with a border [borderPx] wide in [borderArgb] and corners [cornerPx] round.
  */
 internal data class LensLook(
@@ -18,6 +20,7 @@ internal data class LensLook(
     val place: LensPlace,
     val size: LensSize,
     val controls: LensControlsRoom,
+    val lines: FrameLines,
     val borderArgb: Int,
     val borderPx: Float,
     val cornerPx: Float
@@ -37,6 +40,7 @@ internal class LensProgram private constructor(private val program: Int) {
     private val cornerRadius = GLES20.glGetUniformLocation(program, "uCornerRadius")
     private val borderWidth = GLES20.glGetUniformLocation(program, "uBorderWidth")
     private val borderColor = GLES20.glGetUniformLocation(program, "uBorderColor")
+    private val lineGap = GLES20.glGetUniformLocation(program, "uLineGap")
     /** x, y (clip space), u, v (the strip, in the frame's texture): refilled for each draw. */
     private val quad: FloatBuffer = ByteBuffer.allocateDirect(4 * 4 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
@@ -74,6 +78,7 @@ internal class LensProgram private constructor(private val program: Int) {
         GLES20.glUniform1f(borderWidth, look.borderPx)
         val argb = look.borderArgb
         GLES20.glUniform4f(borderColor, Color.red(argb) / 255f, Color.green(argb) / 255f, Color.blue(argb) / 255f, 1f)
+        GLES20.glUniform1f(lineGap, if (look.lines == FrameLines.PICTURE_THEN_GAP) 1f else 0f)
         quad.position(0)
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, STRIDE, quad)
         GLES20.glEnableVertexAttribArray(position)

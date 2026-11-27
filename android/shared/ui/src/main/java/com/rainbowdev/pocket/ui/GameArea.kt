@@ -269,7 +269,7 @@ private fun GamePicture(
     drawnFrame: FrameSize
 ) {
     // The lens hides while nothing runs and while the picture's size is changing.
-    val lens = lensLook(emuState.magnifier, shown = emuState.machine.emuRunning && !resizable)
+    val lens = lensLook(emuState.magnifier, picture.lines, shown = emuState.machine.emuRunning && !resizable)
     SideEffect { surfaceState.setLens(lens) }
     BoxWithConstraints(
         modifier = Modifier

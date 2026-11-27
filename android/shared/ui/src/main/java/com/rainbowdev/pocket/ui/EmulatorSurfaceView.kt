@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.FrameSource
 import com.rainbowdev.pocket.core.PictureShape
@@ -174,6 +175,8 @@ private class VsyncRenderer(
     private val lensPaint = Paint()
     private val lensBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val lensClip = Path()
+    private val lensRow = Rect()
+    private val lensBand = RectF()
     // One Bitmap reused for every frame; native code copies pixels straight into it.
     private var frameBitmap: Bitmap? = null
     // False until frameBitmap holds a picture for the current game session.
@@ -325,7 +328,21 @@ private class VsyncRenderer(
         lensClip.addRoundRect(box, look.cornerPx, look.cornerPx, Path.Direction.CW)
         canvas.save()
         canvas.clipPath(lensClip)
-        canvas.drawBitmap(bitmap, source, box, lensPaint)
+        when (look.lines) {
+            FrameLines.PLAIN -> canvas.drawBitmap(bitmap, source, box, lensPaint)
+            // Each line from its picture row, over the line's two rows: no dark rows through the letters.
+            FrameLines.PICTURE_THEN_GAP -> {
+                val rowHeight = box.height() / source.height()
+                var row = source.top - source.top % 2
+                while (row < source.bottom) {
+                    val top = box.top + (row - source.top) * rowHeight
+                    lensRow.set(source.left, row, source.right, row + 1)
+                    lensBand.set(box.left, top, box.right, top + 2 * rowHeight)
+                    canvas.drawBitmap(bitmap, lensRow, lensBand, lensPaint)
+                    row += 2
+                }
+            }
+        }
         canvas.restore()
         lensBorderPaint.color = look.borderArgb
         lensBorderPaint.strokeWidth = look.borderPx

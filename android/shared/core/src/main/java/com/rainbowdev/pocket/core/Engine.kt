@@ -24,6 +24,8 @@ interface Engine {
     fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize
     /** The width over the height of one of [model]'s frame pixels on the machine's own screen; no machine needed. */
     fun pixelAspect(model: MachineModel): Float
+    /** How this engine's frames for [model] draw each of its lines; no machine needed. */
+    fun frameLines(model: MachineModel): FrameLines
 
     /**
      * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across

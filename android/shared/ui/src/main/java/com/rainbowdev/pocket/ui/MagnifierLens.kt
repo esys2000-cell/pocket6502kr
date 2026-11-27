@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
 
@@ -51,9 +52,13 @@ private val CONTROL_GAP = 8.dp
 private val CONTROLS_WIDTH = LENS_CORNER * 2 + TAB_WIDTH * 2 + ZOOM_WIDTH + CONTROL_GAP * 2
 private val CONTROLS_HEIGHT = TAB_HEIGHT + CONTROL_GAP
 
-/** How the lens of [magnifier] is drawn, or null when there's none: OFF, or [shown] false (nothing running, VIEWPORT resizing). */
+/**
+ * How the lens of [magnifier] is drawn over a picture drawing its lines as
+ * [lines] says, or null when there's none: OFF, or [shown] false (nothing
+ * running, VIEWPORT resizing).
+ */
 @Composable
-internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
+internal fun lensLook(magnifier: MagnifierUi, lines: FrameLines, shown: Boolean): LensLook? {
     if (!magnifier.on || !shown) return null
     val density = LocalDensity.current
     return LensLook(
@@ -61,6 +66,7 @@ internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
         place = magnifier.place,
         size = magnifier.size,
         controls = with(density) { LensControlsRoom(CONTROLS_WIDTH.toPx(), CONTROLS_HEIGHT.toPx()) },
+        lines = lines,
         borderArgb = PocketTheme.colors.Phosphor.toArgb(),
         borderPx = with(density) { LENS_BORDER.toPx() },
         cornerPx = with(density) { LENS_CORNER.toPx() }

@@ -15,6 +15,7 @@ import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FastLoadingPort
 import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardNow
@@ -178,6 +179,9 @@ class LibretroEngine(
     }
 
     override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
+
+    /** The cores draw each line once. */
+    override fun frameLines(model: MachineModel): FrameLines = FrameLines.PLAIN
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
         process?.copyFrame(bitmap, crop(), force) ?: FrameCopy.NONE
