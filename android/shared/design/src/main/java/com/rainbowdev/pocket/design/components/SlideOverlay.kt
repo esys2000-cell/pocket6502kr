@@ -12,8 +12,9 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -99,7 +100,8 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
         if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
     }
     // The screen had the focus and lost it: the item that had it went away (a row moved to another
-    // list, a list replaced by the next folder's) with nothing told where to go.
+    // list, a list replaced by the next folder's). Its own landings come first (FocusNet).
+    val net = remember { FocusNet() }
     var losses by remember { mutableIntStateOf(0) }
     var holding by remember { mutableStateOf(false) }
     Box(
@@ -112,17 +114,16 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
     ) {
-        CompositionLocalProvider(LocalScreenEntry provides entry) { content() }
+        CompositionLocalProvider(LocalScreenEntry provides entry, LocalFocusNet provides net) { content() }
     }
     LaunchedEffect(inputMode, inPlace) {
         if (inputMode == InputMode.Keyboard && inPlace) enter()
     }
-    // A safety net under every screen's own landings: a frame later, if nothing has taken the focus back,
-    // the screen gives it again, so a controller is never left on nothing (no frame, the d-pad dead).
+    // The safety net under the screen's own landings: once none is under way, however long they took,
+    // if nothing has the focus the screen gives it again, so a controller is never left on nothing.
     LaunchedEffect(losses) {
         if (losses == 0 || inputMode != InputMode.Keyboard || !inPlace) return@LaunchedEffect
-        withFrameNanos { }
-        withFrameNanos { }
+        snapshotFlow { net.underWay }.first { it == 0 }
         if (!holding) enter()
     }
 }

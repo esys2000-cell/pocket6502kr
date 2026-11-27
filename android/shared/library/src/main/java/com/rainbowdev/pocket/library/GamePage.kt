@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.landing
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
@@ -221,10 +223,14 @@ fun GamePage(
     }
     val inputMode = LocalInputModeManager.current.inputMode
     // Once as the page opens (not again when a rename gives a home-made card its saved id).
+    // Announced to the screen's safety net (FocusNet): the card pressed went with the grid.
+    val net = LocalFocusNet.current
     LaunchedEffect(Unit) {
         if (inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            actionRow.focusFirst()
+            net.landing {
+                withFrameNanos { }
+                actionRow.focusFirst()
+            }
         }
     }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {

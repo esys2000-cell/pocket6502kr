@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.land
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import com.rainbowdev.pocket.library.ProgramsFocus.ProgramButton
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.key.type
@@ -92,8 +94,10 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
     // says, once the screen has redrawn; else it would be on nothing at all.
     val spots = remember { ProgramsSpots() }
     val scope = rememberCoroutineScope()
+    val net = LocalFocusNet.current
     fun afterRedraw(focus: () -> Unit) {
-        if (inputMode == InputMode.Keyboard) scope.launch { withFrameNanos { }; focus() }
+        // Announced to the screen's safety net (FocusNet) now, before the edit takes the row away.
+        if (inputMode == InputMode.Keyboard) net.land(scope) { withFrameNanos { }; focus() }
     }
     fun focusAfter(to: List<ProgramsFocus.Spot>) = afterRedraw { spots.focus(to) }
 

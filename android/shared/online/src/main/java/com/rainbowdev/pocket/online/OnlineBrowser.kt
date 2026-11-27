@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.landing
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import com.rainbowdev.pocket.design.components.remembersFocus
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
@@ -163,9 +165,14 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         }
         // Opened, the library's row pressed in ONLINE LIBRARIES went with that list: the header holds the
         // focus till the first place lists.
+        // Announced to the screen's safety net (FocusNet), which waits for it. (Opening and leaving a
+        // folder hold the focus on the header at once, so nothing is lost there.)
+        val net = LocalFocusNet.current
         LaunchedEffect(Unit) {
-            withFrameNanos { }
-            if (landing != null) holdWhileListing()
+            net.landing {
+                withFrameNanos { }
+                if (landing != null) holdWhileListing()
+            }
         }
         // B in a subfolder goes up one, as ".." does; at the top it's the library's (back to ONLINE LIBRARIES).
         BackHandler(enabled = trail.isNotEmpty()) { up() }

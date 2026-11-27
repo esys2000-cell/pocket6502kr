@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.landing
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
@@ -155,10 +157,14 @@ fun GameLibraryPane(
     val paneMemory = LocalFocusMemory.current
     val inputMode = LocalInputModeManager.current.inputMode
     var pageWasOpen by remember { mutableStateOf(false) }
+    // Each landing here is announced to the screen's safety net (FocusNet), which waits for it.
+    val net = LocalFocusNet.current
     LaunchedEffect(openGame == null) {
         if (openGame == null && pageWasOpen && inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            paneMemory?.restore()
+            net.landing {
+                withFrameNanos { }
+                paneMemory?.restore()
+            }
         }
         pageWasOpen = openGame != null
     }
@@ -207,9 +213,11 @@ fun GameLibraryPane(
         val pick = landing.pick(library.subfolders.map { it.name } + library.games.map { it.id })
         val target = (pick ?: -1) + back
         if (target < 0) return@LaunchedEffect
-        withFrameNanos { }
-        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
-        tileFocus(target).requestFocus()
+        net.landing {
+            withFrameNanos { }
+            if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
+            tileFocus(target).requestFocus()
+        }
     }
     val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {

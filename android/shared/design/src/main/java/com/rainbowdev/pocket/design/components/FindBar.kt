@@ -83,10 +83,14 @@ fun RowScope.FindBar(
     val findButton = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
     var wasOpen by remember { mutableStateOf(find.open) }
+    // Announced to the screen's safety net (FocusNet), which waits for it.
+    val net = LocalFocusNet.current
     LaunchedEffect(find.open) {
         if (wasOpen && !find.open && inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            findButton.requestFocus()
+            net.landing {
+                withFrameNanos { }
+                findButton.requestFocus()
+            }
         }
         wasOpen = find.open
     }

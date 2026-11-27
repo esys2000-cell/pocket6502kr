@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.landing
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import com.rainbowdev.pocket.design.components.remembersFocus
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
@@ -51,11 +53,15 @@ internal fun OnlineLibraryList(
     val rows = remember { mutableMapOf<OnlineLibrary, FocusRequester>() }
     fun row(library: OnlineLibrary) = rows.getOrPut(library) { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
+    // Announced to the screen's safety net (FocusNet): what was pressed to get here went with what was here.
+    val net = LocalFocusNet.current
     LaunchedEffect(Unit) {
         val to = focusOn?.takeIf { it in libraries } ?: libraries.firstOrNull() ?: return@LaunchedEffect
         if (inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            row(to).requestFocus()
+            net.landing {
+                withFrameNanos { }
+                row(to).requestFocus()
+            }
         }
     }
     Column(modifier = modifier.background(colors.Background).padding(12.dp)) {

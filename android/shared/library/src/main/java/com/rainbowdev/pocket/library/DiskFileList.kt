@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.landing
+import com.rainbowdev.pocket.design.components.LocalFocusNet
 import com.rainbowdev.pocket.media.DiskPlace
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
@@ -119,6 +121,7 @@ internal fun DiskFileListPane(
     // lands where FolderLanding says, once the new folder is listed: down, its first entry; up, the
     // folder it came out of ("..", B or anything else that went up).
     val inputMode = LocalInputModeManager.current.inputMode
+    val net = LocalFocusNet.current
     val backRow = remember { FocusRequester() }
     val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
     fun rowFocus(key: String) = rowFocus.getOrPut(key) { FocusRequester() }
@@ -131,11 +134,14 @@ internal fun DiskFileListPane(
         if (landing == null || inputMode != InputMode.Keyboard) return@LaunchedEffect
         val keys = list.subfolders.map { folderKey(it) } + list.files.map { fileKey(it) }
         val pick = landing.pick(keys)
-        withFrameNanos { }
-        // Its row in the list: the way back is the first.
-        val index = (pick ?: -1) + if (list.canGoBack) 1 else 0
-        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
-        if (pick == null || !rowFocus(keys[pick]).requestFocus()) backRow.requestFocus()
+        // Announced to the screen's safety net (FocusNet), which waits for it.
+        net.landing {
+            withFrameNanos { }
+            // Its row in the list: the way back is the first.
+            val index = (pick ?: -1) + if (list.canGoBack) 1 else 0
+            if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+            if (pick == null || !rowFocus(keys[pick]).requestFocus()) backRow.requestFocus()
+        }
     }
     // Every type badge is as wide as a three-letter one, so names line up
     // whether the file is .DSK or .DO / .PO / .GZ.
