@@ -33,7 +33,8 @@ button on the toolbar.
 
 Some screens are hard to read on a phone, such as 80-column text. The
 magnifier puts a lens over the machine's screen that shows the part under it
-bigger.
+bigger. It's a reading aid, made for text games such as text adventures: slide
+it along the lines as you read.
 
 <div class="screenshot"><img alt="Beyond Zork in 80 columns on an Apple IIe, with the magnifier's lens over the top of its text box. In the lens, at 2×, large black letters on white read: The horizon is lost in the Sea. You shield your eyes, a village lies nestled besi. Callout 1 is just right of the lens. Under the lens are three green tabs: callout 2 is below the left tab, which has six dots; callout 3 is below the middle tab, which shows minus, 2× and plus; callout 4 is below the right tab, which has a two-headed diagonal arrow" src="screenshots/48-magnifier-annotated.jpg"/></div>
 
