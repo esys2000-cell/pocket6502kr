@@ -2,6 +2,7 @@ package com.rainbowdev.pocket.design.theme
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -163,8 +164,9 @@ fun PocketTheme(colors: PocketColors, font: FontFamily, content: @Composable () 
 }
 
 /**
- * Tappable, drawn lit while pressed. [onLongClick], when given, is a long
- * press too, which screen readers offer as [onLongClickLabel].
+ * Tappable, drawn lit while pressed and framed while focused (a controller's
+ * d-pad or a keyboard's arrows have moved to it). [onLongClick], when given,
+ * is a long press too, which screen readers offer as [onLongClickLabel].
  */
 fun Modifier.phosphorClickable(
     enabled: Boolean = true,
@@ -175,8 +177,22 @@ fun Modifier.phosphorClickable(
     val colors = PocketTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
     drawWithContent {
         drawContent()
+        if (focused && !pressed) {
+            val corner = CornerRadius(6.dp.toPx())
+            drawRoundRect(
+                color = colors.PhosphorBright.copy(alpha = 0.25f),
+                cornerRadius = corner,
+                style = Stroke(8.dp.toPx())
+            )
+            drawRoundRect(
+                color = colors.PhosphorBright,
+                cornerRadius = corner,
+                style = Stroke(3.dp.toPx())
+            )
+        }
         if (pressed) {
             val corner = CornerRadius(6.dp.toPx())
             drawRoundRect(
