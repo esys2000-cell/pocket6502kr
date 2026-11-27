@@ -323,16 +323,9 @@ private fun GamePicture(
                 }
             )
         }
-        // The tabs go over WORDS and the touchpad: they're the only touches the lens takes.
+        // The lens's controls go over WORDS and the touchpad: they're the only touches the lens takes.
         if (lens != null) {
-            LensTabs(
-                picture = drawnAt,
-                look = lens,
-                onMove = emulator.magnifier::moveTo,
-                onResize = emulator.magnifier::resizeTo,
-                onDrop = emulator.magnifier::keep,
-                onGrab = emulator.haptics::keyPressed
-            )
+            LensControls(picture = drawnAt, look = lens, magnifier = emulator.magnifier, onTouch = emulator.haptics::keyPressed)
         }
         emuState.paste?.takeIf { it.shown }?.let { paste ->
             PasteProgressBar(

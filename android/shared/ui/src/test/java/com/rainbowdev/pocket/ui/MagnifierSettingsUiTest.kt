@@ -2,13 +2,15 @@ package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.ScreenPart
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MagnifierSettingsUiTest {
     /** The kept setting, counting how often the lens's place is written. */
     private class FakeStore : MagnifierStore {
-        override var magnifierZoom: LensZoom? = null
+        override var magnifierOn = false
+        override var magnifierZoom = LensZoom.DEFAULT
         override var lensPlace: LensPlace = LensPlace.MIDDLE
             set(value) { field = value; placesKept++ }
         override var lensSize: LensSize = LensSize.DEFAULT
@@ -21,48 +23,54 @@ class MagnifierSettingsUiTest {
     private val magnifier = MagnifierSettingsUi(shown, store)
 
     @Test
-    fun aZoomPutsTheLensUpAndOffPutsItAway() {
-        magnifier.pick(LensZoom.X2_5)
+    fun viewTurnsTheLensOnAndOff() {
+        assertFalse("OFF until turned on", shown.current.on)
+        magnifier.toggle()
+        assertTrue(shown.current.on)
+        assertTrue("kept for the next run", store.magnifierOn)
+        magnifier.toggle()
+        assertFalse(shown.current.on)
+        assertFalse(store.magnifierOn)
+    }
+
+    @Test
+    fun minusAndPlusStepThroughTheZoomsAndStopAtTheEnds() {
+        magnifier.toggle()
+        magnifier.zoomIn()
         assertEquals(LensZoom.X2_5, shown.current.zoom)
-        assertEquals("kept for the next run", LensZoom.X2_5, store.magnifierZoom)
-        magnifier.pick(null)
-        assertNull(shown.current.zoom)
-        assertNull(store.magnifierZoom)
+        assertEquals("kept at once", LensZoom.X2_5, store.magnifierZoom)
+        repeat(10) { magnifier.zoomIn() }
+        assertEquals("no further than the biggest", LensZoom.X4, shown.current.zoom)
+        repeat(10) { magnifier.zoomOut() }
+        assertEquals("no further than the smallest", LensZoom.X1_5, shown.current.zoom)
+        assertEquals(LensZoom.X1_5, store.magnifierZoom)
     }
 
     @Test
-    fun theLensFollowsTheGripAndIsKeptWhereItWasLetGo() {
-        magnifier.pick(LensZoom.X2)
-        magnifier.moveTo(LensPlace(0.2f, 0.9f))
-        magnifier.moveTo(LensPlace(0.1f, 1f))
-        assertEquals(LensPlace(0.1f, 1f), shown.current.place)
-        assertEquals("not kept at every step of a drag", 0, store.placesKept)
-        magnifier.keep()
-        assertEquals(LensPlace(0.1f, 1f), store.lensPlace)
-        assertEquals(1, store.placesKept)
-    }
-
-    @Test
-    fun theLensComesBackWhereItWas() {
-        magnifier.pick(LensZoom.X3)
+    fun theLensComesBackAtItsZoomPlaceAndSize() {
+        magnifier.toggle()
+        magnifier.zoomIn()
         magnifier.moveTo(LensPlace(0f, 0f))
+        magnifier.resizeTo(LensSize(0.8f, 0.4f))
         magnifier.keep()
-        magnifier.pick(null)
+        magnifier.toggle()
         val nextRun = MagnifierSettingsUi.shown(store)
-        assertNull("OFF stays off", nextRun.zoom)
-        magnifier.pick(LensZoom.X3)
-        assertEquals("up again where it was left", LensPlace(0f, 0f), shown.current.place)
-        assertEquals(LensPlace(0f, 0f), MagnifierSettingsUi.shown(store).place)
+        assertEquals("OFF stays off", false, nextRun.on)
+        assertEquals(MagnifierUi(on = false, zoom = LensZoom.X2_5, place = LensPlace(0f, 0f), size = LensSize(0.8f, 0.4f)), nextRun)
     }
 
     @Test
-    fun theHandleResizesTheLensAndItsKeptWhenLetGo() {
-        magnifier.pick(LensZoom.X2)
-        magnifier.resizeTo(LensSize(0.8f, 0.4f))
-        assertEquals(LensSize(0.8f, 0.4f), shown.current.size)
-        assertEquals("not kept mid-drag", LensSize.DEFAULT, store.lensSize)
+    fun aDragShowsAsItGoesAndIsKeptWhenLetGo() {
+        magnifier.toggle()
+        magnifier.moveTo(LensPlace(0.2f, 0.9f))
+        magnifier.resizeTo(LensSize(0.7f, 0.3f))
+        assertEquals(LensPlace(0.2f, 0.9f), shown.current.place)
+        assertEquals(LensSize(0.7f, 0.3f), shown.current.size)
+        assertEquals("not kept mid-drag", 0, store.placesKept)
+        assertEquals(LensSize.DEFAULT, store.lensSize)
         magnifier.keep()
-        assertEquals(LensSize(0.8f, 0.4f), store.lensSize)
-        assertEquals("and comes up that size next run", LensSize(0.8f, 0.4f), MagnifierSettingsUi.shown(store).size)
+        assertEquals(1, store.placesKept)
+        assertEquals(LensPlace(0.2f, 0.9f), store.lensPlace)
+        assertEquals(LensSize(0.7f, 0.3f), store.lensSize)
     }
 }

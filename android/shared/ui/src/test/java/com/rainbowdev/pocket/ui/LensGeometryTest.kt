@@ -117,4 +117,15 @@ class LensGeometryTest {
         assertEquals("at the top, all but the lens's 100", 300f, lens(0f, 0f).roomBelow, 0.01f)
         assertEquals("at the bottom, none: its tabs go over it", 0f, lens(0f, 1f).roomBelow, 0.01f)
     }
+
+    @Test
+    fun theLensIsNeverNarrowerThanItsControlsNeed() {
+        // Controls needing 500 of the picture's 1000 pixels: the smallest size is drawn 500 wide.
+        val narrow = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(LensSize.WIDTHS.start, 0.25f), narrowest = 500f)
+        assertEquals(500f, narrow.lens.width, 0.01f)
+        assertEquals("its strip is that width, magnified", 0.25f, narrow.strip.width, 1e-5f)
+        assertEquals("a resize starts from the width drawn: no dead stretch", 0.6f, narrow.resizedBy(100f, 0f).width, 1e-5f)
+        val wide = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 0.25f), narrowest = 5000f)
+        assertEquals("never wider than the picture", 1000f, wide.lens.width, 0.01f)
+    }
 }

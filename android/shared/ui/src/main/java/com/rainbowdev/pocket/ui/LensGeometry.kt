@@ -5,9 +5,10 @@ internal data class FramePart(val left: Float, val top: Float, val width: Float,
 
 /**
  * The magnifier's lens on a picture drawn at [picture] (surface pixels, as
- * [picturePlacement] puts it), at [zoom], at [place], [size] big: where the
- * lens is drawn, what it shows, where a touch on it looks, and where its
- * grip and handle take it. Plain numbers, so
+ * [picturePlacement] puts it), at [zoom], at [place], [size] big but never
+ * narrower than [narrowest] pixels (what its controls under it need): where
+ * the lens is drawn, what it shows, where a touch on it looks, and where its
+ * move and resize tabs take it. Plain numbers, so
  * it's tested without a device; the render thread and the screen both use
  * it, so they agree on where the lens is.
  *
@@ -20,9 +21,10 @@ internal class LensGeometry(
     private val picture: Placement,
     zoom: LensZoom,
     private val place: LensPlace,
-    private val size: LensSize
+    private val size: LensSize,
+    narrowest: Float = 0f
 ) {
-    private val width = picture.width * size.width
+    private val width = (picture.width * size.width).coerceIn(minOf(narrowest, picture.width), picture.width)
     private val height = picture.height * size.height
     /** How far the lens can travel across and down, in surface pixels. */
     private val travelX = picture.width - width
@@ -38,7 +40,7 @@ internal class LensGeometry(
 
     /** The strip of the frame the lens shows, magnified [zoom] times. */
     val strip: FramePart = run {
-        val stripWidth = size.width / zoom.times
+        val stripWidth = width / picture.width / zoom.times
         val stripHeight = size.height / zoom.times
         FramePart(
             left = place.across * (1f - stripWidth),
@@ -77,7 +79,7 @@ internal class LensGeometry(
      * stays on the picture whatever its size.
      */
     fun resizedBy(dx: Float, taller: Float): LensSize =
-        LensSize.within(size.width + dx / picture.width, size.height + taller / picture.height)
+        LensSize.within(width / picture.width + dx / picture.width, size.height + taller / picture.height)
 
     /** The room under the lens, down to the picture's bottom, in surface pixels: its tabs go there when they fit. */
     val roomBelow: Float get() = picture.top + picture.height - (lens.top + lens.height)

@@ -49,7 +49,7 @@ import com.rainbowdev.pocket.saves.SessionOnStart
 import kotlin.math.roundToInt
 
 enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
-enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS, MAGNIFIER }
+enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
 @Composable
@@ -316,8 +316,8 @@ fun EmulatorToolbar(
                         shaderSettingPercents = emuState.shader.settingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
                         viewportAdjustable = !keysOverPicture,
-                        magnifier = emuState.magnifier.zoom,
-                        onPickMagnifier = actions.view.onPickMagnifier,
+                        magnifierOn = emuState.magnifier.on,
+                        onToggleMagnifier = actions.view.onToggleMagnifier,
                         onPageChange = { viewMenuPage = it },
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
@@ -810,9 +810,8 @@ private fun ViewMenuContent(
     gameViewportUnlocked: Boolean,
     /** False in Full mode, which always shows the largest picture. */
     viewportAdjustable: Boolean,
-    /** MAGNIFIER's zoom; null: OFF. */
-    magnifier: LensZoom?,
-    onPickMagnifier: (LensZoom?) -> Unit,
+    magnifierOn: Boolean,
+    onToggleMagnifier: () -> Unit,
     onPageChange: (ViewMenuPage) -> Unit,
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
@@ -834,11 +833,8 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
-            CommandMenuItem(
-                label = "MAGNIFIER",
-                value = magnifier?.label ?: "OFF",
-                opensPage = true
-            ) { onPageChange(ViewMenuPage.MAGNIFIER) }
+            // A toggle: the menu stays open, so the lens is seen coming and going behind it.
+            CommandMenuItem(label = "MAGNIFIER", value = if (magnifierOn) "ON" else "OFF") { onToggleMagnifier() }
             videoMode?.let { mode ->
                 CommandMenuItem(
                     label = "VIDEO",
@@ -881,14 +877,6 @@ private fun ViewMenuContent(
                     onSelectVideoShader(spec.id)
                     if (spec.settings.isNotEmpty()) onPageChange(ViewMenuPage.SHADER_SETTINGS)
                 }
-            }
-        }
-        ViewMenuPage.MAGNIFIER -> {
-            // A pick shows at once, behind the menu, which stays open.
-            CommandMenuItem("<  VIEW") { onPageChange(ViewMenuPage.ROOT) }
-            CommandMenuItem(label = "OFF", value = if (magnifier == null) "ACTIVE" else "") { onPickMagnifier(null) }
-            LensZoom.entries.forEach { zoom ->
-                CommandMenuItem(label = zoom.label, value = if (zoom == magnifier) "ACTIVE" else "") { onPickMagnifier(zoom) }
             }
         }
         ViewMenuPage.SHADER_SETTINGS -> {

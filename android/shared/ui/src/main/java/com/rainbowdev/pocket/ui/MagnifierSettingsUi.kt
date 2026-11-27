@@ -2,14 +2,25 @@ package com.rainbowdev.pocket.ui
 
 import com.rainbowdev.pocket.core.ScreenPart
 
-/** VIEW → MAGNIFIER's zooms, in the page's order. */
+/** The lens's zooms, smallest first: its − and + step through them. */
 enum class LensZoom(val times: Float, val label: String) {
     X1_5(1.5f, "1.5×"),
     X2(2f, "2×"),
     X2_5(2.5f, "2.5×"),
     X3(3f, "3×"),
     X3_5(3.5f, "3.5×"),
-    X4(4f, "4×")
+    X4(4f, "4×");
+
+    /** The next zoom up; the biggest stays itself. */
+    val bigger: LensZoom get() = entries.getOrElse(ordinal + 1) { this }
+
+    /** The next zoom down; the smallest stays itself. */
+    val smaller: LensZoom get() = entries.getOrElse(ordinal - 1) { this }
+
+    companion object {
+        /** How the lens first comes up. */
+        val DEFAULT = X2
+    }
 }
 
 /**
@@ -37,7 +48,7 @@ data class LensSize(val width: Float, val height: Float) {
     companion object {
         /** How the lens first comes up. */
         val DEFAULT = LensSize(0.6f, 0.25f)
-        /** Never so narrow that its move tab and resize handle meet, nor wider than the picture. */
+        /** From about a third of the picture to all of it; never narrower than its controls need, either ([LensGeometry]'s narrowest). */
         val WIDTHS = 0.35f..1f
         /** Never shorter than a line or two, nor so tall it hides most of the picture. */
         val HEIGHTS = 0.12f..0.6f
@@ -49,8 +60,10 @@ data class LensSize(val width: Float, val height: Float) {
 
 /** VIEW → MAGNIFIER as the screen shows it. */
 data class MagnifierUi(
-    /** The lens's zoom; null while MAGNIFIER is OFF. */
-    val zoom: LensZoom? = null,
+    /** MAGNIFIER is ON: the lens is over the picture. */
+    val on: Boolean = false,
+    /** The lens's zoom, set on the lens; kept while it's OFF, so it comes back at it. */
+    val zoom: LensZoom = LensZoom.DEFAULT,
     /** Where the lens is; kept while it's OFF, so it comes back there. */
     val place: LensPlace = LensPlace.MIDDLE,
     /** How big the lens is; kept while it's OFF too. */
@@ -59,23 +72,35 @@ data class MagnifierUi(
 
 /** Where VIEW → MAGNIFIER is kept between runs (the app's settings; a map in tests). */
 interface MagnifierStore {
-    /** The lens's zoom; null: OFF. */
-    var magnifierZoom: LensZoom?
+    var magnifierOn: Boolean
+    var magnifierZoom: LensZoom
     var lensPlace: LensPlace
     var lensSize: LensSize
 }
 
 /**
  * VIEW → MAGNIFIER: the lens over the picture (MAGNIFIER_DESIGN.md), shown
- * ([shown]) and kept ([store]). Its page picks OFF or a zoom; its grip moves
- * it, its handle resizes it.
+ * ([shown]) and kept ([store]). VIEW turns it ON and OFF; on the lens, the
+ * move tab moves it, − and + zoom it, and the resize tab resizes it.
  */
 class MagnifierSettingsUi(
     private val shown: ScreenPart<MagnifierUi>,
     private val store: MagnifierStore
 ) {
-    /** The MAGNIFIER page's pick: a zoom puts the lens up at it, null (OFF) puts it away. */
-    fun pick(zoom: LensZoom?) {
+    /** VIEW → MAGNIFIER: ON puts the lens up, where and as it was; OFF puts it away. */
+    fun toggle() {
+        val on = !shown.current.on
+        shown.update { it.copy(on = on) }
+        store.magnifierOn = on
+    }
+
+    /** The lens's +: one zoom up, as far as [LensZoom]'s biggest. */
+    fun zoomIn() = setZoom(shown.current.zoom.bigger)
+
+    /** The lens's −: one zoom down, as far as [LensZoom]'s smallest. */
+    fun zoomOut() = setZoom(shown.current.zoom.smaller)
+
+    private fun setZoom(zoom: LensZoom) {
         if (zoom == shown.current.zoom) return
         shown.update { it.copy(zoom = zoom) }
         store.magnifierZoom = zoom
@@ -99,7 +124,8 @@ class MagnifierSettingsUi(
     }
 
     companion object {
-        /** What VIEW → MAGNIFIER shows at start: the kept zoom, place and size. */
-        fun shown(store: MagnifierStore) = MagnifierUi(zoom = store.magnifierZoom, place = store.lensPlace, size = store.lensSize)
+        /** What VIEW → MAGNIFIER shows at start: ON or OFF, and the lens's kept zoom, place and size. */
+        fun shown(store: MagnifierStore) =
+            MagnifierUi(on = store.magnifierOn, zoom = store.magnifierZoom, place = store.lensPlace, size = store.lensSize)
     }
 }

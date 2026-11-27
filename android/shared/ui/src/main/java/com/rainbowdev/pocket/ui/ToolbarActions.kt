@@ -89,8 +89,8 @@ class InputActions(
 class ViewActions(
     val onViewportToggle: () -> Unit,
     val onViewportMax: () -> Unit,
-    /** MAGNIFIER's page: a zoom, or null for OFF. */
-    val onPickMagnifier: (LensZoom?) -> Unit,
+    /** MAGNIFIER: ON or OFF. */
+    val onToggleMagnifier: () -> Unit,
     val onSelectVideoMode: (Int) -> Unit,
     val onSetShowBorder: (Boolean) -> Unit,
     val onSelectVideoShader: (String) -> Unit,

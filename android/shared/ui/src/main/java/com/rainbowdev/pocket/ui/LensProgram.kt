@@ -9,20 +9,21 @@ import java.nio.FloatBuffer
 import kotlin.math.roundToInt
 
 /**
- * How VIEW → MAGNIFIER's lens is drawn: [zoom] at [place], [size] big
- * ([LensGeometry]), with a border [borderPx] wide in [borderArgb] and
- * corners [cornerPx] round.
+ * How VIEW → MAGNIFIER's lens is drawn: [zoom] at [place], [size] big but
+ * never narrower than [narrowestPx] (its controls' room) ([LensGeometry]),
+ * with a border [borderPx] wide in [borderArgb] and corners [cornerPx] round.
  */
 internal data class LensLook(
     val zoom: LensZoom,
     val place: LensPlace,
     val size: LensSize,
+    val narrowestPx: Float,
     val borderArgb: Int,
     val borderPx: Float,
     val cornerPx: Float
 ) {
     /** This lens on a picture drawn at [picture]. */
-    fun on(picture: Placement) = LensGeometry(picture, zoom, place, size)
+    fun on(picture: Placement) = LensGeometry(picture, zoom, place, size, narrowestPx)
 }
 
 /** The lens's shader program (shader_lens.glsl), used on the render thread only. */
