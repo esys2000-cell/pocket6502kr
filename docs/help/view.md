@@ -38,17 +38,18 @@ bigger.
 1. Tap <span class="kbd">VIEW</span> → **MAGNIFIER**.
 2. Tap a zoom, from **1.5×** to **4×**. The lens appears. The menu stays open,
     so you can try each zoom.
-3. Under the lens are two tabs. To move the lens, drag the left one (**⠿**).
-    To make it bigger or smaller, drag the right one (**⤡**): sideways for
-    wider or narrower, away from the lens for taller. When the lens is at the
-    bottom of the machine's screen, the tabs move to its top.
+3. To move the lens, drag the tab under it, the one with dots. To make it
+    bigger or smaller, drag the square on its bottom-right corner, the one
+    with lines: sideways for wider or narrower, down for taller. When the lens
+    is at the bottom of the machine's screen, both move to its top, and up
+    makes it taller.
 4. To put it away, tap **OFF**.
 
 - The lens can go anywhere on the machine's screen. Near an edge it shows
     the part of the screen next to that edge, so the first and last letters of
     a line can be read too.
 - With INPUT → WORDS, tap a word in the lens to pick it.
-- On a machine with a mouse, everything but the two tabs works as before: the
+- On a machine with a mouse, everything but the tab and the square works as before: the
     machine's screen is still the mouse's touchpad, under the lens too.
 - The lens's pixels stay sharp, whatever shader is on.
 - The lens is hidden while you resize the machine's screen.

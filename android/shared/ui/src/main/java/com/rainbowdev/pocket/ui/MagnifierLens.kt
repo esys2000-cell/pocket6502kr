@@ -7,19 +7,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.theme.PocketTheme
 import kotlin.math.roundToInt
 
@@ -27,9 +31,10 @@ import kotlin.math.roundToInt
 private val LENS_BORDER = 2.dp
 private val LENS_CORNER = 10.dp
 
-/** The grip and the handle: tabs on the lens's edge, each big enough for a fingertip. */
+/** The move tab, under the lens, and the resize handle on its corner: each big enough for a fingertip. */
 private val TAB_WIDTH = 48.dp
 private val TAB_HEIGHT = 28.dp
+private val CORNER_HANDLE = 40.dp
 
 /** How the lens of [magnifier] is drawn, or null when there's none: OFF, or [shown] false (nothing running, VIEWPORT resizing). */
 @Composable
@@ -47,11 +52,11 @@ internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
 }
 
 /**
- * The lens's two tabs (MAGNIFIER_DESIGN.md MG-d, MG-j): the grip (⠿) at
- * the left, which moves it, and the handle (⤡) at the right, which resizes
- * it. They hang under the lens, where the hand rests, and go over it only
- * when the lens is too low for them. They're the only touches the lens
- * takes, so on a machine whose picture is the mouse's touchpad, the
+ * The lens's two controls (MAGNIFIER_DESIGN.md MG-d, MG-j), one for each
+ * thumb: the move tab, centred under the lens, and the resize handle on its
+ * bottom-right corner. They sit under the lens, where the hand rests, and
+ * go over it (the handle to its top-right corner) only when the lens is too
+ * low for them. They're the only touches the lens takes, so on a machine whose picture is the mouse's touchpad, the
  * touchpad loses these two spots alone. [picture] is where the frame is
  * drawn ([picturePlacement]); [onGrab] buzzes as either is taken.
  */
@@ -69,7 +74,6 @@ internal fun LensTabs(
     val density = LocalDensity.current
     val tabWidth = with(density) { TAB_WIDTH.toPx() }
     val tabHeight = with(density) { TAB_HEIGHT.toPx() }
-    val inset = with(density) { LENS_CORNER.toPx() }
     val below = geometry.roomBelow >= tabHeight
     val y = if (below) lens.top + lens.height - look.borderPx else lens.top - tabHeight + look.borderPx
     // Each drag follows its own lens, event by event, not the last recomposition's.
@@ -80,7 +84,13 @@ internal fun LensTabs(
     val resize by rememberUpdatedState(onResize)
     val drop by rememberUpdatedState(onDrop)
     val grab by rememberUpdatedState(onGrab)
-    LensTab("⠿", x = lens.left + inset, y = y, below = below) {
+    // The move tab: centred under the lens (over it when the lens is low).
+    LensControl(
+        x = lens.left + (lens.width - tabWidth) / 2, y = y,
+        width = TAB_WIDTH, height = TAB_HEIGHT,
+        shape = if (below) RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+        icon = { color -> gripDots(color) }
+    ) {
         var place = now.place
         detectDragGestures(
             onDragStart = { place = now.place; grab() },
@@ -92,7 +102,16 @@ internal fun LensTabs(
             move(place)
         }
     }
-    LensTab("⤡", x = lens.left + lens.width - tabWidth - inset, y = y, below = below) {
+    // The resize handle: on the lens's corner on the tabs' side, kept on the picture.
+    val corner = with(density) { CORNER_HANDLE.toPx() }
+    val cornerY = (if (below) lens.top + lens.height else lens.top) - corner / 2
+    LensControl(
+        x = (lens.left + lens.width - corner / 2).coerceAtMost(picture.left + picture.width - corner),
+        y = cornerY.coerceIn(picture.top, picture.top + picture.height - corner),
+        width = CORNER_HANDLE, height = CORNER_HANDLE,
+        shape = RoundedCornerShape(8.dp),
+        icon = { color -> cornerLines(color, below) }
+    ) {
         var size = now.size
         // Which way is "away" is fixed as the drag starts: the tabs may flip over the lens as it grows.
         var awayIsDown = tabsBelow
@@ -109,20 +128,53 @@ internal fun LensTabs(
     }
 }
 
-/** One of the lens's tabs, showing [symbol], at ([x], [y]) on the picture; rounded on the side away from the lens. */
+/**
+ * One of the lens's controls at ([x], [y]) on the picture: [width] ×
+ * [height], in [shape], with [icon] drawn in its middle, and [drag] its
+ * gesture.
+ */
 @Composable
-private fun LensTab(symbol: String, x: Float, y: Float, below: Boolean, drag: suspend PointerInputScope.() -> Unit) {
+private fun LensControl(
+    x: Float,
+    y: Float,
+    width: Dp,
+    height: Dp,
+    shape: Shape,
+    icon: DrawScope.(Color) -> Unit,
+    drag: suspend PointerInputScope.() -> Unit
+) {
     val colors = PocketTheme.colors
-    val shape = if (below) RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
+    val iconColor = colors.Panel
     Box(
         modifier = Modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(TAB_WIDTH, TAB_HEIGHT)
+            .size(width, height)
             .background(colors.Phosphor, shape)
             .border(1.dp, colors.PhosphorBright, shape)
-            .pointerInput(Unit, drag),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(symbol, color = colors.Panel, fontSize = 18.sp)
+            .drawBehind { icon(iconColor) }
+            .pointerInput(Unit, drag)
+    )
+}
+
+/** The move tab's icon: a grip of 2 rows of 3 dots, in the middle. */
+private fun DrawScope.gripDots(color: Color) {
+    val gap = 6.dp.toPx()
+    val radius = 1.75.dp.toPx()
+    for (row in 0..1) for (column in -1..1) {
+        drawCircle(color, radius, center + Offset(column * gap, (row - 0.5f) * gap))
+    }
+}
+
+/** The resize handle's icon: three diagonal lines in the corner it resizes from, bottom right ([below]) or top right. */
+private fun DrawScope.cornerLines(color: Color, below: Boolean) {
+    val stroke = 2.dp.toPx()
+    val reach = size.minDimension * 0.6f
+    val inset = size.minDimension * 0.22f
+    val right = size.width - inset
+    val edge = if (below) size.height - inset else inset
+    val towardsLens = if (below) -1f else 1f
+    for (line in 1..3) {
+        val length = reach * line / 3
+        drawLine(color, Offset(right - length, edge), Offset(right, edge + towardsLens * length), stroke, StrokeCap.Round)
     }
 }

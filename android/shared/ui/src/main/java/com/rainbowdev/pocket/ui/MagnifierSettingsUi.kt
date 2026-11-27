@@ -37,7 +37,7 @@ data class LensSize(val width: Float, val height: Float) {
     companion object {
         /** How the lens first comes up. */
         val DEFAULT = LensSize(0.6f, 0.25f)
-        /** Never narrower than both its tabs side by side, nor wider than the picture. */
+        /** Never so narrow that its move tab and resize handle meet, nor wider than the picture. */
         val WIDTHS = 0.35f..1f
         /** Never shorter than a line or two, nor so tall it hides most of the picture. */
         val HEIGHTS = 0.12f..0.6f
