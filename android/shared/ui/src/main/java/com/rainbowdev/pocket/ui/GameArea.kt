@@ -209,7 +209,8 @@ internal fun GameArea(
                                 toolbarHeight = toolbarHeight,
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
-                                hintsEnabled = emulator.hints.enabled
+                                hintsEnabled = emulator.hints.enabled,
+                                menusWanted = emulator.controllerInput.menusWanted
                             )
                         }
                     }

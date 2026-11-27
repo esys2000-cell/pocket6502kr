@@ -25,6 +25,7 @@ class ControllerInputTest {
     private val codeA = 96
     private val codeB = 97
     private val codeStart = 108
+    private val codeSelect = 109
     private val codeL2 = 104
     private val codeUp = 19
     private val codeRight = 22
@@ -37,6 +38,7 @@ class ControllerInputTest {
     private val a = PadKey.Button(PadButton.A)
     private val b = PadKey.Button(PadButton.B)
     private val start = PadKey.Button(PadButton.START)
+    private val select = PadKey.Button(PadButton.SELECT)
     private val l2 = PadKey.Button(PadButton.L2)
     private val dpadUp = PadKey.Dpad(DpadDirection.UP)
     private val dpadRight = PadKey.Dpad(DpadDirection.RIGHT)
@@ -104,6 +106,39 @@ class ControllerInputTest {
         assertTrue(down(codeB, b)) // taken: B must not become Back
         assertTrue(up(codeB))
         assertTrue(engine.inputCalls.isEmpty())
+    }
+
+    // --- START + SELECT: the menus ---------------------------------------------
+
+    @Test
+    fun startAndSelectTogetherOpenTheMenusAndTheGameLetsGoOfBoth() {
+        pad.setMap(defaultMap)
+        down(codeStart, start)
+        assertEquals("START reaches the game first, as RETURN", OrbKeyCodes.RETURN, keyDowns().single().code)
+        assertTrue(down(codeSelect, select))
+        assertEquals("the menus are wanted", 1, pad.menusWanted)
+        assertEquals("the game let go of RETURN", keyDowns().map { it.token }.toSet(), keyUps().map { it.token }.toSet())
+        val upsBefore = keyUps().size
+        assertTrue("START's release is taken", up(codeStart))
+        assertTrue("and SELECT's", up(codeSelect))
+        assertEquals("nothing more reaches the game", upsBefore, keyUps().size)
+    }
+
+    @Test
+    fun startOrSelectAloneIsTheGamesKey() {
+        pad.setMap(defaultMap)
+        down(codeStart, start)
+        up(codeStart)
+        down(codeSelect, select)
+        up(codeSelect)
+        assertEquals(0, pad.menusWanted)
+    }
+
+    @Test
+    fun startAndSelectOffTheGameScreenAreAndroids() {
+        assertFalse(down(codeStart, start, gameScreen = false))
+        assertFalse(down(codeSelect, select, gameScreen = false))
+        assertEquals("a menu is open already: nothing to open", 0, pad.menusWanted)
     }
 
     @Test

@@ -16,7 +16,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,6 +32,7 @@ import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.PopupHintHost
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.focusFrame
 
 /**
  * What every popup shares: its own window, up to [MAX_WIDTH] wide and never
@@ -117,7 +120,13 @@ fun PopupButtons(content: @Composable FlowRowScope.() -> Unit) {
 /** One answer in [PopupButtons]; its label stays on one line. A [hint] can point at it. */
 @Composable
 fun PopupButton(label: String, enabled: Boolean = true, hint: HintTarget? = null, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = hint?.let { Modifier.hintTarget(it) } ?: Modifier) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        interactionSource = interactionSource,
+        modifier = (hint?.let { Modifier.hintTarget(it) } ?: Modifier).focusFrame(interactionSource)
+    ) {
         Text(label, fontFamily = PocketTheme.fontFamily, maxLines = 1, softWrap = false)
     }
 }

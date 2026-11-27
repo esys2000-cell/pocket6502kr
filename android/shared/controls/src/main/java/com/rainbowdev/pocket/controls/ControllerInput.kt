@@ -68,6 +68,14 @@ class ControllerInput(private val keys: KeyInputHandler) {
     var connected: List<ConnectedPad> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * Goes up each time START and SELECT are pressed together on the game
+     * screen, so the app opens its menus (CONTROLLER_MENUS_DESIGN.md
+     * decision 2). The game sees both let go; their key-ups are taken.
+     */
+    var menusWanted: Int by mutableIntStateOf(0)
+        private set
+
     /** Goes up each time a controller not known before is found, so the app can offer to use it. */
     var foundCount: Int by mutableIntStateOf(0)
         private set
@@ -85,8 +93,8 @@ class ControllerInput(private val keys: KeyInputHandler) {
      */
     var picker: ((ControllerSlot?) -> Unit)? = null
 
-    /** Picker presses still down, so their key-ups are taken too. */
-    private val pickedKeys = mutableSetOf<Pair<Int, Int>>()
+    /** Presses still down whose key-ups are taken too: a picker's, and the menu chord's ([menusWanted]). */
+    private val takenUntilUp = mutableSetOf<Pair<Int, Int>>()
 
     /** Inputs a stick / trigger / hat is picking now, per device (one pick per push). */
     private val pickedByMotion = mutableMapOf<Int, Set<ControllerSlot>>()
@@ -126,21 +134,35 @@ class ControllerInput(private val keys: KeyInputHandler) {
         syncCancellation()
         devices[deviceId]?.let { if (keyCode in it.keysDown) return true }
         picker?.let { pick ->
-            if (pickedKeys.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
+            if (takenUntilUp.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
             return true
         }
         // A repeat of a press Android had stays with Android.
         if (!gameScreen || isRepeat) return false
         val device = device(deviceId)
         device.keysDown[keyCode] = key
+        if (MENU_CHORD.all { it in device.keysDown.values }) {
+            openMenusInstead(device)
+            return true
+        }
         update(device)
         return true
+    }
+
+    /** START and SELECT are both down: the game lets go of them, and the menus open instead. */
+    private fun openMenusInstead(device: Device) {
+        device.keysDown.filterValues { it in MENU_CHORD }.keys.forEach { keyCode ->
+            device.keysDown.remove(keyCode)
+            takenUntilUp += device.id to keyCode
+        }
+        update(device)
+        menusWanted++
     }
 
     /** A controller key came up; true if its key-down was taken. */
     fun keyUp(deviceId: Int, keyCode: Int): Boolean {
         syncCancellation()
-        if (pickedKeys.remove(deviceId to keyCode)) return true
+        if (takenUntilUp.remove(deviceId to keyCode)) return true
         val device = devices[deviceId] ?: return false
         device.keysDown.remove(keyCode) ?: return false
         update(device)
@@ -173,11 +195,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
      * handheld button): taken while picking, so the editor can say so.
      */
     fun unknownButton(deviceId: Int, keyCode: Int, down: Boolean): Boolean {
-        val pick = picker ?: return pickedKeys.remove(deviceId to keyCode)
+        val pick = picker ?: return takenUntilUp.remove(deviceId to keyCode)
         if (down) {
-            if (pickedKeys.add(deviceId to keyCode)) pick(null)
+            if (takenUntilUp.add(deviceId to keyCode)) pick(null)
         } else {
-            pickedKeys.remove(deviceId to keyCode)
+            takenUntilUp.remove(deviceId to keyCode)
         }
         return true
     }
@@ -217,7 +239,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     /** A controller went away: let go of everything it held. */
     fun deviceRemoved(deviceId: Int) {
         syncCancellation()
-        pickedKeys.removeAll { it.first == deviceId }
+        takenUntilUp.removeAll { it.first == deviceId }
         pickedByMotion.remove(deviceId)
         val device = devices.remove(deviceId) ?: return
         if (chosenJoystick == deviceId) chosenJoystick = null
@@ -431,6 +453,9 @@ class ControllerInput(private val keys: KeyInputHandler) {
 
         /** In the CONTROLLER view, a stick or trigger pushed past this picks its slot. */
         const val PICK_THRESHOLD = 0.5f
+
+        /** Pressed together on the game screen, they open the app's menus ([menusWanted]). */
+        private val MENU_CHORD: Set<PadKey> = setOf(PadKey.Button(PadButton.START), PadKey.Button(PadButton.SELECT))
     }
 }
 

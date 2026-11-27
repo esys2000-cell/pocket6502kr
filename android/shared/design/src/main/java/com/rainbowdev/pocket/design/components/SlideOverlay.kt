@@ -6,7 +6,16 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 
 @Composable
 fun SlideOverlay(
@@ -20,7 +29,7 @@ fun SlideOverlay(
         exit = slideOutVertically(targetOffsetY = { -it }),
         modifier = modifier
     ) {
-        content()
+        HoldsFocus(content)
     }
 }
 
@@ -38,6 +47,30 @@ fun <T : Any> SlideOverlay(
         exit = slideOutVertically(targetOffsetY = { -it }),
         modifier = modifier
     ) {
-        last.value?.let { content(it) }
+        last.value?.let { shown -> HoldsFocus { content(shown) } }
+    }
+}
+
+/**
+ * A screen over the game takes the focus, its first item framed for a
+ * controller's d-pad, and keeps it while it's up: the d-pad can't wander to
+ * what's behind it. Only in d-pad (keyboard) mode, as it opens or as a
+ * d-pad is first used over it: opened by touch, nothing takes focus, so a
+ * text field on it (the library's SEARCH) never pops the keyboard up.
+ */
+@Composable
+private fun HoldsFocus(content: @Composable () -> Unit) {
+    val first = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    Box(
+        Modifier
+            .focusRequester(first)
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup()
+    ) {
+        content()
+    }
+    LaunchedEffect(inputMode) {
+        if (inputMode == InputMode.Keyboard) first.requestFocus(FocusDirection.Enter)
     }
 }

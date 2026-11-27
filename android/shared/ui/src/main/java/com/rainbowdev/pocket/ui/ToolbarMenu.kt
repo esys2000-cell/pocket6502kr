@@ -74,7 +74,9 @@ fun EmulatorToolbar(
     modifier: Modifier = Modifier,
     quickSwap: QuickSwapMenu? = null,
     /** HELP → HINTS is on. */
-    hintsEnabled: Boolean = false
+    hintsEnabled: Boolean = false,
+    /** Goes up each time a controller's START + SELECT asks for the menus: SYS opens ([ControllerInput.menusWanted]). */
+    menusWanted: Int = 0
 ) {
     var showSystemMenu by remember { mutableStateOf(false) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
@@ -86,6 +88,24 @@ fun EmulatorToolbar(
     var savesMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
+    /** SYS's button, or a controller's START + SELECT: SYS opens on its first page, every other menu shut. */
+    fun openSystemMenu() {
+        systemMenuPage = SystemMenuPage.ROOT
+        showInputMenu = false
+        showViewMenu = false
+        showSavesMenu = false
+        showHelpMenu = false
+        showSystemMenu = true
+        actions.onMenuOpen()
+    }
+    // Only a new START + SELECT opens it, not the count the toolbar was first drawn with.
+    var menusOpened by remember { mutableIntStateOf(menusWanted) }
+    LaunchedEffect(menusWanted) {
+        if (menusWanted != menusOpened) {
+            menusOpened = menusWanted
+            openSystemMenu()
+        }
+    }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
@@ -128,15 +148,7 @@ fun EmulatorToolbar(
                     label = "SYS",
                     contentDescription = "System",
                     active = showSystemMenu
-                ) {
-                    systemMenuPage = SystemMenuPage.ROOT
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    showSystemMenu = true
-                    actions.onMenuOpen()
-                }
+                ) { openSystemMenu() }
                 DropdownMenu(
                     expanded = showSystemMenu,
                     onDismissRequest = {

@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -133,6 +134,8 @@ fun GameLibraryPane(
     // currentId: a home-made card gets a saved id when it's first edited; the page follows it.
     val openGame = openGameId?.let { id -> library.games.firstOrNull { it.id == library.currentId(id) } }
     if (openGame != null) {
+        // Back (a controller's B too): the page goes, the grid shows.
+        BackHandler { openGameId = null }
         GamePage(
             game = openGame,
             library = library,
@@ -150,6 +153,8 @@ fun GameLibraryPane(
     var find by rememberSaveable(shownFolder, stateSaver = FindStateSaver) { mutableStateOf(FindState()) }
     val gridState = gridPositions.stateFor(shownFolder)
     val canGoBack = shownFolder?.hasParent == true
+    // Back in a subfolder: up to its parent, as ".. (back)" does. At the top, the library closes (EmulatorScreen).
+    BackHandler(enabled = canGoBack) { actions.onBack() }
     val scope = rememberCoroutineScope()
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
