@@ -16,6 +16,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.remembersFocus
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
@@ -125,6 +134,27 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         val place = trail.lastOrNull()?.place ?: source.top
         var find by remember { mutableStateOf(FindState()) }
 
+        // A controller: the row it's on goes with the place it opened, so once the new place has listed it
+        // lands on its first entry, or, going up, on the folder it came out of (as a file manager does).
+        val inputMode = LocalInputModeManager.current.inputMode
+        val upRow = remember { FocusRequester() }
+        val entryFocus = remember { mutableMapOf<String, FocusRequester>() }
+        fun entryFocus(entry: OnlineEntry<P>) = entryFocus.getOrPut(focusKey(entry)) { FocusRequester() }
+        // Opened, it lands on the top place's first entry too, not on FIND.
+        var landing by remember { mutableStateOf<Landing?>(Landing.First(source.top)) }
+        fun open(entry: OnlineEntry.Place<P>) {
+            landing = Landing.First(entry.place)
+            trail = trail + entry
+        }
+        fun up() {
+            val left = trail.lastOrNull() ?: return onUp()
+            trail = trail.dropLast(1)
+            landing = Landing.On(trail.lastOrNull()?.place ?: source.top, focusKey(left))
+        }
+        // B in a subfolder goes up one, as ".." does; at the top it's the library's (back to ONLINE LIBRARIES).
+        BackHandler(enabled = trail.isNotEmpty()) { up() }
+        val header = remember { FocusRow() }
+
         val downloadStates = downloads.states
         val entries = listing.entries
         val loading = listing.loading
@@ -150,6 +180,24 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             find.matches(listOfNotNull(e.name, (e as? OnlineEntry.File)?.shown) + unpacked.map { it.name })
         }
 
+        LaunchedEffect(landing, listing.listed) {
+            val to = landing ?: return@LaunchedEffect
+            // Not until the place it opened has listed: the entries shown till then are the last place's.
+            if (listing.listed != to.place) return@LaunchedEffect
+            landing = null
+            if (inputMode != InputMode.Keyboard) return@LaunchedEffect
+            withFrameNanos { }
+            val target = when (to) {
+                is Landing.First -> entries.firstOrNull()
+                is Landing.On -> entries.firstOrNull { focusKey(it) == to.key }
+            }
+            // Its row in the list: ".." is the first.
+            val index = target?.let { entries.indexOf(it) + 1 }
+            if (index != null && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+            // Else "..", else (an error, nothing listed) the header's first button.
+            if (target == null || !entryFocus(target).requestFocus()) upRow.requestFocus() || header.focusFirst()
+        }
+
         LaunchedEffect(place) {
             find = find.cleared()
             keyboardController?.hide()
@@ -167,7 +215,8 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(32.dp),
+                    .height(32.dp)
+                    .focusRow(header),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FindBar(
@@ -175,7 +224,9 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     onChange = { find = it },
                     placeholder = "SEARCH THIS FOLDER",
                     shown = displayedEntries.size,
-                    total = entries.size
+                    total = entries.size,
+                    findModifier = Modifier.remembersFocus("find"),
+                    row = header
                 ) {
                     Text(
                         text = source.title,
@@ -201,7 +252,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     }
                 }
                 Spacer(modifier = Modifier.width(6.dp))
-                CloseButton(onClick = onClose)
+                CloseButton(modifier = Modifier.remembersFocus("close").rowItem(header), onClick = onClose)
             }
 
             if (trail.isNotEmpty()) {
@@ -260,7 +311,9 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(PocketTheme.colors.PanelRaised)
-                                        .phosphorClickable { if (trail.isEmpty()) onUp() else trail = trail.dropLast(1) }
+                                        .remembersFocus("up")
+                                        .focusRequester(upRow)
+                                        .phosphorClickable { up() }
                                         .padding(horizontal = 10.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -309,7 +362,9 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(PocketTheme.colors.Panel)
-                                                .phosphorClickable { trail = trail + entry }
+                                                .remembersFocus(focusKey(entry))
+                                                .focusRequester(entryFocus(entry))
+                                                .phosphorClickable { open(entry) }
                                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
@@ -332,6 +387,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                             entry = entry,
                                             state = downloadStates[entry.url],
                                             nowMs = nowMs,
+                                            focus = Modifier.remembersFocus(focusKey(entry)).focusRequester(entryFocus(entry)),
                                             hintHere = entry.url == hintUrl,
                                             zipKeptHintHere = entry.url == zipKeptUrl,
                                             onDownload = {
@@ -424,6 +480,8 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         entry: OnlineEntry.File,
         state: DownloadState?,
         nowMs: Long,
+        /** For a controller: on its ⬇, the one thing on the row it can press. */
+        focus: Modifier,
         /** This row's ⬇ is where the download hint points. */
         hintHere: Boolean,
         /** This row's ZIP KEPT is where that hint points. */
@@ -482,6 +540,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .hintTarget(OnlineHints.DOWNLOAD_TARGET, enabled = hintHere)
+                        .then(focus)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
                             when {
@@ -562,4 +621,21 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             }
         }
     }
+}
+
+/** Where a controller lands once [place], opened from the list, has listed. */
+private sealed interface Landing {
+    val place: Any
+
+    /** The place's first entry (a folder opened). */
+    data class First(override val place: Any) : Landing
+
+    /** The entry with this [key] ([focusKey]): the folder it came up out of. */
+    data class On(override val place: Any, val key: String) : Landing
+}
+
+/** An entry's key for a controller's focus and the pane's memory: a folder by its name, a file by its address. */
+private fun focusKey(entry: OnlineEntry<*>): String = when (entry) {
+    is OnlineEntry.Place -> "place ${entry.name}"
+    is OnlineEntry.File -> "file ${entry.url}"
 }

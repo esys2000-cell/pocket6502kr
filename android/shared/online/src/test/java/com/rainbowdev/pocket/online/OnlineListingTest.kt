@@ -63,4 +63,16 @@ class OnlineListingTest {
         held.getValue("/slow").complete(Unit)
         assertEquals(places["/games"], listing.entries)
     }
+
+    @Test
+    fun itSaysWhichPlaceIsListedOnlyOnceItsRead() {
+        places["/games"] = listOf(OnlineEntry.File("New.dsk", "u2"))
+        held["/games"] = CompletableDeferred()
+        listing.open("/games")
+        assertNull("still reading: the entries shown aren't /games' yet", listing.listed)
+        held.getValue("/games").complete(Unit)
+        assertEquals("/games", listing.listed)
+        listing.open("/nowhere")
+        assertEquals("a failed place is listed too, with its error", "/nowhere", listing.listed)
+    }
 }

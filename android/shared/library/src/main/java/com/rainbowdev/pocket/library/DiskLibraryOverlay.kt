@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
-import com.rainbowdev.pocket.design.components.focusFirstWhenShown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -70,11 +69,13 @@ fun DiskLibrary(
     val onlineLibraries = LocalOnlineLibraries.current
     // Beside the pane while online: ONLINE LIBRARIES (null), or the library whose browser is open.
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
+    // The library whose browser was left last, back to ONLINE LIBRARIES: a controller lands on its row.
+    var cameBackFrom by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
     // ☰ LIST and ▦ GRID pressed, counted: each hands the focus to the pane swapped in.
     var paneSwaps by remember { mutableIntStateOf(0) }
-    // The online pane was up: closing it hands the focus back to the files.
+    // The online pane was up: closing it hands the focus back to the drive panel.
     var onlineWasOpen by remember { mutableStateOf(false) }
     // How far the app has slid the row of panes left to show the online pane, in pixels. An offset the
     // app animates, not a scroller: when a controller's d-pad moves the focus, Compose scrolls every
@@ -121,11 +122,12 @@ fun DiskLibrary(
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
                 showOnline = false
-                // The online pane took its focus with it: a controller goes back to the files, where it was last.
-                // Only once it was open: as the library opens, the screen gives the focus.
+                // The online pane took its focus with it: a controller goes back to the drive panel, where it
+                // was last (ONLINE LIBRARIES, which opened it). Only once it was open: as the library opens,
+                // the screen gives the focus.
                 if (onlineWasOpen) {
                     onlineWasOpen = false
-                    if (inputMode == InputMode.Keyboard) enter(LibraryPane.FILES)
+                    if (inputMode == InputMode.Keyboard) enter(LibraryPane.DRIVES)
                 }
             }
         }
@@ -154,6 +156,7 @@ fun DiskLibrary(
                     hasOnlineLibraries = onlineLibraries.isNotEmpty(),
                     onOpenOnline = {
                         openLibrary = null
+                        cameBackFrom = null
                         showOnline = true
                         downloadMode = true
                     },
@@ -196,28 +199,38 @@ fun DiskLibrary(
             }
 
             // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
+            // The online pane: each of its screens says where a controller lands as it shows (the list, a
+            // library's browser).
             val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
                 .then(panes.modifier(LibraryPane.ONLINE))
-                .focusFirstWhenShown()
             val library = openLibrary
+            fun leaveLibrary() {
+                cameBackFrom = openLibrary
+                openLibrary = null
+            }
             // Back (a controller's B too): a library's browser goes up to the list, the list closes the online pane.
-            BackHandler(enabled = showOnline && library != null) { openLibrary = null }
+            BackHandler(enabled = showOnline && library != null) { leaveLibrary() }
             BackHandler(enabled = showOnline && library == null) { downloadMode = false }
             if (library == null) {
                 if (showOnline) {
-                    OnlineLibraryList(onlineLibraries, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
+                    panes.Pane(LibraryPane.ONLINE) {
+                        OnlineLibraryList(onlineLibraries, focusOn = cameBackFrom, onOpen = { openLibrary = it },
+                            onClose = { downloadMode = false }, modifier = onlineModifier)
+                    }
                 }
             } else {
                 // Keyed by library: each opens at its top, its own place and FIND, never another's.
                 key(library) {
-                    library.BrowserPanel(
-                        visible = showOnline,
-                        downloadFolder = downloadFolder,
-                        onSaved = onSaved,
-                        onUp = { openLibrary = null },
-                        onClose = { downloadMode = false },
-                        modifier = onlineModifier
-                    )
+                    panes.Pane(LibraryPane.ONLINE) {
+                        library.BrowserPanel(
+                            visible = showOnline,
+                            downloadFolder = downloadFolder,
+                            onSaved = onSaved,
+                            onUp = ::leaveLibrary,
+                            onClose = { downloadMode = false },
+                            modifier = onlineModifier
+                        )
+                    }
                 }
             }
         }

@@ -16,6 +16,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.remembersFocus
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -28,15 +36,28 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
  * app's online libraries, in its order, the same on every machine, its
  * machine's name over the sites it downloads from ("APPLE II" / "Asimov").
  * A tap opens that library's browser ([onOpen]); ✕ closes ([onClose]).
+ * A controller lands on [focusOn]'s row as it shows (the library just left),
+ * else the first library's, never on ✕.
  */
 @Composable
 internal fun OnlineLibraryList(
     libraries: List<OnlineLibrary>,
+    focusOn: OnlineLibrary?,
     onOpen: (OnlineLibrary) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier
 ) {
     val colors = PocketTheme.colors
+    val rows = remember { mutableMapOf<OnlineLibrary, FocusRequester>() }
+    fun row(library: OnlineLibrary) = rows.getOrPut(library) { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    LaunchedEffect(Unit) {
+        val to = focusOn?.takeIf { it in libraries } ?: libraries.firstOrNull() ?: return@LaunchedEffect
+        if (inputMode == InputMode.Keyboard) {
+            withFrameNanos { }
+            row(to).requestFocus()
+        }
+    }
     Column(modifier = modifier.background(colors.Background).padding(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -47,7 +68,7 @@ internal fun OnlineLibraryList(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            CloseButton(onClick = onClose)
+            CloseButton(modifier = Modifier.remembersFocus("close"), onClick = onClose)
         }
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -58,6 +79,8 @@ internal fun OnlineLibraryList(
                         .clip(RoundedCornerShape(4.dp))
                         .background(colors.PanelRaised)
                         .border(1.dp, colors.BorderMuted, RoundedCornerShape(4.dp))
+                        .remembersFocus("library ${library.family.title}")
+                        .focusRequester(row(library))
                         .phosphorClickable { onOpen(library) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically

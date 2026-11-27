@@ -24,6 +24,10 @@ class OnlineListing<P : Any>(
     var errorMsg by mutableStateOf<String?>(null)
         private set
 
+    /** The place [entries] (or [errorMsg]) is for, once it's read; null while nothing is. */
+    var listed by mutableStateOf<P?>(null)
+        private set
+
     private var job: Job? = null
 
     /** Lists [place] into [entries]; a listing still coming for another place is dropped. */
@@ -31,6 +35,7 @@ class OnlineListing<P : Any>(
         job?.cancel()
         loading = true
         errorMsg = null
+        listed = null
         job = scope.launch {
             try {
                 entries = withContext(io) { source.list(place) }
@@ -39,6 +44,7 @@ class OnlineListing<P : Any>(
             } catch (e: Exception) {
                 errorMsg = e.message ?: "Network error"
             }
+            listed = place
             loading = false
         }
     }
