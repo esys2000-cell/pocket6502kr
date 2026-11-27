@@ -19,7 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -173,11 +176,19 @@ fun PocketTheme(colors: PocketColors, font: FontFamily, content: @Composable () 
  */
 val LocalFocusFramesShown = compositionLocalOf { true }
 
+/** The focus frame: its bright ring on the edge, and the dark line just inside it. */
+private val FOCUS_RING = 3.dp
+private val FOCUS_LINE = 2.dp
+private val FOCUS_CORNER = 6.dp
+
 /**
- * The app's one focus look: a bright frame while [interactionSource] says
- * this is focused (a controller's d-pad or a keyboard's arrows have moved
- * to it). Everything that can take focus draws it, so focus is never lost
- * from sight.
+ * The app's one focus look while [interactionSource] says this is focused
+ * (a controller's d-pad or a keyboard's arrows have moved to it): a bright
+ * ring on its edge with a dark line just inside, so it shows on a lit
+ * button (the dark line) as on a dark one (the ring). Drawn inside the
+ * item's own bounds, so a button's clip or a list's edge never cuts it.
+ * Everything that can take focus draws it, so focus is never lost from
+ * sight.
  */
 fun Modifier.focusFrame(interactionSource: InteractionSource): Modifier = composed {
     val colors = PocketTheme.colors
@@ -186,12 +197,25 @@ fun Modifier.focusFrame(interactionSource: InteractionSource): Modifier = compos
     drawWithContent {
         drawContent()
         if (focused && shown) {
-            val corner = CornerRadius(6.dp.toPx())
-            drawRoundRect(color = colors.PhosphorBright.copy(alpha = 0.25f), cornerRadius = corner, style = Stroke(8.dp.toPx()))
-            drawRoundRect(color = colors.PhosphorBright, cornerRadius = corner, style = Stroke(3.dp.toPx()))
+            val ring = FOCUS_RING.toPx()
+            val line = FOCUS_LINE.toPx()
+            val corner = FOCUS_CORNER.toPx()
+            // A stroke is centred on its outline: each is inset by half its width to stay inside.
+            insetRoundRect(colors.PhosphorBright, inset = ring / 2, corner = corner, width = ring)
+            insetRoundRect(colors.Panel, inset = ring + line / 2, corner = (corner - ring).coerceAtLeast(line), width = line)
         }
     }
 }
+
+/** An outline [width] wide, [inset] in from every edge, its corners [corner] round. */
+private fun DrawScope.insetRoundRect(color: Color, inset: Float, corner: Float, width: Float) =
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - inset * 2, size.height - inset * 2),
+        cornerRadius = CornerRadius(corner),
+        style = Stroke(width)
+    )
 
 /**
  * Tappable, drawn lit while pressed, and framed while focused ([focusFrame]).
