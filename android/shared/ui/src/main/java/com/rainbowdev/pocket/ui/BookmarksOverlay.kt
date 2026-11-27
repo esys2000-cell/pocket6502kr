@@ -31,6 +31,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.screenEntry
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.remembersFocus
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.focusPane
+import com.rainbowdev.pocket.design.components.LocalFocusMemory
+import com.rainbowdev.pocket.design.components.FocusRow
+import com.rainbowdev.pocket.design.components.FocusMemory
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -89,6 +106,14 @@ fun BookmarksOverlay(
         pickMenuOpen = false
     }
 
+    // A controller: the header and the saves are one pane (▲ ▼ within it), ▼ past the last save goes to the
+    // buttons under it, and ▲ from them back to the save it was on. A picking a save goes straight to RESUME.
+    val list = remember { FocusMemory() }
+    val listEntry = remember { FocusRequester() }
+    val header = remember { FocusRow() }
+    val bar = remember { FocusRow() }
+    val inputMode = LocalInputModeManager.current.inputMode
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -100,146 +125,160 @@ fun BookmarksOverlay(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(32.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FindBar(
-                    find = find,
-                    onChange = { find = it },
-                    placeholder = "SEARCH GAMES",
-                    shown = shown.size,
-                    total = bookmarks.size
-                ) {
-                    Text(
-                        if (selecting) "${ticked.size} SELECTED" else "SAVE STATES",
-                        color = PocketTheme.colors.PhosphorBright,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "CLOSE",
-                    color = PocketTheme.colors.Phosphor,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .background(PocketTheme.colors.DarkPanel, RoundedCornerShape(4.dp))
-                        .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
-                        .phosphorClickable(onClick = onClose)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            if (shown.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        if (bookmarks.isEmpty()) "No save states yet.\nSave from the SAVES menu while playing."
-                        else "No save states match \"${find.needle}\".",
-                        color = PocketTheme.colors.PhosphorDim,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 11.sp
-                    )
-                }
-            } else {
-                // Save ids are read back from storage: a repeat mustn't crash the list.
-                val rowKeys = rememberUniqueKeys(shown, what = "save state") { it.id }
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                ) {
-                    items(shown.size, key = { rowKeys[it] }) { index ->
-                        val bookmark = shown[index]
-                        val isSelected = selection.isChosen(bookmark)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (isSelected) PocketTheme.colors.ActiveFill else PocketTheme.colors.DarkPanelDeep
-                                )
-                                .border(
-                                    1.dp,
-                                    if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.Border,
-                                    RoundedCornerShape(6.dp)
-                                )
-                                .phosphorClickable(
-                                    onLongClick = { selection = selection.hold(bookmark) },
-                                    onLongClickLabel = if (selecting && isSelected) "Untick" else "Tick"
-                                ) {
-                                    selection = selection.tap(bookmark)
-                                }
-                                .padding(10.dp)
+            CompositionLocalProvider(LocalFocusMemory provides list) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(32.dp).focusRow(header),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FindBar(
+                            find = find,
+                            onChange = { find = it },
+                            placeholder = "SEARCH GAMES",
+                            shown = shown.size,
+                            total = bookmarks.size,
+                            findModifier = Modifier.remembersFocus("find"),
+                            row = header
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (selecting) {
-                                    SelectTick(ticked = isSelected)
-                                    Spacer(Modifier.width(10.dp))
-                                }
-                                BookmarkThumbnail(
-                                    thumbnailPath = bookmark.thumbnailPath,
+                            Text(
+                                if (selecting) "${ticked.size} SELECTED" else "SAVE STATES",
+                                color = PocketTheme.colors.PhosphorBright,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "CLOSE",
+                            color = PocketTheme.colors.Phosphor,
+                            fontFamily = PocketTheme.fontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(PocketTheme.colors.DarkPanel, RoundedCornerShape(4.dp))
+                                .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                                .remembersFocus("close")
+                                .rowItem(header)
+                                .phosphorClickable(onClick = onClose)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (shown.isEmpty()) {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (bookmarks.isEmpty()) "No save states yet.\nSave from the SAVES menu while playing."
+                                else "No save states match \"${find.needle}\".",
+                                color = PocketTheme.colors.PhosphorDim,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 11.sp
+                            )
+                        }
+                    } else {
+                        // Save ids are read back from storage: a repeat mustn't crash the list.
+                        val rowKeys = rememberUniqueKeys(shown, what = "save state") { it.id }
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        ) {
+                            items(shown.size, key = { rowKeys[it] }) { index ->
+                                val bookmark = shown[index]
+                                val isSelected = selection.isChosen(bookmark)
+                                Box(
                                     modifier = Modifier
-                                        .width(100.dp)
-                                        .aspectRatio(280f / 192f)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    if (bookmark.id == lastSessionId) {
-                                        Text(
-                                            "AUTOSAVE SESSION",
-                                            color = PocketTheme.colors.Amber,
-                                            fontFamily = PocketTheme.fontFamily,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            if (isSelected) PocketTheme.colors.ActiveFill else PocketTheme.colors.DarkPanelDeep
                                         )
-                                    }
-                                    Text(
-                                        bookmarkTimeLabel(bookmark),
-                                        color = if (isSelected) PocketTheme.colors.PhosphorBright
-                                        else PocketTheme.colors.Phosphor,
-                                        fontFamily = PocketTheme.fontFamily,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1
-                                    )
-                                    // The game that was running; the drives below
-                                    // can hold another game's disk swapped in.
-                                    if (bookmark.bootDisk != null) {
-                                        Text(
-                                            bookmark.gameDisplayName,
-                                            color = PocketTheme.colors.PhosphorMuted,
-                                            fontFamily = PocketTheme.fontFamily,
-                                            fontSize = 10.sp,
-                                            maxLines = 1,
-                                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                        .border(
+                                            1.dp,
+                                            if (isSelected) PocketTheme.colors.Phosphor else PocketTheme.colors.Border,
+                                            RoundedCornerShape(6.dp)
                                         )
-                                        if (bookmark.noDisksInDrives) {
+                                        .remembersFocus("save ${rowKeys[index]}")
+                                // A controller opens the screen on the newest save, not on FIND (HoldsFocus).
+                                .then(if (index == 0) Modifier.screenEntry() else Modifier)
+                                        .phosphorClickable(
+                                            onLongClick = { selection = selection.hold(bookmark) },
+                                            onLongClickLabel = if (selecting && isSelected) "Untick" else "Tick"
+                                        ) {
+                                            selection = selection.tap(bookmark)
+                                            // A controller, having picked one save: on to RESUME (▲ comes back here).
+                                            if (inputMode == InputMode.Keyboard && selection.picked(shown) == bookmark) bar.focusFirst()
+                                        }
+                                        .padding(10.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (selecting) {
+                                            SelectTick(ticked = isSelected)
+                                            Spacer(Modifier.width(10.dp))
+                                        }
+                                        BookmarkThumbnail(
+                                            thumbnailPath = bookmark.thumbnailPath,
+                                            modifier = Modifier
+                                                .width(100.dp)
+                                                .aspectRatio(280f / 192f)
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            if (bookmark.id == lastSessionId) {
+                                                Text(
+                                                    "AUTOSAVE SESSION",
+                                                    color = PocketTheme.colors.Amber,
+                                                    fontFamily = PocketTheme.fontFamily,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            }
                                             Text(
-                                                "Nothing in the drives",
-                                                color = PocketTheme.colors.PhosphorDim,
+                                                bookmarkTimeLabel(bookmark),
+                                                color = if (isSelected) PocketTheme.colors.PhosphorBright
+                                                else PocketTheme.colors.Phosphor,
                                                 fontFamily = PocketTheme.fontFamily,
-                                                fontSize = 9.sp,
-                                                maxLines = 2
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1
                                             )
+                                            // The game that was running; the drives below
+                                            // can hold another game's disk swapped in.
+                                            if (bookmark.bootDisk != null) {
+                                                Text(
+                                                    bookmark.gameDisplayName,
+                                                    color = PocketTheme.colors.PhosphorMuted,
+                                                    fontFamily = PocketTheme.fontFamily,
+                                                    fontSize = 10.sp,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                                                )
+                                                if (bookmark.noDisksInDrives) {
+                                                    Text(
+                                                        "Nothing in the drives",
+                                                        color = PocketTheme.colors.PhosphorDim,
+                                                        fontFamily = PocketTheme.fontFamily,
+                                                        fontSize = 9.sp,
+                                                        maxLines = 2
+                                                    )
+                                                }
+                                            }
+                                            SavedDriveLines(bookmark, slots, fontSize = 9.sp)
                                         }
                                     }
-                                    SavedDriveLines(bookmark, slots, fontSize = 9.sp)
                                 }
                             }
                         }
                     }
+
                 }
             }
 
@@ -248,12 +287,18 @@ fun BookmarksOverlay(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp),
+                    .height(38.dp)
+                    .focusRow(bar)
+                    .onKeyEvent { event ->
+                        // ▲ from the buttons: back to the save the controller was on, not whichever sits nearest.
+                        event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp &&
+                            (list.restore() || listEntry.requestFocus())
+                    },
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (selecting) {
                     Box(Modifier.weight(1f)) {
-                        BookmarkAction("PICK…", shown.isNotEmpty(), { pickMenuOpen = true }, Modifier.fillMaxWidth())
+                        BookmarkAction("PICK…", shown.isNotEmpty(), { pickMenuOpen = true }, Modifier.fillMaxWidth(), row = bar)
                         SaveStatePickMenu(
                             expanded = pickMenuOpen,
                             onPick = { rule ->
@@ -269,16 +314,17 @@ fun BookmarksOverlay(
                         if (selection.allTicked(shown)) "NONE" else "ALL",
                         SaveStateSelection.everySave(shown).isNotEmpty(),
                         { selection = selection.allOrNone(shown) },
-                        Modifier.weight(1f)
+                        Modifier.weight(1f),
+                        row = bar
                     )
                     BookmarkAction("DELETE (${ticked.size})", ticked.isNotEmpty(), {
                         confirmingBulk = true
-                    }, Modifier.weight(1f))
-                    BookmarkAction("DONE", true, { endSelect() }, Modifier.weight(1f))
+                    }, Modifier.weight(1f), row = bar)
+                    BookmarkAction("DONE", true, { endSelect() }, Modifier.weight(1f), row = bar)
                 } else {
                     BookmarkAction("RESUME", selectedBookmark != null, {
                         selectedBookmark?.let { onLaunch(it) }
-                    }, Modifier.weight(1f))
+                    }, Modifier.weight(1f), row = bar)
                     BookmarkAction(
                         "EXPORT FILES",
                         selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark),
@@ -287,15 +333,16 @@ fun BookmarksOverlay(
                         Modifier.weight(1f).hintTarget(
                             HintTarget.SAVES_EXPORT,
                             enabled = selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark)
-                        )
+                        ),
+                        row = bar
                     )
                     BookmarkAction("DELETE", selectedBookmark != null, {
                         pendingDelete = selectedBookmark
-                    }, Modifier.weight(1f))
+                    }, Modifier.weight(1f), row = bar)
                     // Its hint only once there are enough saves to want tidying.
                     BookmarkAction("SELECT", shown.isNotEmpty(), {
                         selection = SaveStateSelection.SELECTING
-                    }, Modifier.weight(1f).hintTarget(HintTarget.SAVES_SELECT, enabled = bookmarks.size > SELECT_HINT_SAVES))
+                    }, Modifier.weight(1f).hintTarget(HintTarget.SAVES_SELECT, enabled = bookmarks.size > SELECT_HINT_SAVES), row = bar)
                 }
             }
         }
@@ -404,10 +451,13 @@ private fun BookmarkAction(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The row of buttons it's in, for a controller's ◀ ▶. */
+    row: FocusRow
 ) {
     Box(
         modifier = modifier
+            .rowItem(row)
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
             .background(
