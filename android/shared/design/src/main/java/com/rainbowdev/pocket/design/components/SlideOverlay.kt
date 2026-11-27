@@ -22,20 +22,38 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 
+/**
+ * A screen over the game (the library, SAVE STATES, ROM SETUP…), sliding
+ * down from the top while [visible]; it takes a controller's focus and keeps
+ * it ([HoldsFocus]).
+ */
 @Composable
 fun SlideOverlay(
     visible: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    SlideIn(visible, modifier) { HoldsFocus(content) }
+}
+
+/**
+ * Something that slides down from the top while [visible] but is part of
+ * the game screen, not a screen over it (the Full keyboard): it never takes
+ * a controller's focus, which stays with the game and the bottom bar.
+ */
+@Composable
+fun SlideIn(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable AnimatedVisibilityScope.() -> Unit
+) {
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(initialOffsetY = { -it }),
         exit = slideOutVertically(targetOffsetY = { -it }),
-        modifier = modifier
-    ) {
-        HoldsFocus(content)
-    }
+        modifier = modifier,
+        content = content
+    )
 }
 
 @Composable

@@ -39,6 +39,7 @@ import com.rainbowdev.pocket.controls.CustomProfilesUiState
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.PictureShape
+import com.rainbowdev.pocket.design.components.SlideIn
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -368,7 +369,8 @@ private fun FullKeyboard(
 ) {
     val keys = emulator.keyInput
     var opacityPercent by rememberSaveable { mutableStateOf(inputStore.fullKeyboardOpacityPercent) }
-    SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
+    // Part of the game screen, not a screen over it: it leaves a controller's focus alone (SlideIn).
+    SlideIn(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
             fronts = emuState.keyFronts,
