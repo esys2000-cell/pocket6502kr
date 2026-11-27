@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LinkText
 import com.rainbowdev.pocket.design.components.landing
 import com.rainbowdev.pocket.design.components.LocalFocusNet
 import androidx.compose.ui.focus.FocusRequester
@@ -235,13 +236,8 @@ fun GamePage(
     }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "< ALL TITLES",
-                color = PocketTheme.colors.Phosphor,
-                fontFamily = PocketTheme.fontFamily,
-                fontSize = 12.sp,
-                modifier = Modifier.rowItem(topBar).phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
-            )
+            LinkText("< ALL TITLES", color = PocketTheme.colors.Phosphor, fontSize = 12.sp,
+                modifier = Modifier.rowItem(topBar), onClick = onBack)
             Spacer(Modifier.weight(1f))
             SmallButton("RENAME", modifier = Modifier.rowItem(topBar)) { dialog = PageDialog.Rename }
             Spacer(Modifier.width(6.dp))

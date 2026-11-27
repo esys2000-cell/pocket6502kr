@@ -13,10 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LinkText
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rainbowdev.pocket.design.LocalAppConfig
@@ -156,27 +156,23 @@ fun AboutOverlay(onClose: () -> Unit) {
                     fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(
+                LinkText(
                     "github.com/rspeer/wordfreq \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = PocketTheme.fontFamily,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.phosphorClickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rspeer/wordfreq")))
-                    }
-                )
+                    underlined = true
+                ) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rspeer/wordfreq")))
+                }
                 Spacer(Modifier.height(6.dp))
-                Text(
+                LinkText(
                     "creativecommons.org/licenses/by-sa/4.0 \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = PocketTheme.fontFamily,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.phosphorClickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by-sa/4.0/")))
-                    }
-                )
+                    underlined = true
+                ) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by-sa/4.0/")))
+                }
                 Spacer(Modifier.height(20.dp))
                 Text(
                     "SOURCE CODE",
@@ -193,16 +189,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     fontFamily = PocketTheme.fontFamily
                 )
                 Spacer(Modifier.height(6.dp))
-                Text(
+                LinkText(
                     "${config.about.sourceUrl.removePrefix("https://")} \u2197",
                     color = PocketTheme.colors.PhosphorBright,
                     fontSize = 12.sp,
-                    fontFamily = PocketTheme.fontFamily,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.phosphorClickable {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.about.sourceUrl)))
-                    }
-                )
+                    underlined = true
+                ) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(config.about.sourceUrl)))
+                }
                 Spacer(Modifier.height(24.dp))
                 Text(
                     "TRADEMARK NOTICE",
