@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode as ComposeInputMode
@@ -67,7 +68,23 @@ enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
 /** The toolbar's menus: at most one is open. */
-private enum class ToolbarMenu { SYS, SAVES, INPUT, VIEW, HELP }
+internal enum class ToolbarMenu { SYS, SAVES, INPUT, VIEW, HELP }
+
+/**
+ * The bar's buttons as a controller walks them with ◀ ▶ while a menu is
+ * open, in the bar's order: each opens its [menu]; LIBRARY, which has none,
+ * just takes the focus, and the next step opens the next menu again.
+ */
+internal enum class BarStop(val menu: ToolbarMenu?) {
+    SYS(ToolbarMenu.SYS), SAVES(ToolbarMenu.SAVES), LIBRARY(null), INPUT(ToolbarMenu.INPUT), VIEW(ToolbarMenu.VIEW), HELP(ToolbarMenu.HELP);
+
+    /** The button beside it that way; null at either end (the walk stops there). */
+    fun step(right: Boolean): BarStop? = entries.getOrNull(ordinal + if (right) 1 else -1)
+
+    companion object {
+        fun of(menu: ToolbarMenu): BarStop = entries.first { it.menu == menu }
+    }
+}
 
 @Composable
 fun EmulatorToolbar(
@@ -117,6 +134,9 @@ fun EmulatorToolbar(
     // A controller's START + SELECT: the bar itself has the focus, the game paused, until B,
     // a choice or a touch (CONTROLLER_MENUS_DESIGN.md decision 10).
     var barFocused by remember { mutableStateOf(false) }
+    // A controller walking the bar with ◀ ▶ from an open menu (BarStop): the button it's on, while it
+    // walks. On LIBRARY no menu is open, but the walk goes on: the next step opens the next menu.
+    var walkingAt by remember { mutableStateOf<BarStop?>(null) }
     val menuButtons = remember { ToolbarMenu.entries.associateWith { FocusRequester() } }
     val libraryButton = remember { FocusRequester() }
     val keyboardButton = remember { FocusRequester() }
@@ -134,25 +154,36 @@ fun EmulatorToolbar(
     fun closeMenus() {
         openMenu = null
         barFocused = false
+        walkingAt = null
     }
 
     /** B or a tap outside closed [menu]: on the bar, the focus goes back to its button. */
     fun dismissed(menu: ToolbarMenu) {
         openMenu = null
+        walkingAt = null
         if (barFocused) menuButtons.getValue(menu).requestFocus()
     }
 
-    /** ◀ ▶ in an open menu that none of its items took (a slider does): the next menu along the bar opens. */
-    fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean {
+    fun focusOf(stop: BarStop) = stop.menu?.let(menuButtons::getValue) ?: libraryButton
+
+    /** ◀ ▶ from [from] while walking: the frame moves to the button beside, whose menu opens. */
+    fun walk(event: KeyEvent, from: BarStop): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
-        val step = when (event.key) {
-            Key.DirectionLeft -> -1
-            Key.DirectionRight -> 1
+        val right = when (event.key) {
+            Key.DirectionLeft -> false
+            Key.DirectionRight -> true
             else -> return false
         }
-        open(ToolbarMenu.entries[(from.ordinal + step).mod(ToolbarMenu.entries.size)])
+        val to = from.step(right) ?: return true
+        walkingAt = to
+        focusOf(to).requestFocus()
+        val menu = to.menu
+        if (menu != null) open(menu) else openMenu = null
         return true
     }
+
+    /** ◀ ▶ in an open menu that none of its items took (a slider does): the walk along the bar. */
+    fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean = walk(event, BarStop.of(from))
 
     // Only a new START + SELECT focuses the bar, not the count the toolbar was first drawn with.
     var menusOpened by remember { mutableIntStateOf(menusWanted) }
@@ -181,6 +212,8 @@ fun EmulatorToolbar(
     }
     // B on the bar, no menu open: back to the game.
     BackHandler(enabled = barFocused && openMenu == null) { barFocused = false }
+    // B on LIBRARY while walking: the walk ends, on the bar.
+    BackHandler(enabled = walkingAt != null && openMenu == null) { walkingAt = null }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
@@ -203,6 +236,11 @@ fun EmulatorToolbar(
             .fillMaxWidth()
             .height(toolbarHeight)
             .background(PocketTheme.colors.PanelRaised)
+            // Walking from a menu and on LIBRARY (no menu open): ◀ ▶ go on with the walk.
+            .onPreviewKeyEvent { event ->
+                val at = walkingAt
+                at != null && openMenu == null && walk(event, at)
+            }
             // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
             .focusProperties { onExit = { if (barFocused) cancelFocusChange() } }
             .focusGroup()
