@@ -316,6 +316,8 @@ fun EmulatorToolbar(
                         shaderSettingPercents = emuState.shader.settingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
                         viewportAdjustable = !keysOverPicture,
+                        magnifierOn = emuState.magnifier.on,
+                        onToggleMagnifier = actions.view.onToggleMagnifier,
                         onPageChange = { viewMenuPage = it },
                         onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
                         onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
@@ -808,6 +810,8 @@ private fun ViewMenuContent(
     gameViewportUnlocked: Boolean,
     /** False in Full mode, which always shows the largest picture. */
     viewportAdjustable: Boolean,
+    magnifierOn: Boolean,
+    onToggleMagnifier: () -> Unit,
     onPageChange: (ViewMenuPage) -> Unit,
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
@@ -829,6 +833,8 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
+            // A toggle: the menu stays open, so the lens is seen coming and going behind it.
+            CommandMenuItem(label = "MAGNIFIER", value = if (magnifierOn) "ON" else "OFF") { onToggleMagnifier() }
             videoMode?.let { mode ->
                 CommandMenuItem(
                     label = "VIDEO",

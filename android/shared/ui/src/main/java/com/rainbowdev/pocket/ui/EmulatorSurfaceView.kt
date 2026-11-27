@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Handler
 import android.os.HandlerThread
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.roundToInt
 
 /** The shader the renderer draws with, and its settings' uniform values. */
 internal class ActiveShader(val id: String, val values: FloatArray) {
@@ -65,6 +68,11 @@ class EmulatorSurfaceState(internal val frames: FrameSource, internal val startF
         if (previous.id == id && previous.values.contentEquals(values)) return
         shader.set(ActiveShader(id, values.copyOf()))
         surfaceDirty.set(true)
+    }
+    /** VIEW → MAGNIFIER's lens over the game picture; null: none. */
+    internal val lens = AtomicReference<LensLook?>(null)
+    internal fun setLens(look: LensLook?) {
+        if (lens.getAndSet(look) != look) surfaceDirty.set(true)
     }
     /** The old splash is left to the garbage collector: the render thread may be drawing it. */
     fun setSplash(bitmap: Bitmap?) {
@@ -162,6 +170,10 @@ private class VsyncRenderer(
 
     private val choreographer = Choreographer.getInstance()
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    /** The lens's picture: sharp pixels, no smoothing (MAGNIFIER_DESIGN.md MG-f). */
+    private val lensPaint = Paint()
+    private val lensBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val lensClip = Path()
     // One Bitmap reused for every frame; native code copies pixels straight into it.
     private var frameBitmap: Bitmap? = null
     // False until frameBitmap holds a picture for the current game session.
@@ -251,6 +263,7 @@ private class VsyncRenderer(
             val dst = picture?.let { placement(it, gameMode, surfaceWidth, surfaceHeight) }
             val upload = newFrame || picture !== uploadedBitmap
             val active = if (gameMode) state.shader.get() else ActiveShader.OFF
+            val lens = if (gameMode) state.lens.get() else null
             val shown = renderer.draw(
                 picture, upload,
                 shaderId = active.id,
@@ -260,7 +273,8 @@ private class VsyncRenderer(
                 left = dst?.left?.toInt() ?: 0,
                 top = dst?.top?.toInt() ?: 0,
                 width = dst?.width()?.toInt() ?: 0,
-                height = dst?.height()?.toInt() ?: 0
+                height = dst?.height()?.toInt() ?: 0,
+                lens = lens
             )
             uploadedBitmap = picture
             lastDrewGame = gameMode
@@ -278,6 +292,7 @@ private class VsyncRenderer(
             if (bmp != null && !bmp.isRecycled) {
                 val dst = placement(bmp, gameMode, canvas.width, canvas.height)
                 canvas.drawBitmap(bmp, null, dst, paint)
+                if (gameMode) state.lens.get()?.let { drawLens(canvas, bmp, dst, it) }
             }
         } finally {
             surface.unlockCanvasAndPost(canvas)
@@ -294,6 +309,29 @@ private class VsyncRenderer(
     private fun placement(bitmap: Bitmap, gameMode: Boolean, width: Int, height: Int): RectF =
         if (gameMode) picturePlacement(state.pictureShape, bitmap.width, bitmap.height, width.toFloat(), height.toFloat()).let { RectF(it.left, it.top, it.left + it.width, it.top + it.height) }
         else coverCenter(bitmap.width.toFloat() / bitmap.height, width, height)
+
+    /** Without OpenGL: [look]'s lens over [bitmap], drawn at [picture], as the OpenGL lens is (shader_lens.glsl). */
+    private fun drawLens(canvas: Canvas, bitmap: Bitmap, picture: RectF, look: LensLook) {
+        val geometry = look.on(Placement(picture.left, picture.top, picture.width(), picture.height()))
+        val box = geometry.lens.let { RectF(it.left, it.top, it.left + it.width, it.top + it.height) }
+        val strip = geometry.strip
+        val source = Rect(
+            (strip.left * bitmap.width).roundToInt(),
+            (strip.top * bitmap.height).roundToInt(),
+            ((strip.left + strip.width) * bitmap.width).roundToInt(),
+            ((strip.top + strip.height) * bitmap.height).roundToInt()
+        )
+        lensClip.rewind()
+        lensClip.addRoundRect(box, look.cornerPx, look.cornerPx, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(lensClip)
+        canvas.drawBitmap(bitmap, source, box, lensPaint)
+        canvas.restore()
+        lensBorderPaint.color = look.borderArgb
+        lensBorderPaint.strokeWidth = look.borderPx
+        val inset = look.borderPx / 2
+        canvas.drawRoundRect(box.left + inset, box.top + inset, box.right - inset, box.bottom - inset, look.cornerPx, look.cornerPx, lensBorderPaint)
+    }
 
     /** Copies the latest emulated frame into [frameBitmap]. Returns true if it changed. */
     private fun fetchFrame(): Boolean {
