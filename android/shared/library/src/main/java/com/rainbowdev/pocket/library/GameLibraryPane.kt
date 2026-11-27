@@ -228,7 +228,6 @@ fun GameLibraryPane(
         ) else Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
             val ready = library.status == GameLibrary.Status.READY
-            val listAt = if (ready) 2 else 0
             if (ready) {
                 FindBar(
                     find = find,
@@ -236,7 +235,8 @@ fun GameLibraryPane(
                     placeholder = "SEARCH TITLES",
                     shown = shown.size,
                     total = library.games.size,
-                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).remembersFocus("find").rowItem(topBar, 0)
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).remembersFocus("find"),
+                    row = topBar
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
@@ -249,14 +249,14 @@ fun GameLibraryPane(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
-                SmallButton("REFRESH", modifier = Modifier.remembersFocus("refresh").rowItem(topBar, 1)) { library.build() }
+                SmallButton("REFRESH", modifier = Modifier.remembersFocus("refresh").rowItem(topBar)) { library.build() }
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.remembersFocus("list").rowItem(topBar, listAt), onClick = actions.onShowList)
+            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.remembersFocus("list").rowItem(topBar), onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
-            CloseButton(modifier = Modifier.remembersFocus("close").rowItem(topBar, listAt + 1), onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.remembersFocus("close").rowItem(topBar), onClick = actions.onDismiss)
         }
         Spacer(Modifier.height(6.dp))
 

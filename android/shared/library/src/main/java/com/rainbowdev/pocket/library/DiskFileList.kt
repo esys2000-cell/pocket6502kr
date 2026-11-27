@@ -143,11 +143,11 @@ internal fun DiskFileListPane(
             // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
             val showGrid = onShowGrid?.takeIf { !downloading }
             if (showGrid != null) {
-                SmallButton("▦ GRID", modifier = Modifier.rowItem(topBar, 0), onClick = showGrid)
+                SmallButton("▦ GRID", modifier = Modifier.rowItem(topBar), onClick = showGrid)
                 Spacer(modifier = Modifier.width(6.dp))
             }
             if (!downloading) {
-                CloseButton(modifier = Modifier.rowItem(topBar, if (showGrid != null) 1 else 0), onClick = onDismiss)
+                CloseButton(modifier = Modifier.rowItem(topBar), onClick = onDismiss)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

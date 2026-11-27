@@ -206,7 +206,6 @@ fun GamePage(
     // actions, a disk's) light up from the row with ◀ ▶ (FocusRow).
     val topBar = remember { FocusRow() }
     val actionRow = remember { FocusRow() }
-    val firstAction = remember { FocusRequester() }
     // ▲ ▼ among a release's disk rows keep to the same button (DiskRowMoves): each button's focus, by
     // its row's key and what it is. As in the grid, a row not on screen is scrolled to, then focused.
     val listState = rememberLazyListState()
@@ -225,7 +224,7 @@ fun GamePage(
     LaunchedEffect(Unit) {
         if (inputMode == InputMode.Keyboard) {
             withFrameNanos { }
-            firstAction.requestFocus()
+            actionRow.focusFirst()
         }
     }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
@@ -235,12 +234,12 @@ fun GamePage(
                 color = PocketTheme.colors.Phosphor,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp,
-                modifier = Modifier.rowItem(topBar, 0).phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
+                modifier = Modifier.rowItem(topBar).phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
             )
             Spacer(Modifier.weight(1f))
-            SmallButton("RENAME", modifier = Modifier.rowItem(topBar, 1)) { dialog = PageDialog.Rename }
+            SmallButton("RENAME", modifier = Modifier.rowItem(topBar)) { dialog = PageDialog.Rename }
             Spacer(Modifier.width(6.dp))
-            CloseButton(modifier = Modifier.rowItem(topBar, 2), onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.rowItem(topBar), onClick = actions.onDismiss)
         }
 
         LazyColumn(
@@ -322,18 +321,11 @@ fun GamePage(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.focusRow(actionRow).padding(top = 4.dp)) {
-                        // Numbered among the actions shown; the first is where the page opens.
-                        var action = 0
-                        fun nextAction(): Modifier {
-                            val at = action++
-                            val item = Modifier.rowItem(actionRow, at)
-                            return if (at == 0) item.focusRequester(firstAction) else item
-                        }
                         if (bootRow != null && bootTarget != null) {
                             // A guess, or a disk BOOT never starts (one moved onto the card):
                             // BOOT asks once, listing every disk, and remembers the pick.
                             Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
-                                Cta("▶ BOOT", filled = true, nextAction()) {
+                                Cta("▶ BOOT", filled = true, Modifier.rowItem(actionRow)) {
                                     when {
                                         game.bootAsks -> dialog = PageDialog.ChooseDisk(remember = true)
                                         bootPrograms.isNotEmpty() -> dialog = PageDialog.ChooseProgram
@@ -343,15 +335,15 @@ fun GamePage(
                             }
                             // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
                             if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
-                                Cta("▶ START A PROGRAM", filled = false, nextAction()) { dialog = PageDialog.StartProgram }
+                                Cta("▶ START A PROGRAM", filled = false, Modifier.rowItem(actionRow)) { dialog = PageDialog.StartProgram }
                             }
                         } else {
-                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true, nextAction()) { dialog = PageDialog.ChooseDisk() }
+                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true, Modifier.rowItem(actionRow)) { dialog = PageDialog.ChooseDisk() }
                         }
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
-                            Cta("★ LOAD SAVE", filled = false, nextAction()) { actions.onShowSaves(game) }
+                            Cta("★ LOAD SAVE", filled = false, Modifier.rowItem(actionRow)) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS", filled = false, nextAction()) { actions.onEditPrograms(game) }
+                        Cta("PROGRAMS", filled = false, Modifier.rowItem(actionRow)) { actions.onEditPrograms(game) }
                     }
                     // What ▶ BOOT starts it on, under BOOT: the card only matters to BOOT.
                     StartsOnLine(starts) { dialog = PageDialog.StartsOn }
@@ -602,7 +594,7 @@ private fun DiskRow(
     // row (onStep), and into the rows from elsewhere on a row's first button.
     val row = remember { FocusRow() }
     fun Modifier.diskButton(button: DiskButton) =
-        rowItem(row, buttons.indexOf(button))
+        rowItem(row)
             .focusRequester(focusOf(button))
             .onKeyEvent { event ->
                 event.type == KeyEventType.KeyDown && when (event.key) {

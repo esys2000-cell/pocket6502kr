@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -67,17 +73,22 @@ fun RowScope.FindBar(
     total: Int,
     /** For the closed FIND button (e.g. a hint tag). */
     findModifier: Modifier = Modifier,
+    /** The top bar's row of buttons for a controller, when it has one: FIND, or the box and CLEAR, are in it. */
+    row: FocusRow? = null,
     closedContent: @Composable RowScope.() -> Unit
 ) {
-    val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
+    val inRow = if (row != null) Modifier.rowItem(row) else Modifier
+    // CLEAR closes the box, and the button a controller was on goes with it: FIND, in its place, takes the focus.
+    val findButton = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    var wasOpen by remember { mutableStateOf(find.open) }
     LaunchedEffect(find.open) {
-        if (find.open) {
+        if (wasOpen && !find.open && inputMode == InputMode.Keyboard) {
             withFrameNanos { }
-            focusRequester.requestFocus()
-            keyboard?.show()
+            findButton.requestFocus()
         }
+        wasOpen = find.open
     }
     Row(
         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -86,49 +97,47 @@ fun RowScope.FindBar(
         if (!find.open) {
             closedContent()
             Spacer(Modifier.weight(1f))
-            FindButton("FIND", findModifier) { onChange(find.opened()) }
+            FindButton("FIND", findModifier.then(inRow).focusRequester(findButton)) { onChange(find.opened()) }
             return@Row
         }
-        BasicTextField(
-            value = find.query,
-            onValueChange = { onChange(find.typed(it)) },
-            singleLine = true,
-            textStyle = TextStyle(
-                color = PocketTheme.colors.PhosphorBright,
-                fontFamily = PocketTheme.fontFamily,
-                fontSize = 12.sp
-            ),
-            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {
-                keyboard?.hide()
-                focus.clearFocus()
-            }),
-            modifier = Modifier
-                .weight(1f)
-                .height(FIND_BUTTON_HEIGHT)
-                .clip(RoundedCornerShape(5.dp))
-                .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(5.dp))
-                .background(PocketTheme.colors.EditorBg)
-                .focusRequester(focusRequester),
-            decorationBox = { inner ->
-                Box(
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (find.query.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            color = PocketTheme.colors.PhosphorDim,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontSize = 11.sp,
-                            maxLines = 1
-                        )
+        // Opened to type in: typing starts at once; a controller passes over it like a button after.
+        TypingBox(modifier = inRow.weight(1f).height(FIND_BUTTON_HEIGHT), typeAtOnce = true) { fieldModifier, done ->
+            BasicTextField(
+                value = find.query,
+                onValueChange = { onChange(find.typed(it)) },
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = PocketTheme.colors.PhosphorBright,
+                    fontFamily = PocketTheme.fontFamily,
+                    fontSize = 12.sp
+                ),
+                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { done() }),
+                modifier = fieldModifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(5.dp))
+                    .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(5.dp))
+                    .background(PocketTheme.colors.EditorBg),
+                decorationBox = { inner ->
+                    Box(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (find.query.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                color = PocketTheme.colors.PhosphorDim,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 11.sp,
+                                maxLines = 1
+                            )
+                        }
+                        inner()
                     }
-                    inner()
                 }
-            }
-        )
+            )
+        }
         if (find.filtering) {
             Spacer(Modifier.width(6.dp))
             Text(
@@ -141,7 +150,7 @@ fun RowScope.FindBar(
             )
         }
         Spacer(Modifier.width(6.dp))
-        FindButton("CLEAR") {
+        FindButton("CLEAR", inRow) {
             keyboard?.hide()
             onChange(find.cleared())
         }

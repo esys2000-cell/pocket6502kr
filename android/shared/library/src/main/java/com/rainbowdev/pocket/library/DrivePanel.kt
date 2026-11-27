@@ -173,14 +173,12 @@ fun DriveStatusRow(
     onEject: () -> Unit
 ) {
     // A controller: ▲ ▼ land on the drive (in grid view, where tapping it does nothing, on its first
-    // button), its 🔒 and ⏏ only from it with ◀ ▶ (FocusRow). Numbered among those shown.
+    // button), its 🔒 and ⏏ only from it with ◀ ▶ (FocusRow).
     val buttons = remember { FocusRow() }
-    val padlockAt = if (onTap != null) 1 else 0
-    val ejectAt = padlockAt + if (onWriteProtect != null) 1 else 0
     Row(
         modifier = Modifier
             .focusRow(buttons)
-            .then(if (onTap != null) Modifier.remembersFocus("$label drive").rowItem(buttons, 0) else Modifier)
+            .then(if (onTap != null) Modifier.remembersFocus("$label drive").rowItem(buttons) else Modifier)
             .fillMaxWidth()
             .height(44.dp)
             .clip(RoundedCornerShape(6.dp))
@@ -224,7 +222,7 @@ fun DriveStatusRow(
                             RoundedCornerShape(4.dp)
                         )
                         .remembersFocus("$label padlock")
-                        .rowItem(buttons, padlockAt)
+                        .rowItem(buttons)
                         .phosphorClickable(onClick = { onWriteProtect(!writeProtected) })
                         .hintTarget(HintTarget.DRIVE_PADLOCK, enabled = hintPadlock)
                         .semantics {
@@ -252,7 +250,7 @@ fun DriveStatusRow(
                     .clip(RoundedCornerShape(4.dp))
                     .background(PocketTheme.colors.ErrorPanelBg)
                     .remembersFocus("$label eject")
-                    .rowItem(buttons, ejectAt)
+                    .rowItem(buttons)
                     .phosphorClickable(onClick = onEject)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
