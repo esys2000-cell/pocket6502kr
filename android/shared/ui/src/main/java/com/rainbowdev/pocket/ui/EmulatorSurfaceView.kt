@@ -312,7 +312,7 @@ private class VsyncRenderer(
 
     /** Without OpenGL: [look]'s lens over [bitmap], drawn at [picture], as the OpenGL lens is (shader_lens.glsl). */
     private fun drawLens(canvas: Canvas, bitmap: Bitmap, picture: RectF, look: LensLook) {
-        val geometry = LensGeometry(Placement(picture.left, picture.top, picture.width(), picture.height()), look.zoom, look.place)
+        val geometry = look.on(Placement(picture.left, picture.top, picture.width(), picture.height()))
         val box = geometry.lens.let { RectF(it.left, it.top, it.left + it.width, it.top + it.height) }
         val strip = geometry.strip
         val source = Rect(

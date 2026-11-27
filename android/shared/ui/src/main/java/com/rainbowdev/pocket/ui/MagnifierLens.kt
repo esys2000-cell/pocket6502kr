@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -26,9 +27,9 @@ import kotlin.math.roundToInt
 private val LENS_BORDER = 2.dp
 private val LENS_CORNER = 10.dp
 
-/** The grip: a tab on the lens's edge, big enough for a fingertip. */
-private val GRIP_WIDTH = 48.dp
-private val GRIP_HEIGHT = 28.dp
+/** The grip and the handle: tabs on the lens's edge, each big enough for a fingertip. */
+private val TAB_WIDTH = 48.dp
+private val TAB_HEIGHT = 28.dp
 
 /** How the lens of [magnifier] is drawn, or null when there's none: OFF, or [shown] false (nothing running, VIEWPORT resizing). */
 @Composable
@@ -38,6 +39,7 @@ internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
     return LensLook(
         zoom = zoom,
         place = magnifier.place,
+        size = magnifier.size,
         borderArgb = PocketTheme.colors.Phosphor.toArgb(),
         borderPx = with(density) { LENS_BORDER.toPx() },
         cornerPx = with(density) { LENS_CORNER.toPx() }
@@ -45,57 +47,82 @@ internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
 }
 
 /**
- * The lens's grip (MAGNIFIER_DESIGN.md MG-d): a tab on its top edge, or on
- * its bottom edge when the lens is at the picture's top. One finger drags
- * the lens; it's the only touch the lens takes, so on a machine whose
- * picture is the mouse's touchpad, the touchpad loses this spot alone.
- * [picture] is where the frame is drawn ([picturePlacement]); [onGrab]
- * buzzes as it's taken.
+ * The lens's two tabs (MAGNIFIER_DESIGN.md MG-d, MG-j): the grip (⠿) at
+ * the left, which moves it, and the handle (⤡) at the right, which resizes
+ * it. They hang under the lens, where the hand rests, and go over it only
+ * when the lens is too low for them. They're the only touches the lens
+ * takes, so on a machine whose picture is the mouse's touchpad, the
+ * touchpad loses these two spots alone. [picture] is where the frame is
+ * drawn ([picturePlacement]); [onGrab] buzzes as either is taken.
  */
 @Composable
-internal fun LensGrip(
+internal fun LensTabs(
     picture: Placement,
     look: LensLook,
     onMove: (LensPlace) -> Unit,
+    onResize: (LensSize) -> Unit,
     onDrop: () -> Unit,
     onGrab: () -> Unit
 ) {
-    val lens = LensGeometry(picture, look.zoom, look.place).lens
+    val geometry = look.on(picture)
+    val lens = geometry.lens
     val density = LocalDensity.current
-    val gripWidth = with(density) { GRIP_WIDTH.toPx() }
-    val gripHeight = with(density) { GRIP_HEIGHT.toPx() }
-    val above = lens.top - picture.top >= gripHeight
-    val x = lens.left + lens.width - gripWidth - with(density) { LENS_CORNER.toPx() }
-    val y = if (above) lens.top - gripHeight + look.borderPx else lens.top + lens.height - look.borderPx
-    // The drag's place is followed here, event by event, not from the last recomposition.
-    val start by rememberUpdatedState(look.place)
+    val tabWidth = with(density) { TAB_WIDTH.toPx() }
+    val tabHeight = with(density) { TAB_HEIGHT.toPx() }
+    val inset = with(density) { LENS_CORNER.toPx() }
+    val below = geometry.roomBelow >= tabHeight
+    val y = if (below) lens.top + lens.height - look.borderPx else lens.top - tabHeight + look.borderPx
+    // Each drag follows its own lens, event by event, not the last recomposition's.
+    val now by rememberUpdatedState(look)
     val shownOn by rememberUpdatedState(picture)
-    val zoom by rememberUpdatedState(look.zoom)
+    val tabsBelow by rememberUpdatedState(below)
     val move by rememberUpdatedState(onMove)
+    val resize by rememberUpdatedState(onResize)
     val drop by rememberUpdatedState(onDrop)
     val grab by rememberUpdatedState(onGrab)
+    LensTab("⠿", x = lens.left + inset, y = y, below = below) {
+        var place = now.place
+        detectDragGestures(
+            onDragStart = { place = now.place; grab() },
+            onDragEnd = { drop() },
+            onDragCancel = { drop() }
+        ) { change, amount ->
+            change.consume()
+            place = now.copy(place = place).on(shownOn).movedBy(amount.x, amount.y)
+            move(place)
+        }
+    }
+    LensTab("⤡", x = lens.left + lens.width - tabWidth - inset, y = y, below = below) {
+        var size = now.size
+        // Which way is "away" is fixed as the drag starts: the tabs may flip over the lens as it grows.
+        var awayIsDown = tabsBelow
+        detectDragGestures(
+            onDragStart = { size = now.size; awayIsDown = tabsBelow; grab() },
+            onDragEnd = { drop() },
+            onDragCancel = { drop() }
+        ) { change, amount ->
+            change.consume()
+            // Away from the lens makes it taller: down when the tabs hung under it, up when over it.
+            size = now.copy(size = size).on(shownOn).resizedBy(amount.x, if (awayIsDown) amount.y else -amount.y)
+            resize(size)
+        }
+    }
+}
+
+/** One of the lens's tabs, showing [symbol], at ([x], [y]) on the picture; rounded on the side away from the lens. */
+@Composable
+private fun LensTab(symbol: String, x: Float, y: Float, below: Boolean, drag: suspend PointerInputScope.() -> Unit) {
     val colors = PocketTheme.colors
-    val shape = if (above) RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp) else RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp)
+    val shape = if (below) RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     Box(
         modifier = Modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(GRIP_WIDTH, GRIP_HEIGHT)
+            .size(TAB_WIDTH, TAB_HEIGHT)
             .background(colors.Phosphor, shape)
             .border(1.dp, colors.PhosphorBright, shape)
-            .pointerInput(Unit) {
-                var place = start
-                detectDragGestures(
-                    onDragStart = { place = start; grab() },
-                    onDragEnd = { drop() },
-                    onDragCancel = { drop() }
-                ) { change, amount ->
-                    change.consume()
-                    place = LensGeometry(shownOn, zoom, place).movedBy(amount.x, amount.y)
-                    move(place)
-                }
-            },
+            .pointerInput(Unit, drag),
         contentAlignment = Alignment.Center
     ) {
-        Text("⠿", color = colors.Panel, fontSize = 18.sp)
+        Text(symbol, color = colors.Panel, fontSize = 18.sp)
     }
 }

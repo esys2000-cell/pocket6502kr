@@ -16,6 +16,7 @@ import com.rainbowdev.pocket.core.settings.save
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
  * | Magnifier zoom | input_system | magnifier_zoom | OFF (no key); a [LensZoom] name |
  * | Lens place | input_system | lens_across, lens_down | 0.5, 0.5 (the middle) |
+ * | Lens size | input_system | lens_width, lens_height | 0.6, 0.25 (of the picture) |
  */
 class AppViewStore(context: Context) : ShaderStore, ViewportStore, MagnifierStore {
     private val input = SettingsFiles.open(context, SettingsFiles.INPUT)
@@ -52,6 +53,10 @@ class AppViewStore(context: Context) : ShaderStore, ViewportStore, MagnifierStor
         get() = LensPlace.within(input.getFloat(LENS_ACROSS, LensPlace.MIDDLE.across), input.getFloat(LENS_DOWN, LensPlace.MIDDLE.down))
         set(value) = input.save { putFloat(LENS_ACROSS, value.across); putFloat(LENS_DOWN, value.down) }
 
+    override var lensSize: LensSize
+        get() = LensSize.within(input.getFloat(LENS_WIDTH, LensSize.DEFAULT.width), input.getFloat(LENS_HEIGHT, LensSize.DEFAULT.height))
+        set(value) = input.save { putFloat(LENS_WIDTH, value.width); putFloat(LENS_HEIGHT, value.height) }
+
     private companion object {
         // Changing a key loses that setting unless a migration step moves it.
         const val VIDEO_SHADER = "video_shader"
@@ -60,5 +65,7 @@ class AppViewStore(context: Context) : ShaderStore, ViewportStore, MagnifierStor
         const val MAGNIFIER_ZOOM = "magnifier_zoom"
         const val LENS_ACROSS = "lens_across"
         const val LENS_DOWN = "lens_down"
+        const val LENS_WIDTH = "lens_width"
+        const val LENS_HEIGHT = "lens_height"
     }
 }

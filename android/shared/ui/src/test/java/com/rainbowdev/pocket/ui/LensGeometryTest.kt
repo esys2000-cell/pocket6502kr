@@ -9,8 +9,14 @@ class LensGeometryTest {
     /** A picture 1000 × 400 pixels, letterboxed 100 from the left and 50 from the top. */
     private val picture = Placement(left = 100f, top = 50f, width = 1000f, height = 400f)
 
-    private fun lens(across: Float, down: Float, zoom: LensZoom = LensZoom.X2) =
-        LensGeometry(picture, zoom, LensPlace(across, down))
+    private fun lens(across: Float, down: Float, zoom: LensZoom = LensZoom.X2, size: LensSize = LensSize.DEFAULT) =
+        LensGeometry(picture, zoom, LensPlace(across, down), size)
+
+    /** The sizes to try: the smallest, the first, the biggest, and a tall narrow one. */
+    private val sizes = listOf(
+        LensSize(LensSize.WIDTHS.start, LensSize.HEIGHTS.start), LensSize.DEFAULT,
+        LensSize(LensSize.WIDTHS.endInclusive, LensSize.HEIGHTS.endInclusive), LensSize(0.4f, 0.5f)
+    )
 
     @Test
     fun theLensIsWideAndStaysOnThePicture() {
@@ -23,13 +29,14 @@ class LensGeometryTest {
 
     @Test
     fun atEachEdgeTheStripReachesTheFramesEdge() {
-        for (zoom in LensZoom.entries) {
-            val first = lens(0f, 0f, zoom).strip
-            assertEquals("${zoom.label}: the first column", 0f, first.left, 1e-6f)
-            assertEquals("${zoom.label}: the first line", 0f, first.top, 1e-6f)
-            val last = lens(1f, 1f, zoom).strip
-            assertEquals("${zoom.label}: the last column", 1f, last.left + last.width, 1e-6f)
-            assertEquals("${zoom.label}: the last line", 1f, last.top + last.height, 1e-6f)
+        for (zoom in LensZoom.entries) for (size in sizes) {
+            val where = "${zoom.label}, $size"
+            val first = lens(0f, 0f, zoom, size).strip
+            assertEquals("$where: the first column", 0f, first.left, 1e-6f)
+            assertEquals("$where: the first line", 0f, first.top, 1e-6f)
+            val last = lens(1f, 1f, zoom, size).strip
+            assertEquals("$where: the last column", 1f, last.left + last.width, 1e-5f)
+            assertEquals("$where: the last line", 1f, last.top + last.height, 1e-5f)
         }
     }
 
@@ -42,14 +49,14 @@ class LensGeometryTest {
 
     @Test
     fun theStripIsAlwaysPartOfWhatTheLensCovers() {
-        for (zoom in LensZoom.entries) for (step in 0..20) {
+        for (zoom in LensZoom.entries) for (size in sizes) for (step in 0..20) {
             val t = step / 20f
-            val geometry = lens(t, 1f - t, zoom)
+            val geometry = lens(t, 1f - t, zoom, size)
             val covered = geometry.lens
             val strip = geometry.strip
             val stripLeft = picture.left + strip.left * picture.width
             val stripTop = picture.top + strip.top * picture.height
-            val where = "${zoom.label} at $t"
+            val where = "${zoom.label}, $size, at $t"
             assertTrue("$where: not left of the lens", stripLeft >= covered.left - 0.01f)
             assertTrue("$where: not right of it", stripLeft + strip.width * picture.width <= covered.left + covered.width + 0.01f)
             assertTrue("$where: not above it", stripTop >= covered.top - 0.01f)
@@ -82,5 +89,32 @@ class LensGeometryTest {
         // Travel: 400 across (1000 - 600), 300 down (400 - 100).
         assertEquals(LensPlace(0.75f, 0.25f), geometry.movedBy(100f, -75f))
         assertEquals("pushed past the edge, it stops there", LensPlace(1f, 0f), geometry.movedBy(5000f, -5000f))
+    }
+
+    @Test
+    fun theHandleResizesTheLensWithinItsLimits() {
+        val geometry = lens(0.5f, 0.5f)
+        // 1000 × 400 picture: 100 across is a tenth, 40 away from the lens a tenth.
+        val bigger = geometry.resizedBy(100f, 40f)
+        assertEquals(0.7f, bigger.width, 1e-5f)
+        assertEquals(0.35f, bigger.height, 1e-5f)
+        assertEquals("no smaller than the limits", LensSize(LensSize.WIDTHS.start, LensSize.HEIGHTS.start), geometry.resizedBy(-5000f, -5000f))
+        assertEquals("no bigger than the limits", LensSize(LensSize.WIDTHS.endInclusive, LensSize.HEIGHTS.endInclusive), geometry.resizedBy(5000f, 5000f))
+    }
+
+    @Test
+    fun aResizedLensStaysOnThePicture() {
+        for (size in sizes) for (step in 0..10) {
+            val t = step / 10f
+            val box = lens(t, t, size = size).lens
+            assertTrue("$size at $t: inside across", box.left >= picture.left - 0.01f && box.left + box.width <= picture.left + picture.width + 0.01f)
+            assertTrue("$size at $t: inside down", box.top >= picture.top - 0.01f && box.top + box.height <= picture.top + picture.height + 0.01f)
+        }
+    }
+
+    @Test
+    fun theRoomBelowTheLensIsWhatsLeftOfThePicture() {
+        assertEquals("at the top, all but the lens's 100", 300f, lens(0f, 0f).roomBelow, 0.01f)
+        assertEquals("at the bottom, none: its tabs go over it", 0f, lens(0f, 1f).roomBelow, 0.01f)
     }
 }

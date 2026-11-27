@@ -318,18 +318,19 @@ private fun GamePicture(
                 textOnScreen = emuState.machine.model.textOnScreen,
                 onHaptic = emulator.haptics::keyPressed,
                 seenAt = { at ->
-                    lens?.let { LensGeometry(drawnAt, it.zoom, it.place).seenAt(at.x, at.y) }
+                    lens?.on(drawnAt)?.seenAt(at.x, at.y)
                         ?.let { (x, y) -> Offset(x, y) } ?: at
                 }
             )
         }
-        // The grip goes over WORDS and the touchpad: it's the one touch the lens takes.
+        // The tabs go over WORDS and the touchpad: they're the only touches the lens takes.
         if (lens != null) {
-            LensGrip(
+            LensTabs(
                 picture = drawnAt,
                 look = lens,
                 onMove = emulator.magnifier::moveTo,
-                onDrop = emulator.magnifier::keepPlace,
+                onResize = emulator.magnifier::resizeTo,
+                onDrop = emulator.magnifier::keep,
                 onGrab = emulator.haptics::keyPressed
             )
         }

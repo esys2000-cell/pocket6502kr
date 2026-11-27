@@ -77,7 +77,7 @@ internal class GlFrameRenderer private constructor(
             else passThrough.draw(texture, quad, NO_VALUES, textureWidth, textureHeight, width, height)
             if (lens != null) {
                 val picture = Placement(left.toFloat(), top.toFloat(), width.toFloat(), height.toFloat())
-                lensProgram?.draw(texture, LensGeometry(picture, lens.zoom, lens.place), lens, textureWidth, textureHeight, surfaceHeight)
+                lensProgram?.draw(texture, lens.on(picture), lens, textureWidth, textureHeight, surfaceHeight)
             }
         }
         return EGL14.eglSwapBuffers(display, surface)

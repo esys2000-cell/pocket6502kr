@@ -28,12 +28,33 @@ data class LensPlace(val across: Float, val down: Float) {
     }
 }
 
+/**
+ * The lens's size, in parts of the picture's [width] and [height]: wide,
+ * for lines of text, by default. Kept as parts, so it follows the picture's
+ * size (VIEWPORT, the keyboard).
+ */
+data class LensSize(val width: Float, val height: Float) {
+    companion object {
+        /** How the lens first comes up. */
+        val DEFAULT = LensSize(0.6f, 0.25f)
+        /** Never narrower than both its tabs side by side, nor wider than the picture. */
+        val WIDTHS = 0.35f..1f
+        /** Never shorter than a line or two, nor so tall it hides most of the picture. */
+        val HEIGHTS = 0.12f..0.6f
+
+        /** [width] and [height] kept to [WIDTHS] and [HEIGHTS]. */
+        fun within(width: Float, height: Float) = LensSize(width.coerceIn(WIDTHS), height.coerceIn(HEIGHTS))
+    }
+}
+
 /** VIEW → MAGNIFIER as the screen shows it. */
 data class MagnifierUi(
     /** The lens's zoom; null while MAGNIFIER is OFF. */
     val zoom: LensZoom? = null,
     /** Where the lens is; kept while it's OFF, so it comes back there. */
-    val place: LensPlace = LensPlace.MIDDLE
+    val place: LensPlace = LensPlace.MIDDLE,
+    /** How big the lens is; kept while it's OFF too. */
+    val size: LensSize = LensSize.DEFAULT
 )
 
 /** Where VIEW → MAGNIFIER is kept between runs (the app's settings; a map in tests). */
@@ -41,12 +62,13 @@ interface MagnifierStore {
     /** The lens's zoom; null: OFF. */
     var magnifierZoom: LensZoom?
     var lensPlace: LensPlace
+    var lensSize: LensSize
 }
 
 /**
  * VIEW → MAGNIFIER: the lens over the picture (MAGNIFIER_DESIGN.md), shown
  * ([shown]) and kept ([store]). Its page picks OFF or a zoom; its grip moves
- * it.
+ * it, its handle resizes it.
  */
 class MagnifierSettingsUi(
     private val shown: ScreenPart<MagnifierUi>,
@@ -59,18 +81,25 @@ class MagnifierSettingsUi(
         store.magnifierZoom = zoom
     }
 
-    /** The grip is dragging the lens: it shows at [place] now, kept when the drag ends ([keepPlace]). */
+    /** The grip is dragging the lens: it shows at [place] now, kept when the drag ends ([keep]). */
     fun moveTo(place: LensPlace) {
         shown.update { it.copy(place = place) }
     }
 
-    /** The grip let go: where the lens is now is where it comes up next time. */
-    fun keepPlace() {
-        store.lensPlace = shown.current.place
+    /** The handle is dragging the lens's size: it shows at [size] now, kept when the drag ends ([keep]). */
+    fun resizeTo(size: LensSize) {
+        shown.update { it.copy(size = size) }
+    }
+
+    /** The grip or the handle let go: the lens comes up next time where and as big as it is now. */
+    fun keep() {
+        val now = shown.current
+        store.lensPlace = now.place
+        store.lensSize = now.size
     }
 
     companion object {
-        /** What VIEW → MAGNIFIER shows at start: the kept zoom and place. */
-        fun shown(store: MagnifierStore) = MagnifierUi(zoom = store.magnifierZoom, place = store.lensPlace)
+        /** What VIEW → MAGNIFIER shows at start: the kept zoom, place and size. */
+        fun shown(store: MagnifierStore) = MagnifierUi(zoom = store.magnifierZoom, place = store.lensPlace, size = store.lensSize)
     }
 }

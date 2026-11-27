@@ -5,8 +5,9 @@ internal data class FramePart(val left: Float, val top: Float, val width: Float,
 
 /**
  * The magnifier's lens on a picture drawn at [picture] (surface pixels, as
- * [picturePlacement] puts it), at [zoom], at [place]: where the lens is
- * drawn, what it shows, and where a touch on it looks. Plain numbers, so
+ * [picturePlacement] puts it), at [zoom], at [place], [size] big: where the
+ * lens is drawn, what it shows, where a touch on it looks, and where its
+ * grip and handle take it. Plain numbers, so
  * it's tested without a device; the render thread and the screen both use
  * it, so they agree on where the lens is.
  *
@@ -15,9 +16,14 @@ internal data class FramePart(val left: Float, val top: Float, val width: Float,
  * every edge can be magnified, and the strip always lies inside what the
  * lens covers: it only ever shows, magnified, something it's hiding.
  */
-internal class LensGeometry(private val picture: Placement, zoom: LensZoom, private val place: LensPlace) {
-    private val width = picture.width * WIDTH
-    private val height = picture.height * HEIGHT
+internal class LensGeometry(
+    private val picture: Placement,
+    zoom: LensZoom,
+    private val place: LensPlace,
+    private val size: LensSize
+) {
+    private val width = picture.width * size.width
+    private val height = picture.height * size.height
     /** How far the lens can travel across and down, in surface pixels. */
     private val travelX = picture.width - width
     private val travelY = picture.height - height
@@ -32,8 +38,8 @@ internal class LensGeometry(private val picture: Placement, zoom: LensZoom, priv
 
     /** The strip of the frame the lens shows, magnified [zoom] times. */
     val strip: FramePart = run {
-        val stripWidth = WIDTH / zoom.times
-        val stripHeight = HEIGHT / zoom.times
+        val stripWidth = size.width / zoom.times
+        val stripHeight = size.height / zoom.times
         FramePart(
             left = place.across * (1f - stripWidth),
             top = place.down * (1f - stripHeight),
@@ -64,9 +70,15 @@ internal class LensGeometry(private val picture: Placement, zoom: LensZoom, priv
         down = if (travelY > 0f) place.down + dy / travelY else place.down
     )
 
-    companion object {
-        /** The lens's size, in parts of the picture's: wide, for lines of text. */
-        const val WIDTH = 0.6f
-        const val HEIGHT = 0.25f
-    }
+    /**
+     * The lens's size once its handle has moved [dx] across and [taller]
+     * surface pixels away from the lens (negative: towards it), kept to
+     * [LensSize.WIDTHS] and [LensSize.HEIGHTS]. It keeps its [place], so it
+     * stays on the picture whatever its size.
+     */
+    fun resizedBy(dx: Float, taller: Float): LensSize =
+        LensSize.within(size.width + dx / picture.width, size.height + taller / picture.height)
+
+    /** The room under the lens, down to the picture's bottom, in surface pixels: its tabs go there when they fit. */
+    val roomBelow: Float get() = picture.top + picture.height - (lens.top + lens.height)
 }
