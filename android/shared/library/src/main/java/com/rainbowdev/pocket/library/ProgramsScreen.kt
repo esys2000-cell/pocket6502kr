@@ -20,6 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusProperties
+import com.rainbowdev.pocket.design.components.TypingBox
+import com.rainbowdev.pocket.design.components.switchesPanes
+import com.rainbowdev.pocket.design.components.rememberFocusPanes
+import com.rainbowdev.pocket.design.components.remembersFocus
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -54,7 +64,17 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
     var linking by remember { mutableStateOf<Int?>(null) }
     // Typing in a name box: a tap on an empty part of the screen, the
     // keyboard's Done or opening the file list ends it (hides the keyboard).
+    // A controller never types there unasked (TypingBox), and clearing the
+    // focus would send it to the screen's first item: by touch only.
     val focus = LocalFocusManager.current
+    val inputMode = LocalInputModeManager.current.inputMode
+    fun endTyping() {
+        if (inputMode == InputMode.Touch) focus.clearFocus()
+    }
+    // A controller: the two panes side by side (◀ ▶ between them, each back where it was), ▲ ▼ within
+    // one, and ▼ past a pane's end onto the bar under both (ADD ALL FROM DISK, SAVE, CANCEL).
+    val panes = rememberFocusPanes(listOf(ProgramsPane.DISK, ProgramsPane.CARD))
+    val bar = remember { FocusRow() }
 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
@@ -72,7 +92,7 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
             .background(PocketTheme.colors.Background)
             // Taps on the empty parts don't reach the browser underneath; they
             // also end typing in a name box.
-            .onTapOnEmptySpot { focus.clearFocus() }
+            .onTapOnEmptySpot { endTyping() }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -80,39 +100,48 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
                 fontSize = 13.sp)
             // Two panes, like a file manager: the disk's files on the left, the
             // card's programs on the right. Each scrolls on its own.
-            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
-                    onAdd = { editor = editor.addFromDisk(it, read.files) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                CardPane(
-                    editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = readers,
-                    adding = adding, onAdding = { adding = it },
-                    onChange = { editor = it }, onLink = { focus.clearFocus(); linking = it },
-                    modifier = Modifier.weight(1.25f).fillMaxHeight()
-                )
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth()
+                    .switchesPanes(panes) { listOf(ProgramsPane.DISK, ProgramsPane.CARD) },
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                panes.Pane(ProgramsPane.DISK) {
+                    DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
+                        onAdd = { editor = editor.addFromDisk(it, read.files) },
+                        modifier = panes.modifier(ProgramsPane.DISK, below = bar).weight(1f).fillMaxHeight())
+                }
+                panes.Pane(ProgramsPane.CARD) {
+                    CardPane(
+                        editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = readers,
+                        adding = adding, onAdding = { adding = it },
+                        onChange = { editor = it }, onLink = { endTyping(); linking = it },
+                        modifier = panes.modifier(ProgramsPane.CARD, below = bar).weight(1.25f).fillMaxHeight()
+                    )
+                }
             }
             val notOnCard = editor.notOnCard(read.files, read.startable)
             // One row: ADD ALL FROM DISK at the left, under the disk pane;
             // SAVE and CANCEL at the right, well away from it.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRow(bar),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (notOnCard.isNotEmpty()) {
-                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full) {
+                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full, modifier = Modifier.rowItem(bar)) {
                         editor = notOnCard.fold(editor) { e, n -> e.addFromDisk(n, read.files) }
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 // Its hint once something's changed: nothing is kept without it.
-                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }) {
+                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }, modifier = Modifier.rowItem(bar)) {
                     if (editor.changed) {
                         val saved = editor.toSave(library.catalogPrograms(game))
                         library.setPrograms(game, saved.programs, saved.files)
                     }
                     onDone()
                 }
-                SmallButton("CANCEL") { onDone() }
+                SmallButton("CANCEL", modifier = Modifier.rowItem(bar)) { onDone() }
             }
         }
     }
@@ -174,7 +203,10 @@ private fun CardPane(
                 editor.linkOf(i, startable) != null
             } ?: -1
             editor.rows.forEachIndexed { i, row ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // A controller: ▲ ▼ land on the row's first button, ◀ ▶ walk it (FocusRow); off its left end, the disk's pane.
+                val buttons = remember { FocusRow() }
+                fun Modifier.item(name: String) = remembersFocus("program $i $name").rowItem(buttons)
+                Row(modifier = Modifier.focusRow(buttons), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp, modifier = Modifier.width(20.dp))
                     // Its file for START A PROGRAM: only when the disk has files it could start.
@@ -185,21 +217,22 @@ private fun CardPane(
                                     .hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)
                                     .hintTarget(HintTarget.PROGRAMS_FIRST_ICON, enabled = i == firstWithIcon)
                             ) {
-                                FileLinkButton(link, row.name, programs) { onLink(i) }
+                                FileLinkButton(link, row.name, programs, Modifier.item("file")) { onLink(i) }
                             }
                         }
                     }
-                    TextBox(row.name, modifier = Modifier.weight(1f)) { onChange(editor.rename(i, it)) }
-                    SmallButton("▲", enabled = i > 0) { onChange(editor.move(i, i - 1)) }
-                    SmallButton("▼", enabled = i < editor.rows.lastIndex) { onChange(editor.move(i, i + 1)) }
-                    SmallButton("✕") { onChange(editor.remove(i)) }
+                    TextBox(row.name, modifier = Modifier.weight(1f).item("name")) { onChange(editor.rename(i, it)) }
+                    SmallButton("▲", enabled = i > 0, modifier = Modifier.item("up")) { onChange(editor.move(i, i - 1)) }
+                    SmallButton("▼", enabled = i < editor.rows.lastIndex, modifier = Modifier.item("down")) { onChange(editor.move(i, i + 1)) }
+                    SmallButton("✕", modifier = Modifier.item("remove")) { onChange(editor.remove(i)) }
                 }
             }
         }
         if (editor.full) Hint("${ProgramsEditor.MAX_PROGRAMS} programs is the most a disk can list.")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextBox(adding, placeholder = "Add a program…", modifier = Modifier.weight(1f), onChange = onAdding)
-            SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full) {
+        val addRow = remember { FocusRow() }
+        Row(modifier = Modifier.focusRow(addRow), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TextBox(adding, placeholder = "Add a program…", modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow), onChange = onAdding)
+            SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full, modifier = Modifier.remembersFocus("add").rowItem(addRow)) {
                 onChange(editor.add(adding)); onAdding("")
             }
         }
@@ -283,6 +316,7 @@ private fun DiskPane(
                         modifier = Modifier
                             .fillMaxWidth()
                             .hintTarget(HintTarget.PROGRAMS_DISK_ROW, enabled = index == 0 && !full)
+                            .remembersFocus("file $n")
                             .clip(RoundedCornerShape(5.dp))
                             .background(PocketTheme.colors.Panel)
                             .phosphorClickable(enabled = !full) { onAdd(n) }
@@ -293,7 +327,8 @@ private fun DiskPane(
                         // a tap still moves it across.
                         Text(n, color = if (full) PocketTheme.colors.PhosphorDim else PocketTheme.colors.Phosphor,
                             fontFamily = PocketTheme.fontFamily, fontSize = 12.sp, maxLines = 1, softWrap = false,
-                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()))
+                            // Its sideways scroll is for a finger: a controller stays on the row.
+                            modifier = Modifier.weight(1f).focusProperties { canFocus = false }.horizontalScroll(rememberScrollState()))
                         Text("▶", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp)
                     }
                 }
@@ -316,25 +351,30 @@ private fun Hint(text: String) {
 /** A one-line text box like RENAME's, at most [ProgramsEditor.MAX_NAME_LENGTH] characters. */
 @Composable
 private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: String? = null, onChange: (String) -> Unit) {
-    val focus = LocalFocusManager.current
-    Box(
+    // A controller passes over it like a button; A types in it (TypingBox).
+    TypingBox(
         modifier = modifier
             .clip(RoundedCornerShape(5.dp))
             .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-    ) {
-        if (value.isEmpty() && placeholder != null) {
-            Text(placeholder, color = PocketTheme.colors.PhosphorDim, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp)
+    ) { fieldModifier, done ->
+        // The padding is inside the box, so a controller's frame sits on its border.
+        Box(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            if (value.isEmpty() && placeholder != null) {
+                Text(placeholder, color = PocketTheme.colors.PhosphorDim, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp)
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = { onChange(it.take(ProgramsEditor.MAX_NAME_LENGTH)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }),
+                textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp),
+                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
+                modifier = fieldModifier.fillMaxWidth()
+            )
         }
-        BasicTextField(
-            value = value,
-            onValueChange = { onChange(it.take(ProgramsEditor.MAX_NAME_LENGTH)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
-            textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 12.sp),
-            cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
+
+/** PROGRAMS' two panes, for a controller's ◀ ▶. */
+private enum class ProgramsPane { DISK, CARD }

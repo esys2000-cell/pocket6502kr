@@ -101,11 +101,11 @@ private fun DrawScope.drawFileLink(state: FileLinkState, color: Color) {
  * A tap opens Start "…" from which file?.
  */
 @Composable
-internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs: ProgramReaders, onClick: () -> Unit) {
+internal fun FileLinkButton(link: StartPrograms.Link, program: String, programs: ProgramReaders, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val state = FileLinkState.of(link)
     val shape = RoundedCornerShape(5.dp)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(TOP_BAR_BUTTON_HEIGHT)
             .clip(shape)
             .border(1.dp, state.look().border, shape)
