@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableIntStateOf
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusMemory
 import androidx.compose.runtime.CompositionLocalProvider
@@ -80,6 +81,10 @@ fun DiskLibrary(
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
+    // ☰ LIST and ▦ GRID pressed, counted: each hands the focus to the pane swapped in.
+    var paneSwaps by remember { mutableIntStateOf(0) }
+    // The online pane was up: closing it hands the focus back to the files.
+    var onlineWasOpen by remember { mutableStateOf(false) }
     // How far the app has slid the row of panes left to show the online pane, in pixels. An offset the
     // app animates, not a scroller: when a controller's d-pad moves the focus, Compose scrolls every
     // scroller round it to show the focused item, which slid the online pane away on its own.
@@ -115,11 +120,14 @@ fun DiskLibrary(
         val listWidth = if (grid != null) maxWidth - drivePanelWidth else halfWidth
 
         // ☰ LIST and ▦ GRID swap the pane: the button pressed went with the old one, so the new one takes the focus.
-        LaunchedEffect(grid != null) {
-            if (inputMode == InputMode.Keyboard) paneEntry.requestFocus()
+        // ☰ LIST and ▦ GRID swap the pane: the button pressed went with the old one, so the new one takes the
+        // focus. Only for a swap: as the library opens, the screen gives the focus (HoldsFocus), no one else.
+        LaunchedEffect(paneSwaps) {
+            if (paneSwaps > 0 && inputMode == InputMode.Keyboard) enter(LibraryPane.FILES)
         }
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
+                onlineWasOpen = true
                 withFrameNanos { }
                 panelSlide.animateTo(
                     targetValue = halfWidthPx.toFloat(),
@@ -131,8 +139,12 @@ fun DiskLibrary(
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
                 showOnline = false
-                // The online pane took its focus with it: a controller goes back to the cards (the last one it was on).
-                if (inputMode == InputMode.Keyboard) paneEntry.requestFocus()
+                // The online pane took its focus with it: a controller goes back to the files, where it was last.
+                // Only once it was open: as the library opens, the screen gives the focus.
+                if (onlineWasOpen) {
+                    onlineWasOpen = false
+                    if (inputMode == InputMode.Keyboard) enter(LibraryPane.FILES)
+                }
             }
         }
 
@@ -191,14 +203,17 @@ fun DiskLibrary(
                             .width(listWidth)
                             .fillMaxHeight()
                             .background(colors.Background)
-                    ) { showGrid = false }
+                    ) {
+                        showGrid = false
+                        paneSwaps++
+                    }
                 } else {
                     DiskFileListPane(
                         list = list,
                         hasDiskFolder = hasDiskFolder,
                         drives = drives.drives,
                         downloading = downloadMode,
-                        onShowGrid = gameGrid?.let { { showGrid = true } },
+                        onShowGrid = gameGrid?.let { { showGrid = true; paneSwaps++ } },
                         onDismiss = onDismiss,
                         modifier = Modifier
                             .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
