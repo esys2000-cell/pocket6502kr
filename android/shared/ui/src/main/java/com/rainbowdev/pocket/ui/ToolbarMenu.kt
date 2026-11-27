@@ -166,8 +166,11 @@ fun EmulatorToolbar(
     // shows while the game has the controller (LocalFocusFramesShown).
     LaunchedEffect(barFocused) {
         if (barFocused) {
+            // Read first: leaving touch mode, Android gives the window's first button (SYS) the focus
+            // by itself, which barButton would take as the d-pad's last place.
+            val back = lastOnBar
             inputModes.requestInputMode(ComposeInputMode.Keyboard)
-            lastOnBar.requestFocus()
+            back.requestFocus()
         }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.

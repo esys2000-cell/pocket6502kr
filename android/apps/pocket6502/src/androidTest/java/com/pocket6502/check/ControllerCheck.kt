@@ -71,6 +71,13 @@ class ControllerCheck {
         waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
         pressStartAndSelect()
         waitUntil("VIEW framed again", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "View" }
+        // A touch (here: the bar's own VIEW menu, opened and closed by touch) drops the focus; the bar still remembers.
+        back()
+        waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
+        tapDesc("View")
+        back()
+        pressStartAndSelect()
+        waitUntil("VIEW framed after a touch", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "View" }
     }
 
     /** After a touch, one START + SELECT frames SYS: it asks for d-pad mode itself (its keys go to the game, not to Compose). */
