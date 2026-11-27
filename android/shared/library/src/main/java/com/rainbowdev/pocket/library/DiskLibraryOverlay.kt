@@ -12,7 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import android.util.Log
+import com.rainbowdev.pocket.design.components.screenEntry
 import androidx.compose.runtime.mutableIntStateOf
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusMemory
@@ -32,7 +32,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import com.rainbowdev.pocket.design.components.focusFirstWhenShown
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -98,8 +97,6 @@ fun DiskLibrary(
     val paneMemories = remember { LibraryPane.entries.associateWith { FocusMemory() } }
     /** [pane] takes the focus: where it was last there, else its first item. */
     fun enter(pane: LibraryPane) {
-        // DIAGNOSTIC (temporary)
-        Log.d("PocketFocus", "library enters pane $pane")
         if (!paneMemories.getValue(pane).restore()) paneEntries.getValue(pane).requestFocus()
     }
     val inputMode = LocalInputModeManager.current.inputMode
@@ -110,7 +107,6 @@ fun DiskLibrary(
             .background(colors.Background)
             .clipToBounds()
             .blockTouchesBehind()
-            .focusRestorer(paneEntry)
     ) {
         val containerWidth = constraints.maxWidth
         val halfWidthPx = containerWidth / 2
@@ -162,8 +158,6 @@ fun DiskLibrary(
                 // online pane is up.
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                    // DIAGNOSTIC (temporary)
-                    Log.d("PocketFocus", "panes row got ${event.key} with focus in $paneNow")
                     val step = when (event.key) {
                         Key.DirectionLeft -> -1
                         Key.DirectionRight -> 1
@@ -204,6 +198,8 @@ fun DiskLibrary(
                     grid(
                         Modifier
                             .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                            // A controller enters the library here, at its cards (HoldsFocus).
+                            .screenEntry()
                             .focusPane(paneEntry)
                             .width(listWidth)
                             .fillMaxHeight()
@@ -222,6 +218,8 @@ fun DiskLibrary(
                         onDismiss = onDismiss,
                         modifier = Modifier
                             .onFocusChanged { if (it.hasFocus) paneNow = LibraryPane.FILES }
+                            // A controller enters the library here, at its list (HoldsFocus).
+                            .screenEntry()
                             .focusPane(paneEntry)
                             .width(halfWidth)
                             .fillMaxHeight()

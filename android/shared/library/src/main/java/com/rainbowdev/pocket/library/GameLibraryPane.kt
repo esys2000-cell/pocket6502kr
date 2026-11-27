@@ -283,8 +283,6 @@ fun GameLibraryPane(
                     .focusRequester(gridEntry)
                     .onPreviewKeyEvent { event ->
                         val step = gridStep(event) ?: return@onPreviewKeyEvent false
-                        // DIAGNOSTIC (temporary)
-                        android.util.Log.d("PocketFocus", "grid got $step on tile $focusedTile")
                         val tiles = (if (canGoBack && !find.filtering) 1 else 0) + (if (find.filtering) 0 else subfolders.size) + shown.size
                         // Off the grid's edge: Compose's own search takes the focus beside it (the drive panel, the top bar).
                         val target = GridMoves(GRID_COLUMNS, tiles).from(focusedTile, step) ?: return@onPreviewKeyEvent false

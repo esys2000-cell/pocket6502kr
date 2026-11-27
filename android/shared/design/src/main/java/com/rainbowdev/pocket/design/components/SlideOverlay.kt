@@ -12,7 +12,9 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import android.util.Log
+import androidx.compose.ui.composed
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -66,6 +68,7 @@ fun <T : Any> SlideOverlay(
 @Composable
 private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) {
     val first = remember { FocusRequester() }
+    val entry = remember { ScreenEntry() }
     val inputMode = LocalInputModeManager.current.inputMode
     val inPlace = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
     Box(
@@ -74,13 +77,31 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
     ) {
-        content()
+        CompositionLocalProvider(LocalScreenEntry provides entry) { content() }
     }
     LaunchedEffect(inputMode, inPlace) {
-        // DIAGNOSTIC (temporary)
-        Log.d("PocketFocus", "screen: inputMode=$inputMode inPlace=$inPlace")
         if (inputMode == InputMode.Keyboard && inPlace) {
-            Log.d("PocketFocus", "screen asks for the focus: taken=${first.requestFocus(FocusDirection.Enter)}")
+            // Where the screen says a controller enters it (the library: its cards), else its first item.
+            if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
         }
     }
+}
+
+/**
+ * Where a controller enters a screen over the game, when the screen says
+ * (the library: its cards, not the drive panel's first button); claimed
+ * with [screenEntry]. Unclaimed, it enters at the screen's first item.
+ */
+class ScreenEntry internal constructor() {
+    internal val requester = FocusRequester()
+    internal var claimed = false
+}
+
+private val LocalScreenEntry = compositionLocalOf<ScreenEntry?> { null }
+
+/** Here is where a controller enters this screen over the game (one place a screen); before the place's own focus. */
+fun Modifier.screenEntry(): Modifier = composed {
+    val entry = LocalScreenEntry.current ?: return@composed Modifier
+    entry.claimed = true
+    focusRequester(entry.requester)
 }
