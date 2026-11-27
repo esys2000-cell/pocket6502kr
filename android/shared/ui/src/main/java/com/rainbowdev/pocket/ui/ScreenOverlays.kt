@@ -130,11 +130,10 @@ internal fun ScreenOverlays(
             folderLabel = emuState.roms.folder?.let { Uri.parse(it).lastPathSegment }?.let { segment ->
                 segment.substringAfter(':', segment)
             }?.ifEmpty { null },
-            busy = emuState.roms.busy,
+            work = emuState.roms.work,
             message = emuState.roms.message,
             canClose = true,
             canGet = emuState.roms.canGet,
-            fetching = emuState.roms.fetching,
             missing = emuState.roms.missing,
             onGet = emulator::getRom,
             onSelectFolder = {

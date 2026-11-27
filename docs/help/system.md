@@ -167,7 +167,8 @@ says where to get the file instead.
 
 <div class="tip">Added more ROM files to the folder? Pocket6502 checks the
 folder again each time it starts a model, so it finds them by itself. To check
-straight away, tap <strong>RESCAN</strong>.</div>
+straight away, tap <strong>RESCAN</strong>. While the folder is checked, ROM
+SETUP says <strong>Checking your ROM folder…</strong> and its buttons wait.</div>
 
 <div class="warn">Sometimes the ROM folder can't be read, for example after it
 was moved. Pocket6502 then keeps using the ROMs it already has, and tells you.

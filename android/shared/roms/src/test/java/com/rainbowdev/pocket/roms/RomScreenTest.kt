@@ -43,8 +43,11 @@ class RomScreenTest {
         }
         var readable = true
         val imports = mutableListOf<String>()
+        /** What ROM SETUP said it was doing at each read of the folder. */
+        val workWhileReading = mutableListOf<RomWork>()
         override suspend fun importFolder(folder: String): List<RomStatus> {
             imports += folder
+            workWhileReading += romUi.current.work
             if (!readable) error("can't be read")
             have = true
             return statuses()
@@ -64,11 +67,11 @@ class RomScreenTest {
     private val fetched = mutableListOf<String>()
     /** What the site sends as it comes in, and what the row showed at each step. */
     private var pieces: List<RomDownloadProgress> = emptyList()
-    private val rowShowed = mutableListOf<RomFetching?>()
+    private val rowShowed = mutableListOf<RomWork.Fetching?>()
     private val getting = RomScreen(romUi, roms, roms, RomCatalog(OrbRoms.catalog.specs + tool), exclusive = { queued += it }, downloads = { download, into, progress ->
         fetched += download.url
-        rowShowed += romUi.current.fetching
-        pieces.forEach { progress(it); rowShowed += romUi.current.fetching }
+        rowShowed += romUi.current.work as? RomWork.Fetching
+        pieces.forEach { progress(it); rowShowed += romUi.current.work as? RomWork.Fetching }
         site(download.url).also { if (it == RomDownloadResult.Done) into.writeText("from ${download.url}") }
     })
 
@@ -86,12 +89,13 @@ class RomScreenTest {
     @Test
     fun aChosenFolderIsImportedAndKept() {
         screen.importFolder("content://tree/ROMs")
-        assertTrue("busy before the import runs", romUi.current.busy)
+        assertEquals("says it's checking the folder at once, before the import runs", RomWork.Checking, romUi.current.work)
         runQueued()
+        assertEquals("still checking while the folder is read", listOf<RomWork>(RomWork.Checking), roms.workWhileReading)
         assertEquals("content://tree/ROMs", roms.folder)
         assertEquals("content://tree/ROMs", romUi.current.folder)
         assertEquals(listOf(valid), romUi.current.statuses)
-        assertFalse(romUi.current.busy)
+        assertEquals("done: the buttons work again", RomWork.Idle, romUi.current.work)
         assertNull(romUi.current.message)
     }
 
@@ -103,7 +107,7 @@ class RomScreenTest {
         assertNull(roms.folder)
         assertEquals("ROM import failed: can't be read", romUi.current.message)
         assertEquals(listOf(missing), romUi.current.statuses)
-        assertFalse(romUi.current.busy)
+        assertEquals("a failed check stops saying it's checking", RomWork.Idle, romUi.current.work)
     }
 
     @Test
@@ -112,9 +116,20 @@ class RomScreenTest {
         val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
+        assertEquals("ROM SETUP says it's checking while a start reads the folder", listOf<RomWork>(RomWork.Checking), roms.workWhileReading)
         assertEquals(listOf(valid), romUi.current.statuses)
         assertNull(romUi.current.message)
-        assertFalse(romUi.current.busy)
+        assertEquals(RomWork.Idle, romUi.current.work)
+    }
+
+    @Test
+    fun aStartWithOnlyBuiltInRomsChecksNothingAndLeavesAGetGoing() = runBlocking {
+        roms.bundled = true
+        val getting = RomWork.Fetching("tool.arc", RomDownloadProgress(10, 100))
+        romUi.update { it.copy(folder = "content://tree/ROMs", work = getting) }
+        screen.beforeBoot(OrbModel.MARK_III, withMedia = emptySet())
+        assertEquals("nothing to read: the folder isn't checked", emptyList<RomWork>(), roms.workWhileReading)
+        assertEquals("a GET under way still shows on its row", getting, romUi.current.work)
     }
 
     @Test
@@ -163,13 +178,14 @@ class RomScreenTest {
         getting.importFolder("content://tree/ROMs")
         runQueued()
         getting.get(tool)
-        assertTrue("busy while it fetches", romUi.current.busy)
+        assertEquals("the row shows the fetch from nothing", RomWork.Fetching("tool.arc", RomDownloadProgress(0, null)), romUi.current.work)
         runQueued()
         assertEquals(listOf("https://tools.example/tool.arc"), fetched)
         assertEquals("saved in the ROM folder under its own name", listOf("content://tree/ROMs" to "tool.arc: from https://tools.example/tool.arc"), roms.saved)
         assertEquals("then the folder read again, as though put there", listOf("content://tree/ROMs", "content://tree/ROMs"), roms.imports)
+        assertEquals("checking the folder once the file is in it", RomWork.Checking, roms.workWhileReading.last())
         assertEquals("tool.arc is in your ROM folder.", romUi.current.message)
-        assertFalse(romUi.current.busy)
+        assertEquals(RomWork.Idle, romUi.current.work)
         assertEquals("the fetched copy isn't kept", emptyList<String>(), temp.root.list()!!.toList())
     }
 
@@ -216,7 +232,7 @@ class RomScreenTest {
         runQueued()
         assertEquals("Couldn't get tool.arc. Tools.example is having problems (error 503).", romUi.current.message)
         assertEquals(emptyList<Pair<String, String>>(), roms.saved)
-        assertFalse(romUi.current.busy)
+        assertEquals(RomWork.Idle, romUi.current.work)
     }
 
     @Test
@@ -233,7 +249,7 @@ class RomScreenTest {
             rowShowed.map { it!!.progress.bytes }
         )
         assertEquals("the row it's for", setOf("tool.arc"), rowShowed.map { it!!.name }.toSet())
-        assertNull("gone once it's in", romUi.current.fetching)
+        assertEquals("gone once it's in", RomWork.Idle, romUi.current.work)
     }
 
     @Test

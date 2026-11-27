@@ -35,7 +35,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -57,13 +63,12 @@ fun RomSetupOverlay(
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
     folderLabel: String?,
-    busy: Boolean,
+    /** What's under way: the buttons wait, and the panel says what it is. */
+    work: RomWork,
     message: String?,
     canClose: Boolean,
     /** A missing file that says where it's from can be fetched (GET); otherwise its row says where to get it. */
     canGet: Boolean,
-    /** The file GET is fetching: its row shows how far it's come. */
-    fetching: RomFetching?,
     /** What [message] says a start lacks: the list scrolls to them and pulses them. */
     missing: List<String>,
     onGet: (RomSpec) -> Unit,
@@ -72,6 +77,8 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val busy = work.underWay
+    val fetching = work as? RomWork.Fetching
     val helpUrl = LocalAppConfig.current.helpSection("system", "roms")
     fun modelIsReady(model: MachineModel): Boolean =
         catalog.readyFor(model, statuses, bundledRomsAvailable)
@@ -165,6 +172,7 @@ fun RomSetupOverlay(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (work == RomWork.Checking) CheckingFolder()
                     message?.let {
                         Text(
                             it,
@@ -360,6 +368,25 @@ private fun RomRow(
     }
 }
 
+/** Says the ROM folder is being read, the words breathing slowly so a long check doesn't look stuck. */
+@Composable
+private fun CheckingFolder() {
+    val breathing by rememberInfiniteTransition(label = "checking").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.45f,
+        animationSpec = infiniteRepeatable(tween(CHECKING_BREATH_MS), RepeatMode.Reverse),
+        label = "checkingAlpha"
+    )
+    Text(
+        "Checking your ROM folder\u2026",
+        color = PocketTheme.colors.PhosphorBright,
+        fontFamily = PocketTheme.fontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        modifier = Modifier.alpha(breathing)
+    )
+}
+
 /**
  * A download's progress, as the online libraries' rows show theirs: the
  * bar fills with how much has come in, and says the percent, or the size
@@ -460,3 +487,5 @@ private fun RomValidationState.displayLabel(): String = when (this) {
 private const val PULSES = 5
 private const val PULSE_MS = 500
 
+/** How long CheckingFolder's words take to fade, and as long to come back. */
+private const val CHECKING_BREATH_MS = 700
