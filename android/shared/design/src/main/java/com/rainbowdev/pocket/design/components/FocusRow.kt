@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.node.ModifierNodeElement
 
 /**
  * Buttons side by side in one row, for a controller's d-pad, as RetroArch
@@ -30,13 +31,25 @@ class FocusRow {
     private val requesters = mutableMapOf<Int, FocusRequester>()
     internal fun requester(index: Int) = requesters.getOrPut(index) { FocusRequester() }
 
+    /**
+     * How many items each index has on screen now. Counted, not a set: as a
+     * button goes, the one after takes its index, and which of the two is
+     * told first isn't fixed.
+     */
+    private val shown = mutableMapOf<Int, Int>()
+    internal fun show(index: Int) { shown[index] = (shown[index] ?: 0) + 1 }
+    internal fun hide(index: Int) {
+        val left = (shown[index] ?: 0) - 1
+        if (left > 0) shown[index] = left else shown.remove(index)
+    }
+
     /** The item the focus is on, while the row has it. */
     internal var at = 0
 
     /** ◀ ▶: the item beside the one with the focus takes it; false off the row's end. */
     internal fun step(right: Boolean): Boolean {
-        val next = requesters[if (right) at + 1 else at - 1] ?: return false
-        return next.requestFocus()
+        val next = if (right) at + 1 else at - 1
+        return next in shown && requester(next).requestFocus()
     }
 }
 
@@ -68,8 +81,27 @@ fun Modifier.focusRow(row: FocusRow): Modifier =
 
 /** Item [index] of [row] (0 at the left among those shown); before the item's clickable. */
 fun Modifier.rowItem(row: FocusRow, index: Int): Modifier =
-    focusRequester(row.requester(index))
+    this then RowItemElement(row, index)
+        .focusRequester(row.requester(index))
         .onFocusChanged { if (it.isFocused) row.at = index }
+
+/** Tells [row] item [index] is on screen while it's attached, so ◀ ▶ never aim at a button that's gone. */
+private data class RowItemElement(val row: FocusRow, val index: Int) : ModifierNodeElement<RowItemNode>() {
+    override fun create() = RowItemNode(row, index)
+    override fun update(node: RowItemNode) = node.moveTo(row, index)
+}
+
+private class RowItemNode(private var row: FocusRow, private var index: Int) : Modifier.Node() {
+    override fun onAttach() = row.show(index)
+    override fun onDetach() = row.hide(index)
+
+    fun moveTo(row: FocusRow, index: Int) {
+        if (isAttached) this.row.hide(this.index)
+        this.row = row
+        this.index = index
+        if (isAttached) row.show(index)
+    }
+}
 
 /**
  * One pane of a screen made of panes side by side (the library's drives,
