@@ -142,4 +142,28 @@ class LensGeometryTest {
         assertEquals("its strip is the height drawn, magnified", 0.45f, top.strip.height, 1e-5f)
         assertEquals("a resize starts from the height drawn", 0.8f, top.resizedBy(0f, -40f).height, 1e-5f)
     }
+
+    @Test
+    fun theControlsGoUnderTheLensWhenTheyFitElseOverIt() {
+        val room = LensControlsRoom(width = 0f, height = 40f)
+        val high = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize.DEFAULT, room).controlsPlace(tabHeight = 32f, overlap = 2f)
+        assertTrue("room under it: there, where the hand rests", high.under)
+        val low = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 1f), LensSize.DEFAULT, room).controlsPlace(tabHeight = 32f, overlap = 2f)
+        assertFalse("none under it: over it", low.under)
+    }
+
+    @Test
+    fun theControlsAreAlwaysWhollyOnThePicture() {
+        // A tall lens part way down has some room above and below it, too little either side.
+        val tabHeight = 32f
+        for (room in listOf(LensControlsRoom.NONE, LensControlsRoom(width = 200f, height = 40f))) {
+            for (size in sizes + LensSize(1f, 1f)) for (step in 0..20) {
+                val t = step / 20f
+                val controls = LensGeometry(picture, LensZoom.X2, LensPlace(t, t), size, room).controlsPlace(tabHeight, overlap = 2f)
+                val where = "$size at $t, $room"
+                assertTrue("$where: not off the picture's top (${controls.top})", controls.top >= picture.top - 0.01f)
+                assertTrue("$where: not off its bottom", controls.top + tabHeight <= picture.top + picture.height + 0.01f)
+            }
+        }
+    }
 }

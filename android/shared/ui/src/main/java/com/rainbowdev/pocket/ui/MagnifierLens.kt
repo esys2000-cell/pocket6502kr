@@ -90,8 +90,9 @@ internal fun LensControls(
     val tabHeight = with(density) { TAB_HEIGHT.toPx() }
     val zoomWidth = with(density) { ZOOM_WIDTH.toPx() }
     val inset = with(density) { LENS_CORNER.toPx() }
-    val below = geometry.roomBelow >= tabHeight
-    val y = if (below) lens.top + lens.height - look.borderPx else lens.top - tabHeight + look.borderPx
+    val controls = geometry.controlsPlace(tabHeight, overlap = look.borderPx)
+    val below = controls.under
+    val y = controls.top
     val shape = if (below) RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp) else RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     // Each drag follows its own lens, event by event, not the last recomposition's.
     val now by rememberUpdatedState(look)

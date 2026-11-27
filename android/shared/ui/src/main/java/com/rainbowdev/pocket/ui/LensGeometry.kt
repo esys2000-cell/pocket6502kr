@@ -12,6 +12,9 @@ internal data class LensControlsRoom(val width: Float, val height: Float) {
     }
 }
 
+/** Where the lens's controls go: their tabs' [top] on the surface, and whether they're [under] the lens (else over it). */
+internal data class LensControlsPlace(val top: Float, val under: Boolean)
+
 /** A part of the frame, in fractions of its width and height (0 to 1, from the top left). */
 internal data class FramePart(val left: Float, val top: Float, val width: Float, val height: Float)
 
@@ -94,6 +97,23 @@ internal class LensGeometry(
     fun resizedBy(dx: Float, taller: Float): LensSize =
         LensSize.within((width + dx) / picture.width, (height + taller) / picture.height)
 
-    /** The room under the lens, down to the picture's bottom, in surface pixels: its tabs go there when they fit. */
+    /** The room under the lens, down to the picture's bottom, in surface pixels. */
     val roomBelow: Float get() = picture.top + picture.height - (lens.top + lens.height)
+
+    /** The room over the lens, up to the picture's top, in surface pixels. */
+    val roomAbove: Float get() = lens.top - picture.top
+
+    /**
+     * Where the controls' tabs, [tabHeight] tall, go: under the lens, where
+     * the hand rests, if they fit there; else over it if they fit there;
+     * else on the side with more room. Always wholly on the picture, so
+     * they can always be reached: with no room either side, they overlap
+     * the lens's edge. [overlap]: how far they tuck under its border.
+     */
+    fun controlsPlace(tabHeight: Float, overlap: Float): LensControlsPlace {
+        val under = roomBelow >= tabHeight || (roomAbove < tabHeight && roomBelow >= roomAbove)
+        val top = if (under) lens.top + lens.height - overlap else lens.top - tabHeight + overlap
+        val lowest = picture.top + picture.height - tabHeight
+        return LensControlsPlace(top.coerceIn(picture.top, maxOf(picture.top, lowest)), under)
+    }
 }
