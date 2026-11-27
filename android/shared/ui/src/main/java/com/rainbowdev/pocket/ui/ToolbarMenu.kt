@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -154,18 +155,22 @@ fun EmulatorToolbar(
             actions.onMenuOpen()
         }
     }
+    // Whether the focus is on the bar now (a button or one of its menus' buttons).
+    var barHasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(barFocused) {
-        if (barFocused) menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
+        when {
+            barFocused -> menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
+            // However the bar let go (B, a choice, a touch), no frame is left on it while the game plays;
+            // a screen that has just taken the focus (the library) keeps it.
+            barHasFocus -> focusManager.clearFocus()
+        }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.
     LaunchedEffect(composeInputMode) {
         if (composeInputMode == ComposeInputMode.Touch) barFocused = false
     }
     // B on the bar, no menu open: back to the game.
-    BackHandler(enabled = barFocused && openMenu == null) {
-        barFocused = false
-        focusManager.clearFocus()
-    }
+    BackHandler(enabled = barFocused && openMenu == null) { barFocused = false }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
@@ -190,6 +195,7 @@ fun EmulatorToolbar(
             .background(PocketTheme.colors.PanelRaised)
             // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
             .focusProperties { onExit = { if (barFocused) cancelFocusChange() } }
+            .onFocusChanged { barHasFocus = it.hasFocus }
             .focusGroup()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

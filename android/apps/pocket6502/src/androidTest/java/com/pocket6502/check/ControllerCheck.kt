@@ -56,6 +56,26 @@ class ControllerCheck {
         waitUntil("INPUT framed after its menu closed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "Input" }
         back()
         waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
+        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() == null }
+    }
+
+    /** A choice in a menu leaves the bar: the game goes on, and no frame is left on it. */
+    @Test
+    fun aChoiceLeavesTheBarWithoutAFrame() = app.check {
+        startIIe()
+        pressStartAndSelect()
+        waitUntil("SYS framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
+        pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitUntil("INPUT framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "Input" }
+        pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor("SPLIT")
+        // ▼ then A: SPLIT or FULL, whichever the menu put the focus on first. Either is a choice.
+        pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
+        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() == null }
     }
 
     /** START and SELECT held together on the check's own controller, as the app takes a real one's. */
