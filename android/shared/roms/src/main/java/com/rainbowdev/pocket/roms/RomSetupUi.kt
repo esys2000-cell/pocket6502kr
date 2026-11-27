@@ -63,12 +63,16 @@ fun RomSetupOverlay(
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
     folderLabel: String?,
-    /** What's under way: the buttons wait, and the panel says what it is. */
-    work: RomWork,
+    /** A check or a GET is under way: the buttons wait. */
+    busy: Boolean,
+    /** The ROM folder is being read: the panel says so. */
+    checking: Boolean,
     message: String?,
     canClose: Boolean,
     /** A missing file that says where it's from can be fetched (GET); otherwise its row says where to get it. */
     canGet: Boolean,
+    /** The file GET is fetching: its row shows how far it's come. */
+    fetching: RomFetching?,
     /** What [message] says a start lacks: the list scrolls to them and pulses them. */
     missing: List<String>,
     onGet: (RomSpec) -> Unit,
@@ -77,8 +81,6 @@ fun RomSetupOverlay(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
-    val busy = work.underWay
-    val fetching = work as? RomWork.Fetching
     val helpUrl = LocalAppConfig.current.helpSection("system", "roms")
     fun modelIsReady(model: MachineModel): Boolean =
         catalog.readyFor(model, statuses, bundledRomsAvailable)
@@ -172,7 +174,7 @@ fun RomSetupOverlay(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (work == RomWork.Checking) CheckingFolder()
+                    if (checking) CheckingFolder()
                     message?.let {
                         Text(
                             it,

@@ -73,7 +73,6 @@ import com.rainbowdev.pocket.roms.RomScreen
 import com.rainbowdev.pocket.roms.RomSpec
 import com.rainbowdev.pocket.roms.RomStatus
 import com.rainbowdev.pocket.roms.RomUi
-import com.rainbowdev.pocket.roms.RomWork
 import com.rainbowdev.pocket.saves.AppSaveFiles
 import com.rainbowdev.pocket.saves.AppSaveList
 import com.rainbowdev.pocket.saves.BootActions
@@ -561,7 +560,6 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         super.onCleared()
         polls.stop()
         machine.abandon()
-        romUi.update { it.copy(work = RomWork.Idle) }
         machineUi.update { it.copy(nativeReady = false, emuRunning = false) }
         // Queued on the control thread, so it runs after any native start
         // that was already in flight when the scope was cancelled. Always
