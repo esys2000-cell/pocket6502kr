@@ -122,7 +122,7 @@ fun BookmarksOverlay(
                 .padding(16.dp)
         ) {
             CompositionLocalProvider(LocalFocusMemory provides list) {
-                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar)) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar::focusFirst)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().height(32.dp).focusRow(header),
                         verticalAlignment = Alignment.CenterVertically

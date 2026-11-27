@@ -20,6 +20,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.library.ProgramsFocus.ProgramButton
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.focus.focusProperties
@@ -75,6 +84,18 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
     // one, and ▼ past a pane's end onto the bar under both (ADD ALL FROM DISK, SAVE, CANCEL).
     val panes = rememberFocusPanes(listOf(ProgramsPane.DISK, ProgramsPane.CARD))
     val bar = remember { FocusRow() }
+    // ▼ past a pane's end: the bar's button under it (ADD ALL FROM DISK under the disk's files, SAVE under
+    // the card's programs), SAVE when the disk's has none left.
+    val addAll = remember { FocusRequester() }
+    val save = remember { FocusRequester() }
+    // An edit takes away (or moves) the row the controller was on: the focus goes where ProgramsFocus
+    // says, once the screen has redrawn; else it would be on nothing at all.
+    val spots = remember { ProgramsSpots() }
+    val scope = rememberCoroutineScope()
+    fun afterRedraw(focus: () -> Unit) {
+        if (inputMode == InputMode.Keyboard) scope.launch { withFrameNanos { }; focus() }
+    }
+    fun focusAfter(to: List<ProgramsFocus.Spot>) = afterRedraw { spots.focus(to) }
 
     LaunchedEffect(game.id) {
         read = withContext(Dispatchers.IO) {
@@ -107,15 +128,21 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
             ) {
                 panes.Pane(ProgramsPane.DISK) {
                     DiskPane(read.files, editor.notOnCard(read.files, read.startable), full = editor.full, many = game.presentDisks.size > 1,
-                        onAdd = { editor = editor.addFromDisk(it, read.files) },
-                        modifier = panes.modifier(ProgramsPane.DISK, below = bar).weight(1f).fillMaxHeight())
+                        spots = spots,
+                        onAdd = { name ->
+                            val before = editor.notOnCard(read.files, read.startable)
+                            editor = editor.addFromDisk(name, read.files)
+                            focusAfter(ProgramsFocus.afterAdd(before, name, editor.notOnCard(read.files, read.startable), editor.rows.size))
+                        },
+                        modifier = panes.modifier(ProgramsPane.DISK, below = { addAll.requestFocus() || save.requestFocus() }).weight(1f).fillMaxHeight())
                 }
                 panes.Pane(ProgramsPane.CARD) {
                     CardPane(
                         editor, showLinks = read.startable.isNotEmpty(), startable = read.startable, programs = readers,
                         adding = adding, onAdding = { adding = it },
                         onChange = { editor = it }, onLink = { endTyping(); linking = it },
-                        modifier = panes.modifier(ProgramsPane.CARD, below = bar).weight(1.25f).fillMaxHeight()
+                        spots = spots, onFocusAfter = ::focusAfter,
+                        modifier = panes.modifier(ProgramsPane.CARD, below = save::requestFocus).weight(1.25f).fillMaxHeight()
                     )
                 }
             }
@@ -128,13 +155,15 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (notOnCard.isNotEmpty()) {
-                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full, modifier = Modifier.rowItem(bar)) {
+                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full, modifier = Modifier.rowItem(bar).focusRequester(addAll)) {
                         editor = notOnCard.fold(editor) { e, n -> e.addFromDisk(n, read.files) }
+                        // The button goes with the files it added: the bar's first left (SAVE).
+                        afterRedraw { bar.focusFirst() }
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 // Its hint once something's changed: nothing is kept without it.
-                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }, modifier = Modifier.rowItem(bar)) {
+                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }, modifier = Modifier.rowItem(bar).focusRequester(save)) {
                     if (editor.changed) {
                         val saved = editor.toSave(library.catalogPrograms(game))
                         library.setPrograms(game, saved.programs, saved.files)
@@ -172,9 +201,23 @@ private fun CardPane(
     onAdding: (String) -> Unit,
     onChange: (ProgramsEditor) -> Unit,
     onLink: (Int) -> Unit,
+    /** Each button's focus, by where it is ([ProgramsFocus.Spot]). */
+    spots: ProgramsSpots,
+    /** After an edit took away or moved the row the controller was on: where its focus goes. */
+    onFocusAfter: (List<ProgramsFocus.Spot>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = PocketTheme.colors
+    // The buttons each program's row shows, left to right; drawn from this, and ▲ ▼ between rows keep
+    // to the same one (TableMoves), as a game's disk rows do. A greyed ▲ or ▼ isn't one.
+    fun buttonsOf(i: Int) = buildList {
+        if (showLinks && editor.linkOf(i, startable) != null) add(ProgramButton.FILE)
+        add(ProgramButton.NAME)
+        if (i > 0) add(ProgramButton.UP)
+        if (i < editor.rows.lastIndex) add(ProgramButton.DOWN)
+        add(ProgramButton.REMOVE)
+    }
+    val table = TableMoves(editor.rows.indices.map(::buttonsOf))
     Column(
         modifier = modifier
             .drawBehind {
@@ -203,37 +246,62 @@ private fun CardPane(
                 editor.linkOf(i, startable) != null
             } ?: -1
             editor.rows.forEachIndexed { i, row ->
-                // A controller: ▲ ▼ land on the row's first button, ◀ ▶ walk it (FocusRow); off its left end, the disk's pane.
+                // A controller: ◀ ▶ walk the row (FocusRow), off its left end the disk's pane; ▲ ▼ the same
+                // button on the next program (table).
                 val buttons = remember { FocusRow() }
-                fun Modifier.item(name: String) = remembersFocus("program $i $name").rowItem(buttons)
+                val shown = buttonsOf(i)
+                fun Modifier.item(button: ProgramButton) = remembersFocus("program $i $button")
+                    .rowItem(buttons)
+                    .focusRequester(spots.of(ProgramsFocus.Spot.Program(i, button)))
+                    .onKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                        val to = when (event.key) {
+                            Key.DirectionUp -> table.above(i, button)
+                            Key.DirectionDown -> table.below(i, button)
+                            else -> null
+                        } ?: return@onKeyEvent false
+                        spots.of(ProgramsFocus.Spot.Program(to.row, to.button)).requestFocus()
+                    }
                 Row(modifier = Modifier.focusRow(buttons), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp, modifier = Modifier.width(20.dp))
                     // Its file for START A PROGRAM: only when the disk has files it could start.
-                    if (showLinks) {
+                    if (ProgramButton.FILE in shown) {
                         editor.linkOf(i, startable)?.let { link ->
                             Box(
                                 Modifier
                                     .hintTarget(HintTarget.PROGRAMS_FILE_ICON, enabled = i == firstToFix)
                                     .hintTarget(HintTarget.PROGRAMS_FIRST_ICON, enabled = i == firstWithIcon)
                             ) {
-                                FileLinkButton(link, row.name, programs, Modifier.item("file")) { onLink(i) }
+                                FileLinkButton(link, row.name, programs, Modifier.item(ProgramButton.FILE)) { onLink(i) }
                             }
                         }
                     }
-                    TextBox(row.name, modifier = Modifier.weight(1f).item("name")) { onChange(editor.rename(i, it)) }
-                    SmallButton("▲", enabled = i > 0, modifier = Modifier.item("up")) { onChange(editor.move(i, i - 1)) }
-                    SmallButton("▼", enabled = i < editor.rows.lastIndex, modifier = Modifier.item("down")) { onChange(editor.move(i, i + 1)) }
-                    SmallButton("✕", modifier = Modifier.item("remove")) { onChange(editor.remove(i)) }
+                    TextBox(row.name, modifier = Modifier.weight(1f).item(ProgramButton.NAME)) { onChange(editor.rename(i, it)) }
+                    SmallButton("▲", enabled = ProgramButton.UP in shown, modifier = Modifier.item(ProgramButton.UP)) {
+                        onChange(editor.move(i, i - 1))
+                        onFocusAfter(ProgramsFocus.afterMove(i - 1, up = true))
+                    }
+                    SmallButton("▼", enabled = ProgramButton.DOWN in shown, modifier = Modifier.item(ProgramButton.DOWN)) {
+                        onChange(editor.move(i, i + 1))
+                        onFocusAfter(ProgramsFocus.afterMove(i + 1, up = false))
+                    }
+                    SmallButton("✕", modifier = Modifier.item(ProgramButton.REMOVE)) {
+                        onChange(editor.remove(i))
+                        onFocusAfter(ProgramsFocus.afterRemove(i, editor.rows.size - 1))
+                    }
                 }
             }
         }
         if (editor.full) Hint("${ProgramsEditor.MAX_PROGRAMS} programs is the most a disk can list.")
         val addRow = remember { FocusRow() }
         Row(modifier = Modifier.focusRow(addRow), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextBox(adding, placeholder = "Add a program…", modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow), onChange = onAdding)
+            TextBox(adding, placeholder = "Add a program…", onChange = onAdding,
+                modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow).focusRequester(spots.of(ProgramsFocus.Spot.AddBox)))
             SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full, modifier = Modifier.remembersFocus("add").rowItem(addRow)) {
                 onChange(editor.add(adding)); onAdding("")
+                // ADD greys out with the box emptied: back to the box, for the next one.
+                onFocusAfter(listOf(ProgramsFocus.Spot.AddBox))
             }
         }
     }
@@ -282,6 +350,8 @@ private fun DiskPane(
     left: List<String>,
     full: Boolean,
     many: Boolean,
+    /** Each file's focus, by its name. */
+    spots: ProgramsSpots,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -317,6 +387,7 @@ private fun DiskPane(
                             .fillMaxWidth()
                             .hintTarget(HintTarget.PROGRAMS_DISK_ROW, enabled = index == 0 && !full)
                             .remembersFocus("file $n")
+                            .focusRequester(spots.of(ProgramsFocus.Spot.DiskFile(n)))
                             .clip(RoundedCornerShape(5.dp))
                             .background(PocketTheme.colors.Panel)
                             .phosphorClickable(enabled = !full) { onAdd(n) }
@@ -378,3 +449,12 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
 
 /** PROGRAMS' two panes, for a controller's ◀ ▶. */
 private enum class ProgramsPane { DISK, CARD }
+
+/** The focus of each place a controller can be sent to after an edit ([ProgramsFocus]). */
+private class ProgramsSpots {
+    private val requesters = mutableMapOf<ProgramsFocus.Spot, FocusRequester>()
+    fun of(spot: ProgramsFocus.Spot) = requesters.getOrPut(spot) { FocusRequester() }
+
+    /** The first of [spots] still on the screen takes the focus. */
+    fun focus(spots: List<ProgramsFocus.Spot>) = spots.any { of(it).requestFocus() }
+}

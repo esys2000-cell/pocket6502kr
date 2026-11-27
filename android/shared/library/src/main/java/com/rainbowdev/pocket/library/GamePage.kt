@@ -206,7 +206,7 @@ fun GamePage(
     // actions, a disk's) light up from the row with ◀ ▶ (FocusRow).
     val topBar = remember { FocusRow() }
     val actionRow = remember { FocusRow() }
-    // ▲ ▼ among a release's disk rows keep to the same button (DiskRowMoves): each button's focus, by
+    // ▲ ▼ among a release's disk rows keep to the same button (TableMoves): each button's focus, by
     // its row's key and what it is. As in the grid, a row not on screen is scrolled to, then focused.
     val listState = rememberLazyListState()
     val diskFocus = remember { mutableMapOf<Pair<String, DiskButton>, FocusRequester>() }
@@ -391,7 +391,7 @@ fun GamePage(
                     ShownDisk(disk, bootMark, target, takers, buttons)
                 }
                 val keys = rows.map { diskKey(it.disk) }
-                val moves = DiskRowMoves(rows.map { it.buttons })
+                val moves = TableMoves(rows.map { it.buttons })
                 itemsIndexed(rows, key = { index, _ -> keys[index] }) { index, row ->
                 val disk = row.disk
                 val bootMark = row.bootMark

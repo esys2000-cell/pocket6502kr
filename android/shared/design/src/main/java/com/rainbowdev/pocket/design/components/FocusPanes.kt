@@ -49,8 +49,8 @@ class FocusPanes<P : Any>(panes: List<P>) {
         return true
     }
 
-    /** The container of [pane]: ▲ ▼ stay in it (or, with [below], go on to that bar under the panes). */
-    fun modifier(pane: P, below: FocusRow? = null): Modifier =
+    /** The container of [pane]: ▲ ▼ stay in it (or, with [below], ▼ past its end goes to the button under it: [focusPane]). */
+    fun modifier(pane: P, below: (() -> Boolean)? = null): Modifier =
         Modifier
             .onFocusChanged { if (it.hasFocus) now = pane }
             .focusPane(entries.getValue(pane), below)

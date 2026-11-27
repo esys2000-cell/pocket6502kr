@@ -123,7 +123,7 @@ fun CustomProfileManager(
                 .padding(12.dp)
         ) {
             CompositionLocalProvider(LocalFocusMemory provides list) {
-                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar)) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar::focusFirst)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

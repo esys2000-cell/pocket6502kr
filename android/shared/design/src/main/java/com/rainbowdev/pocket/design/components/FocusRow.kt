@@ -170,18 +170,19 @@ internal class RowItemNode(private var row: FocusRow) :
  * One pane of a screen made of panes side by side (the library's drives,
  * cards or list, online pane), for a controller's d-pad: ▲ ▼ stay in it,
  * stopping at its first and last item, never wandering into the pane
- * beside; or, with [below], ▼ past the last item goes to that bar of
- * buttons under the panes. [entry] gives it the focus (its first item); where it was last
+ * beside; or, with [below], ▼ past the last item gives the focus to the
+ * button under the pane in a bar under the panes ([below] true when one
+ * took it). [entry] gives it the focus (its first item); where it was last
  * is the pane's [FocusMemory].
  */
-fun Modifier.focusPane(entry: FocusRequester, below: FocusRow? = null): Modifier =
+fun Modifier.focusPane(entry: FocusRequester, below: (() -> Boolean)? = null): Modifier =
     focusRequester(entry)
         .focusProperties {
             onExit = {
                 when (requestedFocusDirection) {
                     FocusDirection.Up -> cancelFocusChange()
-                    // A bar of buttons under the panes (PROGRAMS' SAVE, CANCEL): ▼ past the last item goes there.
-                    FocusDirection.Down -> if (below == null || !below.focusFirst()) cancelFocusChange()
+                    // A bar of buttons under the panes: ▼ past the last item goes to the button under this pane.
+                    FocusDirection.Down -> if (below == null || !below()) cancelFocusChange()
                 }
             }
         }

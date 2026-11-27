@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class DiskRowMovesTest {
+class TableMovesTest {
     private val floppy = DiskButton.of(bootable = true, drives = listOf(D1, D2), present = true)
     private val hardDisk = DiskButton.of(bootable = true, drives = listOf(HD), present = true)
     private val foundElsewhere = DiskButton.of(bootable = false, drives = listOf(D1, D2), present = false)
@@ -27,35 +27,35 @@ class DiskRowMovesTest {
 
     @Test
     fun downKeepsTheSameButtonWhenTheRowBelowHasIt() {
-        val moves = DiskRowMoves(listOf(floppy, floppy))
-        assertEquals(DiskRowMove(1, Drive(D2)), moves.below(0, Drive(D2)))
-        assertEquals(DiskRowMove(1, Move), moves.below(0, Move))
+        val moves = TableMoves(listOf(floppy, floppy))
+        assertEquals(TableMove(1, Drive(D2)), moves.below(0, Drive(D2)))
+        assertEquals(TableMove(1, Move), moves.below(0, Move))
     }
 
     @Test
     fun upKeepsTheSameButtonWhenTheRowAboveHasIt() {
-        val moves = DiskRowMoves(listOf(floppy, foundElsewhere))
-        assertEquals("D1 stays on D1 though the row above has more buttons", DiskRowMove(0, Drive(D1)), moves.above(1, Drive(D1)))
+        val moves = TableMoves(listOf(floppy, foundElsewhere))
+        assertEquals("D1 stays on D1 though the row above has more buttons", TableMove(0, Drive(D1)), moves.above(1, Drive(D1)))
     }
 
     @Test
     fun aRowWithoutTheButtonTakesItsFirst() {
-        val moves = DiskRowMoves(listOf(floppy, hardDisk, foundElsewhere, tape))
-        assertEquals("the hard disk's row has no D1: its BOOT", DiskRowMove(1, Boot), moves.below(0, Drive(D1)))
-        assertEquals("no MOVE TO TITLE on a missing disk: its first drive", DiskRowMove(2, Drive(D1)), moves.below(1, Move))
-        assertEquals("a tape's row has only its tape button", DiskRowMove(3, Drive(OrbSlots.TAPE.id)), moves.below(2, Drive(D2)))
+        val moves = TableMoves(listOf(floppy, hardDisk, foundElsewhere, tape))
+        assertEquals("the hard disk's row has no D1: its BOOT", TableMove(1, Boot), moves.below(0, Drive(D1)))
+        assertEquals("no MOVE TO TITLE on a missing disk: its first drive", TableMove(2, Drive(D1)), moves.below(1, Move))
+        assertEquals("a tape's row has only its tape button", TableMove(3, Drive(OrbSlots.TAPE.id)), moves.below(2, Drive(D2)))
     }
 
     @Test
     fun aRowWithNothingToPressIsPassedOver() {
-        val moves = DiskRowMoves(listOf(floppy, nowhere, floppy))
-        assertEquals(DiskRowMove(2, Drive(D2)), moves.below(0, Drive(D2)))
-        assertEquals(DiskRowMove(0, Drive(D2)), moves.above(2, Drive(D2)))
+        val moves = TableMoves(listOf(floppy, nowhere, floppy))
+        assertEquals(TableMove(2, Drive(D2)), moves.below(0, Drive(D2)))
+        assertEquals(TableMove(0, Drive(D2)), moves.above(2, Drive(D2)))
     }
 
     @Test
     fun offTheFirstOrLastRowTheFocusLeavesTheRows() {
-        val moves = DiskRowMoves(listOf(floppy, floppy, nowhere))
+        val moves = TableMoves(listOf(floppy, floppy, nowhere))
         assertNull("above the first row: the page's actions or the release's BOOT", moves.above(0, Boot))
         assertNull("below the last row with buttons: past the release", moves.below(1, Boot))
     }
