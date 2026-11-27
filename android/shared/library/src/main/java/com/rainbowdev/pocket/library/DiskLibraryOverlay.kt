@@ -83,7 +83,6 @@ fun DiskLibrary(
     val panelSlide = remember { Animatable(0f) }
     // A controller's panes: ▲ ▼ within one, ◀ ▶ to the one beside, back where it was last (FocusPanes).
     val panes = rememberFocusPanes(listOf(LibraryPane.FILES, LibraryPane.DRIVES, LibraryPane.ONLINE))
-    fun enter(pane: LibraryPane) = panes.enter(pane)
     val inputMode = LocalInputModeManager.current.inputMode
 
     BoxWithConstraints(
@@ -106,7 +105,7 @@ fun DiskLibrary(
         // ☰ LIST and ▦ GRID swap the pane: the button pressed went with the old one, so the new one takes the
         // focus. Only for a swap: as the library opens, the screen gives the focus (HoldsFocus), no one else.
         LaunchedEffect(paneSwaps) {
-            if (paneSwaps > 0 && inputMode == InputMode.Keyboard) enter(LibraryPane.FILES)
+            if (paneSwaps > 0 && inputMode == InputMode.Keyboard) panes.enter(LibraryPane.FILES)
         }
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
@@ -127,7 +126,7 @@ fun DiskLibrary(
                 // the screen gives the focus.
                 if (onlineWasOpen) {
                     onlineWasOpen = false
-                    if (inputMode == InputMode.Keyboard) enter(LibraryPane.DRIVES)
+                    if (inputMode == InputMode.Keyboard) panes.enter(LibraryPane.DRIVES)
                 }
             }
         }

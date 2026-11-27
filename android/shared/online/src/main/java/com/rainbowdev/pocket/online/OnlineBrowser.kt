@@ -141,7 +141,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         val entryFocus = remember { mutableMapOf<String, FocusRequester>() }
         fun entryFocus(entry: OnlineEntry<P>) = entryFocus.getOrPut(focusKey(entry)) { FocusRequester() }
         // Opened, it lands on the top place's first entry too, not on FIND.
-        var landing by remember { mutableStateOf<Landing?>(Landing.First(source.top)) }
+        var landing by remember { mutableStateOf<Landing<P>?>(Landing.First(source.top)) }
         fun open(entry: OnlineEntry.Place<P>) {
             landing = Landing.First(entry.place)
             trail = trail + entry
@@ -624,14 +624,14 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
 }
 
 /** Where a controller lands once [place], opened from the list, has listed. */
-private sealed interface Landing {
-    val place: Any
+private sealed interface Landing<out P> {
+    val place: P
 
     /** The place's first entry (a folder opened). */
-    data class First(override val place: Any) : Landing
+    data class First<P>(override val place: P) : Landing<P>
 
     /** The entry with this [key] ([focusKey]): the folder it came up out of. */
-    data class On(override val place: Any, val key: String) : Landing
+    data class On<P>(override val place: P, val key: String) : Landing<P>
 }
 
 /** An entry's key for a controller's focus and the pane's memory: a folder by its name, a file by its address. */
