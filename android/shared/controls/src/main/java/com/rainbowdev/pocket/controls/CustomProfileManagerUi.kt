@@ -16,6 +16,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.TypingBox
+import com.rainbowdev.pocket.design.components.upReturnsTo
+import com.rainbowdev.pocket.design.components.screenEntry
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.remembersFocus
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.focusPane
+import com.rainbowdev.pocket.design.components.LocalFocusMemory
+import com.rainbowdev.pocket.design.components.FocusRow
+import com.rainbowdev.pocket.design.components.FocusMemory
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -91,6 +104,14 @@ fun CustomProfileManager(
         }
     }
     val selectedProfile = profiles.firstOrNull { it.id == selectedProfileId }
+    // A controller: the header, the tabs and the profiles are one pane (▲ ▼ within it); ▼ past the last
+    // profile goes to the buttons under it, ▲ from them back to the profile it was on. A on a profile picks
+    // it and goes to USE. It opens on the profile picked.
+    val list = remember { FocusMemory() }
+    val listEntry = remember { FocusRequester() }
+    val header = remember { FocusRow() }
+    val bar = remember { FocusRow() }
+    val inputMode = LocalInputModeManager.current.inputMode
 
     Surface(
         color = PocketTheme.colors.Background,
@@ -101,169 +122,185 @@ fun CustomProfileManager(
                 .fillMaxSize()
                 .padding(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "<  PROFILES",
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .phosphorClickable(onClick = onDismiss)
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                )
-                Spacer(Modifier.width(12.dp))
-                FindBar(
-                    find = find,
-                    onChange = onFindChange,
-                    placeholder = "SEARCH PROFILES",
-                    shown = displayedProfiles.size,
-                    total = profiles.size
-                ) {
-                    Text(
-                        text = "$ownCount MINE · $builtInCount BUILT-IN",
-                        color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+            CompositionLocalProvider(LocalFocusMemory provides list) {
+                Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .focusRow(header),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "<  PROFILES",
+                            color = PocketTheme.colors.PhosphorBright,
+                            fontFamily = PocketTheme.fontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            modifier = Modifier
+                                .remembersFocus("back")
+                                .rowItem(header)
+                                .clip(RoundedCornerShape(4.dp))
+                                .phosphorClickable(onClick = onDismiss)
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        FindBar(
+                            find = find,
+                            onChange = onFindChange,
+                            placeholder = "SEARCH PROFILES",
+                            shown = displayedProfiles.size,
+                            total = profiles.size,
+                            findModifier = Modifier.remembersFocus("find"),
+                            row = header
+                        ) {
+                            Text(
+                                text = "$ownCount MINE · $builtInCount BUILT-IN",
+                                color = PocketTheme.colors.PhosphorMuted,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
 
-            ProfileFamilyTabs(
-                keyboards = keyboards,
-                selected = manager.family,
-                enabled = !loading,
-                onSelect = onFamilySelect,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(34.dp)
-            )
-            Spacer(Modifier.height(6.dp))
-            // Another keyboard's tab: why its profiles can't be used, in amber
-            // so it's seen. The same size as COMPATIBLE WITH CURRENT MODEL.
-            val usable = manager.family == emulatorFamily
-            Text(
-                text = if (usable) {
-                    "COMPATIBLE WITH CURRENT MODEL"
-                } else {
-                    "${manager.family.tabLabel} PROFILES · THE MODEL SELECTED IN SYS → MODEL ISN'T COMPATIBLE · SELECT A COMPATIBLE ONE TO USE THEM"
-                },
-                color = if (usable) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Amber,
-                fontFamily = PocketTheme.fontFamily,
-                fontSize = 9.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(5.dp))
-                    .background(PocketTheme.colors.Panel)
-            ) {
-                if (loading) {
-                    Text(
-                        text = "LOADING ${manager.family.tabLabel} PROFILES",
-                        color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 12.sp,
-                        modifier = Modifier.align(Alignment.Center)
+                    ProfileFamilyTabs(
+                        keyboards = keyboards,
+                        selected = manager.family,
+                        enabled = !loading,
+                        onSelect = onFamilySelect,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
                     )
-                } else if (displayedProfiles.isEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    // Another keyboard's tab: why its profiles can't be used, in amber
+                    // so it's seen. The same size as COMPATIBLE WITH CURRENT MODEL.
+                    val usable = manager.family == emulatorFamily
                     Text(
-                        text = if (profiles.isEmpty()) {
-                            "NO CUSTOM PROFILES"
+                        text = if (usable) {
+                            "COMPATIBLE WITH CURRENT MODEL"
                         } else {
-                            "NO MATCHING PROFILES"
+                            "${manager.family.tabLabel} PROFILES · THE MODEL SELECTED IN SYS → MODEL ISN'T COMPATIBLE · SELECT A COMPATIBLE ONE TO USE THEM"
                         },
-                        color = PocketTheme.colors.PhosphorMuted,
+                        color = if (usable) PocketTheme.colors.PhosphorMuted else PocketTheme.colors.Amber,
                         fontFamily = PocketTheme.fontFamily,
-                        fontSize = 12.sp,
-                        modifier = Modifier.align(Alignment.Center)
+                        fontSize = 9.sp
                     )
-                } else {
-                    val ownRows = displayedProfiles.filterNot { it.id in builtInIds }
-                    val builtInRows = displayedProfiles.filter { it.id in builtInIds }
-                    // Profile ids come from files (imports too): a repeat mustn't crash the list.
-                    val ownKeys = rememberUniqueKeys(ownRows, what = "profile", prefix = "own:") { it.id }
-                    val builtInKeys = rememberUniqueKeys(builtInRows, what = "profile", prefix = "builtin:") { it.id }
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        // Each section's header stays pinned at the top while its
-                        // rows scroll under it, so the player always knows which
-                        // list they're in.
-                        listOf(
-                            Triple("MY PROFILES", ownRows, ownKeys),
-                            Triple("BUILT-IN · USE OR DUPLICATE TO CHANGE", builtInRows, builtInKeys)
-                        ).forEach { (title, rows, keys) ->
-                            if (rows.isEmpty()) return@forEach
-                            stickyHeader(key = "header-$title") { ProfileSectionHeader(title) }
-                            items(count = rows.size, key = { keys[it] }) { index ->
-                                val profile = rows[index]
-                                ProfileRow(
-                                    profile = profile,
-                                    builtIn = profile.id in builtInIds,
-                                    active = profile.id == activeProfileId,
-                                    selected = profile.id == selectedProfileId,
-                                    onSelect = { onSelect(profile.id) }
-                                )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(5.dp))
+                            .background(PocketTheme.colors.Panel)
+                    ) {
+                        if (loading) {
+                            Text(
+                                text = "LOADING ${manager.family.tabLabel} PROFILES",
+                                color = PocketTheme.colors.PhosphorMuted,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 12.sp,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        } else if (displayedProfiles.isEmpty()) {
+                            Text(
+                                text = if (profiles.isEmpty()) {
+                                    "NO CUSTOM PROFILES"
+                                } else {
+                                    "NO MATCHING PROFILES"
+                                },
+                                color = PocketTheme.colors.PhosphorMuted,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 12.sp,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        } else {
+                            val ownRows = displayedProfiles.filterNot { it.id in builtInIds }
+                            val builtInRows = displayedProfiles.filter { it.id in builtInIds }
+                            // Profile ids come from files (imports too): a repeat mustn't crash the list.
+                            val ownKeys = rememberUniqueKeys(ownRows, what = "profile", prefix = "own:") { it.id }
+                            val builtInKeys = rememberUniqueKeys(builtInRows, what = "profile", prefix = "builtin:") { it.id }
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                // Each section's header stays pinned at the top while its
+                                // rows scroll under it, so the player always knows which
+                                // list they're in.
+                                listOf(
+                                    Triple("MY PROFILES", ownRows, ownKeys),
+                                    Triple("BUILT-IN · USE OR DUPLICATE TO CHANGE", builtInRows, builtInKeys)
+                                ).forEach { (title, rows, keys) ->
+                                    if (rows.isEmpty()) return@forEach
+                                    stickyHeader(key = "header-$title") { ProfileSectionHeader(title) }
+                                    items(count = rows.size, key = { keys[it] }) { index ->
+                                        val profile = rows[index]
+                                        ProfileRow(
+                                            profile = profile,
+                                            builtIn = profile.id in builtInIds,
+                                            active = profile.id == activeProfileId,
+                                            selected = profile.id == selectedProfileId,
+                                            onSelect = {
+                                                onSelect(profile.id)
+                                                if (inputMode == InputMode.Keyboard) bar.focusFirst()
+                                            },
+                                            modifier = Modifier.remembersFocus("profile ${keys[index]}")
+                                                .then(if (profile.id == selectedProfileId) Modifier.screenEntry() else Modifier)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
+
                 }
             }
-
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp),
+                    .height(38.dp)
+                    .focusRow(bar)
+                    .upReturnsTo(list, listEntry),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ProfileManagerAction(
                     "USE",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onUse) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
                 ProfileManagerAction(
                     "EDIT",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onEdit) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
-                ProfileManagerAction("NEW", true, onNew, Modifier.weight(1f))
+                ProfileManagerAction("NEW", true, onNew, Modifier.rowItem(bar).weight(1f))
                 ProfileManagerAction(
                     "DUPLICATE",
                     selectedProfile != null,
                     { selectedProfile?.let(onDuplicate) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
                 ProfileManagerAction(
                     "RENAME",
                     selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onRename) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
                 ProfileManagerAction(
                     "DELETE",
                     selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onDelete) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
                 ProfileManagerAction(
                     "SHARE",
                     selectedProfile != null,
                     { selectedProfile?.let(onShare) },
-                    Modifier.weight(1f)
+                    Modifier.rowItem(bar).weight(1f)
                 )
-                ProfileManagerAction("IMPORT", true, onImport, Modifier.weight(1f))
+                ProfileManagerAction("IMPORT", true, onImport, Modifier.rowItem(bar).weight(1f))
             }
         }
     }
@@ -281,14 +318,16 @@ fun ProfileFamilyTabs(
     onSelect: (KeyboardLayout) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A row of buttons for a controller: ▲ ▼ land on the first, ◀ ▶ walk them.
+    val row = remember { FocusRow() }
+    Row(modifier = modifier.focusRow(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         keyboards.all.forEach { family ->
             ProfileFamilyTab(
                 label = family.tabLabel,
                 selected = selected == family,
                 enabled = enabled,
                 onClick = { onSelect(family) },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.rowItem(row).weight(1f)
             )
         }
     }
@@ -382,13 +421,6 @@ fun ProfileNameDialog(
     onUseExisting: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val focusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        focusRequester.requestFocus()
-        keyboardController?.show()
-    }
     ConfirmDialog(
         title = title,
         titleColor = PocketTheme.colors.PhosphorBright,
@@ -436,28 +468,30 @@ fun ProfileNameDialog(
                 fontSize = 9.sp
             )
             Spacer(Modifier.height(12.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = {
-                    onValueChange(it.take(CUSTOM_PROFILE_NAME_MAX_LENGTH))
-                },
-                singleLine = true,
-                enabled = !busy,
-                textStyle = TextStyle(
-                    color = PocketTheme.colors.PhosphorBright,
-                    fontFamily = PocketTheme.fontFamily,
-                    fontSize = 12.sp
-                ),
-                cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onConfirm() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
-                    .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 10.dp, vertical = 9.dp)
-                    .focusRequester(focusRequester)
-            )
+            // Opened to type a name: typing starts at once; a controller passes over the box after (TypingBox).
+            TypingBox(modifier = Modifier.fillMaxWidth(), typeAtOnce = true) { fieldModifier, _ ->
+                BasicTextField(
+                    value = value,
+                    onValueChange = {
+                        onValueChange(it.take(CUSTOM_PROFILE_NAME_MAX_LENGTH))
+                    },
+                    singleLine = true,
+                    enabled = !busy,
+                    textStyle = TextStyle(
+                        color = PocketTheme.colors.PhosphorBright,
+                        fontFamily = PocketTheme.fontFamily,
+                        fontSize = 12.sp
+                    ),
+                    cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                    modifier = fieldModifier
+                        .fillMaxWidth()
+                        .border(1.dp, PocketTheme.colors.PhosphorDim, RoundedCornerShape(4.dp))
+                        .background(PocketTheme.colors.EditorBg, RoundedCornerShape(4.dp))
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                )
+            }
             if (error.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -521,10 +555,11 @@ private fun ProfileRow(
     builtIn: Boolean,
     active: Boolean,
     selected: Boolean,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
             .background(

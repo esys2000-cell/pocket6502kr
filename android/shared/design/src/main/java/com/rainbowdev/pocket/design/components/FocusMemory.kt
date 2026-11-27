@@ -7,6 +7,11 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 
 /**
  * Where a controller's focus was last in one pane of a screen (the
@@ -42,3 +47,14 @@ fun Modifier.remembersFocus(key: Any): Modifier = composed {
     val memory = LocalFocusMemory.current ?: return@composed Modifier
     focusRequester(memory.requester(key)).onFocusChanged { if (it.isFocused) memory.focused(key) }
 }
+
+/**
+ * A bar of buttons under a list (SAVE STATES' RESUME…, PROFILES' USE…): ▲
+ * from it goes back to where the focus was last in the list ([memory]),
+ * else to the list's [entry], not to whichever item sits nearest above.
+ */
+fun Modifier.upReturnsTo(memory: FocusMemory, entry: FocusRequester): Modifier =
+    onKeyEvent { event ->
+        event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp &&
+            (memory.restore() || entry.requestFocus())
+    }

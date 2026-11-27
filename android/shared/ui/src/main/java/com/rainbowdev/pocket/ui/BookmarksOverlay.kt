@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.upReturnsTo
 import com.rainbowdev.pocket.design.components.screenEntry
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.remembersFocus
@@ -40,11 +41,6 @@ import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusRow
 import com.rainbowdev.pocket.design.components.FocusMemory
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.CompositionLocalProvider
@@ -289,11 +285,8 @@ fun BookmarksOverlay(
                     .fillMaxWidth()
                     .height(38.dp)
                     .focusRow(bar)
-                    .onKeyEvent { event ->
-                        // ▲ from the buttons: back to the save the controller was on, not whichever sits nearest.
-                        event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp &&
-                            (list.restore() || listEntry.requestFocus())
-                    },
+                    // ▲ from the buttons: back to the save the controller was on.
+                    .upReturnsTo(list, listEntry),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (selecting) {
