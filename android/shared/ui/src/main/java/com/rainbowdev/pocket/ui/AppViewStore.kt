@@ -15,7 +15,7 @@ import com.rainbowdev.pocket.core.settings.save
  * | Shader sliders | input_system | shader.<shader>.<setting> | each setting's own |
  * | Viewport size | input_system | game_viewport_scale | 1 (100 %) |
  */
-class AppViewStore(context: Context) : ShaderStore {
+class AppViewStore(context: Context) : ShaderStore, ViewportStore {
     private val input = SettingsFiles.open(context, SettingsFiles.INPUT)
 
     override var videoShaderId: String
@@ -37,7 +37,7 @@ class AppViewStore(context: Context) : ShaderStore {
         input.save { putInt(SHADER_SETTING_PREFIX + key, percent.coerceIn(PocketConstants.PERCENT_RANGE)) }
     }
 
-    var gameViewportScale: Float
+    override var gameViewportScale: Float
         get() = input.getFloat(VIEWPORT_SCALE, 1f).coerceIn(VIEWPORT_SCALE_RANGE)
         set(value) = input.save { putFloat(VIEWPORT_SCALE, value) }
 

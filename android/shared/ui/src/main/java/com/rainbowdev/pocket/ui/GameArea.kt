@@ -73,7 +73,6 @@ internal fun GameArea(
     play: PlayInput,
     profiles: CustomProfilesViewModel,
     profileUi: CustomProfilesUiState,
-    gameViewport: GameViewportState,
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
@@ -118,7 +117,7 @@ internal fun GameArea(
             screenWidth = maxWidth.value,
             screenHeight = maxHeight.value,
             toolbarHeight = (toolbarHeight + wordsBarHeight).value,
-            viewportScale = gameViewport.gameViewportScale,
+            viewportScale = emuState.viewport.scale,
             keyboardOverPicture = keysOverPicture,
             aspect = picture.aspect
         )
@@ -169,12 +168,11 @@ internal fun GameArea(
                                 emulator = emulator,
                                 emuState = emuState,
                                 inputMode = inputMode,
-                                gameViewport = gameViewport,
                                 surfaceState = surfaceState,
                                 words = words,
                                 saveStates = saveStates,
                                 touchMouse = touchMouse,
-                                resizable = gameViewport.gameViewportUnlocked && !keysOverPicture,
+                                resizable = emuState.viewport.resizing && !keysOverPicture,
                                 height = layout.gameHeight
                             )
 
@@ -202,7 +200,7 @@ internal fun GameArea(
                                 fullKeyboardReturns = input.pulledDown,
                                 customProfileLoaded = play.profileLoaded,
                                 customProfile = play.profile,
-                                gameViewportUnlocked = gameViewport.gameViewportUnlocked,
+                                gameViewportUnlocked = emuState.viewport.resizing,
                                 toolbarHeight = toolbarHeight,
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
@@ -254,7 +252,6 @@ private fun GamePicture(
     emulator: EmulatorViewModel,
     emuState: EmulatorUiState,
     inputMode: InputMode,
-    gameViewport: GameViewportState,
     surfaceState: EmulatorSurfaceState,
     words: WordsInput,
     saveStates: SaveStatesState,
@@ -271,7 +268,7 @@ private fun GamePicture(
             .pointerInput(resizable) {
                 if (resizable) {
                     detectTransformGestures { _, _, zoom, _ ->
-                        gameViewport.gameViewportScale = (gameViewport.gameViewportScale * zoom).coerceIn(VIEWPORT_SCALE_RANGE)
+                        emulator.viewport.pinch(zoom)
                     }
                 }
             }
@@ -316,20 +313,20 @@ private fun GamePicture(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
-        if (resizable) ResizeControls(gameViewport)
+        if (resizable) ResizeControls(emulator.viewport)
     }
 }
 
 /** While resizing: FIT (the biggest picture) and the open padlock that ends it. */
 @Composable
-private fun BoxScope.ResizeControls(gameViewport: GameViewportState) {
+private fun BoxScope.ResizeControls(viewport: ViewportSettingsUi) {
     Row(
         modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ViewportControlButton("FIT") { gameViewport.gameViewportScale = 1f }
-        ViewportLockControl(locked = false) { gameViewport.gameViewportUnlocked = false }
+        ViewportControlButton("FIT") { viewport.fit() }
+        ViewportLockControl(locked = false) { viewport.stopResizing() }
     }
 }
 

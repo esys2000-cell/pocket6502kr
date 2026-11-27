@@ -122,6 +122,8 @@ data class EmulatorUiState(
     val runningGame: RunningGame? = null,
     val haptics: HapticsUi = HapticsUi(),
     val shader: ShaderUi = ShaderUi(),
+    /** VIEW → VIEWPORT: the picture's size, and whether it's being resized. */
+    val viewport: ViewportUi = ViewportUi(),
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
     /** The running machine's keyboard as it is now: its keys' fronts, how a paste is typed; null when nothing runs. */
@@ -176,7 +178,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
             session = SessionUi(onStart = appSettings.session.mode),
             haptics = HapticsSettings.shown(appSettings.haptics, buzzer),
-            shader = ShaderSettingsUi.shown(appSettings.view)
+            shader = ShaderSettingsUi.shown(appSettings.view),
+            viewport = ViewportSettingsUi.shown(appSettings.view)
         )
     )
     val state: StateFlow<EmulatorUiState> = screenState.asStateFlow()
@@ -201,6 +204,7 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** VIEW → SHADER and its settings (see [ShaderSettingsUi]). */
     val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, appSettings.view)
+    val viewport = ViewportSettingsUi(screenState.part({ it.viewport }) { s, part -> s.copy(viewport = part) }, appSettings.view)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = app.drives

@@ -72,15 +72,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shader.settingPercents))
     }
 
-    // Keyboard layouts, their cameras and the game's size (see GameViewportState).
-    val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
     val wordLists = remember(words) { WordListSettings(settings.wordLists, words, emulator.machines::wordListCatalog) }
     val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
-    val sessionControls = play.savedControls(gameViewport.gameViewportScale)
+    val sessionControls = play.savedControls(emuState.viewport.scale)
     SideEffect { emulator.saveStates.setSessionControls(sessionControls) }
 
     // rememberSaveable: kept if Android rebuilds the screen or kills the app
@@ -98,7 +96,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     )
     val saveStates = rememberSaveStatesState(emulator, scope) { bookmark, allowRollback, missing ->
         play.restore(bookmark)
-        bookmark.viewportScale?.let { gameViewport.gameViewportScale = it }
+        bookmark.viewportScale?.let(emulator.viewport::restore)
         // Loading from a game page's LOAD SAVE goes straight to the game, as BOOT does.
         diskBrowser.close()
         emulator.saveStates.launch(bookmark, allowRollback, missing)
@@ -170,7 +168,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // --- What covers the game: pausing, and hints (HINTS_DESIGN.md) ---
     // Resize mode only applies while the Full keyboard's keys aren't over the
     // picture (matches the viewport gesture guard).
-    val resizingViewport = gameViewport.gameViewportUnlocked && !play.selection.keysShowing
+    val resizingViewport = emuState.viewport.resizing && !play.selection.keysShowing
     val covers = ScreenCovers(
         toolbarMenu = menu.isOpen,
         quickSwap = drives.quickSwap != null,
@@ -228,7 +226,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         play = play,
         profiles = profiles,
         profileUi = profileUi,
-        gameViewport = gameViewport,
         surfaceState = surfaceState,
         words = words,
         saveStates = saveStates,
@@ -238,7 +235,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             emulator = emulator,
             play = play,
             profiles = profiles,
-            gameViewport = gameViewport,
             saveStates = saveStates,
             diskBrowser = diskBrowser,
             drives = drives,
