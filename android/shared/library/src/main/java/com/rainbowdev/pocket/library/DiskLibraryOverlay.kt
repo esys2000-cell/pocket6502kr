@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import android.util.Log
 import androidx.compose.runtime.mutableIntStateOf
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusMemory
@@ -97,6 +98,8 @@ fun DiskLibrary(
     val paneMemories = remember { LibraryPane.entries.associateWith { FocusMemory() } }
     /** [pane] takes the focus: where it was last there, else its first item. */
     fun enter(pane: LibraryPane) {
+        // DIAGNOSTIC (temporary)
+        Log.d("PocketFocus", "library enters pane $pane")
         if (!paneMemories.getValue(pane).restore()) paneEntries.getValue(pane).requestFocus()
     }
     val inputMode = LocalInputModeManager.current.inputMode
@@ -159,6 +162,8 @@ fun DiskLibrary(
                 // online pane is up.
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    // DIAGNOSTIC (temporary)
+                    Log.d("PocketFocus", "panes row got ${event.key} with focus in $paneNow")
                     val step = when (event.key) {
                         Key.DirectionLeft -> -1
                         Key.DirectionRight -> 1

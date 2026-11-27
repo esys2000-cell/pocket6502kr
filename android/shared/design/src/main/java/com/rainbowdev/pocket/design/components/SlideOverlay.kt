@@ -12,6 +12,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import android.util.Log
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -76,6 +77,10 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
         content()
     }
     LaunchedEffect(inputMode, inPlace) {
-        if (inputMode == InputMode.Keyboard && inPlace) first.requestFocus(FocusDirection.Enter)
+        // DIAGNOSTIC (temporary)
+        Log.d("PocketFocus", "screen: inputMode=$inputMode inPlace=$inPlace")
+        if (inputMode == InputMode.Keyboard && inPlace) {
+            Log.d("PocketFocus", "screen asks for the focus: taken=${first.requestFocus(FocusDirection.Enter)}")
+        }
     }
 }

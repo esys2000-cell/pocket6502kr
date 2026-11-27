@@ -3,6 +3,7 @@ package com.rainbowdev.pocket.design.components
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import android.util.Log
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,5 +41,9 @@ val LocalFocusMemory = compositionLocalOf<FocusMemory?> { null }
 /** This item, under [key] (unique in its pane), is one the pane goes back to; before the item's clickable. */
 fun Modifier.remembersFocus(key: Any): Modifier = composed {
     val memory = LocalFocusMemory.current ?: return@composed Modifier
-    focusRequester(memory.requester(key)).onFocusChanged { if (it.isFocused) memory.focused(key) }
+    focusRequester(memory.requester(key)).onFocusChanged {
+        // DIAGNOSTIC (temporary): every remembered item's focus, for the library opening on CHANGE FOLDER.
+        Log.d("PocketFocus", "item $key: isFocused=${it.isFocused}")
+        if (it.isFocused) memory.focused(key)
+    }
 }
