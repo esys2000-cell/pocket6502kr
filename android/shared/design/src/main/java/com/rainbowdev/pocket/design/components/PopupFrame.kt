@@ -21,6 +21,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.composed
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +78,7 @@ fun PopupFrame(
                     .widthIn(max = MAX_WIDTH)
                     .border(1.dp, border, RoundedCornerShape(8.dp))
             ) {
-                Column(modifier = Modifier.padding(18.dp), content = content)
+                Column(modifier = Modifier.padding(18.dp).takesControllerFocus(), content = content)
             }
         }
     }
@@ -109,12 +124,35 @@ fun ColumnScope.PopupBody(content: @Composable ColumnScope.() -> Unit) {
 @OptIn(ExperimentalLayoutApi::class) // FlowRow
 @Composable
 fun PopupButtons(content: @Composable FlowRowScope.() -> Unit) {
+    // For a controller, one row: ▲ ▼ land on its first answer, ◀ ▶ walk them.
+    val row = remember { FocusRow() }
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRow(row),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content
+        content = { CompositionLocalProvider(LocalPopupButtons provides row) { content() } }
     )
+}
+
+/** The row of answers a [PopupButton] is in, for a controller. */
+private val LocalPopupButtons = compositionLocalOf<FocusRow?> { null }
+
+/**
+ * A popup takes a controller's focus as it opens (in d-pad mode only), at
+ * its first item, unless something in it took it already (a box opened to
+ * type in); by touch nothing takes focus.
+ */
+private fun Modifier.takesControllerFocus(): Modifier = composed {
+    val first = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
+    val inputMode = LocalInputModeManager.current.inputMode
+    LaunchedEffect(Unit) {
+        if (inputMode == InputMode.Keyboard) {
+            withFrameNanos { }
+            if (!hasFocus) first.requestFocus(FocusDirection.Enter)
+        }
+    }
+    onFocusChanged { hasFocus = it.hasFocus }.focusRequester(first).focusGroup()
 }
 
 /** One answer in [PopupButtons]; its label stays on one line. A [hint] can point at it. */
@@ -125,7 +163,9 @@ fun PopupButton(label: String, enabled: Boolean = true, hint: HintTarget? = null
         onClick = onClick,
         enabled = enabled,
         interactionSource = interactionSource,
-        modifier = (hint?.let { Modifier.hintTarget(it) } ?: Modifier).focusFrame(interactionSource)
+        modifier = (hint?.let { Modifier.hintTarget(it) } ?: Modifier)
+            .then(LocalPopupButtons.current?.let { Modifier.rowItem(it) } ?: Modifier)
+            .focusFrame(interactionSource)
     ) {
         Text(label, fontFamily = PocketTheme.fontFamily, maxLines = 1, softWrap = false)
     }
