@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.screenEntry
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -93,7 +94,8 @@ fun StartProgramDialog(
                         Text(row.detail(programs), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    SmallButton("▶ START") { onStart(row) }
+                    // A controller opens the list on the first program, not on CANCEL.
+                    SmallButton("▶ START", modifier = if (i == 0) Modifier.screenEntry() else Modifier) { onStart(row) }
                 }
             }
         }

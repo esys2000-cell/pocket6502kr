@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
@@ -29,7 +30,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.composed
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -78,7 +78,11 @@ fun PopupFrame(
                     .widthIn(max = MAX_WIDTH)
                     .border(1.dp, border, RoundedCornerShape(8.dp))
             ) {
-                Column(modifier = Modifier.padding(18.dp).takesControllerFocus(), content = content)
+                // Its own entry: a popup opened over a screen doesn't claim the screen's.
+                val entry = remember { ScreenEntry() }
+                CompositionLocalProvider(LocalScreenEntry provides entry) {
+                    Column(modifier = Modifier.padding(18.dp).takesControllerFocus(entry), content = content)
+                }
             }
         }
     }
@@ -139,20 +143,26 @@ private val LocalPopupButtons = compositionLocalOf<FocusRow?> { null }
 
 /**
  * A popup takes a controller's focus as it opens (in d-pad mode only), at
- * its first item, unless something in it took it already (a box opened to
- * type in); by touch nothing takes focus.
+ * its [entry] when it names one ([screenEntry]), else its first item,
+ * unless something in it took it already (a box opened to type in); by
+ * touch nothing takes focus. Not before its content is first laid out: a
+ * lazy list in it draws its rows in that layout, and until then the first
+ * item there is CANCEL. Waited for as the event it is, however long it
+ * takes, never as a count of frames.
  */
-private fun Modifier.takesControllerFocus(): Modifier = composed {
+private fun Modifier.takesControllerFocus(entry: ScreenEntry): Modifier = composed {
     val first = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
+    var laidOut by remember { mutableStateOf(false) }
     val inputMode = LocalInputModeManager.current.inputMode
-    LaunchedEffect(Unit) {
-        if (inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            if (!hasFocus) first.requestFocus(FocusDirection.Enter)
-        }
+    LaunchedEffect(laidOut) {
+        if (!laidOut || inputMode != InputMode.Keyboard || hasFocus) return@LaunchedEffect
+        if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
     }
-    onFocusChanged { hasFocus = it.hasFocus }.focusRequester(first).focusGroup()
+    onPlaced { laidOut = true }
+        .onFocusChanged { hasFocus = it.hasFocus }
+        .focusRequester(first)
+        .focusGroup()
 }
 
 /** One answer in [PopupButtons]; its label stays on one line. A [hint] can point at it. */

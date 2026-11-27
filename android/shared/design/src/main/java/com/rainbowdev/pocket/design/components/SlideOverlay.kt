@@ -128,18 +128,19 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
 }
 
 /**
- * Where a controller enters a screen over the game, when the screen says
- * (the library: its cards, not the drive panel's first button); claimed
- * with [screenEntry]. Unclaimed, it enters at the screen's first item.
+ * Where a controller enters a screen over the game or a popup, when it
+ * says (the library: its cards, not the drive panel's first button; START
+ * A PROGRAM: the first program, not CANCEL); claimed with [screenEntry].
+ * Unclaimed, it enters at the first item.
  */
 class ScreenEntry internal constructor() {
     internal val requester = FocusRequester()
     internal var claimed = false
 }
 
-private val LocalScreenEntry = compositionLocalOf<ScreenEntry?> { null }
+internal val LocalScreenEntry = compositionLocalOf<ScreenEntry?> { null }
 
-/** Here is where a controller enters this screen over the game (one place a screen); before the place's own focus. */
+/** Here is where a controller enters this screen over the game or popup (one place each); before the place's own focus. */
 fun Modifier.screenEntry(): Modifier = composed {
     val entry = LocalScreenEntry.current ?: return@composed Modifier
     entry.claimed = true
