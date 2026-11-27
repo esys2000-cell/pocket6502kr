@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -13,6 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rainbowdev.pocket.design.components.FocusRow
 import com.rainbowdev.pocket.design.components.focusRow
@@ -201,6 +207,19 @@ fun GamePage(
     val topBar = remember { FocusRow() }
     val actionRow = remember { FocusRow() }
     val firstAction = remember { FocusRequester() }
+    // ▲ ▼ among a release's disk rows keep to the same button (DiskRowMoves): each button's focus, by
+    // its row's key and what it is. As in the grid, a row not on screen is scrolled to, then focused.
+    val listState = rememberLazyListState()
+    val diskFocus = remember { mutableMapOf<Pair<String, DiskButton>, FocusRequester>() }
+    fun diskFocus(row: String, button: DiskButton) = diskFocus.getOrPut(row to button) { FocusRequester() }
+    fun focusDisk(from: String, rowsOn: Int, to: String, button: DiskButton) {
+        pageScope.launch {
+            val items = listState.layoutInfo.visibleItemsInfo
+            val target = items.firstOrNull { it.key == from }?.let { it.index + rowsOn }
+            if (target != null && items.none { it.index == target }) listState.scrollToItem(target)
+            diskFocus(to, button).requestFocus()
+        }
+    }
     val inputMode = LocalInputModeManager.current.inputMode
     // Once as the page opens (not again when a rename gives a home-made card its saved id).
     LaunchedEffect(Unit) {
@@ -225,6 +244,7 @@ fun GamePage(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(bottom = 12.dp)
@@ -367,19 +387,35 @@ fun GamePage(
                         }
                     }
                 }
-                itemsIndexed(release.disks, key = { _, d -> d.fileName + d.present }) { index, disk ->
-                val bootMark = when {
-                    disk !in game.bootChoices -> null
-                    disk.fileName == game.bootDisk && !game.bootAsks -> BootMark.BOOTS
-                    else -> BootMark.CAN_BOOT
+                val rows = release.disks.map { disk ->
+                    val bootMark = when {
+                        disk !in game.bootChoices -> null
+                        disk.fileName == game.bootDisk && !game.bootAsks -> BootMark.BOOTS
+                        else -> BootMark.CAN_BOOT
+                    }
+                    val target = reach(disk)
+                    val takers = disk.holds?.let(drives::taking).orEmpty()
+                    val buttons = DiskButton.of(bootMark != null, if (target != null) takers.map { it.slot.id } else emptyList(), disk.present)
+                    ShownDisk(disk, bootMark, target, takers, buttons)
                 }
+                val keys = rows.map { diskKey(it.disk) }
+                val moves = DiskRowMoves(rows.map { it.buttons })
+                itemsIndexed(rows, key = { index, _ -> keys[index] }) { index, row ->
+                val disk = row.disk
+                val bootMark = row.bootMark
                 DiskRow(
                     number = index + 1,
                     disk = disk,
                     name = disk.label ?: library.folderRules.naming.displayTitle(disk.fileName),
-                    target = reach(disk),
+                    target = row.target,
                     movedTo = movedTo(disk, game, library),
-                    drives = disk.holds?.let(drives::taking).orEmpty(),
+                    drives = row.drives,
+                    buttons = row.buttons,
+                    focusOf = { button -> diskFocus(keys[index], button) },
+                    onStep = { button, down ->
+                        val to = if (down) moves.below(index, button) else moves.above(index, button)
+                        to?.let { focusDisk(keys[index], it.row - index, keys[it.row], it.button) } != null
+                    },
                     onInsert = { t, drive -> actions.onInsert(t.uri, t.name, t.path, drive) },
                     onEject = actions.onEject,
                     onMove = { dialog = PageDialog.MoveDisk(disk) },
@@ -541,6 +577,12 @@ private fun DiskRow(
     movedTo: String?,
     /** The drives that take it, a button each. */
     drives: List<DriveContents>,
+    /** What the row shows, left to right ([DiskButton.of]). */
+    buttons: List<DiskButton>,
+    /** Each button's focus, for a controller's ▲ ▼ to land on. */
+    focusOf: (DiskButton) -> FocusRequester,
+    /** ▲ (down false) or ▼ from a button: true when it moved to another disk's row. */
+    onStep: (DiskButton, down: Boolean) -> Boolean,
     onInsert: (Reachable, SlotId) -> Unit,
     onEject: (SlotId) -> Unit,
     onMove: () -> Unit,
@@ -556,12 +598,22 @@ private fun DiskRow(
     val dim = missing && target == null
     fun isIn(drive: DriveContents) = !missing && drive.diskName == disk.fileName
     val inDrive = drives.any(::isIn)
-    // A controller: ▲ ▼ land on the row's first button, ◀ ▶ walk them (FocusRow), numbered among those shown.
-    val buttons = remember { FocusRow() }
-    var button = 0
+    // A controller: ◀ ▶ walk the buttons (FocusRow); ▲ ▼ go to the same button on the next disk's
+    // row (onStep), and into the rows from elsewhere on a row's first button.
+    val row = remember { FocusRow() }
+    fun Modifier.diskButton(button: DiskButton) =
+        rowItem(row, buttons.indexOf(button))
+            .focusRequester(focusOf(button))
+            .onKeyEvent { event ->
+                event.type == KeyEventType.KeyDown && when (event.key) {
+                    Key.DirectionUp -> onStep(button, false)
+                    Key.DirectionDown -> onStep(button, true)
+                    else -> false
+                }
+            }
     Row(
         modifier = Modifier
-            .focusRow(buttons)
+            .focusRow(row)
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
             .then(
@@ -591,24 +643,39 @@ private fun DiskRow(
                 fontFamily = PocketTheme.fontFamily, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
-        // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
-        bootMark?.let { mark ->
-            val boots = mark == BootMark.BOOTS
-            SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots,
-                hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, modifier = Modifier.rowItem(buttons, button++), onClick = onMakeBoot)
-        }
-        // The button of the drive the disk is in is lit up; tapping a lit
-        // button takes the disk out, tapping an unlit one puts it in.
-        if (target != null) {
-            drives.forEachIndexed { index, drive ->
-                val id = drive.slot.id
+        val firstDrive = buttons.firstOrNull { it is DiskButton.Drive }
+        for (button in buttons) when (button) {
+            // Lit: the disk ▶ BOOT starts. Tapping an unlit one makes it that disk.
+            DiskButton.Boot -> {
+                val boots = bootMark == BootMark.BOOTS
+                SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots,
+                    hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, modifier = Modifier.diskButton(button), onClick = onMakeBoot)
+            }
+            // The button of the drive the disk is in is lit up; tapping a lit
+            // button takes the disk out, tapping an unlit one puts it in.
+            is DiskButton.Drive -> {
+                val drive = drives.first { it.slot.id == button.slot }
                 val inThat = isIn(drive)
-                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && index == 0 },
-                    modifier = Modifier.rowItem(buttons, button++)) {
-                    if (inThat) onEject(id) else onInsert(target, id)
+                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && button == firstDrive },
+                    modifier = Modifier.diskButton(button)) {
+                    val reached = checkNotNull(target) { "a drive's button shows only for a disk that can be reached (DiskButton.of)" }
+                    if (inThat) onEject(button.slot) else onInsert(reached, button.slot)
                 }
             }
+            DiskButton.Move ->
+                SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, modifier = Modifier.diskButton(button), onClick = onMove)
         }
-        if (!missing) SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, modifier = Modifier.rowItem(buttons, button++), onClick = onMove)
     }
 }
+
+/** A disk's row as the page shows it: worked out once, for the row and for the d-pad's moves between rows. */
+private class ShownDisk(
+    val disk: LibraryDisk,
+    val bootMark: BootMark?,
+    val target: Reachable?,
+    val drives: List<DriveContents>,
+    val buttons: List<DiskButton>
+)
+
+/** A disk row's key in the page's list. */
+private fun diskKey(disk: LibraryDisk) = disk.fileName + disk.present

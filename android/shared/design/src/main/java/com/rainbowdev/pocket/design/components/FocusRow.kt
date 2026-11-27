@@ -17,8 +17,8 @@ import androidx.compose.ui.node.ModifierNodeElement
 
 /**
  * Buttons side by side in one row, for a controller's d-pad, as RetroArch
- * moves (a drive's name, 🔒 and ⏏; a top bar's FIND, ☰ LIST, ✕; a disk's
- * ☆ BOOT, D1, D2, MOVE TO TITLE): ▲ ▼ into the row always land on its first
+ * moves (a drive's name, 🔒 and ⏏; a top bar's FIND, ☰ LIST, ✕): ▲ ▼ into
+ * the row always land on its first
  * item, whichever button sits nearest, so every row behaves the same
  * whatever buttons it has; ◀ ▶ step through its items in order, and off
  * either end the key goes on (the screen may switch pane) but the focus
