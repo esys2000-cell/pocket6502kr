@@ -199,18 +199,18 @@ private fun DrawScope.gripDots(color: Color) {
     }
 }
 
-/** The resize tab's icon: a diagonal line with an arrowhead at each end. */
+/** The resize tab's icon: a diagonal line from top left to bottom right, with an arrowhead at each end. */
 private fun DrawScope.resizeArrow(color: Color) {
     val stroke = 2.dp.toPx()
     val half = 7.dp.toPx()
     val head = 4.dp.toPx()
-    val from = center + Offset(-half, half)
-    val to = center + Offset(half, -half)
-    drawLine(color, from, to, stroke, StrokeCap.Round)
-    drawLine(color, to, to + Offset(-head, 0f), stroke, StrokeCap.Round)
-    drawLine(color, to, to + Offset(0f, head), stroke, StrokeCap.Round)
-    drawLine(color, from, from + Offset(head, 0f), stroke, StrokeCap.Round)
-    drawLine(color, from, from + Offset(0f, -head), stroke, StrokeCap.Round)
+    val topLeft = center + Offset(-half, -half)
+    val bottomRight = center + Offset(half, half)
+    drawLine(color, topLeft, bottomRight, stroke, StrokeCap.Round)
+    drawLine(color, topLeft, topLeft + Offset(head, 0f), stroke, StrokeCap.Round)
+    drawLine(color, topLeft, topLeft + Offset(0f, head), stroke, StrokeCap.Round)
+    drawLine(color, bottomRight, bottomRight + Offset(-head, 0f), stroke, StrokeCap.Round)
+    drawLine(color, bottomRight, bottomRight + Offset(0f, -head), stroke, StrokeCap.Round)
 }
 
 /** − or + in the middle of a zoom step. */
