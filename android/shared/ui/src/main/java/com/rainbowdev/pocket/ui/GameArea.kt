@@ -25,6 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -103,6 +106,8 @@ internal fun GameArea(
         }
     }
     val editor = profileUi.editor
+    // The game's place for the focus: the bar gives it back here when a controller lets go of it.
+    val gameFocus = remember { FocusRequester() }
     val editing = editor != null
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().background(PocketTheme.colors.Background)
@@ -168,6 +173,7 @@ internal fun GameArea(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             GamePicture(
+                                gameFocus = gameFocus,
                                 emulator = emulator,
                                 emuState = emuState,
                                 inputMode = inputMode,
@@ -210,7 +216,8 @@ internal fun GameArea(
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
                                 hintsEnabled = emulator.hints.enabled,
-                                menusWanted = emulator.controllerInput.menusWanted
+                                menusWanted = emulator.controllerInput.menusWanted,
+                                gameFocus = gameFocus
                             )
                         }
                     }
@@ -257,6 +264,8 @@ internal fun GameArea(
  */
 @Composable
 private fun GamePicture(
+    /** Where the focus rests while the game plays (the bar gives it back here): the picture, which draws no frame. */
+    gameFocus: FocusRequester,
     emulator: EmulatorViewModel,
     emuState: EmulatorUiState,
     inputMode: InputMode,
@@ -278,6 +287,10 @@ private fun GamePicture(
             .height(height)
             .border(width = if (resizable) 2.dp else 0.dp, color = PocketTheme.colors.Warning)
             .hintTarget(HintTarget.VIEWPORT)
+            // The game's own place for the focus: a controller's and a keyboard's keys reach the game
+            // before Compose sees them, so holding it here only keeps the bar's frame away.
+            .focusRequester(gameFocus)
+            .focusable()
             .pointerInput(resizable) {
                 if (resizable) {
                     detectTransformGestures { _, _, zoom, _ ->

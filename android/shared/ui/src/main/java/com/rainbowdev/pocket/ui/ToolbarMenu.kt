@@ -12,7 +12,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode as ComposeInputMode
 import androidx.compose.foundation.background
@@ -93,8 +92,10 @@ fun EmulatorToolbar(
     quickSwap: QuickSwapMenu? = null,
     /** HELP → HINTS is on. */
     hintsEnabled: Boolean = false,
-    /** Goes up each time a controller's START + SELECT asks for the menus: SYS opens ([ControllerInput.menusWanted]). */
-    menusWanted: Int = 0
+    /** Goes up each time a controller's START + SELECT asks for the menus: the bar takes the focus ([ControllerInput.menusWanted]). */
+    menusWanted: Int = 0,
+    /** Where the focus goes back to when the bar lets go: the game's picture. */
+    gameFocus: FocusRequester? = null
 ) {
     // The one menu open, if any: opening one closes the others.
     var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
@@ -119,8 +120,8 @@ fun EmulatorToolbar(
     // a choice or a touch (CONTROLLER_MENUS_DESIGN.md decision 10).
     var barFocused by remember { mutableStateOf(false) }
     val menuButtons = remember { ToolbarMenu.entries.associateWith { FocusRequester() } }
-    val focusManager = LocalFocusManager.current
-    val composeInputMode = LocalInputModeManager.current.inputMode
+    val inputModes = LocalInputModeManager.current
+    val composeInputMode = inputModes.inputMode
 
     /** A menu item or a bar button did its job: the menus shut and the bar lets go (the game resumes, unless that opened a screen over it). */
     fun closeMenus() {
@@ -159,10 +160,15 @@ fun EmulatorToolbar(
     var barHasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(barFocused) {
         when {
-            barFocused -> menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
-            // However the bar let go (B, a choice, a touch), no frame is left on it while the game plays;
-            // a screen that has just taken the focus (the library) keeps it.
-            barHasFocus -> focusManager.clearFocus()
+            // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
+            barFocused -> {
+                inputModes.requestInputMode(ComposeInputMode.Keyboard)
+                menuButtons.getValue(ToolbarMenu.SYS).requestFocus()
+            }
+            // However the bar let go (B, a choice, a touch), the focus goes back to the game, so no frame is
+            // left on the bar. (Cleared, d-pad mode would hand it straight back to the bar's first button.)
+            // A screen that has just taken the focus (the library) keeps it.
+            barHasFocus -> gameFocus?.requestFocus()
         }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.

@@ -56,7 +56,17 @@ class ControllerCheck {
         waitUntil("INPUT framed after its menu closed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "Input" }
         back()
         waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
-        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() == null }
+        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() !in TOOLBAR }
+    }
+
+    /** After a touch, one START + SELECT frames SYS: it asks for d-pad mode itself (its keys go to the game, not to Compose). */
+    @Test
+    fun afterATouchOneStartAndSelectFramesSys() = app.check {
+        startIIe()
+        tapDesc("View")
+        back()
+        pressStartAndSelect()
+        waitUntil("SYS framed at the first START + SELECT", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
     }
 
     /** A choice in a menu leaves the bar: the game goes on, and no frame is left on it. */
@@ -75,7 +85,7 @@ class ControllerCheck {
         pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
-        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() == null }
+        waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() !in TOOLBAR }
     }
 
     /** START and SELECT held together on the check's own controller, as the app takes a real one's. */
