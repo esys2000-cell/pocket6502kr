@@ -35,19 +35,26 @@ Some screens are hard to read on a phone, such as 80-column text. The
 magnifier puts a lens over the machine's screen that shows the part under it
 bigger.
 
+<div class="screenshot"><img alt="Beyond Zork in 80 columns on an Apple IIe, with the magnifier's lens over the top of its text box. In the lens, at 2×, large black letters on white read: The horizon is lost in the Sea. You shield your eyes, a village lies nestled besi. Callout 1 is just right of the lens. Under the lens are three green tabs: callout 2 is below the left tab, which has six dots; callout 3 is below the middle tab, which shows minus, 2× and plus; callout 4 is below the right tab, which has a two-headed diagonal arrow" src="screenshots/48-magnifier-annotated.jpg"/></div>
+
+<p class="caption">Above: the lens at 2× over Beyond Zork's 80-column text.</p>
+
+<ul class="callout-list">
+<li><strong>The lens</strong> - shows the part of the screen under it, bigger. Its letters stay sharp</li>
+<li><strong>The move tab</strong> (dots) - drag it to move the lens</li>
+<li><strong>The zoom</strong> - tap <strong>−</strong> or <strong>+</strong> to zoom out or in, from <strong>1.5×</strong> to <strong>4×</strong></li>
+<li><strong>The resize tab</strong> (arrow) - drag it sideways to make the lens wider or narrower, and down to make it taller</li>
+</ul>
+
 1. Tap <span class="kbd">VIEW</span> → **MAGNIFIER**. It says **ON**, and the
     lens appears. The menu stays open; tap anywhere else to close it.
-2. Under the lens are three controls:
-    - **The left tab (dots)**: drag it to move the lens.
-    - **− 2× +** in the middle: tap **−** or **+** to zoom out or in, from
-      **1.5×** to **4×**.
-    - **The right tab (arrow)**: drag it to make the lens bigger or smaller:
-      sideways for wider or narrower, down for taller.
-
-    When the lens is at the bottom of the machine's screen, the controls move
-    to its top, and up makes it taller.
+2. Drag the move tab to the text you want to read, and zoom until it's easy
+    to read.
 3. To put the lens away, tap <span class="kbd">VIEW</span> → **MAGNIFIER**
     again. It says **OFF**.
+
+When the lens is at the bottom of the machine's screen, its tabs move to its
+top, and dragging the resize tab up makes it taller.
 
 - The lens can go anywhere on the machine's screen. Near an edge it shows
     the part of the screen next to that edge, so the first and last letters of
