@@ -193,6 +193,24 @@ fun GameLibraryPane(
     fun Modifier.gridTile(index: Int) =
         remembersFocus("tile $index").focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
     val gridEntry = remember { FocusRequester() }
+    // A controller moving between folders: the tile it pressed went with the folder it was in, so it
+    // lands where FolderLanding says once the new folder shows (down, its first entry; up, the folder
+    // it came out of), not on nothing.
+    var shownPath by remember { mutableStateOf(shownFolder?.path) }
+    LaunchedEffect(shownFolder) {
+        val from = shownPath
+        val to = shownFolder?.path
+        shownPath = to
+        val landing = if (from != null && to != null) FolderLanding.between(from, to) else null
+        if (landing == null || inputMode != InputMode.Keyboard) return@LaunchedEffect
+        val back = if (shownFolder?.hasParent == true) 1 else 0
+        val pick = landing.pick(library.subfolders.map { it.name } + library.games.map { it.id })
+        val target = (pick ?: -1) + back
+        if (target < 0) return@LaunchedEffect
+        withFrameNanos { }
+        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
+        tileFocus(target).requestFocus()
+    }
     val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->

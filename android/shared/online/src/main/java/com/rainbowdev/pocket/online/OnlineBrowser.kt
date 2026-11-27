@@ -43,6 +43,7 @@ import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.library.CloseButton
 import com.rainbowdev.pocket.library.DownloadSaved
 import com.rainbowdev.pocket.library.FastScrollThumb
+import com.rainbowdev.pocket.library.FolderLanding
 import com.rainbowdev.pocket.library.OnlineLibrary
 import com.rainbowdev.pocket.media.DiskPlace
 import kotlinx.coroutines.Dispatchers
@@ -138,22 +139,36 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         // lands on its first entry, or, going up, on the folder it came out of (as a file manager does).
         val inputMode = LocalInputModeManager.current.inputMode
         val upRow = remember { FocusRequester() }
+        val header = remember { FocusRow() }
         val entryFocus = remember { mutableMapOf<String, FocusRequester>() }
         fun entryFocus(entry: OnlineEntry<P>) = entryFocus.getOrPut(focusKey(entry)) { FocusRequester() }
-        // Opened, it lands on the top place's first entry too, not on FIND.
-        var landing by remember { mutableStateOf<Landing<P>?>(Landing.First(source.top)) }
+        // Opened, it lands on the top place's first entry too, not on FIND. Each landing waits for a
+        // listing opened after it was asked: one kept from the last time the browser was open is stale.
+        var landing by remember { mutableStateOf<Landing<P>?>(Landing(source.top, listing.opens, FolderLanding.Inside)) }
+        // While the place it asked for lists (the network may take seconds), the row pressed goes with
+        // the list: the focus waits on the header (FIND), not on nothing.
+        fun holdWhileListing() {
+            if (inputMode == InputMode.Keyboard) header.focusFirst()
+        }
         fun open(entry: OnlineEntry.Place<P>) {
-            landing = Landing.First(entry.place)
+            landing = Landing(entry.place, listing.opens, FolderLanding.Inside)
+            holdWhileListing()
             trail = trail + entry
         }
         fun up() {
             val left = trail.lastOrNull() ?: return onUp()
             trail = trail.dropLast(1)
-            landing = Landing.On(trail.lastOrNull()?.place ?: source.top, focusKey(left))
+            landing = Landing(trail.lastOrNull()?.place ?: source.top, listing.opens, FolderLanding.OutOf(focusKey(left)))
+            holdWhileListing()
+        }
+        // Opened, the library's row pressed in ONLINE LIBRARIES went with that list: the header holds the
+        // focus till the first place lists.
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            if (landing != null) holdWhileListing()
         }
         // B in a subfolder goes up one, as ".." does; at the top it's the library's (back to ONLINE LIBRARIES).
         BackHandler(enabled = trail.isNotEmpty()) { up() }
-        val header = remember { FocusRow() }
 
         val downloadStates = downloads.states
         val entries = listing.entries
@@ -180,17 +195,15 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             find.matches(listOfNotNull(e.name, (e as? OnlineEntry.File)?.shown) + unpacked.map { it.name })
         }
 
-        LaunchedEffect(landing, listing.listed) {
+        LaunchedEffect(landing, listing.listed, listing.opens) {
             val to = landing ?: return@LaunchedEffect
-            // Not until the place it opened has listed: the entries shown till then are the last place's.
-            if (listing.listed != to.place) return@LaunchedEffect
+            // Not until the place it opened has listed, read after it asked: till then the entries shown
+            // are another place's, or this one's from before.
+            if (listing.opens <= to.asked || listing.listed != to.place) return@LaunchedEffect
             landing = null
             if (inputMode != InputMode.Keyboard) return@LaunchedEffect
             withFrameNanos { }
-            val target = when (to) {
-                is Landing.First -> entries.firstOrNull()
-                is Landing.On -> entries.firstOrNull { focusKey(it) == to.key }
-            }
+            val target = to.how.pick(entries.map(::focusKey))?.let(entries::get)
             // Its row in the list: ".." is the first.
             val index = target?.let { entries.indexOf(it) + 1 }
             if (index != null && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
@@ -623,16 +636,12 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
     }
 }
 
-/** Where a controller lands once [place], opened from the list, has listed. */
-private sealed interface Landing<out P> {
-    val place: P
-
-    /** The place's first entry (a folder opened). */
-    data class First<P>(override val place: P) : Landing<P>
-
-    /** The entry with this [key] ([focusKey]): the folder it came up out of. */
-    data class On<P>(override val place: P, val key: String) : Landing<P>
-}
+/**
+ * Where a controller lands ([how]: a folder's first entry, or the one it came
+ * up out of, by [focusKey]) once [place] has listed, read by an open after
+ * the [asked]th ([OnlineListing.opens]).
+ */
+private data class Landing<P>(val place: P, val asked: Int, val how: FolderLanding)
 
 /** An entry's key for a controller's focus and the pane's memory: a folder by its name, a file by its address. */
 private fun focusKey(entry: OnlineEntry<*>): String = when (entry) {

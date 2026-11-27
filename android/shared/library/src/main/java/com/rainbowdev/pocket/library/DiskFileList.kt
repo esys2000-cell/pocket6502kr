@@ -27,6 +27,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.media.DiskPlace
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.FocusRow
@@ -57,6 +64,8 @@ import com.rainbowdev.pocket.media.holds
  * and disk [files], the way back, and what a tapped row does.
  */
 class DiskFileList(
+    /** The folder listed (its rows are its): null before one is. */
+    val place: DiskPlace?,
     val subfolders: List<DiskDocument>,
     /** Every file of the folder; those no machine in the app plays ([playable] false) show muted. */
     val files: List<DiskDocument>,
@@ -106,6 +115,28 @@ internal fun DiskFileListPane(
 ) {
     val colors = PocketTheme.colors
     val listState = rememberLazyListState()
+    // A controller moving between folders: the row it pressed went with the folder it was in, so it
+    // lands where FolderLanding says, once the new folder is listed: down, its first entry; up, the
+    // folder it came out of ("..", B or anything else that went up).
+    val inputMode = LocalInputModeManager.current.inputMode
+    val backRow = remember { FocusRequester() }
+    val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
+    fun rowFocus(key: String) = rowFocus.getOrPut(key) { FocusRequester() }
+    var listedPath by remember { mutableStateOf(list.place?.path) }
+    LaunchedEffect(list.place) {
+        val from = listedPath
+        val to = list.place?.path
+        listedPath = to
+        val landing = if (from != null && to != null) FolderLanding.between(from, to) else null
+        if (landing == null || inputMode != InputMode.Keyboard) return@LaunchedEffect
+        val keys = list.subfolders.map { folderKey(it) } + list.files.map { fileKey(it) }
+        val pick = landing.pick(keys)
+        withFrameNanos { }
+        // Its row in the list: the way back is the first.
+        val index = (pick ?: -1) + if (list.canGoBack) 1 else 0
+        if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+        if (pick == null || !rowFocus(keys[pick]).requestFocus()) backRow.requestFocus()
+    }
     // Every type badge is as wide as a three-letter one, so names line up
     // whether the file is .DSK or .DO / .PO / .GZ.
     val badgeStyle = TextStyle(
@@ -164,7 +195,7 @@ internal fun DiskFileListPane(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (list.canGoBack) {
-                        item { BackRow(list.onBack) }
+                        item { BackRow(list.onBack, Modifier.focusRequester(backRow)) }
                     }
                     items(list.subfolders.size) { index ->
                         val folder = list.subfolders[index]
@@ -174,6 +205,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
+                                .focusRequester(rowFocus(folderKey(folder)))
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -203,6 +235,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
+                                .focusRequester(rowFocus(fileKey(doc)))
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -325,10 +358,10 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
 }
 
 @Composable
-private fun BackRow(onBack: () -> Unit) {
+private fun BackRow(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = PocketTheme.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
             .background(colors.PanelRaised)
@@ -365,3 +398,7 @@ private fun TypeBadge(extension: String, style: TextStyle, width: Dp, muted: Boo
             .width(width)
     )
 }
+
+/** A folder's row and a file's, as a controller's landing knows them ([FolderLanding]). */
+private fun folderKey(folder: DiskDocument) = "folder ${folder.name}"
+private fun fileKey(file: DiskDocument) = "file ${file.name}"

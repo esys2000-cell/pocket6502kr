@@ -81,6 +81,7 @@ fun DiskBrowserContent(
     Box {
     DiskLibrary(
         list = DiskFileList(
+            place = listing?.place,
             subfolders = listing?.subfolders.orEmpty(),
             files = listing?.files.orEmpty(),
             playable = { doc -> listing?.playable(doc.name) != false },

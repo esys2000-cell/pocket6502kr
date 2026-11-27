@@ -75,4 +75,14 @@ class OnlineListingTest {
         listing.open("/nowhere")
         assertEquals("a failed place is listed too, with its error", "/nowhere", listing.listed)
     }
+
+    @Test
+    fun eachOpenIsCountedSoAListingReadBeforeItIsntTakenForANewOne() {
+        places["/"] = listOf(OnlineEntry.File("Old.dsk", "u1"))
+        listing.open("/")
+        val asked = listing.opens
+        assertEquals("/", listing.listed)
+        listing.open("/")
+        assertTrue("opened again after it was asked", listing.opens > asked)
+    }
 }

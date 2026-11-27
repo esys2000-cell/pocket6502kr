@@ -12,6 +12,11 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.composed
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,19 +94,36 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
     val entry = remember { ScreenEntry() }
     val inputMode = LocalInputModeManager.current.inputMode
     val inPlace = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+    // Where the screen says a controller enters it (the library: its cards), else its first item.
+    fun enter() {
+        if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
+    }
+    // The screen had the focus and lost it: the item that had it went away (a row moved to another
+    // list, a list replaced by the next folder's) with nothing told where to go.
+    var losses by remember { mutableIntStateOf(0) }
+    var holding by remember { mutableStateOf(false) }
     Box(
         Modifier
             .focusRequester(first)
+            .onFocusChanged {
+                if (holding && !it.hasFocus) losses++
+                holding = it.hasFocus
+            }
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
     ) {
         CompositionLocalProvider(LocalScreenEntry provides entry) { content() }
     }
     LaunchedEffect(inputMode, inPlace) {
-        if (inputMode == InputMode.Keyboard && inPlace) {
-            // Where the screen says a controller enters it (the library: its cards), else its first item.
-            if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
-        }
+        if (inputMode == InputMode.Keyboard && inPlace) enter()
+    }
+    // A safety net under every screen's own landings: a frame later, if nothing has taken the focus back,
+    // the screen gives it again, so a controller is never left on nothing (no frame, the d-pad dead).
+    LaunchedEffect(losses) {
+        if (losses == 0 || inputMode != InputMode.Keyboard || !inPlace) return@LaunchedEffect
+        withFrameNanos { }
+        withFrameNanos { }
+        if (!holding) enter()
     }
 }
 
