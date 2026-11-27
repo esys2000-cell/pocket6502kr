@@ -1,10 +1,6 @@
 package com.rainbowdev.pocket.design.components
 
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -20,10 +16,13 @@ import androidx.compose.ui.input.key.type
 
 /**
  * Buttons side by side in one row, for a controller's d-pad, as RetroArch
- * moves (a drive's name, 🔒 and ⏏; a top bar's FIND, ☰ LIST, ✕): ▲ ▼ land
- * only on the row's first item, never along the row; ◀ ▶ step through its
- * items in order, and off either end the key goes on (the screen switches
- * pane). The container takes [focusRow]; each item [rowItem], numbered from
+ * moves (a drive's name, 🔒 and ⏏; a top bar's FIND, ☰ LIST, ✕; a disk's
+ * ☆ BOOT, D1, D2, MOVE TO TITLE): ▲ ▼ into the row always land on its first
+ * item, whichever button sits nearest, so every row behaves the same
+ * whatever buttons it has; ◀ ▶ step through its items in order, and off
+ * either end the key goes on (the screen may switch pane) but the focus
+ * stays in the row. A [FocusMemory] may still put the focus back on any
+ * item. The container takes [focusRow]; each item [rowItem], numbered from
  * 0 at the left among those shown.
  */
 @Stable
@@ -32,27 +31,16 @@ class FocusRow {
     internal fun requester(index: Int) = requesters.getOrPut(index) { FocusRequester() }
 
     /** The item the focus is on, while the row has it. */
-    internal var at by mutableIntStateOf(0)
-
-    /** ◀ ▶ are moving the focus along the row: the item asked for may take it. */
-    internal var stepping by mutableStateOf(false)
-
-    /** Item [index] can take the focus: the first always, the one that has it, or one ◀ ▶ asked for. */
-    internal fun reachable(index: Int) = index == 0 || index == at || stepping
+    internal var at = 0
 
     /** ◀ ▶: the item beside the one with the focus takes it; false off the row's end. */
     internal fun step(right: Boolean): Boolean {
         val next = requesters[if (right) at + 1 else at - 1] ?: return false
-        stepping = true
-        try {
-            return next.requestFocus()
-        } finally {
-            stepping = false
-        }
+        return next.requestFocus()
     }
 }
 
-/** The container of [row]'s items: steps ◀ ▶ through them; off the row's end the key goes on. */
+/** The container of [row]'s items: ▲ ▼ enter at the first; steps ◀ ▶ through them; off the row's end the key goes on. */
 fun Modifier.focusRow(row: FocusRow): Modifier =
     onKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -62,12 +50,26 @@ fun Modifier.focusRow(row: FocusRow): Modifier =
             else -> false
         }
     }
+        .focusProperties {
+            onEnter = {
+                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
+                    row.requester(0).requestFocus()
+                }
+            }
+            // Off the row's end the focus doesn't wander to whatever lies that way; a screen that
+            // switches panes there does it itself, with the key.
+            onExit = {
+                if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
+                    cancelFocusChange()
+                }
+            }
+        }
+        .focusGroup()
 
 /** Item [index] of [row] (0 at the left among those shown); before the item's clickable. */
 fun Modifier.rowItem(row: FocusRow, index: Int): Modifier =
     focusRequester(row.requester(index))
         .onFocusChanged { if (it.isFocused) row.at = index }
-        .focusProperties { canFocus = row.reachable(index) }
 
 /**
  * One pane of a screen made of panes side by side (the library's drives,
