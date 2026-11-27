@@ -10,6 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import com.rainbowdev.pocket.design.components.FocusRow
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.rowItem
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,19 +196,32 @@ fun GamePage(
         }
     }
 
+    // A controller: the page opens on its first action (▶ BOOT); its rows of buttons (the top bar, the
+    // actions, a disk's) light up from the row with ◀ ▶ (FocusRow).
+    val topBar = remember { FocusRow() }
+    val actionRow = remember { FocusRow() }
+    val firstAction = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    // Once as the page opens (not again when a rename gives a home-made card its saved id).
+    LaunchedEffect(Unit) {
+        if (inputMode == InputMode.Keyboard) {
+            withFrameNanos { }
+            firstAction.requestFocus()
+        }
+    }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "< ALL TITLES",
                 color = PocketTheme.colors.Phosphor,
                 fontFamily = PocketTheme.fontFamily,
                 fontSize = 12.sp,
-                modifier = Modifier.phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
+                modifier = Modifier.rowItem(topBar, 0).phosphorClickable(onClick = onBack).padding(vertical = 4.dp)
             )
             Spacer(Modifier.weight(1f))
-            SmallButton("RENAME") { dialog = PageDialog.Rename }
+            SmallButton("RENAME", modifier = Modifier.rowItem(topBar, 1)) { dialog = PageDialog.Rename }
             Spacer(Modifier.width(6.dp))
-            CloseButton(onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.rowItem(topBar, 2), onClick = actions.onDismiss)
         }
 
         LazyColumn(
@@ -281,12 +301,19 @@ fun GamePage(
                     // so none of them gets squeezed.
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(top = 4.dp)) {
+                        modifier = Modifier.focusRow(actionRow).padding(top = 4.dp)) {
+                        // Numbered among the actions shown; the first is where the page opens.
+                        var action = 0
+                        fun nextAction(): Modifier {
+                            val at = action++
+                            val item = Modifier.rowItem(actionRow, at)
+                            return if (at == 0) item.focusRequester(firstAction) else item
+                        }
                         if (bootRow != null && bootTarget != null) {
                             // A guess, or a disk BOOT never starts (one moved onto the card):
                             // BOOT asks once, listing every disk, and remembers the pick.
                             Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
-                                Cta("▶ BOOT", filled = true) {
+                                Cta("▶ BOOT", filled = true, nextAction()) {
                                     when {
                                         game.bootAsks -> dialog = PageDialog.ChooseDisk(remember = true)
                                         bootPrograms.isNotEmpty() -> dialog = PageDialog.ChooseProgram
@@ -296,15 +323,15 @@ fun GamePage(
                             }
                             // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
                             if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
-                                Cta("▶ START A PROGRAM", filled = false) { dialog = PageDialog.StartProgram }
+                                Cta("▶ START A PROGRAM", filled = false, nextAction()) { dialog = PageDialog.StartProgram }
                             }
                         } else {
-                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true) { dialog = PageDialog.ChooseDisk() }
+                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true, nextAction()) { dialog = PageDialog.ChooseDisk() }
                         }
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
-                            Cta("★ LOAD SAVE", filled = false) { actions.onShowSaves(game) }
+                            Cta("★ LOAD SAVE", filled = false, nextAction()) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS", filled = false) { actions.onEditPrograms(game) }
+                        Cta("PROGRAMS", filled = false, nextAction()) { actions.onEditPrograms(game) }
                     }
                     // What ▶ BOOT starts it on, under BOOT: the card only matters to BOOT.
                     StartsOnLine(starts) { dialog = PageDialog.StartsOn }
@@ -476,12 +503,12 @@ private fun Notice(text: String) {
 }
 
 @Composable
-private fun Cta(label: String, filled: Boolean, onClick: () -> Unit) {
+private fun Cta(label: String, filled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     // A fixed height, text centred: a ▶ or ★ comes from a taller fallback
     // font, which would otherwise make those buttons taller than the rest.
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
+        modifier = modifier
             .height(CTA_HEIGHT)
             .clip(RoundedCornerShape(18.dp))
             .then(if (filled) Modifier.background(PocketTheme.colors.Phosphor) else Modifier.border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(18.dp)))
@@ -529,8 +556,12 @@ private fun DiskRow(
     val dim = missing && target == null
     fun isIn(drive: DriveContents) = !missing && drive.diskName == disk.fileName
     val inDrive = drives.any(::isIn)
+    // A controller: ▲ ▼ land on the row's first button, ◀ ▶ walk them (FocusRow), numbered among those shown.
+    val buttons = remember { FocusRow() }
+    var button = 0
     Row(
         modifier = Modifier
+            .focusRow(buttons)
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
             .then(
@@ -564,7 +595,7 @@ private fun DiskRow(
         bootMark?.let { mark ->
             val boots = mark == BootMark.BOOTS
             SmallButton(if (boots) "★ BOOT" else "☆ BOOT", active = boots,
-                hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, onClick = onMakeBoot)
+                hint = HintTarget.PAGE_BOOT_MARK.takeIf { hintBootMark }, modifier = Modifier.rowItem(buttons, button++), onClick = onMakeBoot)
         }
         // The button of the drive the disk is in is lit up; tapping a lit
         // button takes the disk out, tapping an unlit one puts it in.
@@ -572,11 +603,12 @@ private fun DiskRow(
             drives.forEachIndexed { index, drive ->
                 val id = drive.slot.id
                 val inThat = isIn(drive)
-                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && index == 0 }) {
+                SmallButton(drive.slot.label, active = inThat, hint = HintTarget.PAGE_DRIVE.takeIf { hintsHere && index == 0 },
+                    modifier = Modifier.rowItem(buttons, button++)) {
                     if (inThat) onEject(id) else onInsert(target, id)
                 }
             }
         }
-        if (!missing) SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, onClick = onMove)
+        if (!missing) SmallButton("MOVE TO TITLE", hint = HintTarget.PAGE_MOVE.takeIf { hintsHere }, modifier = Modifier.rowItem(buttons, button++), onClick = onMove)
     }
 }

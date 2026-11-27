@@ -15,6 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.remembersFocus
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
@@ -148,6 +151,17 @@ fun GameLibraryPane(
 
     // currentId: a home-made card gets a saved id when it's first edited; the page follows it.
     val openGame = openGameId?.let { id -> library.games.firstOrNull { it.id == library.currentId(id) } }
+    // A controller back from a game's page (< ALL TITLES, B): on the card it opened, the pane's last.
+    val paneMemory = LocalFocusMemory.current
+    val inputMode = LocalInputModeManager.current.inputMode
+    var pageWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(openGame == null) {
+        if (openGame == null && pageWasOpen && inputMode == InputMode.Keyboard) {
+            withFrameNanos { }
+            paneMemory?.restore()
+        }
+        pageWasOpen = openGame != null
+    }
     if (openGame != null) {
         // Back (a controller's B too): the page goes, the grid shows.
         BackHandler { openGameId = null }
