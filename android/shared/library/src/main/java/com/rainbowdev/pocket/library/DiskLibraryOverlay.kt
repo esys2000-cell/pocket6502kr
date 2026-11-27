@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -164,9 +165,16 @@ fun DiskLibrary(
                 )
             }
 
-            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
-            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight().focusFirstWhenShown()
+            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's
+            // browser) and stays in it: past its last item it would land on a pane beside, and the row would
+            // slide to show it, hiding this one. CLOSE or B leave it.
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+                .focusProperties { onExit = { cancelFocusChange() } }
+                .focusFirstWhenShown()
             val library = openLibrary
+            // Back (a controller's B too): a library's browser goes up to the list, the list closes the online pane.
+            BackHandler(enabled = showOnline && library != null) { openLibrary = null }
+            BackHandler(enabled = showOnline && library == null) { downloadMode = false }
             if (library == null) {
                 if (showOnline) {
                     OnlineLibraryList(onlineLibraries, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
