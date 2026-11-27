@@ -46,6 +46,7 @@ import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.focusStop
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DriveContents
@@ -252,7 +253,9 @@ internal fun DiskFileListPane(
 /**
  * A list row's taps: [onOpen] (into the folder, the disk into the drive),
  * or while rows are selected, selecting or dropping it. A long press does
- * that too. Without [editing], only [onOpen].
+ * that too. Without [editing], only [onOpen]. Not [enabled] (a file while
+ * the online pane is up), it's still a stop for a controller's d-pad, to
+ * read: else ▼ stopped at the last folder, every file out of reach.
  */
 private fun Modifier.listRowClicks(
     editing: ListEditing?,
@@ -260,13 +263,15 @@ private fun Modifier.listRowClicks(
     entry: DiskDocument,
     enabled: Boolean = true,
     onOpen: () -> Unit
-): Modifier = semantics { selected = isSelected }.phosphorClickable(
-    enabled = enabled,
-    onLongClick = editing?.let { { it.onToggle(entry) } },
-    onLongClickLabel = editing?.let { if (isSelected) "Deselect" else "Select" }
-) {
-    if (editing != null && editing.selected.isNotEmpty()) editing.onToggle(entry) else onOpen()
-}
+): Modifier = semantics { selected = isSelected }.then(
+    if (!enabled) Modifier.focusStop()
+    else Modifier.phosphorClickable(
+        onLongClick = editing?.let { { it.onToggle(entry) } },
+        onLongClickLabel = editing?.let { if (isSelected) "Deselect" else "Select" }
+    ) {
+        if (editing != null && editing.selected.isNotEmpty()) editing.onToggle(entry) else onOpen()
+    }
+)
 
 @Composable
 private fun SelectedMark() {
