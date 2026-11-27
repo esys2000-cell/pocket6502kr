@@ -1,13 +1,12 @@
 package com.rainbowdev.pocket.library
 
 import com.rainbowdev.pocket.design.components.DialogFrame
+import com.rainbowdev.pocket.design.components.onTapOnEmptySpot
 import com.rainbowdev.pocket.design.components.DialogItem
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyColumn
@@ -73,7 +72,7 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
             .background(PocketTheme.colors.Background)
             // Taps on the empty parts don't reach the browser underneath; they
             // also end typing in a name box.
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { focus.clearFocus() }
+            .onTapOnEmptySpot { focus.clearFocus() }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

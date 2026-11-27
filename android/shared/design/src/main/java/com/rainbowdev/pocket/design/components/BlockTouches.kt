@@ -1,6 +1,10 @@
 package com.rainbowdev.pocket.design.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
@@ -18,3 +22,16 @@ fun Modifier.blockTouchesBehind(): Modifier =
             while (true) awaitPointerEvent()
         }
     }
+
+/**
+ * [blockTouchesBehind], and a tap on a spot nothing on the panel uses runs
+ * [onTap] (closes the panel, ends typing in a text box). Not a `clickable`:
+ * one covering the screen would be an invisible button a controller's d-pad
+ * lands on first, with every real button inside it out of reach
+ * (CONTROLLER_NAVIGATION_GUIDE.md, lesson 3.4).
+ */
+fun Modifier.onTapOnEmptySpot(onTap: () -> Unit): Modifier = composed {
+    // The latest onTap, without restarting the gesture each time the caller recomposes with a new lambda.
+    val tap by rememberUpdatedState(onTap)
+    pointerInput(Unit) { detectTapGestures { tap() } }
+}
