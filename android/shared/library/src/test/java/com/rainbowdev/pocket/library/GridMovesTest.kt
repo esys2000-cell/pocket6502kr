@@ -21,24 +21,15 @@ class GridMovesTest {
     }
 
     @Test
-    fun leftAndRightGoToTheTileBeside() {
-        assertEquals(4, grid.from(5, GridStep.LEFT))
-        assertEquals(6, grid.from(5, GridStep.RIGHT))
-    }
-
-    @Test
-    fun offAnEdgeTheFocusLeavesTheGrid() {
-        assertNull("left of the 1st column: the drive panel", grid.from(4, GridStep.LEFT))
-        assertNull("right of the 4th column", grid.from(3, GridStep.RIGHT))
-        assertNull("right of the last tile", grid.from(9, GridStep.RIGHT))
-        assertNull("above the top row: the top bar", grid.from(2, GridStep.UP))
+    fun offTheTopOrBottomRowTheTabOrderTakesOver() {
+        assertNull("above the top row", grid.from(2, GridStep.UP))
         assertNull("below the last row", grid.from(9, GridStep.DOWN))
         assertNull("below a tile with no row under it", grid.from(8, GridStep.DOWN))
     }
 
     @Test
     fun aTileNotInTheGridGoesNowhere() {
-        assertNull(grid.from(10, GridStep.LEFT))
+        assertNull(grid.from(10, GridStep.UP))
         assertNull(GridMoves(columns = 4, count = 0).from(0, GridStep.DOWN))
     }
 }

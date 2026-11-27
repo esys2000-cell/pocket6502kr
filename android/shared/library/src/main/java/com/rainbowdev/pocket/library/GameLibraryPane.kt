@@ -275,7 +275,7 @@ fun GameLibraryPane(
                     .onPreviewKeyEvent { event ->
                         val step = gridStep(event) ?: return@onPreviewKeyEvent false
                         val tiles = (if (canGoBack && !find.filtering) 1 else 0) + (if (find.filtering) 0 else subfolders.size) + shown.size
-                        // Off the grid's edge: Compose's own search takes the focus beside it (the drive panel, the top bar).
+                        // ▲ ▼ only, in the column; off the top or bottom row, and for ◀ ▶, the screen's TAB order.
                         val target = GridMoves(GRID_COLUMNS, tiles).from(focusedTile, step) ?: return@onPreviewKeyEvent false
                         scope.launch {
                             if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
@@ -495,14 +495,12 @@ private class GridPositions {
 /** The library grid's cards a row. */
 private const val GRID_COLUMNS = 4
 
-/** The d-pad direction [event] presses, or null for any other key or a key's release. */
+/** The grid's own step [event] presses (▲ ▼), or null for any other key or a key's release. */
 private fun gridStep(event: KeyEvent): GridStep? {
     if (event.type != KeyEventType.KeyDown) return null
     return when (event.key) {
         Key.DirectionUp -> GridStep.UP
         Key.DirectionDown -> GridStep.DOWN
-        Key.DirectionLeft -> GridStep.LEFT
-        Key.DirectionRight -> GridStep.RIGHT
         else -> null
     }
 }
