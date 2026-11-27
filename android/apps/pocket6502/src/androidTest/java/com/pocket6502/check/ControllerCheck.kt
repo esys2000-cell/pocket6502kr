@@ -4,6 +4,8 @@ import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pocket6502.screenshots.TourDriver
 import com.pocket6502.screenshots.TourError
+import com.rainbowdev.pocket.controls.ControllerInput
+import com.rainbowdev.pocket.ui.AppSettings
 import com.rainbowdev.pocket.ui.ControllerEvents
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +26,7 @@ class ControllerCheck {
     /** The library, opened by touch: the d-pad's first press puts the focus on it, not on the toolbar behind it. */
     @Test
     fun theLibraryTakesTheDpadsFocus() = app.check {
-        launch()
+        launch { standInAsked() }
         openLibrary()
         pressKey(KeyEvent.KEYCODE_DPAD_DOWN)
         val first = focusedNow() ?: throw TourError("nothing has the focus after a d-pad press (on screen: ${textsOnScreen()})")
@@ -42,7 +44,7 @@ class ControllerCheck {
      */
     @Test
     fun startAndSelectFocusTheBar() = app.check {
-        startIIe()
+        startIIe { standInAsked() }
         pressStartAndSelect()
         waitUntil("SYS framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
         waitUntil("the game paused for the bar") { onEmulator { !it.acceptsGameKeys() } }
@@ -62,7 +64,7 @@ class ControllerCheck {
     /** The bar remembers where the d-pad left it: B on VIEW, then START + SELECT, and VIEW is framed again, not SYS. */
     @Test
     fun theBarComesBackWhereItWasLeft() = app.check {
-        startIIe()
+        startIIe { standInAsked() }
         pressStartAndSelect()
         waitUntil("SYS framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
         repeat(4) { pressKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
@@ -83,7 +85,7 @@ class ControllerCheck {
     /** After a touch, one START + SELECT frames SYS: it asks for d-pad mode itself (its keys go to the game, not to Compose). */
     @Test
     fun afterATouchOneStartAndSelectFramesSys() = app.check {
-        startIIe()
+        startIIe { standInAsked() }
         tapDesc("View")
         back()
         pressStartAndSelect()
@@ -93,7 +95,7 @@ class ControllerCheck {
     /** A choice in a menu leaves the bar: the game goes on, and no frame is left on it. */
     @Test
     fun aChoiceLeavesTheBarWithoutAFrame() = app.check {
-        startIIe()
+        startIIe { standInAsked() }
         pressStartAndSelect()
         waitUntil("SYS framed", seen = { "focus on ${focusedNow()}" }) { focusedNow() == "System" }
         pressKey(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -107,6 +109,11 @@ class ControllerCheck {
         pressKey(KeyEvent.KEYCODE_DPAD_CENTER)
         waitUntil("the game going again") { onEmulator { it.acceptsGameKeys() } }
         waitUntil("no frame left on the bar", seen = { "focus on ${focusedNow()}" }) { focusedNow() !in TOOLBAR }
+    }
+
+    /** The check's own controller counts as asked about already: no "use it?" over the checks (as a real one, once answered). */
+    private fun AppSettings.standInAsked() {
+        controls.controllersAsked = setOf(ControllerInput.identity(name = null, descriptor = null))
     }
 
     /** START and SELECT held together on the check's own controller, as the app takes a real one's. */

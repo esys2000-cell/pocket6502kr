@@ -266,8 +266,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     private fun refreshDevices() {
         joystickDeviceId = chosenJoystick?.takeIf { it in devices } ?: devices.keys.firstOrNull()
         connected = devices.values.map { device ->
-            val name = device.name ?: "CONTROLLER"
-            ConnectedPad(device.id, name, device.identity ?: "name:$name")
+            ConnectedPad(device.id, device.name ?: UNNAMED, identity(device.name, device.identity))
         }
     }
 
@@ -453,6 +452,17 @@ class ControllerInput(private val keys: KeyInputHandler) {
 
         /** In the CONTROLLER view, a stick or trigger pushed past this picks its slot. */
         const val PICK_THRESHOLD = 0.5f
+
+        /** What a controller Android gives no name is called. */
+        private const val UNNAMED = "CONTROLLER"
+
+        /**
+         * How a controller is known from one run to the next (the "use it?"
+         * question is asked once per identity): Android's [descriptor], else
+         * its [name].
+         */
+        fun identity(name: String?, descriptor: String?): String =
+            descriptor?.takeIf { it.isNotBlank() } ?: "name:${name ?: UNNAMED}"
 
         /** Pressed together on the game screen, they open the app's menus ([menusWanted]). */
         private val MENU_CHORD: Set<PadKey> = setOf(PadKey.Button(PadButton.START), PadKey.Button(PadButton.SELECT))
