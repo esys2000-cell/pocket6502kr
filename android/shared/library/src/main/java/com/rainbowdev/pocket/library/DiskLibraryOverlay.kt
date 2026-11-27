@@ -69,7 +69,7 @@ fun DiskLibrary(
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
     val panelScrollState = rememberScrollState()
-    // A controller enters the library at the card pane (its cards), not at the drive panel's first button.
+    // A controller enters the library at the pane shown, the cards or the list, not at the drive panel's first button.
     val paneEntry = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
 
@@ -90,6 +90,10 @@ fun DiskLibrary(
         val drivePanelWidth = if (grid != null) minOf(halfWidth, maxOf(260.dp, maxWidth * 0.29f)) else halfWidth
         val listWidth = if (grid != null) maxWidth - drivePanelWidth else halfWidth
 
+        // ☰ LIST and ▦ GRID swap the pane: the button pressed went with the old one, so the new one takes the focus.
+        LaunchedEffect(grid != null) {
+            if (inputMode == InputMode.Keyboard) paneEntry.requestFocus()
+        }
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
                 withFrameNanos { }
@@ -153,6 +157,7 @@ fun DiskLibrary(
                     onShowGrid = gameGrid?.let { { showGrid = true } },
                     onDismiss = onDismiss,
                     modifier = Modifier
+                        .focusRequester(paneEntry)
                         .width(halfWidth)
                         .fillMaxHeight()
                         .background(colors.Background)
