@@ -40,6 +40,9 @@ import com.rainbowdev.pocket.saves.SaveStateDisks
 import com.rainbowdev.pocket.saves.SessionOnStart
 import com.rainbowdev.pocket.ui.AppSettings
 import com.rainbowdev.pocket.ui.EmulatorViewModel
+import com.rainbowdev.pocket.ui.LensPlace
+import com.rainbowdev.pocket.ui.LensSize
+import com.rainbowdev.pocket.ui.LensZoom
 import com.rainbowdev.pocket.ui.PocketApplication
 import com.rainbowdev.pocket.words.WordListChoice
 import kotlinx.coroutines.runBlocking
@@ -97,6 +100,11 @@ class TourDriver(val shotsDir: File) {
             // The help's SPLIT and WORDS pictures are A–Z, whatever the phone was switched to.
             input.letterLayout = LetterLayout.ALPHABET
             view.videoShaderId = "off"
+            // No lens over the shots unless a scene puts one up, wherever the phone left it.
+            view.magnifierOn = false
+            view.magnifierZoom = LensZoom.DEFAULT
+            view.lensPlace = LensPlace.MIDDLE
+            view.lensSize = LensSize.DEFAULT
             machine.showBorder = true
             machine.fastLoading = false
             models.all.map { it.speeds }.distinct().forEach { machine.setSpeedPercent(it, MachineSpeeds.STOCK_PERCENT) }

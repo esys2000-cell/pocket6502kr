@@ -13,6 +13,9 @@ import com.rainbowdev.pocket.core.KeyboardLayout
 import com.rainbowdev.pocket.input.InputSelection
 import com.rainbowdev.pocket.input.PasteText
 import com.rainbowdev.pocket.library.ONLINE_LIBRARIES
+import com.rainbowdev.pocket.ui.LensPlace
+import com.rainbowdev.pocket.ui.LensSize
+import com.rainbowdev.pocket.ui.LensZoom
 import com.rainbowdev.pocket.ui.PastePreview
 import com.rainbowdev.pocket.saves.SessionOnStart
 import org.junit.Assert.assertTrue
@@ -78,6 +81,20 @@ internal object AppleScenes {
             pressSpace()
             settle(15_000)
             shot("12-shader-curved-ultima")
+        },
+        // VIEW → MAGNIFIER over Zork's opening text: the lens at 2× over the first lines,
+        // its three controls under it (the help annotates them).
+        scene("48-magnifier") {
+            launch {
+                view.magnifierOn = true
+                view.magnifierZoom = LensZoom.X2
+                view.lensPlace = LensPlace(0f, 0.12f)
+                view.lensSize = LensSize(0.7f, 0.3f)
+            }
+            boot("Zork", waitMs = 5_000)
+            waitForScreenText("West of House", timeoutMs = 60_000)
+            settle(3_000)
+            shot("48-magnifier")
         },
         scene("13-shader-curved-boulder-dash") {
             launch { view.videoShaderId = "curved_crt" }
