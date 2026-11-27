@@ -125,6 +125,16 @@ class HintController(private val store: HintStore, private val catalog: () -> Li
         if (!moved && current === shown) close(now)
     }
 
+    /**
+     * A key was pressed in the app (a controller's d-pad or A, while the app
+     * has the controller): the hint goes, as a tap would, a d-pad move being
+     * no scroll a hint could wait out.
+     */
+    fun keyPressed(now: Long) {
+        touchedThrough = null
+        if (current != null) close(now)
+    }
+
     fun switchOn(on: Boolean) {
         store.enabled = on
         enabled = on

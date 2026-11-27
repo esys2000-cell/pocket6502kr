@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -91,6 +94,11 @@ private fun HostBox(hints: HintController, dialog: Boolean, modifier: Modifier, 
     Box(
         modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
+            // A controller's press closes the hint as a touch does, and goes on to what it was for.
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) hints.keyPressed(SystemClock.uptimeMillis())
+                false
+            }
             .pointerInput(hints) {
                 // Sees every touch first: any closes the hint (one that stays on a scroll
                 // waits to hear whether the touch moved). One on the bubble is the bubble's
