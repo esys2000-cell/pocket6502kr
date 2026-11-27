@@ -56,14 +56,18 @@ class FocusRow {
     }
 
     /** The row's first item takes the focus (a page opening on its first action); false if it has none on screen. */
-    fun focusFirst(): Boolean = inOrder().firstOrNull()?.requestFocus() == true
+    fun focusFirst(): Boolean = inOrder().any { it.requestFocus() }
 
-    /** ◀ ▶: the item beside the one with the focus takes it; false off the row's end. */
+    /**
+     * ◀ ▶: the next item that way that can take the focus takes it (a greyed
+     * ▲ on a list's first row is passed over); false off the row's end.
+     */
     internal fun step(right: Boolean): Boolean {
         val order = inOrder()
         val from = order.indexOf(at)
         if (from < 0) return false
-        return order.getOrNull(if (right) from + 1 else from - 1)?.requestFocus() == true
+        val beyond = if (right) order.drop(from + 1) else order.take(from).reversed()
+        return beyond.any { it.requestFocus() }
     }
 
     /** The items placed on screen as they read ([readingOrder]). */
@@ -166,15 +170,18 @@ internal class RowItemNode(private var row: FocusRow) :
  * One pane of a screen made of panes side by side (the library's drives,
  * cards or list, online pane), for a controller's d-pad: ▲ ▼ stay in it,
  * stopping at its first and last item, never wandering into the pane
- * beside. [entry] gives it the focus (its first item); where it was last
+ * beside; or, with [below], ▼ past the last item goes to that bar of
+ * buttons under the panes. [entry] gives it the focus (its first item); where it was last
  * is the pane's [FocusMemory].
  */
-fun Modifier.focusPane(entry: FocusRequester): Modifier =
+fun Modifier.focusPane(entry: FocusRequester, below: FocusRow? = null): Modifier =
     focusRequester(entry)
         .focusProperties {
             onExit = {
-                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
-                    cancelFocusChange()
+                when (requestedFocusDirection) {
+                    FocusDirection.Up -> cancelFocusChange()
+                    // A bar of buttons under the panes (PROGRAMS' SAVE, CANCEL): ▼ past the last item goes there.
+                    FocusDirection.Down -> if (below == null || !below.focusFirst()) cancelFocusChange()
                 }
             }
         }
