@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -75,9 +76,14 @@ fun Modifier.rowItem(row: FocusRow, index: Int): Modifier =
  * stopping at its first and last item, never wandering into the pane
  * beside; [entry] gives it the focus back where it was last (◀ ▶ from the
  * pane beside: the screen decides which pane that is).
+ *
+ * Two groups, one in the other: focusRestorer sets its own "on exit" (it
+ * saves the focused item there), which would replace this pane's if they
+ * were one, and ▲ ▼ would leave the pane after all.
  */
 fun Modifier.focusPane(entry: FocusRequester): Modifier =
     focusRequester(entry)
+        .focusRestorer()
         .focusProperties {
             onExit = {
                 if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
@@ -85,4 +91,4 @@ fun Modifier.focusPane(entry: FocusRequester): Modifier =
                 }
             }
         }
-        .focusRestorer()
+        .focusGroup()
