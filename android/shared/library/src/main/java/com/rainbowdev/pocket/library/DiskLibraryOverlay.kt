@@ -13,6 +13,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import com.rainbowdev.pocket.design.components.focusFirstWhenShown
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -68,6 +71,7 @@ fun DiskLibrary(
     val panelScrollState = rememberScrollState()
     // A controller enters the library at the card pane (its cards), not at the drive panel's first button.
     val paneEntry = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
 
     BoxWithConstraints(
         modifier = Modifier
@@ -99,6 +103,8 @@ fun DiskLibrary(
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
                 showOnline = false
+                // The online pane took its focus with it: a controller goes back to the cards (the last one it was on).
+                if (inputMode == InputMode.Keyboard) paneEntry.requestFocus()
             }
         }
 
@@ -153,7 +159,8 @@ fun DiskLibrary(
                 )
             }
 
-            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
+            val onlineModifier = Modifier.width(halfWidth).fillMaxHeight().focusFirstWhenShown()
             val library = openLibrary
             if (library == null) {
                 if (showOnline) {
