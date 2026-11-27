@@ -47,8 +47,9 @@ private val ZOOM_STEP_WIDTH = 40.dp
 private val ZOOM_LABEL_WIDTH = 44.dp
 private val ZOOM_WIDTH = ZOOM_STEP_WIDTH * 2 + ZOOM_LABEL_WIDTH
 private val CONTROL_GAP = 8.dp
-/** The narrowest the lens may be: room for its three controls between its rounded corners. */
-private val NARROWEST = LENS_CORNER * 2 + TAB_WIDTH * 2 + ZOOM_WIDTH + CONTROL_GAP * 2
+/** The room the controls take: the three side by side between the lens's rounded corners, and their tabs' height with a gap past them. */
+private val CONTROLS_WIDTH = LENS_CORNER * 2 + TAB_WIDTH * 2 + ZOOM_WIDTH + CONTROL_GAP * 2
+private val CONTROLS_HEIGHT = TAB_HEIGHT + CONTROL_GAP
 
 /** How the lens of [magnifier] is drawn, or null when there's none: OFF, or [shown] false (nothing running, VIEWPORT resizing). */
 @Composable
@@ -59,7 +60,7 @@ internal fun lensLook(magnifier: MagnifierUi, shown: Boolean): LensLook? {
         zoom = magnifier.zoom,
         place = magnifier.place,
         size = magnifier.size,
-        narrowestPx = with(density) { NARROWEST.toPx() },
+        controls = with(density) { LensControlsRoom(CONTROLS_WIDTH.toPx(), CONTROLS_HEIGHT.toPx()) },
         borderArgb = PocketTheme.colors.Phosphor.toArgb(),
         borderPx = with(density) { LENS_BORDER.toPx() },
         cornerPx = with(density) { LENS_CORNER.toPx() }

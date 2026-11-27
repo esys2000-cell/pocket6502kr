@@ -120,12 +120,26 @@ class LensGeometryTest {
 
     @Test
     fun theLensIsNeverNarrowerThanItsControlsNeed() {
-        // Controls needing 500 of the picture's 1000 pixels: the smallest size is drawn 500 wide.
-        val narrow = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(LensSize.WIDTHS.start, 0.25f), narrowest = 500f)
+        // Controls needing 500 of the picture's 1000 pixels across: the smallest size is drawn 500 wide.
+        val room = LensControlsRoom(width = 500f, height = 0f)
+        val narrow = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(LensSize.WIDTHS.start, 0.25f), room)
         assertEquals(500f, narrow.lens.width, 0.01f)
         assertEquals("its strip is that width, magnified", 0.25f, narrow.strip.width, 1e-5f)
         assertEquals("a resize starts from the width drawn: no dead stretch", 0.6f, narrow.resizedBy(100f, 0f).width, 1e-5f)
-        val wide = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 0.25f), narrowest = 5000f)
+        val wide = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 0.25f), LensControlsRoom(width = 5000f, height = 0f))
         assertEquals("never wider than the picture", 1000f, wide.lens.width, 0.01f)
+    }
+
+    @Test
+    fun atItsTallestTheLensLeavesRoomForItsControls() {
+        // Controls needing 40 of the picture's 400 pixels down: the lens is at most 360 tall.
+        val room = LensControlsRoom(width = 0f, height = 40f)
+        val top = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 0f), LensSize(1f, 1f), room)
+        assertEquals(360f, top.lens.height, 0.01f)
+        assertEquals("at the top, the controls fit under it", 40f, top.roomBelow, 0.01f)
+        val bottom = LensGeometry(picture, LensZoom.X2, LensPlace(0f, 1f), LensSize(1f, 1f), room)
+        assertEquals("at the bottom, the room is over it", 40f, bottom.lens.top - picture.top, 0.01f)
+        assertEquals("its strip is the height drawn, magnified", 0.45f, top.strip.height, 1e-5f)
+        assertEquals("a resize starts from the height drawn", 0.8f, top.resizedBy(0f, -40f).height, 1e-5f)
     }
 }

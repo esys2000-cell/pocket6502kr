@@ -1,14 +1,26 @@
 package com.rainbowdev.pocket.ui
 
+/**
+ * The room the lens's controls need, in surface pixels: the lens is never
+ * narrower than [width] (they sit side by side under it), and never so tall
+ * that [height] (their tabs and a gap) doesn't fit above or below it.
+ */
+internal data class LensControlsRoom(val width: Float, val height: Float) {
+    companion object {
+        /** No controls: the lens's size alone decides. */
+        val NONE = LensControlsRoom(0f, 0f)
+    }
+}
+
 /** A part of the frame, in fractions of its width and height (0 to 1, from the top left). */
 internal data class FramePart(val left: Float, val top: Float, val width: Float, val height: Float)
 
 /**
  * The magnifier's lens on a picture drawn at [picture] (surface pixels, as
- * [picturePlacement] puts it), at [zoom], at [place], [size] big but never
- * narrower than [narrowest] pixels (what its controls under it need): where
- * the lens is drawn, what it shows, where a touch on it looks, and where its
- * move and resize tabs take it. Plain numbers, so
+ * [picturePlacement] puts it), at [zoom], at [place], [size] big but with
+ * the room its [controls] need: where the lens is drawn, what it shows,
+ * where a touch on it looks, and where its move and resize tabs take it.
+ * Plain numbers, so
  * it's tested without a device; the render thread and the screen both use
  * it, so they agree on where the lens is.
  *
@@ -22,10 +34,10 @@ internal class LensGeometry(
     zoom: LensZoom,
     private val place: LensPlace,
     private val size: LensSize,
-    narrowest: Float = 0f
+    controls: LensControlsRoom = LensControlsRoom.NONE
 ) {
-    private val width = (picture.width * size.width).coerceIn(minOf(narrowest, picture.width), picture.width)
-    private val height = picture.height * size.height
+    private val width = (picture.width * size.width).coerceIn(minOf(controls.width, picture.width), picture.width)
+    private val height = (picture.height * size.height).coerceAtMost(maxOf(picture.height - controls.height, 0f))
     /** How far the lens can travel across and down, in surface pixels. */
     private val travelX = picture.width - width
     private val travelY = picture.height - height
@@ -41,7 +53,7 @@ internal class LensGeometry(
     /** The strip of the frame the lens shows, magnified [zoom] times. */
     val strip: FramePart = run {
         val stripWidth = width / picture.width / zoom.times
-        val stripHeight = size.height / zoom.times
+        val stripHeight = height / picture.height / zoom.times
         FramePart(
             left = place.across * (1f - stripWidth),
             top = place.down * (1f - stripHeight),
@@ -75,11 +87,12 @@ internal class LensGeometry(
     /**
      * The lens's size once its handle has moved [dx] across and [taller]
      * surface pixels away from the lens (negative: towards it), kept to
-     * [LensSize.WIDTHS] and [LensSize.HEIGHTS]. It keeps its [place], so it
+     * [LensSize.WIDTHS] and [LensSize.HEIGHTS], from the size drawn (so a
+     * drag has no dead stretch past a limit the controls set). It keeps its [place], so it
      * stays on the picture whatever its size.
      */
     fun resizedBy(dx: Float, taller: Float): LensSize =
-        LensSize.within(width / picture.width + dx / picture.width, size.height + taller / picture.height)
+        LensSize.within((width + dx) / picture.width, (height + taller) / picture.height)
 
     /** The room under the lens, down to the picture's bottom, in surface pixels: its tabs go there when they fit. */
     val roomBelow: Float get() = picture.top + picture.height - (lens.top + lens.height)
