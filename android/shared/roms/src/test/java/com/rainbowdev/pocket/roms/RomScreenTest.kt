@@ -120,9 +120,18 @@ class RomScreenTest {
     }
 
     @Test
-    fun beforeABootTheKeptFolderIsRescanned() = runBlocking {
+    fun aStartWithItsRomsCopiedReadsNothing() = runBlocking {
+        roms.have = true
+        romUi.update { it.copy(folder = "content://tree/ROMs") }
+        assertTrue(screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet(), choice = null).canBoot)
+        assertEquals("the folder isn't read", emptyList<String>(), roms.imports)
+        assertFalse("nor said to be", romUi.current.busy)
+    }
+
+    @Test
+    fun aStartMissingARomReadsTheKeptFolder() = runBlocking {
         romUi.update { it.copy(folder = "content://tree/ROMs", message = "old news") }
-        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
+        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet(), choice = null)
         assertTrue(check.canBoot)
         assertEquals(listOf("content://tree/ROMs"), roms.imports)
         assertEquals("ROM SETUP says it's checking while a start reads the folder", listOf(1), roms.checksWhileReading)
@@ -135,7 +144,7 @@ class RomScreenTest {
     fun aRescanWaitingBehindAStartsCheckStillShowsOnceTheStartsCheckEnds() = runBlocking {
         romUi.update { it.copy(folder = "content://tree/ROMs") }
         screen.importFolder("content://tree/ROMs")
-        screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
+        screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet(), choice = null)
         assertEquals("both counted while the start reads the folder", listOf(2), roms.checksWhileReading)
         assertTrue("RESCAN still waits its turn: still checking", romUi.current.checking)
         runQueued()
@@ -148,7 +157,7 @@ class RomScreenTest {
         getting.importFolder("content://tree/ROMs")
         runQueued()
         getting.get(tool)
-        getting.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
+        getting.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet(), choice = null)
         assertEquals("the GET's row still shows it coming", "tool.arc", romUi.current.fetching?.name)
         assertTrue("and the buttons still wait for it", romUi.current.busy)
     }
@@ -157,7 +166,7 @@ class RomScreenTest {
     fun aStartWithOnlyBuiltInRomsDoesntCheckTheFolder() = runBlocking {
         roms.bundled = true
         romUi.update { it.copy(folder = "content://tree/ROMs") }
-        screen.beforeBoot(OrbModel.MARK_III, withMedia = emptySet())
+        screen.beforeBoot(OrbModel.MARK_III, withMedia = emptySet(), choice = null)
         assertEquals("nothing read", emptyList<String>(), roms.imports)
         assertFalse(romUi.current.busy)
     }
@@ -184,7 +193,7 @@ class RomScreenTest {
     fun aRescanThatFailsWithoutEnoughRomsOpensTheRomScreen() = runBlocking {
         romUi.update { it.copy(folder = "content://tree/ROMs") }
         roms.readable = false
-        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet())
+        val check = screen.beforeBoot(OrbModel.MARK_III_PLUS, withMedia = emptySet(), choice = null)
         assertFalse(check.canBoot)
         assertTrue(romUi.current.showSetup)
         assertEquals("Could not rescan the ROM folder: can't be read", romUi.current.message)

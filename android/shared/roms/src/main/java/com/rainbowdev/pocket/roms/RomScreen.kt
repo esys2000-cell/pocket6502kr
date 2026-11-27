@@ -70,7 +70,7 @@ class RomScreen(
     /** Fetches what GET asks for; null in a build that can't (no GET). */
     private val downloads: RomDownloads? = null
 ) : BootRoms {
-    private val setup = RomSetup(source, catalog)
+    private val setup = RomSetup(source)
 
     init {
         shown.update { it.copy(canGet = downloads != null) }
@@ -238,13 +238,14 @@ class RomScreen(
     private fun checkEnds() = shown.update { it.copy(folderChecks = it.folderChecks - 1) }
 
     /**
-     * Re-imports the ROMs from the user's ROM folder before a boot and shows
-     * the outcome; whether booting [model] can go ahead (see [RomSetup.beforeBoot]).
+     * Before a boot: reads the user's ROM folder again only when a ROM the
+     * start needs is missing, and shows the outcome; whether booting [model]
+     * can go ahead (see [RomSetup.beforeBoot]).
      */
-    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?): RomCheck {
         val reimport: (suspend () -> List<RomStatus>)? =
             shown.current.folder?.let { folder -> suspend { checking { files.importFolder(folder) } } }
-        val check = setup.beforeBoot(model, withMedia, reimport)
+        val check = setup.beforeBoot(model, withMedia, choice, reimport)
         shown.update { s -> s.copy(
             statuses = check.statuses ?: s.statuses,
             message = when {
@@ -254,7 +255,7 @@ class RomScreen(
             },
             showSetup = s.showSetup || check.showSetup != null
         ) }
-        return RomCheck(check.canBoot, check.warning)
+        return RomCheck(check.canBoot)
     }
 
     private companion object {

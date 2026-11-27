@@ -8,7 +8,6 @@ import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.SlotId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.coroutines.runBlocking
@@ -18,19 +17,24 @@ class RomSetupTest {
     private val valid = RomStatus(MARK3, RomValidationState.VALID)
     private val missing = RomStatus(MARK3, RomValidationState.MISSING)
 
-    /** A source with one ROM, [spec]: there when [have]. */
-    private class FakeSource(var have: Boolean, override val bundled: Boolean = false, val spec: RomSpec = MARK3) : RomSource {
+    /** A source with one ROM, [spec]: there when [have], but not for a start that needs [notThere]. */
+    private class FakeSource(
+        var have: Boolean,
+        override val bundled: Boolean = false,
+        val spec: RomSpec = MARK3,
+        val notThere: RomChoice? = null
+    ) : RomSource {
         val status get() = RomStatus(spec, if (have) RomValidationState.VALID else RomValidationState.MISSING)
         override fun missingFor(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?) =
-            if (have) emptyList() else listOf(status)
+            if (have && (choice == null || choice != notThere)) emptyList() else listOf(status)
         override fun statuses() = listOf(status)
     }
 
     @Test
     fun bundledRomsNeedNothing() = runBlocking {
-        val check = RomSetup(FakeSource(have = false, bundled = true), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet()) { error("not read") }
+        val check = RomSetup(FakeSource(have = false, bundled = true)).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null) { error("not read") }
         assertEquals(RomSetup.BootCheck(canBoot = true), check)
-        assertTrue(RomSetup(FakeSource(false, bundled = true), OrbRoms.catalog).missingFor(OrbModel.MARK_III_PLUS, setOf(HD)).isEmpty())
+        assertTrue(RomSetup(FakeSource(false, bundled = true)).missingFor(OrbModel.MARK_III_PLUS, setOf(HD)).isEmpty())
     }
 
     /** A ROM that isn't bundled is checked for even in a bundled build: the engine reads it from the ROM folder. */
@@ -39,43 +43,43 @@ class RomSetupTest {
         val grandRom = RomSpec("Grand_A.rom", RomMatch.image(131_072, "x"), setOf(OrbModel.GRAND), "GRAND · ROM A", RomKind.MACHINE, choice = OrbRom.ROM_A)
         val source = FakeSource(have = false, bundled = true, spec = grandRom)
         val grand = OrbModel.GRAND
-        assertEquals(listOf(RomStatus(grandRom, RomValidationState.MISSING)), RomSetup(source, OrbRoms.catalog).missingFor(grand, emptySet()))
+        assertEquals(listOf(RomStatus(grandRom, RomValidationState.MISSING)), RomSetup(source).missingFor(grand, emptySet()))
         var rescanned = false
-        RomSetup(source, OrbRoms.catalog).beforeBoot(grand, emptySet()) { rescanned = true; listOf(source.status) }
+        RomSetup(source).beforeBoot(grand, emptySet(), null) { rescanned = true; listOf(source.status) }
         assertTrue("the ROM folder is read again", rescanned)
     }
 
     @Test
-    fun withNoFolderChosenTheListIsJustRefreshed() = runBlocking {
-        val check = RomSetup(FakeSource(have = true), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null)
-        assertTrue(check.canBoot)
-        assertEquals(listOf(valid), check.statuses)
+    fun aStartWithItsRomsCopiedDoesntReadTheFolder() = runBlocking {
+        val check = RomSetup(FakeSource(have = true)).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null) { error("not read") }
+        assertEquals("a new disk in the folder costs a start nothing", RomSetup.BootCheck(canBoot = true), check)
+    }
+
+    @Test
+    fun aStartMissingTheAlternativeItNeedsReadsTheFolder() = runBlocking {
+        val source = FakeSource(have = true, notThere = OrbRom.ROM_B)
+        var read = false
+        RomSetup(source).beforeBoot(OrbModel.GRAND, emptySet(), OrbRom.ROM_B) { read = true; listOf(source.status) }
+        assertTrue("another alternative is there, but not the one this game runs on", read)
+    }
+
+    @Test
+    fun withNoFolderChosenAStartMissingARomJustRefreshesTheList() = runBlocking {
+        val check = RomSetup(FakeSource(have = false)).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null, null)
+        assertTrue("the start itself then says what's missing", check.canBoot)
+        assertEquals(listOf(missing), check.statuses)
         assertFalse(check.clearMessage)
     }
 
     @Test
     fun aGoodRescanShowsTheNewListAndClearsTheMessage() = runBlocking {
-        val check = RomSetup(FakeSource(have = false), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet()) { listOf(valid) }
+        val check = RomSetup(FakeSource(have = false)).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null) { listOf(valid) }
         assertEquals(RomSetup.BootCheck(canBoot = true, statuses = listOf(valid), clearMessage = true), check)
     }
 
     @Test
-    fun anUnreadableFolderFallsBackToTheRomsCopiedEarlier() = runBlocking {
-        val check = RomSetup(FakeSource(have = true), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet()) { throw SecurityException("no access") }
-        assertTrue(check.canBoot)
-        assertTrue(check.warning!!.startsWith("Your ROM folder can't be opened."))
-        assertNull(check.showSetup)
-    }
-
-    @Test
-    fun anEmptyFolderSaysSo() = runBlocking {
-        val check = RomSetup(FakeSource(have = true), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet()) { throw RomFolderEmptyException() }
-        assertTrue(check.warning!!.startsWith("Your ROM folder has no ROM files in it."))
-    }
-
-    @Test
     fun anUnreadableFolderWithoutEnoughRomsBlocksTheBoot() = runBlocking {
-        val check = RomSetup(FakeSource(have = false), OrbRoms.catalog).beforeBoot(OrbModel.MARK_III_PLUS, emptySet()) { throw SecurityException("no access") }
+        val check = RomSetup(FakeSource(have = false)).beforeBoot(OrbModel.MARK_III_PLUS, emptySet(), null) { throw SecurityException("no access") }
         assertFalse(check.canBoot)
         assertEquals("Could not rescan the ROM folder: no access", check.showSetup)
         assertEquals(listOf(missing), check.statuses)
