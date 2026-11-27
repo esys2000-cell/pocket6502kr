@@ -426,8 +426,15 @@ class TourDriver(val shotsDir: File) {
         settle(STEP_MS)
     }
 
-    /** What has the focus now (framed for a controller's d-pad), or null; its description, else its text, for messages. */
-    fun focusedNow(): String? = findNow(By.focused(true))?.let { it.contentDescription ?: it.text ?: it.className }
+    /**
+     * What has the focus now (framed for a controller's d-pad), or null: its
+     * description, else its text. Android's own focus is on the view that
+     * holds the whole Compose screen (a nameless android.view.View); the
+     * button Compose has focused inside it is focused too, and named.
+     */
+    fun focusedNow(): String? = findAllNow(By.focused(true))
+        .mapNotNull { it.contentDescription ?: it.text }
+        .lastOrNull()
 
         /** Closes the open menu or dialog. */
     fun back() {
