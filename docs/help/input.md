@@ -429,6 +429,42 @@ built-in game profiles. They use the Gamepad profile's buttons. To set the
 buttons yourself, edit a profile and switch the editor to **CONTROLLER**. See
 [Setting a controller's buttons](profiles.md#controller-buttons).
 
+### Using the app with a controller {#controller-menus}
+
+A controller can do everything outside the game too: the menus, the library,
+SAVE STATES and every other screen.
+
+While a game runs, the controller plays the game. To use the menus:
+
+1. Press **START** and **SELECT** together. A frame shows on a button in the
+   bottom bar. The first time, it's <span class="kbd">SYS</span>.
+2. Move the frame with the D-pad.
+3. Press **A** to open what's framed.
+4. Press **B** to go back. On the bar, **B** gives the controller back to the
+   game.
+
+When no game is running, or a screen such as the library is open, the
+controller moves through the app straight away.
+
+<table class="gesture-table">
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td>D-pad up and down</td><td>Moves up and down a list. It stops at the top and the bottom</td></tr>
+<tr><td>D-pad left and right</td><td>Moves along a row of buttons. At the end of the row, it moves to the pane beside, such as the library's drives and its games</td></tr>
+<tr><td>A</td><td>Presses the framed button</td></tr>
+<tr><td>B</td><td>Goes back one step. It closes a menu or a screen, or goes up a folder. It never leaves the app</td></tr>
+<tr><td>START + SELECT</td><td>During a game: the bottom bar</td></tr>
+</table>
+
+A few more things:
+
+- **In an open menu**, left and right go to the next button on the bar and
+  open its menu.
+- **Each pane remembers** where you were. Going back to it puts you there
+  again.
+- **A text box** works like a button. Press **A** to type in it, and the
+  phone's keyboard comes up. Press Done, **B**, up or down to stop typing.
+- **Touch** keeps working at the same time.
+
 ## Physical Keyboard &amp; Mouse {#physical-keyboard}
 
 You can connect a USB or Bluetooth keyboard and type into the machine. There's
