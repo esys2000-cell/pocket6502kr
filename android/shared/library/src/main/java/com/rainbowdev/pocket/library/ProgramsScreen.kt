@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.library.ProgramsFocus.ProgramButton
@@ -38,8 +39,6 @@ import com.rainbowdev.pocket.design.components.TypingBox
 import com.rainbowdev.pocket.design.components.switchesPanes
 import com.rainbowdev.pocket.design.components.rememberFocusPanes
 import com.rainbowdev.pocket.design.components.remembersFocus
-import com.rainbowdev.pocket.design.components.rowItem
-import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -151,13 +150,13 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
             val notOnCard = editor.notOnCard(read.files, read.startable)
             // One row: ADD ALL FROM DISK at the left, under the disk pane;
             // SAVE and CANCEL at the right, well away from it.
-            Row(
-                modifier = Modifier.fillMaxWidth().focusRow(bar),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            ButtonRow(
+                modifier = Modifier.fillMaxWidth(),
+                row = bar,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 if (notOnCard.isNotEmpty()) {
-                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full, modifier = Modifier.rowItem(bar).focusRequester(addAll)) {
+                    SmallButton("ADD ALL FROM DISK", enabled = !editor.full, modifier = Modifier.focusRequester(addAll)) {
                         editor = notOnCard.fold(editor) { e, n -> e.addFromDisk(n, read.files) }
                         // The button goes with the files it added: the bar's first left (SAVE).
                         afterRedraw { bar.focusFirst() }
@@ -165,14 +164,14 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
                 }
                 Spacer(Modifier.weight(1f))
                 // Its hint once something's changed: nothing is kept without it.
-                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }, modifier = Modifier.rowItem(bar).focusRequester(save)) {
+                SmallButton("SAVE", hint = HintTarget.PROGRAMS_SAVE.takeIf { editor.changed }, modifier = Modifier.focusRequester(save)) {
                     if (editor.changed) {
                         val saved = editor.toSave(library.catalogPrograms(game))
                         library.setPrograms(game, saved.programs, saved.files)
                     }
                     onDone()
                 }
-                SmallButton("CANCEL", modifier = Modifier.rowItem(bar)) { onDone() }
+                SmallButton("CANCEL", modifier = Modifier) { onDone() }
             }
         }
     }
@@ -248,12 +247,10 @@ private fun CardPane(
                 editor.linkOf(i, startable) != null
             } ?: -1
             editor.rows.forEachIndexed { i, row ->
-                // A controller: ◀ ▶ walk the row (FocusRow), off its left end the disk's pane; ▲ ▼ the same
+                // A controller: ◀ ▶ walk the row (ButtonRow), off its left end the disk's pane; ▲ ▼ the same
                 // button on the next program (table).
-                val buttons = remember { FocusRow() }
                 val shown = buttonsOf(i)
                 fun Modifier.item(button: ProgramButton) = remembersFocus("program $i $button")
-                    .rowItem(buttons)
                     .then(spots.modifier(ProgramsFocus.Spot.Program(i, button)))
                     .onKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -264,7 +261,7 @@ private fun CardPane(
                         } ?: return@onKeyEvent false
                         spots.focus(ProgramsFocus.Spot.Program(to.row, to.button))
                     }
-                Row(modifier = Modifier.focusRow(buttons), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                ButtonRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                         fontSize = 11.sp, modifier = Modifier.width(20.dp))
                     // Its file for START A PROGRAM: only when the disk has files it could start.
@@ -296,11 +293,10 @@ private fun CardPane(
             }
         }
         if (editor.full) Hint("${ProgramsEditor.MAX_PROGRAMS} programs is the most a disk can list.")
-        val addRow = remember { FocusRow() }
-        Row(modifier = Modifier.focusRow(addRow), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        ButtonRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextBox(adding, placeholder = "Add a program…", onChange = onAdding,
-                modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow).then(spots.modifier(ProgramsFocus.Spot.AddBox)))
-            SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full, modifier = Modifier.remembersFocus("add").rowItem(addRow)) {
+                modifier = Modifier.weight(1f).remembersFocus("add name").then(spots.modifier(ProgramsFocus.Spot.AddBox)))
+            SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full, modifier = Modifier.remembersFocus("add")) {
                 onChange(editor.add(adding)); onAdding("")
                 // ADD greys out with the box emptied: back to the box, for the next one.
                 onFocusAfter(listOf(ProgramsFocus.Spot.AddBox))

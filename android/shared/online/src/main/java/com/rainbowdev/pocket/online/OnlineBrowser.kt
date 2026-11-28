@@ -16,11 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.remembersFocus
-import com.rainbowdev.pocket.design.components.rowItem
-import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
@@ -230,21 +229,14 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                 .background(PocketTheme.colors.Background)
                 .padding(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(32.dp)
-                    .focusRow(header),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp), row = header) {
                 FindBar(
                     find = find,
                     onChange = { find = it },
                     placeholder = "SEARCH THIS FOLDER",
                     shown = displayedEntries.size,
                     total = entries.size,
-                    findModifier = Modifier.remembersFocus("find"),
-                    row = header
+                    findModifier = Modifier.remembersFocus("find")
                 ) {
                     Text(
                         text = source.title,
@@ -270,7 +262,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                     }
                 }
                 Spacer(modifier = Modifier.width(6.dp))
-                CloseButton(modifier = Modifier.remembersFocus("close").rowItem(header), onClick = onClose)
+                CloseButton(modifier = Modifier.remembersFocus("close"), onClick = onClose)
             }
 
             if (trail.isNotEmpty()) {

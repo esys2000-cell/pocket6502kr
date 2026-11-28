@@ -16,12 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.TypingBox
 import com.rainbowdev.pocket.design.components.upReturnsTo
 import com.rainbowdev.pocket.design.components.screenEntry
-import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.remembersFocus
-import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.focusPane
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusRow
@@ -109,7 +108,6 @@ fun CustomProfileManager(
     // it and goes to USE. It opens on the profile picked.
     val list = remember { FocusMemory() }
     val listEntry = remember { FocusRequester() }
-    val header = remember { FocusRow() }
     val bar = remember { FocusRow() }
     val inputMode = LocalInputModeManager.current.inputMode
 
@@ -124,13 +122,7 @@ fun CustomProfileManager(
         ) {
             CompositionLocalProvider(LocalFocusMemory provides list) {
                 Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar::focusFirst)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(40.dp)
-                            .focusRow(header),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    ButtonRow(modifier = Modifier.fillMaxWidth().height(40.dp)) {
                         Text(
                             text = "<  PROFILES",
                             color = PocketTheme.colors.PhosphorBright,
@@ -139,7 +131,7 @@ fun CustomProfileManager(
                             fontSize = 14.sp,
                             modifier = Modifier
                                 .remembersFocus("back")
-                                .rowItem(header)
+                                
                                 .clip(RoundedCornerShape(4.dp))
                                 .phosphorClickable(onClick = onDismiss)
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -151,8 +143,7 @@ fun CustomProfileManager(
                             placeholder = "SEARCH PROFILES",
                             shown = displayedProfiles.size,
                             total = profiles.size,
-                            findModifier = Modifier.remembersFocus("find"),
-                            row = header
+                            findModifier = Modifier.remembersFocus("find")
                         ) {
                             Text(
                                 text = "$ownCount MINE · $builtInCount BUILT-IN",
@@ -255,52 +246,52 @@ fun CustomProfileManager(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(
+            ButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(38.dp)
-                    .focusRow(bar)
                     .upReturnsTo(list, listEntry),
+                row = bar,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 ProfileManagerAction(
                     "USE",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onUse) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
                 ProfileManagerAction(
                     "EDIT",
                     selectedProfile != null && manager.family == emulatorFamily,
                     { selectedProfile?.let(onEdit) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
-                ProfileManagerAction("NEW", true, onNew, Modifier.rowItem(bar).weight(1f))
+                ProfileManagerAction("NEW", true, onNew, Modifier.weight(1f))
                 ProfileManagerAction(
                     "DUPLICATE",
                     selectedProfile != null,
                     { selectedProfile?.let(onDuplicate) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
                 ProfileManagerAction(
                     "RENAME",
                     selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onRename) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
                 ProfileManagerAction(
                     "DELETE",
                     selectedProfile != null && selectedProfile.id !in builtInIds,
                     { selectedProfile?.let(onDelete) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
                 ProfileManagerAction(
                     "SHARE",
                     selectedProfile != null,
                     { selectedProfile?.let(onShare) },
-                    Modifier.rowItem(bar).weight(1f)
+                    Modifier.weight(1f)
                 )
-                ProfileManagerAction("IMPORT", true, onImport, Modifier.rowItem(bar).weight(1f))
+                ProfileManagerAction("IMPORT", true, onImport, Modifier.weight(1f))
             }
         }
     }
@@ -319,15 +310,14 @@ fun ProfileFamilyTabs(
     modifier: Modifier = Modifier
 ) {
     // A row of buttons for a controller: ▲ ▼ land on the first, ◀ ▶ walk them.
-    val row = remember { FocusRow() }
-    Row(modifier = modifier.focusRow(row), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ButtonRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         keyboards.all.forEach { family ->
             ProfileFamilyTab(
                 label = family.tabLabel,
                 selected = selected == family,
                 enabled = enabled,
                 onClick = { onSelect(family) },
-                modifier = Modifier.rowItem(row).weight(1f)
+                modifier = Modifier.weight(1f)
             )
         }
     }

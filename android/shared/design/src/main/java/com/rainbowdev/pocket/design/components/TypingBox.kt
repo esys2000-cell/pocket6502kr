@@ -92,6 +92,7 @@ fun TypingBox(
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
+            .inButtonRow()
             .focusRequester(box)
             .onFocusChanged {
                 if (it.isFocused && typeAtOnce && !typedAtOnce) {

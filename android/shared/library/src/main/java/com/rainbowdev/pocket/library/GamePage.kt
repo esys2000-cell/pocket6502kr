@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonFlowRow
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.LinkText
@@ -24,8 +26,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rainbowdev.pocket.design.components.FocusRow
-import com.rainbowdev.pocket.design.components.focusRow
-import com.rainbowdev.pocket.design.components.rowItem
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,7 +207,6 @@ fun GamePage(
 
     // A controller: the page opens on its first action (▶ BOOT); its rows of buttons (the top bar, the
     // actions, a disk's) light up from the row with ◀ ▶ (FocusRow).
-    val topBar = remember { FocusRow() }
     val actionRow = remember { FocusRow() }
     // ▲ ▼ among a release's disk rows keep to the same button (TableMoves): each button's focus, by
     // its row's key and what it is. As in the grid, a row not on screen is scrolled to, then focused.
@@ -229,13 +228,13 @@ fun GamePage(
         if (inputMode == InputMode.Keyboard) landings?.land { actionRow.focusFirst() }
     }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
-        Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
+        ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp)) {
             LinkText("< ALL TITLES", color = PocketTheme.colors.Phosphor, fontSize = 12.sp,
-                modifier = Modifier.rowItem(topBar), onClick = onBack)
+                modifier = Modifier, onClick = onBack)
             Spacer(Modifier.weight(1f))
-            SmallButton("RENAME", modifier = Modifier.rowItem(topBar)) { dialog = PageDialog.Rename }
+            SmallButton("RENAME", modifier = Modifier) { dialog = PageDialog.Rename }
             Spacer(Modifier.width(6.dp))
-            CloseButton(modifier = Modifier.rowItem(topBar), onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier, onClick = actions.onDismiss)
         }
 
         LazyColumn(
@@ -314,14 +313,14 @@ fun GamePage(
 
                     // Wraps onto a second line when the buttons don't fit,
                     // so none of them gets squeezed.
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ButtonFlowRow(row = actionRow, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.focusRow(actionRow).padding(top = 4.dp)) {
+                        modifier = Modifier.padding(top = 4.dp)) {
                         if (bootRow != null && bootTarget != null) {
                             // A guess, or a disk BOOT never starts (one moved onto the card):
                             // BOOT asks once, listing every disk, and remembers the pick.
                             Box(Modifier.hintTarget(HintTarget.PAGE_BOOT, enabled = game.bootAsks)) {
-                                Cta("▶ BOOT", filled = true, Modifier.rowItem(actionRow)) {
+                                Cta("▶ BOOT", filled = true, Modifier) {
                                     when {
                                         game.bootAsks -> dialog = PageDialog.ChooseDisk(remember = true)
                                         bootPrograms.isNotEmpty() -> dialog = PageDialog.ChooseProgram
@@ -331,15 +330,15 @@ fun GamePage(
                             }
                             // Empty for a IIgs game: START A PROGRAM is DOS 3.3's.
                             if (startRows.isNotEmpty()) Box(Modifier.hintTarget(HintTarget.PAGE_START_PROGRAM)) {
-                                Cta("▶ START A PROGRAM", filled = false, Modifier.rowItem(actionRow)) { dialog = PageDialog.StartProgram }
+                                Cta("▶ START A PROGRAM", filled = false, Modifier) { dialog = PageDialog.StartProgram }
                             }
                         } else {
-                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true, Modifier.rowItem(actionRow)) { dialog = PageDialog.ChooseDisk() }
+                            Cta("▶ CHOOSE WHAT TO BOOT", filled = true, Modifier) { dialog = PageDialog.ChooseDisk() }
                         }
                         Box(Modifier.hintTarget(HintTarget.PAGE_LOAD_SAVE)) {
-                            Cta("★ LOAD SAVE", filled = false, Modifier.rowItem(actionRow)) { actions.onShowSaves(game) }
+                            Cta("★ LOAD SAVE", filled = false, Modifier) { actions.onShowSaves(game) }
                         }
-                        Cta("PROGRAMS", filled = false, Modifier.rowItem(actionRow)) { actions.onEditPrograms(game) }
+                        Cta("PROGRAMS", filled = false, Modifier) { actions.onEditPrograms(game) }
                     }
                     // What ▶ BOOT starts it on, under BOOT: the card only matters to BOOT.
                     StartsOnLine(starts) { dialog = PageDialog.StartsOn }
@@ -586,12 +585,10 @@ private fun DiskRow(
     val dim = missing && target == null
     fun isIn(drive: DriveContents) = !missing && drive.diskName == disk.fileName
     val inDrive = drives.any(::isIn)
-    // A controller: ◀ ▶ walk the buttons (FocusRow); ▲ ▼ go to the same button on the next disk's
+    // A controller: ◀ ▶ walk the buttons (ButtonRow); ▲ ▼ go to the same button on the next disk's
     // row (onStep), and into the rows from elsewhere on a row's first button.
-    val row = remember { FocusRow() }
     fun Modifier.diskButton(button: DiskButton) =
-        rowItem(row)
-            .then(targetOf(button))
+        then(targetOf(button))
             .onKeyEvent { event ->
                 event.type == KeyEventType.KeyDown && when (event.key) {
                     Key.DirectionUp -> onStep(button, false)
@@ -599,9 +596,8 @@ private fun DiskRow(
                     else -> false
                 }
             }
-    Row(
+    ButtonRow(
         modifier = Modifier
-            .focusRow(row)
             .fillMaxWidth()
             .clip(RoundedCornerShape(6.dp))
             .then(

@@ -80,7 +80,8 @@ fun PopupFrame(
             ) {
                 // Its own entry: a popup opened over a screen doesn't claim the screen's.
                 val entry = remember { ScreenEntry() }
-                CompositionLocalProvider(LocalScreenEntry provides entry) {
+                // Nor is it in a row of buttons that opened it: its own rows are its own.
+                CompositionLocalProvider(LocalScreenEntry provides entry, LocalFocusRow provides null) {
                     Column(modifier = Modifier.padding(18.dp).takesControllerFocus(entry), content = content)
                 }
             }
@@ -129,17 +130,13 @@ fun ColumnScope.PopupBody(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun PopupButtons(content: @Composable FlowRowScope.() -> Unit) {
     // For a controller, one row: ▲ ▼ land on its first answer, ◀ ▶ walk them.
-    val row = remember { FocusRow() }
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().focusRow(row),
+    ButtonFlowRow(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = { CompositionLocalProvider(LocalPopupButtons provides row) { content() } }
+        content = content
     )
 }
-
-/** The row of answers a [PopupButton] is in, for a controller. */
-private val LocalPopupButtons = compositionLocalOf<FocusRow?> { null }
 
 /**
  * A popup takes a controller's focus as it opens (in d-pad mode only), at
@@ -174,7 +171,7 @@ fun PopupButton(label: String, enabled: Boolean = true, hint: HintTarget? = null
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = (hint?.let { Modifier.hintTarget(it) } ?: Modifier)
-            .then(LocalPopupButtons.current?.let { Modifier.rowItem(it) } ?: Modifier)
+            .inButtonRow()
             .focusFrame(interactionSource)
     ) {
         Text(label, fontFamily = PocketTheme.fontFamily, maxLines = 1, softWrap = false)

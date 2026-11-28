@@ -61,8 +61,8 @@ private val FIND_BUTTON_HEIGHT = 26.dp
  * follows what's typed; the keyboard's Search key only hides the keyboard;
  * CLEAR empties and closes the box.
  *
- * Put it in the screen's top [Row]; the screen's own buttons (✕, REFRESH …)
- * go after it.
+ * Put it in the screen's top [ButtonRow]; the screen's own buttons (✕,
+ * REFRESH …) go after it. FIND, the box and CLEAR join that row by themselves.
  */
 @Composable
 fun RowScope.FindBar(
@@ -73,12 +73,9 @@ fun RowScope.FindBar(
     total: Int,
     /** For the closed FIND button (e.g. a hint tag). */
     findModifier: Modifier = Modifier,
-    /** The top bar's row of buttons for a controller, when it has one: FIND, or the box and CLEAR, are in it. */
-    row: FocusRow? = null,
     closedContent: @Composable RowScope.() -> Unit
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val inRow = if (row != null) Modifier.rowItem(row) else Modifier
     // CLEAR closes the box, and the button a controller was on goes with it: FIND, in its place, takes the focus.
     val findButton = remember { FocusRequester() }
     // FIND opens the box, and FIND goes: a controller lands in the box, which starts typing (TypingBox).
@@ -96,11 +93,11 @@ fun RowScope.FindBar(
         if (!find.open) {
             closedContent()
             Spacer(Modifier.weight(1f))
-            FindButton("FIND", findModifier.then(inRow).focusRequester(findButton)) { onChange(find.opened()) }
+            FindButton("FIND", findModifier.focusRequester(findButton)) { onChange(find.opened()) }
             return@Row
         }
         // Opened to type in: typing starts at once; a controller passes over it like a button after.
-        TypingBox(modifier = inRow.focusRequester(box).weight(1f).height(FIND_BUTTON_HEIGHT), typeAtOnce = true) { fieldModifier, done ->
+        TypingBox(modifier = Modifier.focusRequester(box).weight(1f).height(FIND_BUTTON_HEIGHT), typeAtOnce = true) { fieldModifier, done ->
             BasicTextField(
                 value = find.query,
                 onValueChange = { onChange(find.typed(it)) },
@@ -149,7 +146,7 @@ fun RowScope.FindBar(
             )
         }
         Spacer(Modifier.width(6.dp))
-        FindButton("CLEAR", inRow) {
+        FindButton("CLEAR") {
             keyboard?.hide()
             onChange(find.cleared())
         }

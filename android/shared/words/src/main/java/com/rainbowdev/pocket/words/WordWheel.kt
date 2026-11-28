@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.theme.phosphorClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -81,7 +82,7 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
                 .clip(CircleShape)
                 .background(PocketTheme.colors.DarkPanel)
                 .border(1.dp, PocketTheme.colors.BorderMuted, CircleShape)
-                .clickable { words.closeWheel() },
+                .phosphorClickable { words.closeWheel() },
             contentAlignment = Alignment.Center
         ) {
             Text("×", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 18.sp)

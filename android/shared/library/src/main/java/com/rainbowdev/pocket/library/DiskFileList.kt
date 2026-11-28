@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.OnChange
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.FocusTargets
@@ -37,9 +38,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.LaunchedEffect
-import com.rainbowdev.pocket.design.components.rowItem
-import com.rainbowdev.pocket.design.components.focusRow
-import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
@@ -149,7 +147,6 @@ internal fun DiskFileListPane(
     val badgeWidth = with(LocalDensity.current) {
         badgeTextMeasurer.measure("WWW", badgeStyle).size.width.toDp()
     }
-    val topBar = remember { FocusRow() }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         val totalCount = list.files.size + list.subfolders.size
         val editing = list.editing?.takeIf { !downloading }
@@ -158,13 +155,7 @@ internal fun DiskFileListPane(
         val canHold = editing != null && selection == null && totalCount > 0
         editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
-        else Row(
-            modifier = Modifier
-                .focusRow(topBar)
-                .fillMaxWidth()
-                .height(32.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        else ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp)) {
             Text(
                 text = if (list.canGoBack) "← .. / LOCAL ($totalCount)" else "LOCAL ($totalCount)",
                 color = colors.PhosphorBright,
@@ -173,14 +164,14 @@ internal fun DiskFileListPane(
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.weight(1f))
-            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
+            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (ButtonRow).
             val showGrid = onShowGrid?.takeIf { !downloading }
             if (showGrid != null) {
-                SmallButton("▦ GRID", modifier = Modifier.rowItem(topBar), onClick = showGrid)
+                SmallButton("▦ GRID", modifier = Modifier, onClick = showGrid)
                 Spacer(modifier = Modifier.width(6.dp))
             }
             if (!downloading) {
-                CloseButton(modifier = Modifier.rowItem(topBar), onClick = onDismiss)
+                CloseButton(modifier = Modifier, onClick = onDismiss)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -331,9 +322,9 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
         canDelete = deletable,
         onDelete = { deleting = chosen },
         onCancel = editing.onClear
-    ) { row ->
+    ) {
         if (renamable != null) {
-            SmallButton("RENAME", enabled = !editing.busy, modifier = Modifier.rowItem(row)) { renaming = renamable }
+            SmallButton("RENAME", enabled = !editing.busy, modifier = Modifier) { renaming = renamable }
             Spacer(modifier = Modifier.width(6.dp))
         }
     }

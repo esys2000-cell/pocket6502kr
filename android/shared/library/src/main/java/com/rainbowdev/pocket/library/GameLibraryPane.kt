@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.OnChange
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.FocusTargets
@@ -22,9 +23,6 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.remembersFocus
-import com.rainbowdev.pocket.design.components.rowItem
-import com.rainbowdev.pocket.design.components.focusRow
-import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -207,7 +205,6 @@ fun GameLibraryPane(
         val target = (pick ?: -1) + back
         if (target >= 0) landings?.land { focusTile(target) }
     }
-    val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {
         if (!find.filtering) library.games else library.games.filter { g ->
             find.matches(listOf(g.fullTitle) + g.contains + g.presentDisks.map { it.fileName })
@@ -239,8 +236,8 @@ fun GameLibraryPane(
             canDelete = !deletion.isEmpty,
             onDelete = { confirming = deletion },
             onCancel = editing.onClear
-        ) else Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (FocusRow).
+        ) else ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp)) {
+            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (ButtonRow).
             val ready = library.status == GameLibrary.Status.READY
             if (ready) {
                 FindBar(
@@ -249,8 +246,7 @@ fun GameLibraryPane(
                     placeholder = "SEARCH TITLES",
                     shown = shown.size,
                     total = library.games.size,
-                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).remembersFocus("find"),
-                    row = topBar
+                    findModifier = Modifier.hintTarget(HintTarget.LIBRARY_FIND).remembersFocus("find")
                 ) {
                     Text(
                         text = titleCountText(library.games.size),
@@ -263,14 +259,14 @@ fun GameLibraryPane(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
-                SmallButton("REFRESH", modifier = Modifier.remembersFocus("refresh").rowItem(topBar)) { library.build() }
+                SmallButton("REFRESH", modifier = Modifier.remembersFocus("refresh")) { library.build() }
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Spacer(Modifier.width(6.dp))
-            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.remembersFocus("list").rowItem(topBar), onClick = actions.onShowList)
+            SmallButton("☰ LIST", hint = HintTarget.LIBRARY_LIST, modifier = Modifier.remembersFocus("list"), onClick = actions.onShowList)
             Spacer(Modifier.width(6.dp))
-            CloseButton(modifier = Modifier.remembersFocus("close").rowItem(topBar), onClick = actions.onDismiss)
+            CloseButton(modifier = Modifier.remembersFocus("close"), onClick = actions.onDismiss)
         }
         Spacer(Modifier.height(6.dp))
 

@@ -31,11 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.components.upReturnsTo
 import com.rainbowdev.pocket.design.components.screenEntry
-import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.remembersFocus
-import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.focusPane
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
 import com.rainbowdev.pocket.design.components.FocusRow
@@ -106,7 +105,6 @@ fun BookmarksOverlay(
     // buttons under it, and ▲ from them back to the save it was on. A picking a save goes straight to RESUME.
     val list = remember { FocusMemory() }
     val listEntry = remember { FocusRequester() }
-    val header = remember { FocusRow() }
     val bar = remember { FocusRow() }
     val inputMode = LocalInputModeManager.current.inputMode
 
@@ -123,18 +121,14 @@ fun BookmarksOverlay(
         ) {
             CompositionLocalProvider(LocalFocusMemory provides list) {
                 Column(modifier = Modifier.weight(1f).fillMaxWidth().focusPane(listEntry, below = bar::focusFirst)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(32.dp).focusRow(header),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp)) {
                         FindBar(
                             find = find,
                             onChange = { find = it },
                             placeholder = "SEARCH GAMES",
                             shown = shown.size,
                             total = bookmarks.size,
-                            findModifier = Modifier.remembersFocus("find"),
-                            row = header
+                            findModifier = Modifier.remembersFocus("find")
                         ) {
                             Text(
                                 if (selecting) "${ticked.size} SELECTED" else "SAVE STATES",
@@ -156,7 +150,7 @@ fun BookmarksOverlay(
                                 .background(PocketTheme.colors.DarkPanel, RoundedCornerShape(4.dp))
                                 .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
                                 .remembersFocus("close")
-                                .rowItem(header)
+                                
                                 .phosphorClickable(onClick = onClose)
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         )
@@ -280,18 +274,18 @@ fun BookmarksOverlay(
 
             Spacer(Modifier.height(8.dp))
 
-            Row(
+            ButtonRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(38.dp)
-                    .focusRow(bar)
                     // ▲ from the buttons: back to the save the controller was on.
                     .upReturnsTo(list, listEntry),
+                row = bar,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (selecting) {
                     Box(Modifier.weight(1f)) {
-                        BookmarkAction("PICK…", shown.isNotEmpty(), { pickMenuOpen = true }, Modifier.fillMaxWidth(), row = bar)
+                        BookmarkAction("PICK…", shown.isNotEmpty(), { pickMenuOpen = true }, Modifier.fillMaxWidth())
                         SaveStatePickMenu(
                             expanded = pickMenuOpen,
                             onPick = { rule ->
@@ -307,17 +301,16 @@ fun BookmarksOverlay(
                         if (selection.allTicked(shown)) "NONE" else "ALL",
                         SaveStateSelection.everySave(shown).isNotEmpty(),
                         { selection = selection.allOrNone(shown) },
-                        Modifier.weight(1f),
-                        row = bar
+                        Modifier.weight(1f)
                     )
                     BookmarkAction("DELETE (${ticked.size})", ticked.isNotEmpty(), {
                         confirmingBulk = true
-                    }, Modifier.weight(1f), row = bar)
-                    BookmarkAction("DONE", true, { endSelect() }, Modifier.weight(1f), row = bar)
+                    }, Modifier.weight(1f))
+                    BookmarkAction("DONE", true, { endSelect() }, Modifier.weight(1f))
                 } else {
                     BookmarkAction("RESUME", selectedBookmark != null, {
                         selectedBookmark?.let { onLaunch(it) }
-                    }, Modifier.weight(1f), row = bar)
+                    }, Modifier.weight(1f))
                     BookmarkAction(
                         "EXPORT FILES",
                         selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark),
@@ -326,16 +319,15 @@ fun BookmarksOverlay(
                         Modifier.weight(1f).hintTarget(
                             HintTarget.SAVES_EXPORT,
                             enabled = selectedBookmark != null && SaveStateDiskExporter.canExport(selectedBookmark)
-                        ),
-                        row = bar
+                        )
                     )
                     BookmarkAction("DELETE", selectedBookmark != null, {
                         pendingDelete = selectedBookmark
-                    }, Modifier.weight(1f), row = bar)
+                    }, Modifier.weight(1f))
                     // Its hint only once there are enough saves to want tidying.
                     BookmarkAction("SELECT", shown.isNotEmpty(), {
                         selection = SaveStateSelection.SELECTING
-                    }, Modifier.weight(1f).hintTarget(HintTarget.SAVES_SELECT, enabled = bookmarks.size > SELECT_HINT_SAVES), row = bar)
+                    }, Modifier.weight(1f).hintTarget(HintTarget.SAVES_SELECT, enabled = bookmarks.size > SELECT_HINT_SAVES))
                 }
             }
         }
@@ -444,13 +436,10 @@ private fun BookmarkAction(
     label: String,
     enabled: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** The row of buttons it's in, for a controller's ◀ ▶. */
-    row: FocusRow
+    modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
-            .rowItem(row)
             .fillMaxHeight()
             .clip(RoundedCornerShape(5.dp))
             .background(

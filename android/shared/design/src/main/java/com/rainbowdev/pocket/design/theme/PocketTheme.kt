@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.inButtonRow
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -232,7 +233,8 @@ private fun DrawScope.insetRoundRect(color: Color, inset: Float, corner: Float, 
 /**
  * Tappable, drawn lit while pressed, and framed while focused ([focusFrame]).
  * [onLongClick], when given, is a long press too, which screen readers
- * offer as [onLongClickLabel].
+ * offer as [onLongClickLabel]. In a [com.rainbowdev.pocket.design.components.ButtonRow]
+ * it joins the row for a controller's ◀ ▶ by itself.
  */
 fun Modifier.phosphorClickable(
     enabled: Boolean = true,
@@ -243,7 +245,7 @@ fun Modifier.phosphorClickable(
     val colors = PocketTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    focusFrame(interactionSource).drawWithContent {
+    inButtonRow().focusFrame(interactionSource).drawWithContent {
         drawContent()
         if (pressed) {
             val corner = CornerRadius(6.dp.toPx())

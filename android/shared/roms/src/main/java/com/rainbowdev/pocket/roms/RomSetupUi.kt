@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
 import com.rainbowdev.pocket.design.theme.focusStop
 import com.rainbowdev.pocket.design.components.screenEntry
 import com.rainbowdev.pocket.design.components.switchesPanes
@@ -102,7 +103,6 @@ fun RomSetupOverlay(
     // A controller: the panel and the list are panes (◀ ▶ between them, each back where it was); the
     // panel's buttons a row; each ROM a stop to read, its GET beside it with ▶.
     val panes = rememberFocusPanes(listOf(RomPane.PANEL, RomPane.LIST))
-    val buttons = remember { FocusRow() }
 
     Box(
         modifier = Modifier
@@ -198,9 +198,10 @@ fun RomSetupOverlay(
                             )
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth().focusRow(buttons),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ButtonRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
                         RomSetupButton(
                             label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
@@ -210,7 +211,7 @@ fun RomSetupOverlay(
                             modifier = Modifier
                                 .screenEntry()
                                 .remembersFocus("folder")
-                                .rowItem(buttons)
+                                
                                 .weight(1f)
                                 .hintTarget(
                                     HintTarget.ROM_SELECT_FOLDER,
@@ -219,11 +220,11 @@ fun RomSetupOverlay(
                         )
                         RomSetupButton(
                             "RESCAN", folderLabel != null && !busy, onRescan,
-                            modifier = Modifier.remembersFocus("rescan").rowItem(buttons)
+                            modifier = Modifier.remembersFocus("rescan")
                                 .hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
                         )
                         if (canClose) {
-                            RomSetupButton("CLOSE", !busy, onClose, Modifier.remembersFocus("close").rowItem(buttons))
+                            RomSetupButton("CLOSE", !busy, onClose, Modifier.remembersFocus("close"))
                         }
                     }
                 }
