@@ -185,6 +185,7 @@ with patches of ours, listed below.
 | 0.12.0 (versionCode 35) | `d5cd7b667de869464dbdfddea5f64c58444e4dd2` |
 | 0.12.1 (versionCode 36) | `5d6590299c4ee85abaa8f154af39152c4bc14f0c` |
 | 0.13.0 (versionCode 37) | `2ae4d1cbb387967a44dcd496fc281d6ec5aea726` |
+| 0.13.1 (versionCode 38) | `01e838cd2f2d7179e4e83c960132ea4a9426ef02` |
 
 | Part | Version | Where |
 |---|---|---|
