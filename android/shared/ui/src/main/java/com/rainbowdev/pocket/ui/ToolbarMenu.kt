@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.Layout
@@ -72,22 +73,6 @@ enum class InputMenuPage { ROOT, HAPTICS }
 /** The toolbar's menus: at most one is open. */
 internal enum class ToolbarMenu { SYS, SAVES, INPUT, VIEW, HELP }
 
-/**
- * The bar's buttons as a controller walks them with ◀ ▶ while a menu is
- * open, in the bar's order: each opens its [menu]; LIBRARY, which has none,
- * just takes the focus, and the next step opens the next menu again.
- */
-internal enum class BarStop(val menu: ToolbarMenu?) {
-    SYS(ToolbarMenu.SYS), SAVES(ToolbarMenu.SAVES), LIBRARY(null), INPUT(ToolbarMenu.INPUT), VIEW(ToolbarMenu.VIEW), HELP(ToolbarMenu.HELP);
-
-    /** The button beside it that way; null at either end (the walk stops there). */
-    fun step(right: Boolean): BarStop? = entries.getOrNull(ordinal + if (right) 1 else -1)
-
-    companion object {
-        fun of(menu: ToolbarMenu): BarStop = entries.first { it.menu == menu }
-    }
-}
-
 @Composable
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
@@ -133,87 +118,71 @@ fun EmulatorToolbar(
         openMenu = menu
         actions.onMenuOpen()
     }
-    // A controller's START + SELECT: the bar itself has the focus, the game paused, until B,
-    // a choice or a touch (CONTROLLER_MENUS_DESIGN.md decision 10).
-    var barFocused by remember { mutableStateOf(false) }
-    // A controller walking the bar with ◀ ▶ from an open menu (BarStop): the button it's on, while it
-    // walks. On LIBRARY no menu is open, but the walk goes on: the next step opens the next menu.
-    var walkingAt by remember { mutableStateOf<BarStop?>(null) }
-    val menuButtons = remember { ToolbarMenu.entries.associateWith { FocusRequester() } }
-    val libraryButton = remember { FocusRequester() }
-    val keyboardButton = remember { FocusRequester() }
-    // The bar button the d-pad was last on: START + SELECT goes back to it (SYS the first time).
-    // Only while the bar has the controller: Android's own picks (the first button, as a screen
-    // over the game closes) aren't the d-pad's.
-    var lastOnBar by remember { mutableStateOf(menuButtons.getValue(ToolbarMenu.SYS)) }
-    // The start screen (nothing running): the app has the controller, and the d-pad's moves on the bar
-    // are its own, so they count too.
+    // A controller and the bar: START + SELECT, the d-pad's last place, the walk from an open menu (BarFocus).
+    val bar = remember { BarFocus() }
+    val barButtons = remember { FocusTargets<BarButton>() }
+    // The start screen (nothing running): the app has the controller, and the d-pad's moves on the bar count.
     val startScreen = !emuState.machine.emuRunning
-    /** [requester]'s button: one the bar remembers having the focus, for the next START + SELECT. */
-    fun Modifier.barButton(requester: FocusRequester): Modifier =
-        focusRequester(requester).onFocusChanged { if (it.hasFocus && (barFocused || startScreen)) lastOnBar = requester }
+    /** [button] on the bar: one a controller lands on, its focus noted for the next START + SELECT. */
+    fun Modifier.barButton(button: BarButton): Modifier =
+        then(barButtons.modifier(button)).onFocusChanged { if (it.hasFocus) bar.focused(button, startScreen) }
     val inputModes = LocalInputModeManager.current
     val composeInputMode = inputModes.inputMode
 
     /** A menu item or a bar button did its job: the menus shut and the bar lets go (the game resumes, unless that opened a screen over it). */
     fun closeMenus() {
         openMenu = null
-        barFocused = false
-        walkingAt = null
+        bar.done()
     }
 
     /** B or a tap outside closed [menu]: on the bar, the focus goes back to its button. */
     fun dismissed(menu: ToolbarMenu) {
         openMenu = null
-        walkingAt = null
-        if (barFocused) menuButtons.getValue(menu).requestFocus()
+        if (bar.dismissed()) barButtons.focus(BarButton.of(menu))
     }
 
-    fun focusOf(stop: BarStop) = stop.menu?.let(menuButtons::getValue) ?: libraryButton
-
     /** ◀ ▶ from [from] while walking: the frame moves to the button beside, whose menu opens. */
-    fun walk(event: KeyEvent, from: BarStop): Boolean {
+    fun walk(event: KeyEvent, from: BarButton): Boolean {
         if (event.type != KeyEventType.KeyDown) return false
         val right = when (event.key) {
             Key.DirectionLeft -> false
             Key.DirectionRight -> true
             else -> return false
         }
-        val to = from.step(right) ?: return true
-        walkingAt = to
-        focusOf(to).requestFocus()
+        val to = bar.walk(from, right) ?: return true
+        barButtons.focus(to)
         val menu = to.menu
         if (menu != null) open(menu) else openMenu = null
         return true
     }
 
     /** ◀ ▶ in an open menu that none of its items took (a slider does): the walk along the bar. */
-    fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean = walk(event, BarStop.of(from))
+    fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean = walk(event, BarButton.of(from))
 
     // Only a new START + SELECT focuses the bar, not the count the toolbar was first drawn with.
     var menusOpened by remember { mutableIntStateOf(menusWanted) }
     LaunchedEffect(menusWanted) {
         if (menusWanted != menusOpened) {
             menusOpened = menusWanted
-            barFocused = true
+            bar.chord()
             actions.onMenuOpen()
         }
     }
     // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
     // Then the button the d-pad was last on. When the bar lets go, the focus may stay on it: no frame
     // shows while the game has the controller (LocalFocusFramesShown).
-    LaunchedEffect(barFocused) {
-        if (barFocused) {
+    LaunchedEffect(bar.held) {
+        if (bar.held) {
             // Read first: leaving touch mode, Android gives the window's first button (SYS) the focus
             // by itself, which barButton would take as the d-pad's last place.
-            val back = lastOnBar
+            val back = bar.last
             inputModes.requestInputMode(ComposeInputMode.Keyboard)
-            back.requestFocus()
+            barButtons.focus(back)
         }
     }
     // A touch ends the bar's turn: the game goes on as a tap leaves it.
     LaunchedEffect(composeInputMode) {
-        if (composeInputMode == ComposeInputMode.Touch) barFocused = false
+        if (composeInputMode == ComposeInputMode.Touch) bar.touched()
     }
     // The start screen without CONTINUE (or once it's hidden): a controller begins on the bar, where it
     // was last (SYS the first time), not on Compose's own first pick by distance (VIEW).
@@ -221,18 +190,16 @@ fun EmulatorToolbar(
     val landings = LocalFocusLandings.current
     LaunchedEffect(composeInputMode, startScreen, continueShown) {
         if (composeInputMode == ComposeInputMode.Keyboard && startScreen && !continueShown && openMenu == null) {
-            landings?.land { lastOnBar.requestFocus() }
+            landings?.land { barButtons.focus(bar.last) }
         }
     }
-    // B on the bar, no menu open: back to the game.
-    BackHandler(enabled = barFocused && openMenu == null) { barFocused = false }
-    // B on LIBRARY while walking: the walk ends, on the bar.
-    BackHandler(enabled = walkingAt != null && openMenu == null) { walkingAt = null }
+    // B on the bar, no menu open: the walk ends (on LIBRARY), else back to the game.
+    BackHandler(enabled = bar.takesBack(menuOpen = openMenu != null)) { bar.back() }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = openMenu != null || quickSwap != null || barFocused
+    val anyMenuOpen = openMenu != null || quickSwap != null || bar.held
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
         if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
@@ -252,14 +219,14 @@ fun EmulatorToolbar(
             .background(PocketTheme.colors.PanelRaised)
             // Walking from a menu and on LIBRARY (no menu open): ◀ ▶ go on with the walk.
             .onPreviewKeyEvent { event ->
-                val at = walkingAt
+                val at = bar.walkingAt
                 at != null && openMenu == null && walk(event, at)
             }
             // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
             // ▼ onto the bar (from CONTINUE): the button it was last on, not whichever sits below.
             .focusProperties {
-                onExit = { if (barFocused) cancelFocusChange() }
-                onEnter = { if (requestedFocusDirection == FocusDirection.Down) lastOnBar.requestFocus() }
+                onExit = { if (bar.held) cancelFocusChange() }
+                onEnter = { if (requestedFocusDirection == FocusDirection.Down) barButtons.focus(bar.last) }
             }
             .focusGroup()
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -276,7 +243,7 @@ fun EmulatorToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // SYS menu
-            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.SYS))) {
+            Box(Modifier.barButton(BarButton.SYS)) {
                 ToolbarCommandButton(
                     label = "SYS",
                     contentDescription = "System",
@@ -316,7 +283,7 @@ fun EmulatorToolbar(
             }
 
             // SAVES menu: save and load states, set the card picture
-            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON).barButton(menuButtons.getValue(ToolbarMenu.SAVES))) {
+            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON).barButton(BarButton.SAVES)) {
                 ToolbarCommandButton(
                     label = "SAVES",
                     contentDescription = "Save, load and set picture",
@@ -361,7 +328,7 @@ fun EmulatorToolbar(
             }
 
             // LIBRARY button
-            Box(Modifier.barButton(libraryButton)) {
+            Box(Modifier.barButton(BarButton.LIBRARY)) {
                 ToolbarCommandButton(
                     label = "LIBRARY",
                     contentDescription = "Game library"
@@ -372,7 +339,7 @@ fun EmulatorToolbar(
             }
 
             // INPUT menu
-            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.INPUT))) {
+            Box(Modifier.barButton(BarButton.INPUT)) {
                 ToolbarCommandButton(
                     label = "INPUT",
                     contentDescription = "Input",
@@ -413,7 +380,7 @@ fun EmulatorToolbar(
             }
 
             // VIEW menu
-            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON).barButton(menuButtons.getValue(ToolbarMenu.VIEW))) {
+            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON).barButton(BarButton.VIEW)) {
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
@@ -455,7 +422,7 @@ fun EmulatorToolbar(
             }
 
             // HELP menu: ABOUT, the online help, hints
-            Box(Modifier.barButton(menuButtons.getValue(ToolbarMenu.HELP))) {
+            Box(Modifier.barButton(BarButton.HELP)) {
                 ToolbarCommandButton(
                     label = "HELP",
                     contentDescription = "Help",
@@ -503,7 +470,7 @@ fun EmulatorToolbar(
         // goes back. In a FULL chosen in INPUT (or at launch) it hides and
         // shows the keys. Lit while the keys are showing.
         val inFull = inputMode == InputMode.FULL_KEYBOARD
-        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON).barButton(keyboardButton)) {
+        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON).barButton(BarButton.KEYBOARD)) {
             ToolbarKeyboardButton(
                 contentDescription = when {
                     !inFull -> "Open the full keyboard"
