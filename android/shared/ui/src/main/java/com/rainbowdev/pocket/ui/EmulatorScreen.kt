@@ -2,7 +2,12 @@ package com.rainbowdev.pocket.ui
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.RunFocusLandings
+import com.rainbowdev.pocket.design.components.rememberFocusLandings
 import androidx.compose.runtime.Composable
+import com.rainbowdev.pocket.design.theme.LocalFocusFramesShown
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -161,6 +166,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     // Registered last so it wins while ROM SETUP covers the screen.
     // Ignored while an import runs, matching the disabled CLOSE button.
+    // Back (a controller's B too) closes the library; a page or a subfolder in it goes back first (GameLibraryPane).
+    BackHandler(enabled = diskBrowser.visible) { diskBrowser.close() }
+    // SAVE STATES (opened from a game's page too, over the library: so after it) and About.
+    BackHandler(enabled = saveStates.visible) { saveStates.close() }
+    BackHandler(enabled = showAbout) { showAbout = false }
     BackHandler(enabled = emuState.roms.showSetup) {
         if (!emuState.roms.busy) emulator.dismissRomSetup()
     }
@@ -220,6 +230,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
     }
 
+    // Focus frames only while the app has the controller: nothing running, something over the game,
+    // a toolbar menu or its bar, a drive's quick swap. While the game has it, none shows.
+    val appHasController = !emuState.machine.emuRunning || covers.pausesGame || menu.isOpen || drives.quickSwap != null
+    // The game screen's own landings (the start screen's CONTINUE and bar); a screen over it runs its own.
+    val landings = rememberFocusLandings()
+    RunFocusLandings(landings)
+    CompositionLocalProvider(LocalFocusFramesShown provides appHasController, LocalFocusLandings provides landings) {
     GameArea(
         emulator = emulator,
         emuState = emuState,
@@ -244,11 +261,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         drives = drives,
         menuOpen = menu.isOpen,
+        screenOverGame = covers.pausesGame,
         inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
         wordLists = wordLists.lists(keyboardFamily),
         onToggleWordList = wordLists::toggle
     )
+    }
     ScreenOverlays(
         emulator = emulator,
         emuState = emuState,

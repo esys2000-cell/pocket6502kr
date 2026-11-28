@@ -2,7 +2,6 @@ package com.rainbowdev.pocket.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.theme.phosphorClickable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -128,7 +128,7 @@ fun PasteDialog(
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
-                            .clickable { switchOn = !switchOn }
+                            .phosphorClickable { switchOn = !switchOn }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -165,7 +165,7 @@ fun PasteProgressBar(paste: PasteUi, onCancel: () -> Unit, modifier: Modifier = 
             .fillMaxWidth()
             .background(PocketTheme.colors.Panel.copy(alpha = 0.92f))
             .border(1.dp, PocketTheme.colors.Divider)
-            .clickable(onClick = onCancel)
+            .phosphorClickable(onClick = onCancel)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

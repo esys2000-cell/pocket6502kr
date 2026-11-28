@@ -20,6 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -40,6 +50,13 @@ import java.util.Locale
  * waits for it: the toolbar works, and starting anything else hides it
  * (the session stays in ▶ LOAD as AUTOSAVE SESSION). ✕ hides it too.
  */
+/**
+ * The last session CONTINUE offers on the start screen, while it shows:
+ * nothing running, ROM SETUP not up, and not resumed at once (AUTO RESUME).
+ */
+internal val EmulatorUiState.continueOffered: GameBookmark?
+    get() = session.offer?.takeIf { !it.atOnce && !machine.emuRunning && !roms.showSetup }?.session
+
 @Composable
 fun ContinuePanel(
     session: GameBookmark,
@@ -54,8 +71,21 @@ fun ContinuePanel(
     val savedAt = Date(session.createdAt ?: session.lastPlayed)
     val model = session.modelId?.let(models::byStoredId)
     val shape = RoundedCornerShape(8.dp)
+    // A controller on the start screen begins here, the one thing it offers: in d-pad mode the panel
+    // takes the focus as it shows, or as the d-pad is first used (Compose's own first pick, by
+    // distance, was VIEW). ▶ reaches ✕ (FocusRow); ▼ goes down to the bar.
+    val row = remember { FocusRow() }
+    val panel = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current.inputMode
+    val landings = LocalFocusLandings.current
+    LaunchedEffect(inputMode) {
+        if (inputMode == InputMode.Keyboard) landings?.land { panel.requestFocus() }
+    }
     Box(
         modifier = modifier
+            .focusRow(row)
+            .rowItem(row)
+            .focusRequester(panel)
             .widthIn(max = 420.dp)
             .background(PocketTheme.colors.Panel, shape)
             .border(1.dp, PocketTheme.colors.Phosphor, shape)
@@ -110,6 +140,7 @@ fun ContinuePanel(
                 fontSize = 14.sp,
                 modifier = Modifier
                     .align(Alignment.Top)
+                    .rowItem(row)
                     .phosphorClickable(onClick = onHide)
                     .padding(6.dp)
             )

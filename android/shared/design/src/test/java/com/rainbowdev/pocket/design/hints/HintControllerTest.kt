@@ -83,6 +83,14 @@ class HintControllerTest {
     }
 
     @Test
+    fun aKeyPressClosesAnyHintEvenOneThatStaysOnScroll() {
+        run(inLibrary, gridCards)
+        assertEquals(HintId.GRID_HOLD_TO_SELECT, hints.current?.id)
+        hints.keyPressed(now)
+        assertNull("a controller's press is a tap, not a scroll", hints.current)
+    }
+
+    @Test
     fun aHintThatAppearsDuringATouchIsntClosedWhenItLifts() {
         hints.touchDown(now)
         run(inLibrary, gridCards)

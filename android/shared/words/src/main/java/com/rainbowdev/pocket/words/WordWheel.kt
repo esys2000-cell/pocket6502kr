@@ -1,10 +1,10 @@
 package com.rainbowdev.pocket.words
 
 import androidx.compose.foundation.Canvas
+import com.rainbowdev.pocket.design.components.onTapOnEmptySpot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.theme.phosphorClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -45,12 +45,11 @@ import kotlin.math.sin
 fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modifier) {
     val ring = words.wheelWords
     if (ring.isEmpty()) return
-    val noRipple = remember { MutableInteractionSource() }
     BoxWithConstraints(
         modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.55f))
-            .clickable(interactionSource = noRipple, indication = null) { words.closeWheel() }
+            .onTapOnEmptySpot { words.closeWheel() }
     ) {
         // An oval: the picture is wider than tall, and words are wider than tall too.
         val rx = maxWidth * 0.34f
@@ -83,7 +82,7 @@ fun WordWheel(words: WordsInput, onHaptic: () -> Unit, modifier: Modifier = Modi
                 .clip(CircleShape)
                 .background(PocketTheme.colors.DarkPanel)
                 .border(1.dp, PocketTheme.colors.BorderMuted, CircleShape)
-                .clickable { words.closeWheel() },
+                .phosphorClickable { words.closeWheel() },
             contentAlignment = Alignment.Center
         ) {
             Text("×", color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily, fontSize = 18.sp)

@@ -39,6 +39,7 @@ import com.rainbowdev.pocket.controls.CustomProfilesUiState
 import com.rainbowdev.pocket.controls.CustomProfilesViewModel
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.PictureShape
+import com.rainbowdev.pocket.design.components.SlideIn
 import com.rainbowdev.pocket.design.components.SlideOverlay
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
@@ -82,6 +83,8 @@ internal fun GameArea(
     toolbarActions: ToolbarActions,
     drives: DriveSwap,
     menuOpen: Boolean,
+    /** A screen over the game is up (the library, PROGRAMS…): START + SELECT leave it alone. */
+    screenOverGame: Boolean,
     inputStore: AppInputStore,
     onWordsReturn: () -> Unit,
     /** The WORDS bar's book: a word list on or off. */
@@ -209,7 +212,9 @@ internal fun GameArea(
                                 toolbarHeight = toolbarHeight,
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
-                                hintsEnabled = emulator.hints.enabled
+                                hintsEnabled = emulator.hints.enabled,
+                                menuChords = emulator.controllerInput.menuChords,
+                                screenOverGame = screenOverGame
                             )
                         }
                     }
@@ -293,22 +298,20 @@ private fun GamePicture(
         }
         // AUTOSAVE SESSION: CONTINUE, on the start screen. Nothing
         // waits for it; starting anything hides it.
-        emuState.session.offer
-            ?.takeIf { !it.atOnce && !emuState.machine.emuRunning && !emuState.roms.showSetup }?.session
-            ?.let { session ->
-                ContinuePanel(
-                    session = session,
-                    slots = emulator.slots,
-                    models = emulator.models,
-                    onContinue = {
-                        emulator.saveStates.closeSessionOffer()
-                        saveStates.requestLaunch(session)
-                    },
-                    onHide = emulator.saveStates::closeSessionOffer,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
-                        .hintTarget(HintTarget.CONTINUE_PANEL)
-                )
-            }
+        emuState.continueOffered?.let { session ->
+            ContinuePanel(
+                session = session,
+                slots = emulator.slots,
+                models = emulator.models,
+                onContinue = {
+                    emulator.saveStates.closeSessionOffer()
+                    saveStates.requestLaunch(session)
+                },
+                onHide = emulator.saveStates::closeSessionOffer,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
+                    .hintTarget(HintTarget.CONTINUE_PANEL)
+            )
+        }
         // WORDS on the picture: tap a word in the game's text; the word wheel.
         // Only while the picture is free for it (WordsInput.onPicture).
         if (inputMode == InputMode.WORDS && words.onPicture) {
@@ -367,7 +370,8 @@ private fun FullKeyboard(
 ) {
     val keys = emulator.keyInput
     var opacityPercent by rememberSaveable { mutableStateOf(inputStore.fullKeyboardOpacityPercent) }
-    SlideOverlay(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
+    // Part of the game screen, not a screen over it: it leaves a controller's focus alone (SlideIn).
+    SlideIn(visible = visible, modifier = Modifier.padding(bottom = toolbarHeight)) {
         FullKeyboardOverlay(
             keyboardFamily = emuState.machine.keyboard,
             fronts = emuState.keyFronts,

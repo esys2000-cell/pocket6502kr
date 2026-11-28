@@ -1,6 +1,9 @@
 The library is where you find your games and start them. To open it, tap
 <span class="kbd">LIBRARY</span> on the toolbar.
 
+You can also use it with a game controller. See [Using the app with a
+controller](input.md#controller-menus).
+
 The library shows each game as a **title card**. A game with several disks
 still has only one card, with a clean name. Games for every machine are in the
 same library, and each card says which machine its game runs on.

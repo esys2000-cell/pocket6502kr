@@ -27,6 +27,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
+import com.rainbowdev.pocket.design.components.OnChange
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
+import com.rainbowdev.pocket.media.DiskPlace
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
@@ -43,6 +54,7 @@ import com.rainbowdev.pocket.design.components.NoticeDialog
 import com.rainbowdev.pocket.design.hints.HintTarget
 import com.rainbowdev.pocket.design.hints.hintTarget
 import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.focusStop
 import com.rainbowdev.pocket.design.theme.phosphorClickable
 import com.rainbowdev.pocket.media.DiskDocument
 import com.rainbowdev.pocket.media.DriveContents
@@ -53,6 +65,8 @@ import com.rainbowdev.pocket.media.holds
  * and disk [files], the way back, and what a tapped row does.
  */
 class DiskFileList(
+    /** The folder listed (its rows are its): null before one is. */
+    val place: DiskPlace?,
     val subfolders: List<DiskDocument>,
     /** Every file of the folder; those no machine in the app plays ([playable] false) show muted. */
     val files: List<DiskDocument>,
@@ -102,6 +116,26 @@ internal fun DiskFileListPane(
 ) {
     val colors = PocketTheme.colors
     val listState = rememberLazyListState()
+    // A controller moving between folders: the row it pressed went with the folder it was in, so it
+    // lands where FolderLanding says, once the new folder is listed: down, its first entry; up, the
+    // folder it came out of ("..", B or anything else that went up).
+    val inputMode = LocalInputModeManager.current.inputMode
+    val landings = LocalFocusLandings.current
+    // The rows by key ("folder …", "file …"), and the way back.
+    val rows = remember { FocusTargets<String>() }
+    val backRow = remember { FocusRequester() }
+    OnChange(list.place?.path) { from, to ->
+        val landing = if (from != null && to != null) FolderLanding.between(from, to) else null
+        if (landing == null || inputMode != InputMode.Keyboard) return@OnChange
+        val keys = list.subfolders.map { folderKey(it) } + list.files.map { fileKey(it) }
+        val pick = landing.pick(keys)
+        landings?.land {
+            // Its row in the list (the way back is the first), scrolled to first when it isn't drawn yet.
+            val index = (pick ?: -1) + if (list.canGoBack) 1 else 0
+            if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+            if (pick == null || !rows.focus(keys[pick])) backRow.requestFocus()
+        }
+    }
     // Every type badge is as wide as a three-letter one, so names line up
     // whether the file is .DSK or .DO / .PO / .GZ.
     val badgeStyle = TextStyle(
@@ -121,12 +155,7 @@ internal fun DiskFileListPane(
         val canHold = editing != null && selection == null && totalCount > 0
         editing?.problem?.let { NoticeDialog(title = "PROBLEM", message = it, onDismiss = editing.onProblemSeen) }
         if (selection != null) SelectionBar(selection, list.subfolders + list.files)
-        else Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(32.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        else ButtonRow(modifier = Modifier.fillMaxWidth().height(32.dp)) {
             Text(
                 text = if (list.canGoBack) "← .. / LOCAL ($totalCount)" else "LOCAL ($totalCount)",
                 color = colors.PhosphorBright,
@@ -135,12 +164,14 @@ internal fun DiskFileListPane(
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (onShowGrid != null && !downloading) {
-                SmallButton("▦ GRID", onClick = onShowGrid)
+            // A controller: ▲ lands on the bar's first button, ◀ ▶ walk it (ButtonRow).
+            val showGrid = onShowGrid?.takeIf { !downloading }
+            if (showGrid != null) {
+                SmallButton("▦ GRID", modifier = Modifier, onClick = showGrid)
                 Spacer(modifier = Modifier.width(6.dp))
             }
             if (!downloading) {
-                CloseButton(onClick = onDismiss)
+                CloseButton(modifier = Modifier, onClick = onDismiss)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -156,7 +187,7 @@ internal fun DiskFileListPane(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (list.canGoBack) {
-                        item { BackRow(list.onBack) }
+                        item { BackRow(list.onBack, Modifier.focusRequester(backRow)) }
                     }
                     items(list.subfolders.size) { index ->
                         val folder = list.subfolders[index]
@@ -166,6 +197,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
+                                .then(rows.modifier(folderKey(folder)))
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -195,6 +227,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
+                                .then(rows.modifier(fileKey(doc)))
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -245,7 +278,9 @@ internal fun DiskFileListPane(
 /**
  * A list row's taps: [onOpen] (into the folder, the disk into the drive),
  * or while rows are selected, selecting or dropping it. A long press does
- * that too. Without [editing], only [onOpen].
+ * that too. Without [editing], only [onOpen]. Not [enabled] (a file while
+ * the online pane is up), it's still a stop for a controller's d-pad, to
+ * read: else ▼ stopped at the last folder, every file out of reach.
  */
 private fun Modifier.listRowClicks(
     editing: ListEditing?,
@@ -253,13 +288,15 @@ private fun Modifier.listRowClicks(
     entry: DiskDocument,
     enabled: Boolean = true,
     onOpen: () -> Unit
-): Modifier = semantics { selected = isSelected }.phosphorClickable(
-    enabled = enabled,
-    onLongClick = editing?.let { { it.onToggle(entry) } },
-    onLongClickLabel = editing?.let { if (isSelected) "Deselect" else "Select" }
-) {
-    if (editing != null && editing.selected.isNotEmpty()) editing.onToggle(entry) else onOpen()
-}
+): Modifier = semantics { selected = isSelected }.then(
+    if (!enabled) Modifier.focusStop()
+    else Modifier.phosphorClickable(
+        onLongClick = editing?.let { { it.onToggle(entry) } },
+        onLongClickLabel = editing?.let { if (isSelected) "Deselect" else "Select" }
+    ) {
+        if (editing != null && editing.selected.isNotEmpty()) editing.onToggle(entry) else onOpen()
+    }
+)
 
 @Composable
 private fun SelectedMark() {
@@ -287,7 +324,7 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
         onCancel = editing.onClear
     ) {
         if (renamable != null) {
-            SmallButton("RENAME", enabled = !editing.busy) { renaming = renamable }
+            SmallButton("RENAME", enabled = !editing.busy, modifier = Modifier) { renaming = renamable }
             Spacer(modifier = Modifier.width(6.dp))
         }
     }
@@ -313,10 +350,10 @@ private fun SelectionBar(editing: ListEditing, entries: List<DiskDocument>) {
 }
 
 @Composable
-private fun BackRow(onBack: () -> Unit) {
+private fun BackRow(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = PocketTheme.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
             .background(colors.PanelRaised)
@@ -353,3 +390,7 @@ private fun TypeBadge(extension: String, style: TextStyle, width: Dp, muted: Boo
             .width(width)
     )
 }
+
+/** A folder's row and a file's, as a controller's landing knows them ([FolderLanding]). */
+private fun folderKey(folder: DiskDocument) = "folder ${folder.name}"
+private fun fileKey(file: DiskDocument) = "file ${file.name}"
