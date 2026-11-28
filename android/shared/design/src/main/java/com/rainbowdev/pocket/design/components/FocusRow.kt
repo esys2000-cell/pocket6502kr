@@ -96,10 +96,9 @@ internal fun readingOrder(boxes: List<Rect>): List<Int> {
 /** The container of [row]'s items: ▲ ▼ enter at the first; steps ◀ ▶ through them; off the row's end the key goes on. */
 fun Modifier.focusRow(row: FocusRow): Modifier =
     onKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-        when (event.key) {
-            Key.DirectionRight -> row.step(right = true)
-            Key.DirectionLeft -> row.step(right = false)
+        when (Dpad.of(event)) {
+            Dpad.RIGHT -> row.step(right = true)
+            Dpad.LEFT -> row.step(right = false)
             else -> false
         }
     }

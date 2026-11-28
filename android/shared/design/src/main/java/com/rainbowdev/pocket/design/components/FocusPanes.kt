@@ -73,10 +73,9 @@ fun <P : Any> rememberFocusPanes(panes: List<P>): FocusPanes<P> = remember { Foc
  */
 fun <P : Any> Modifier.switchesPanes(panes: FocusPanes<P>, shown: () -> List<P>): Modifier =
     onKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-        when (event.key) {
-            Key.DirectionLeft -> panes.step(right = false, shown())
-            Key.DirectionRight -> panes.step(right = true, shown())
+        when (Dpad.of(event)) {
+            Dpad.LEFT -> panes.step(right = false, shown())
+            Dpad.RIGHT -> panes.step(right = true, shown())
             else -> return@onKeyEvent false
         }
         true

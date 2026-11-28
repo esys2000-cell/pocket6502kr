@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.library
 
 import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.Dpad
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -306,7 +307,7 @@ fun GameLibraryPane(
                 modifier = Modifier.weight(1f).fillMaxHeight().hintTarget(HintTarget.GRID_CARDS, enabled = canHold)
                     .focusRequester(gridEntry)
                     .onPreviewKeyEvent { event ->
-                        val step = gridStep(event) ?: return@onPreviewKeyEvent false
+                        val step = Dpad.of(event) ?: return@onPreviewKeyEvent false
                         val tiles = (if (canGoBack && !find.filtering) 1 else 0) + (if (find.filtering) 0 else subfolders.size) + shown.size
                         // Off the grid's edge: Compose's own search takes the focus beside it (the drive panel, the top bar).
                         val target = GridMoves(GRID_COLUMNS, tiles).from(focusedTile, step) ?: return@onPreviewKeyEvent false
@@ -533,15 +534,3 @@ private class GridPositions {
 
 /** The library grid's cards a row. */
 private const val GRID_COLUMNS = 4
-
-/** The d-pad direction [event] presses, or null for any other key or a key's release. */
-private fun gridStep(event: KeyEvent): GridStep? {
-    if (event.type != KeyEventType.KeyDown) return null
-    return when (event.key) {
-        Key.DirectionUp -> GridStep.UP
-        Key.DirectionDown -> GridStep.DOWN
-        Key.DirectionLeft -> GridStep.LEFT
-        Key.DirectionRight -> GridStep.RIGHT
-        else -> null
-    }
-}

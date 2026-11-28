@@ -1,6 +1,11 @@
 package com.rainbowdev.pocket.design.components
 
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.Key
 
 /**
  * The controller's rules for moving through the app, as RetroArch moves
@@ -16,6 +21,18 @@ enum class Dpad {
     val vertical: Boolean get() = this == UP || this == DOWN
 
     companion object {
+        /** The d-pad press [event] is, as it goes down; null for any other key, or a key's release. */
+        fun of(event: KeyEvent): Dpad? {
+            if (event.type != KeyEventType.KeyDown) return null
+            return when (event.key) {
+                Key.DirectionUp -> UP
+                Key.DirectionDown -> DOWN
+                Key.DirectionLeft -> LEFT
+                Key.DirectionRight -> RIGHT
+                else -> null
+            }
+        }
+
         /** The press a focus move was asked with; null for one that isn't a d-pad's (a request from code). */
         fun of(direction: FocusDirection): Dpad? = when (direction) {
             FocusDirection.Up -> UP

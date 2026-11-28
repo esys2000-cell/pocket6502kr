@@ -1,7 +1,6 @@
 package com.rainbowdev.pocket.library
 
-/** A d-pad direction, as the library's grid moves by it. */
-enum class GridStep { UP, DOWN, LEFT, RIGHT }
+import com.rainbowdev.pocket.design.components.Dpad
 
 /**
  * Where a controller's d-pad goes in a grid of [count] tiles, [columns] a
@@ -18,14 +17,14 @@ class GridMoves(private val columns: Int, private val count: Int) {
     }
 
     /** The tile [step] goes to from tile [from], or null to leave the grid. */
-    fun from(from: Int, step: GridStep): Int? {
+    fun from(from: Int, step: Dpad): Int? {
         if (from !in 0 until count) return null
         val column = from % columns
         return when (step) {
-            GridStep.LEFT -> if (column == 0) null else from - 1
-            GridStep.RIGHT -> if (column == columns - 1 || from == count - 1) null else from + 1
-            GridStep.UP -> (from - columns).takeIf { it >= 0 }
-            GridStep.DOWN -> {
+            Dpad.LEFT -> if (column == 0) null else from - 1
+            Dpad.RIGHT -> if (column == columns - 1 || from == count - 1) null else from + 1
+            Dpad.UP -> (from - columns).takeIf { it >= 0 }
+            Dpad.DOWN -> {
                 val below = from + columns
                 val nextRowStart = (from / columns + 1) * columns
                 when {
