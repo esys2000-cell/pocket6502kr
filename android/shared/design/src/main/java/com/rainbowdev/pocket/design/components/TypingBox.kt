@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -100,10 +101,10 @@ fun TypingBox(
             }
             .focusFrame(interaction)
             .onKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key in TYPE_KEYS && !typing) {
-                    startTyping()
-                    true
-                } else false
+                val starts = event.type == KeyEventType.KeyDown &&
+                    TypingRules.on(event.typingPress(), typing) == TypingRules.Then.START_TYPING
+                if (starts) startTyping()
+                starts
             }
             .focusable(interactionSource = interaction)
     ) {
@@ -114,14 +115,12 @@ fun TypingBox(
                 .focusProperties { canFocus = typing || inputMode == InputMode.Touch }
                 .onFocusChanged { if (!it.isFocused) typing = false }
                 .onPreviewKeyEvent { event ->
-                    val direction = when (event.key) {
-                        Key.DirectionUp -> FocusDirection.Up
-                        Key.DirectionDown -> FocusDirection.Down
-                        else -> null
+                    val press = event.typingPress()
+                    if (event.type != KeyEventType.KeyDown || TypingRules.on(press, typing) != TypingRules.Then.STOP_AND_MOVE) {
+                        return@onPreviewKeyEvent false
                     }
-                    if (direction == null || !typing || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     stopTyping()
-                    focus.moveFocus(direction)
+                    focus.moveFocus(if (press == TypingRules.Press.UP) FocusDirection.Up else FocusDirection.Down)
                     true
                 },
             ::stopTyping
@@ -129,5 +128,10 @@ fun TypingBox(
     }
 }
 
-/** The keys that start typing on a box: A (as Android gives it, the d-pad's centre), ENTER. */
-private val TYPE_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA)
+/** A key as typing sees it ([TypingRules]): A (as Android gives it, the d-pad's centre) or ENTER confirms. */
+private fun KeyEvent.typingPress(): TypingRules.Press = when (key) {
+    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.ButtonA -> TypingRules.Press.CONFIRM
+    Key.DirectionUp -> TypingRules.Press.UP
+    Key.DirectionDown -> TypingRules.Press.DOWN
+    else -> TypingRules.Press.OTHER
+}

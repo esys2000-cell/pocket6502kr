@@ -44,7 +44,7 @@ class FocusPanes<P : Any>(panes: List<P>) {
 
     /** ◀ ▶: the pane beside the one the focus is in, among [shown] in their order; false off the end. */
     fun step(right: Boolean, shown: List<P>): Boolean {
-        val to = shown.getOrNull(shown.indexOf(now) + if (right) 1 else -1) ?: return false
+        val to = PaneRules.beside(shown, now, right) ?: return false
         enter(to)
         return true
     }

@@ -62,13 +62,7 @@ class FocusRow {
      * ◀ ▶: the next item that way that can take the focus takes it (a greyed
      * ▲ on a list's first row is passed over); false off the row's end.
      */
-    internal fun step(right: Boolean): Boolean {
-        val order = inOrder()
-        val from = order.indexOf(at)
-        if (from < 0) return false
-        val beyond = if (right) order.drop(from + 1) else order.take(from).reversed()
-        return beyond.any { it.requestFocus() }
-    }
+    internal fun step(right: Boolean): Boolean = RowRules.beyond(inOrder(), at, right).any { it.requestFocus() }
 
     /** The items placed on screen as they read ([readingOrder]). */
     private fun inOrder(): List<RowItemNode> {
@@ -110,18 +104,9 @@ fun Modifier.focusRow(row: FocusRow): Modifier =
         }
     }
         .focusProperties {
-            onEnter = {
-                if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) {
-                    row.focusFirst()
-                }
-            }
-            // Off the row's end the focus doesn't wander to whatever lies that way; a screen that
-            // switches panes there does it itself, with the key.
-            onExit = {
-                if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
-                    cancelFocusChange()
-                }
-            }
+            // The rules are RowRules'; this carries them out.
+            onEnter = { if (RowRules.entersOnFirst(Dpad.of(requestedFocusDirection))) row.focusFirst() }
+            onExit = { if (RowRules.staysOnLeaving(Dpad.of(requestedFocusDirection))) cancelFocusChange() }
         }
         .focusGroup()
 
@@ -178,11 +163,12 @@ internal class RowItemNode(private var row: FocusRow) :
 fun Modifier.focusPane(entry: FocusRequester, below: (() -> Boolean)? = null): Modifier =
     focusRequester(entry)
         .focusProperties {
+            // The rules are PaneRules'; this carries them out.
             onExit = {
-                when (requestedFocusDirection) {
-                    FocusDirection.Up -> cancelFocusChange()
-                    // A bar of buttons under the panes: ▼ past the last item goes to the button under this pane.
-                    FocusDirection.Down -> if (below == null || !below()) cancelFocusChange()
+                when (PaneRules.atEdge(Dpad.of(requestedFocusDirection), hasBarBelow = below != null)) {
+                    PaneRules.Edge.STAY -> cancelFocusChange()
+                    PaneRules.Edge.TO_BAR_BELOW -> if (below?.invoke() != true) cancelFocusChange()
+                    PaneRules.Edge.LEAVE -> Unit
                 }
             }
         }
