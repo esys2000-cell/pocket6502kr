@@ -119,6 +119,8 @@ listed in ROM SETUP under **AMIGA 1200**, in **SUPPORT FILES**:
 <tr><td>skick346.lha</td><td>WHDLoad's tables for Kickstart 1.3 and 3.1, for games that start a Kickstart</td><td><a href="https://aminet.net/package/util/boot/skick346">Aminet</a></td></tr>
 </table>
 
+Keep their names as they are: Pocket6502 looks for these two files by name.
+
 To get them:
 
 1. Open <span class="kbd">SYS</span> → **ROMS**. If you BOOT a WHDLoad game
@@ -196,7 +198,7 @@ In [Split](input.md#split), the Amiga's keys are on three layers:
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>ESC</strong></td><td>N to Z, then <strong>SHF</strong> (SHIFT) and <strong>CAPS</strong></td></tr>
 <tr><td>123</td><td>Digits and symbols</td><td>More symbols</td></tr>
-<tr><td>KEYS</td><td>F1 to F10, HELP and DEL; the left Amiga key, ALT and TAB</td><td>The cursor keys, and the rarer symbols</td></tr>
+<tr><td>KEYS</td><td>F1 to F10, HELP and DEL; the left Amiga key, ALT and TAB</td><td>The rarer symbols, then the cursor keys, near your thumb, with ESC and CAPS beside ↑</td></tr>
 </table>
 
 This table is for the A–Z letter layout. In the TUNED layout, CTRL, ESC,

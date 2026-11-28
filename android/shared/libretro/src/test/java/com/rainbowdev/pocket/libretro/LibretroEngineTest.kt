@@ -211,6 +211,16 @@ class LibretroEngineTest {
     }
 
     @Test
+    fun aProcessThatDiedSaysTheMachineStoppedByItselfUntilItIsStopped() {
+        val process = started()
+        assertFalse("a running game hasn't stopped", engine.stoppedByItself)
+        process.crash()
+        assertTrue("the death notice is the machine stopping by itself", engine.stoppedByItself)
+        engine.stop()
+        assertFalse("once stopped, nothing is left to have stopped", engine.stoppedByItself)
+    }
+
+    @Test
     fun aNewGameAfterACrashGetsAFreshProcess() {
         started().crash()
         val next = started()

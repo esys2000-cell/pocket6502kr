@@ -1,5 +1,6 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.core.CursorKeys
 import com.rainbowdev.pocket.core.DeviceControls
 import com.rainbowdev.pocket.core.FireButtons
 import com.rainbowdev.pocket.core.JoystickKind
@@ -26,11 +27,21 @@ import com.rainbowdev.pocket.libretro.TypingTable
  *
  * CAPS is the Atari's own key, whose state its OS keeps (lit while it
  * types capitals, [AtariStartKeyboard]): not the app's CAPS LOCK. The
- * Atari has no cursor keys of its own, so the shared arrows aren't its keys (SHARED_MODULES_DESIGN.md 15.11, A-f).
+ * Atari has no cursor keys of its own, so the shared arrows aren't its keys
+ * (SHARED_MODULES_DESIGN.md 15.11, A-f): its arrows are CTRL with `- = + *`,
+ * which the strips give one tap each ([ARROWS], A-g).
  */
 object AtariKeyboard : KeyboardLayout {
     /** Its CAPS key. */
     const val CAPS = "CAPS"
+
+    /**
+     * The cursor arrows as the strips' keys: CTRL with the key each is printed
+     * on ([AtariFronts]), up, left, down, right. Its own actions, not the shared
+     * ↑ ← ↓ →, which would make a game controller's D-pad press them instead of
+     * moving the joystick.
+     */
+    val ARROWS = CursorKeys(up = "CTRL_UP", left = "CTRL_LEFT", down = "CTRL_DOWN", right = "CTRL_RIGHT")
 
     private val ATARI_ACTIONS = listOf(
         KeyActionMetadata(CAPS, KeyActionCategory.SYSTEM, KeyActionBehavior.LitByMachine),
@@ -41,7 +52,7 @@ object AtariKeyboard : KeyboardLayout {
         KeyActionMetadata("SELECT", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("OPTION", KeyActionCategory.SYSTEM, KeyActionBehavior.Key),
         KeyActionMetadata("RESET", KeyActionCategory.SYSTEM, KeyActionBehavior.Key)
-    )
+    ) + ARROWS.all.map { KeyActionMetadata(it, KeyActionCategory.NAVIGATION, KeyActionBehavior.Key) }
 
     /** The shared actions it has no key for: the app's CAPS LOCK (CAPS is its own), and cursor keys. */
     private val NOT_ITS_KEYS = setOf("CAPS", "←", "→", "↑", "↓")
@@ -94,7 +105,9 @@ internal object AtariKeyTable {
         "SELECT" to Retrok.F3,
         "OPTION" to Retrok.F2,
         "RESET" to Retrok.F5
-    ).mapValues { KeyStroke(it.value) }
+    ).mapValues { KeyStroke(it.value) } + with(AtariKeyboard.ARROWS) {
+        mapOf(up to Retrok.MINUS, down to Retrok.EQUALS, left to Retrok.PLUS, right to Retrok.ASTERISK)
+    }.mapValues { KeyStroke(it.value, Retrok.LCTRL) }
 
     /** The key each of the Atari's character keys is, by what it types unshifted. */
     private val UNSHIFTED: Map<Char, Int> =

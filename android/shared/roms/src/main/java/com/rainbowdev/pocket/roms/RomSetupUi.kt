@@ -25,6 +25,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.ButtonRow
+import com.rainbowdev.pocket.design.theme.focusStop
+import com.rainbowdev.pocket.design.components.screenEntry
+import com.rainbowdev.pocket.design.components.switchesPanes
+import com.rainbowdev.pocket.design.components.rememberFocusPanes
+import com.rainbowdev.pocket.design.components.remembersFocus
+import com.rainbowdev.pocket.design.components.rowItem
+import com.rainbowdev.pocket.design.components.focusRow
+import com.rainbowdev.pocket.design.components.FocusRow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,7 +44,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -57,7 +72,10 @@ fun RomSetupOverlay(
     statuses: List<RomStatus>,
     bundledRomsAvailable: Boolean,
     folderLabel: String?,
+    /** A check or a GET is under way: the buttons wait. */
     busy: Boolean,
+    /** The ROM folder is being read: the panel says so. */
+    checking: Boolean,
     message: String?,
     canClose: Boolean,
     /** A missing file that says where it's from can be fetched (GET); otherwise its row says where to get it. */
@@ -82,6 +100,9 @@ fun RomSetupOverlay(
     // The "why it's red" hint: the first ROM, in screen order, that can't be used.
     val firstUnusable = inScreenOrder.firstOrNull { !isUsable(it) }?.spec?.canonicalName
     val firstChoice = inScreenOrder.firstOrNull { it.spec.choice != null }?.spec?.canonicalName
+    // A controller: the panel and the list are panes (◀ ▶ between them, each back where it was); the
+    // panel's buttons a row; each ROM a stop to read, its GET beside it with ▶.
+    val panes = rememberFocusPanes(listOf(RomPane.PANEL, RomPane.LIST))
 
     Box(
         modifier = Modifier
@@ -91,110 +112,120 @@ fun RomSetupOverlay(
             .padding(18.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().switchesPanes(panes) { listOf(RomPane.PANEL, RomPane.LIST) },
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // The buttons stay at the panel's foot, in one row; what's above them scrolls when a message is long.
-            // Each model's readiness is under its system's heading in the list, so no number of models crowds this panel.
-            Column(
-                modifier = Modifier
-                    .width(250.dp)
-                    .fillMaxHeight()
-                    .background(PocketTheme.colors.Panel, RoundedCornerShape(8.dp))
-                    .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            panes.Pane(RomPane.PANEL) {
+                // The buttons stay at the panel's foot, in one row; what's above them scrolls when a message is long.
+                // Each model's readiness is under its system's heading in the list, so no number of models crowds this panel.
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = panes.modifier(RomPane.PANEL)
+                        .width(250.dp)
+                        .fillMaxHeight()
+                        .background(PocketTheme.colors.Panel, RoundedCornerShape(8.dp))
+                        .border(1.dp, PocketTheme.colors.Divider, RoundedCornerShape(8.dp))
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "ROM SETUP",
-                            color = PocketTheme.colors.Phosphor,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            "HELP \u203A",
-                            color = PocketTheme.colors.PhosphorBright,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            modifier = Modifier
-                                .hintTarget(HintTarget.ROM_HELP_LINK)
-                                .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
-                                .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
-                                .phosphorClickable {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))
-                                        )
-                                    }
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                    Text(
-                        if (bundledRomsAvailable) {
-                            "Bundled ROMs are the default. Valid imported files override them."
-                        } else {
-                            "Select a folder containing ROM files you are entitled to use."
-                        },
-                        color = PocketTheme.colors.PhosphorMuted,
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        folderLabel ?: "No ROM folder selected",
-                        color = if (folderLabel == null) {
-                            PocketTheme.colors.RomErrorDark
-                        } else {
-                            PocketTheme.colors.PhosphorBright
-                        },
-                        fontFamily = PocketTheme.fontFamily,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    message?.let {
-                        Text(
-                            it,
-                            color = PocketTheme.colors.RomWarning,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    RomSetupButton(
-                        label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
-                        enabled = !busy,
-                        onClick = onSelectFolder,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
-                            .hintTarget(
-                                HintTarget.ROM_SELECT_FOLDER,
-                                enabled = folderLabel == null && !bundledRomsAvailable
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "ROM SETUP",
+                                color = PocketTheme.colors.Phosphor,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                modifier = Modifier.weight(1f)
                             )
-                    )
-                    RomSetupButton(
-                        "RESCAN", folderLabel != null && !busy, onRescan,
-                        modifier = Modifier.hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
-                    )
-                    if (canClose) {
-                        RomSetupButton("CLOSE", !busy, onClose)
+                            Text(
+                                "HELP \u203A",
+                                color = PocketTheme.colors.PhosphorBright,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                modifier = Modifier
+                                    .hintTarget(HintTarget.ROM_HELP_LINK)
+                                    .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
+                                    .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                                    .remembersFocus("help")
+                                    .phosphorClickable {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(helpUrl))
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            if (bundledRomsAvailable) {
+                                "Bundled ROMs are the default. Valid imported files override them."
+                            } else {
+                                "Select a folder containing ROM files you are entitled to use."
+                            },
+                            color = PocketTheme.colors.PhosphorMuted,
+                            fontFamily = PocketTheme.fontFamily,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            folderLabel ?: "No ROM folder selected",
+                            color = if (folderLabel == null) {
+                                PocketTheme.colors.RomErrorDark
+                            } else {
+                                PocketTheme.colors.PhosphorBright
+                            },
+                            fontFamily = PocketTheme.fontFamily,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (checking) CheckingFolder()
+                        message?.let {
+                            Text(
+                                it,
+                                color = PocketTheme.colors.RomWarning,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                    ButtonRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        RomSetupButton(
+                            label = if (folderLabel == null) "SELECT FOLDER" else "CHANGE FOLDER",
+                            enabled = !busy,
+                            onClick = onSelectFolder,
+                            // A controller opens the screen here, on what it's for (HoldsFocus).
+                            modifier = Modifier
+                                .screenEntry()
+                                .remembersFocus("folder")
+                                
+                                .weight(1f)
+                                .hintTarget(
+                                    HintTarget.ROM_SELECT_FOLDER,
+                                    enabled = folderLabel == null && !bundledRomsAvailable
+                                )
+                        )
+                        RomSetupButton(
+                            "RESCAN", folderLabel != null && !busy, onRescan,
+                            modifier = Modifier.remembersFocus("rescan")
+                                .hintTarget(HintTarget.ROM_RESCAN_BUTTON, enabled = folderLabel != null)
+                        )
+                        if (canClose) {
+                            RomSetupButton("CLOSE", !busy, onClose, Modifier.remembersFocus("close"))
+                        }
                     }
                 }
             }
@@ -211,59 +242,61 @@ fun RomSetupOverlay(
                     pulse.animateTo(0f, tween(PULSE_MS))
                 }
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(listItems, key = { it.key }) { item ->
-                    when (item) {
-                        is RomListItem.Heading -> Text(
-                            item.group.title,
-                            color = PocketTheme.colors.PhosphorBright,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                        is RomListItem.Models -> FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            models.filter { it.group == item.group }.forEach { ModelTag(it.label, modelIsReady(it)) }
-                        }
-                        is RomListItem.Kind -> Text(
-                            item.kind.section,
-                            color = PocketTheme.colors.PhosphorMuted,
-                            fontFamily = PocketTheme.fontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
-                        )
-                        is RomListItem.Row -> {
-                            val status = item.status
-                            RomRow(
-                                status,
-                                source = when {
-                                    status.state == RomValidationState.VALID -> "PRESENT"
-                                    isBuiltIn(status) -> "BUNDLED"
-                                    else -> status.standingIn ?: status.state.displayLabel()
-                                },
-                                usable = isUsable(status),
-                                unusableHint = status.spec.canonicalName == firstUnusable,
-                                choiceHint = status.spec.canonicalName == firstChoice,
-                                fetch = status.spec.download?.takeIf { status.state != RomValidationState.VALID }?.let { download ->
-                                    when {
-                                        fetching?.name == status.spec.canonicalName -> RomFetch.Coming(fetching.progress)
-                                        canGet && !busy -> RomFetch.Get { onGet(status.spec) }
-                                        canGet -> null
-                                        else -> RomFetch.From(download.site)
-                                    }
-                                },
-                                pulse = if (status.spec.canonicalName in missing) pulse.value else 0f
+            panes.Pane(RomPane.LIST) {
+                LazyColumn(
+                    state = listState,
+                    modifier = panes.modifier(RomPane.LIST)
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(listItems, key = { it.key }) { item ->
+                        when (item) {
+                            is RomListItem.Heading -> Text(
+                                item.group.title,
+                                color = PocketTheme.colors.PhosphorBright,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
+                            is RomListItem.Models -> FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                models.filter { it.group == item.group }.forEach { ModelTag(it.label, modelIsReady(it)) }
+                            }
+                            is RomListItem.Kind -> Text(
+                                item.kind.section,
+                                color = PocketTheme.colors.PhosphorMuted,
+                                fontFamily = PocketTheme.fontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 2.dp)
+                            )
+                            is RomListItem.Row -> {
+                                val status = item.status
+                                RomRow(
+                                    status,
+                                    source = when {
+                                        status.state == RomValidationState.VALID -> "PRESENT"
+                                        isBuiltIn(status) -> "BUNDLED"
+                                        else -> status.standingIn ?: status.state.displayLabel()
+                                    },
+                                    usable = isUsable(status),
+                                    unusableHint = status.spec.canonicalName == firstUnusable,
+                                    choiceHint = status.spec.canonicalName == firstChoice,
+                                    fetch = status.spec.download?.takeIf { status.state != RomValidationState.VALID }?.let { download ->
+                                        when {
+                                            fetching?.name == status.spec.canonicalName -> RomFetch.Coming(fetching.progress)
+                                            canGet && !busy -> RomFetch.Get { onGet(status.spec) }
+                                            canGet -> null
+                                            else -> RomFetch.From(download.site)
+                                        }
+                                    },
+                                    pulse = if (status.spec.canonicalName in missing) pulse.value else 0f
+                                )
+                            }
                         }
                     }
                 }
@@ -271,6 +304,9 @@ fun RomSetupOverlay(
         }
     }
 }
+
+/** ROM SETUP's two panes, for a controller's ◀ ▶. */
+private enum class RomPane { PANEL, LIST }
 
 /**
  * One ROM: its name, size and use, and where it comes from ([source]); red
@@ -295,8 +331,11 @@ private fun RomRow(
     /** 0 to 1: how lit its pulse is, when it's one a start lacks. */
     pulse: Float = 0f
 ) {
+    // A controller rests on the row to read it (a stop), its GET beside it with ▶ (FocusRow).
+    val row = remember { FocusRow() }
     Row(
         modifier = Modifier
+            .focusRow(row)
             .fillMaxWidth()
             .hintTarget(HintTarget.ROM_UNUSABLE_ROW, enabled = unusableHint)
             .hintTarget(HintTarget.ROM_CHOICE_ROW, enabled = choiceHint)
@@ -306,6 +345,9 @@ private fun RomRow(
                 lerp(if (!usable) PocketTheme.colors.RomErrorDeep else PocketTheme.colors.Divider, PocketTheme.colors.PhosphorBright, pulse),
                 RoundedCornerShape(5.dp)
             )
+            .remembersFocus("rom ${status.spec.canonicalName}")
+            .rowItem(row)
+            .focusStop()
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -346,6 +388,7 @@ private fun RomRow(
                     .padding(end = 10.dp)
                     .background(PocketTheme.colors.PanelRaised, RoundedCornerShape(4.dp))
                     .border(1.dp, PocketTheme.colors.Phosphor, RoundedCornerShape(4.dp))
+                    .rowItem(row)
                     .phosphorClickable(onClick = fetch.onGet)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             )
@@ -358,6 +401,25 @@ private fun RomRow(
             fontSize = 9.sp
         )
     }
+}
+
+/** Says the ROM folder is being read, the words breathing slowly so a long check doesn't look stuck. */
+@Composable
+private fun CheckingFolder() {
+    val breathing by rememberInfiniteTransition(label = "checking").animateFloat(
+        initialValue = 1f,
+        targetValue = 0.45f,
+        animationSpec = infiniteRepeatable(tween(CHECKING_BREATH_MS), RepeatMode.Reverse),
+        label = "checkingAlpha"
+    )
+    Text(
+        "Checking your ROM folder\u2026",
+        color = PocketTheme.colors.PhosphorBright,
+        fontFamily = PocketTheme.fontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 10.sp,
+        modifier = Modifier.alpha(breathing)
+    )
 }
 
 /**
@@ -460,3 +522,5 @@ private fun RomValidationState.displayLabel(): String = when (this) {
 private const val PULSES = 5
 private const val PULSE_MS = 500
 
+/** How long CheckingFolder's words take to fade, and as long to come back. */
+private const val CHECKING_BREATH_MS = 700

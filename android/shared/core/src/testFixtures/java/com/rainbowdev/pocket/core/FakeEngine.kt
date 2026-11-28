@@ -54,6 +54,8 @@ open class FakeEngine(
     }
     override fun reset() = record("reset")
     override fun lastError(): String = errorText
+    /** Set to play a process that ended by itself. */
+    override var stoppedByItself = false
 
     var speedPercent: Int? = null
     override fun setSpeedPercent(percent: Int): Int = percent.also { record("speed"); speedPercent = it }
@@ -62,6 +64,9 @@ open class FakeEngine(
     /** What [pixelAspect] answers, and [snapshotFrame]'s grabs have. */
     var pixelShape = 1f
     override fun pixelAspect(model: MachineModel): Float = pixelShape
+    /** What [frameLines] answers. */
+    var lines = FrameLines.PLAIN
+    override fun frameLines(model: MachineModel): FrameLines = lines
     override fun setVolume(percent: Int): Int = percent.also { record("speaker") }
     override fun setAudioMuted(muted: Boolean) = record("muted")
     open fun setVideoMode(index: Int): Int = 0.also { record("video") }

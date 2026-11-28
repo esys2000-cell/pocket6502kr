@@ -27,6 +27,13 @@ abstract class KeyboardKeys {
      */
     abstract fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String>
 
+    /**
+     * The key at the bottom left of SPLIT's left strip, by the thumb on every layer:
+     * the machine's ←, which on the Apple goes back over a character. A keyboard
+     * with no ← names its own (the Atari's BACK S).
+     */
+    open val splitBackKey: String = "←"
+
     /** [action]'s name in a cell (SPLIT, the palette, a placed key's default): "OA", "RETURN", "^S". */
     abstract fun name(action: String): String
 

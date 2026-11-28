@@ -16,7 +16,7 @@ import com.rainbowdev.pocket.design.hints.PlacedHint
 object AppleHints {
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
-            "the rarer symbols (and CAPS on a IIe), ABC for the letters again.",
+            "the arrows, the rarer symbols and the Apple's other keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English, " +
             "Applesoft BASIC, Integer BASIC, DOS 3.3 and ProDOS. With DOS 3.3 on, CATALOG comes before CAT.",
         HintId.STRIP_TOUCHPAD to "This works like the Apple's screen, which is a touchpad too. A swipe stays with " +

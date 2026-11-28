@@ -158,16 +158,19 @@ says where to get the file instead.
 ### Good to know
 
 - The name in the list is how Pocket6502 refers to the ROM. Your file can be
-    called anything.
+    called anything. Support files are the exception: they keep the name
+    they're downloaded under, such as **WHDLoad_usr.lha**.
 - You can check a file yourself. Run <span class="kbd">sha256sum</span> on
     Linux, <span class="kbd">shasum -a 256</span> on macOS, or
     <span class="kbd">certutil -hashfile &lt;file&gt; SHA256</span> on Windows.
     Compare the result with the SHA-256 on your machine's page.
 
-<div class="tip">Added more ROM files to the folder? Pocket6502 checks the
-folder again each time it starts a model, so it finds them by itself. To check
-straight away, tap <strong>RESCAN</strong>.</div>
+<div class="tip">Added a ROM file to the folder? Starting a model that needs
+it finds it by itself. Replaced or removed one? Tap <strong>RESCAN</strong>.
+While the folder is checked, ROM SETUP says <strong>Checking your ROM
+folder…</strong> and its buttons wait.</div>
 
 <div class="warn">Sometimes the ROM folder can't be read, for example after it
-was moved. Pocket6502 then keeps using the ROMs it already has, and tells you.
-Tap <strong>CHANGE FOLDER</strong> and choose the folder again.</div>
+was moved. Pocket6502 keeps using the ROMs it already copied. If RESCAN, or a
+start that needs a new ROM, says it can't read the folder, tap
+<strong>CHANGE FOLDER</strong> and choose the folder again.</div>

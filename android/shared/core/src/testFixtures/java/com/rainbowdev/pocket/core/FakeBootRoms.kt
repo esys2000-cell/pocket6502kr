@@ -8,13 +8,14 @@ package com.rainbowdev.pocket.core
  */
 class FakeBootRoms : BootRoms {
     var canBoot = true
-    var warning: String? = null
     /** The ROM files that aren't there, whatever is asked. */
     var missing = emptyList<String>()
     /** The Grand's ROMs in the ROM folder. */
     var grandRoms: Set<OrbRom> = OrbRom.entries.toSet()
     /** Each [ensure] check's ROM choice (null: any). */
     val romsAsked = mutableListOf<RomChoice?>()
+    /** Each [beforeBoot] check's ROM choice (null: any). */
+    val choicesBeforeBoot = mutableListOf<RomChoice?>()
     /** The drives with media each ROM check was given. */
     val mediaChecked = mutableListOf<Set<SlotId>>()
     /** Where the engine reads the ROMs ([directoryFor]); null: built in. */
@@ -25,9 +26,10 @@ class FakeBootRoms : BootRoms {
     /** Makes one ROM missing, and gives its file. */
     fun missingOne(): String = MISSING.also { missing = listOf(it) }
 
-    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?): RomCheck {
+        choicesBeforeBoot += choice
         mediaChecked += withMedia
-        return RomCheck(canBoot, warning)
+        return RomCheck(canBoot)
     }
 
     override fun ensure(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?, why: String): Boolean {

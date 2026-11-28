@@ -2,7 +2,12 @@ package com.rainbowdev.pocket.ui
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.RunFocusLandings
+import com.rainbowdev.pocket.design.components.rememberFocusLandings
 import androidx.compose.runtime.Composable
+import com.rainbowdev.pocket.design.theme.LocalFocusFramesShown
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -72,15 +77,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         surfaceState.setShader(spec.id, ShaderCatalog.uniformValues(spec, emuState.shader.settingPercents))
     }
 
-    // Keyboard layouts, their cameras and the game's size (see GameViewportState).
-    val gameViewport = rememberGameViewportState(settings.view)
     // WORDS's state, and the word lists chosen for each keyboard family (kept in save states too).
     val words = remember { WordsInput() }
     val wordLists = remember(words) { WordListSettings(settings.wordLists, words, emulator.machines::wordListCatalog) }
     val play = rememberPlayInput(settings.input, emulator, profiles, wordLists, keyboardFamily)
     // Keep the session save's copy of the controls current. Read here, not in the SideEffect,
     // so a change to any of them (a word list switched in the bar) composes this again.
-    val sessionControls = play.savedControls(gameViewport.gameViewportScale)
+    val sessionControls = play.savedControls(emuState.viewport.scale)
     SideEffect { emulator.saveStates.setSessionControls(sessionControls) }
 
     // rememberSaveable: kept if Android rebuilds the screen or kills the app
@@ -98,7 +101,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     )
     val saveStates = rememberSaveStatesState(emulator, scope) { bookmark, allowRollback, missing ->
         play.restore(bookmark)
-        bookmark.viewportScale?.let { gameViewport.gameViewportScale = it }
+        bookmark.viewportScale?.let(emulator.viewport::restore)
         // Loading from a game page's LOAD SAVE goes straight to the game, as BOOT does.
         diskBrowser.close()
         emulator.saveStates.launch(bookmark, allowRollback, missing)
@@ -163,6 +166,11 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     }
     // Registered last so it wins while ROM SETUP covers the screen.
     // Ignored while an import runs, matching the disabled CLOSE button.
+    // Back (a controller's B too) closes the library; a page or a subfolder in it goes back first (GameLibraryPane).
+    BackHandler(enabled = diskBrowser.visible) { diskBrowser.close() }
+    // SAVE STATES (opened from a game's page too, over the library: so after it) and About.
+    BackHandler(enabled = saveStates.visible) { saveStates.close() }
+    BackHandler(enabled = showAbout) { showAbout = false }
     BackHandler(enabled = emuState.roms.showSetup) {
         if (!emuState.roms.busy) emulator.dismissRomSetup()
     }
@@ -170,7 +178,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // --- What covers the game: pausing, and hints (HINTS_DESIGN.md) ---
     // Resize mode only applies while the Full keyboard's keys aren't over the
     // picture (matches the viewport gesture guard).
-    val resizingViewport = gameViewport.gameViewportUnlocked && !play.selection.keysShowing
+    val resizingViewport = emuState.viewport.resizing && !play.selection.keysShowing
     val covers = ScreenCovers(
         toolbarMenu = menu.isOpen,
         quickSwap = drives.quickSwap != null,
@@ -222,13 +230,19 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         }
     }
 
+    // Focus frames only while the app has the controller: nothing running, something over the game,
+    // a toolbar menu or its bar, a drive's quick swap. While the game has it, none shows.
+    val appHasController = !emuState.machine.emuRunning || covers.pausesGame || menu.isOpen || drives.quickSwap != null
+    // The game screen's own landings (the start screen's CONTINUE and bar); a screen over it runs its own.
+    val landings = rememberFocusLandings()
+    RunFocusLandings(landings)
+    CompositionLocalProvider(LocalFocusFramesShown provides appHasController, LocalFocusLandings provides landings) {
     GameArea(
         emulator = emulator,
         emuState = emuState,
         play = play,
         profiles = profiles,
         profileUi = profileUi,
-        gameViewport = gameViewport,
         surfaceState = surfaceState,
         words = words,
         saveStates = saveStates,
@@ -238,7 +252,6 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
             emulator = emulator,
             play = play,
             profiles = profiles,
-            gameViewport = gameViewport,
             saveStates = saveStates,
             diskBrowser = diskBrowser,
             drives = drives,
@@ -248,11 +261,13 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         drives = drives,
         menuOpen = menu.isOpen,
+        screenOverGame = covers.pausesGame,
         inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
         wordLists = wordLists.lists(keyboardFamily),
         onToggleWordList = wordLists::toggle
     )
+    }
     ScreenOverlays(
         emulator = emulator,
         emuState = emuState,

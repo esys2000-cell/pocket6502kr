@@ -3,12 +3,16 @@ package com.rainbowdev.pocket.core
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 /**
- * What a running machine is asked again and again: the drive lights, its
- * keyboard as it is now ([Capabilities.keyboardNow]), its tape deck
- * ([Capabilities.tapeDeck]), and how a START A PROGRAM is going. Polled off the main thread on [scope]: the native calls
+ * What a running machine is asked again and again: whether it still runs
+ * ([Engine.stoppedByItself]), the drive lights, its keyboard as it is now
+ * ([Capabilities.keyboardNow]), its tape deck ([Capabilities.tapeDeck]), and
+ * how a START A PROGRAM is going. Polled off the main thread on [scope]: the native calls
  * briefly wait for the emulator lock, which a save/load state can hold for a
  * moment.
  */
@@ -25,16 +29,25 @@ class MachinePolls(
     private val onNotice: (text: String) -> Unit,
     private val log: AppLog
 ) {
+    private val stopped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Each time the running machine is found to have stopped by itself ([Engine.stoppedByItself]); the watching ends then. */
+    val stoppedByItself: SharedFlow<Unit> = stopped.asSharedFlow()
+
     private var watchJob: Job? = null
     private var programStartJob: Job? = null
 
-    /** Drive lights, the keyboard and the tape deck, until the machine stops. */
+    /** Drive lights, the keyboard and the tape deck, until the machine stops, by itself or not. */
     fun startWatching() {
         watchJob?.cancel()
         watchJob = scope.launch {
             var keyboard: KeyboardNow? = null
             var tape: TapeDeckShown? = null
             while (alive()) {
+                if (engine.stoppedByItself) {
+                    stopped.tryEmit(Unit)
+                    break
+                }
                 engine.capabilities.mediaActivity?.snapshot()?.let(onDiskActivity)
                 val now = engine.capabilities.keyboardNow?.read()
                 if (now !== keyboard) {

@@ -18,7 +18,6 @@ internal fun gameToolbarActions(
     emulator: EmulatorViewModel,
     play: PlayInput,
     profiles: CustomProfilesViewModel,
-    gameViewport: GameViewportState,
     saveStates: SaveStatesState,
     diskBrowser: DiskBrowserViewModel,
     drives: DriveSwap,
@@ -56,7 +55,7 @@ internal fun gameToolbarActions(
         ),
         saves = SavesActions(
             onSave = {
-                val controls = play.savedControls(gameViewport.gameViewportScale)
+                val controls = play.savedControls(emulator.state.value.viewport.scale)
                 scope.launch {
                     val result = emulator.saveStates.saveGame(controls)
                     context.toast(result.message, long = result is GameSaves.BookmarkResult.Error)
@@ -110,8 +109,9 @@ internal fun gameToolbarActions(
             onTestHaptic = emulator.haptics::test
         ),
         view = ViewActions(
-            onViewportToggle = { gameViewport.gameViewportUnlocked = !gameViewport.gameViewportUnlocked },
-            onViewportMax = { gameViewport.gameViewportScale = 1f },
+            onViewportToggle = emulator.viewport::toggleResizing,
+            onViewportMax = emulator.viewport::fit,
+            onToggleMagnifier = emulator.magnifier::toggle,
             onSelectVideoMode = emulator.machineSettings::selectVideoMode,
             onSetShowBorder = emulator.machineSettings::setShowBorder,
             onSelectVideoShader = emulator.shaderSettings::select,

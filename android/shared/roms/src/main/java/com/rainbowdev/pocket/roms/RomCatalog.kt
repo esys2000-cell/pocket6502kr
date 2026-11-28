@@ -82,10 +82,12 @@ sealed interface RomMatch {
 
     /**
      * Software that changes with each release (a tool, not a chip's dump):
-     * any file named with one of [extensions] and of at most
-     * [largestSize] bytes that its family's [recogniser] says is it.
+     * the file named as its [RomSpec.canonicalName] (any case), the name it
+     * comes under, of at most [largestSize] bytes, that its family's
+     * [recogniser] says is it (a version recent enough). Found by name, so
+     * no other file is opened for it.
      */
-    class Contents(val extensions: Set<String>, override val largestSize: Long, val recogniser: RomRecogniser) : RomMatch
+    class Contents(override val largestSize: Long, val recogniser: RomRecogniser) : RomMatch
 
     companion object {
         /** A ROM with one image. */
@@ -178,41 +180,42 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
 
     /**
      * This catalogue's ROMs among [top] (a ROM folder's entries) and in its
-     * subfolders, by their contents, whatever the files are called: a file
-     * of one of a ROM's sizes is read for its SHA-256
-     * ([RomMatch.Images.has]); a file named and sized as one found by its
-     * contents is copied into [scratch] for its recogniser
-     * ([RomMatch.Contents]). Read level by level, each folder's entries in
-     * name order, so the copy nearest the top wins, the same one every
+     * subfolders: a chip's dump by its contents, whatever the file is called
+     * (a file of one of a ROM's sizes is read for its SHA-256,
+     * [RomMatch.Images.has]); software by its name, then its recogniser
+     * ([RomMatch.Contents]), so no other file is opened for it. A file whose
+     * storage doesn't say its size is copied into [scratch], up to the
+     * biggest ROM's, to learn it. Read level by level, each folder's entries
+     * in name order, so the copy nearest the top wins, the same one every
      * time. A subfolder or a file that can't be read is skipped, and said so.
      */
     fun <E : RomFolderEntry<E>> findIn(top: List<E>, scratch: File): RomSearch<E> {
         val found = mutableMapOf<String, E>()
         val byImage = specs.filter { it.match is RomMatch.Images }
-        val byContents = specs.filter { it.match is RomMatch.Contents }
+        val byName = specs.filter { it.match is RomMatch.Contents }
         val sizes = byImage.flatMapTo(HashSet()) { spec -> (spec.match as RomMatch.Images).images.map { it.size } }
+        val copy = File(scratch, ".rom-candidate")
         var complete = true
         var level = top.sortedBy { it.name?.lowercase() }
         while (level.isNotEmpty()) {
             val (files, folders) = level.partition { it.isFile }
-            for (file in files.filter { it.size in sizes }) {
-                val hash = file.sha256()
-                if (hash == null) {
-                    complete = false
-                    continue
-                }
-                byImage.firstOrNull { (it.match as RomMatch.Images).has(file.size, hash) }?.let { found.putIfAbsent(it.canonicalName, file) }
-            }
             for (file in files) {
-                val candidates = byContents.filter { it.canonicalName !in found && it.takesFileNamed(file.name, file.size) }
-                if (candidates.isEmpty()) continue
-                val copy = File(scratch, ".rom-candidate").apply { delete() }
-                if (!file.copyTo(copy, candidates.maxOf { it.largestSize })) {
-                    complete = false
+                val named = byName.firstOrNull { it.canonicalName !in found && it.canonicalName.equals(file.name, ignoreCase = true) }
+                if (named != null) {
+                    when (file.copyTo(copy, named.largestSize)) {
+                        RomCopy.COPIED -> if (check(copy, named).state == RomValidationState.VALID) found[named.canonicalName] = file
+                        RomCopy.TOO_BIG -> Unit
+                        RomCopy.UNREADABLE -> complete = false
+                    }
+                    copy.delete()
                     continue
                 }
-                candidates.firstOrNull { check(copy, it).state == RomValidationState.VALID }?.let { found[it.canonicalName] = file }
-                copy.delete()
+                when (val read = imageOf(file, sizes, copy)) {
+                    is ImageRead.Image -> byImage.firstOrNull { (it.match as RomMatch.Images).has(read.size, read.sha256) }
+                        ?.let { found.putIfAbsent(it.canonicalName, file) }
+                    ImageRead.NotARom -> Unit
+                    ImageRead.Unreadable -> complete = false
+                }
             }
             level = folders.flatMap { folder ->
                 val entries = folder.entries()
@@ -221,6 +224,33 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
             }
         }
         return RomSearch(found, complete)
+    }
+
+    /** What [imageOf] learnt of a file. */
+    private sealed interface ImageRead {
+        data class Image(val size: Long, val sha256: String) : ImageRead
+        /** No ROM's size: not read. */
+        data object NotARom : ImageRead
+        data object Unreadable : ImageRead
+    }
+
+    /** [file]'s size and hash when it's one of [sizes]; read through [copy] when its storage doesn't say its size. */
+    private fun <E : RomFolderEntry<E>> imageOf(file: E, sizes: Set<Long>, copy: File): ImageRead {
+        if (sizes.isEmpty()) return ImageRead.NotARom
+        val size = file.size
+        if (size != null) {
+            if (size !in sizes) return ImageRead.NotARom
+            return file.sha256()?.let { ImageRead.Image(size, it) } ?: ImageRead.Unreadable
+        }
+        return try {
+            when (file.copyTo(copy, sizes.max())) {
+                RomCopy.COPIED -> copy.length().let { if (it in sizes) ImageRead.Image(it, sha256(copy)) else ImageRead.NotARom }
+                RomCopy.TOO_BIG -> ImageRead.NotARom
+                RomCopy.UNREADABLE -> ImageRead.Unreadable
+            }
+        } finally {
+            copy.delete()
+        }
     }
 
     /** The ROMs that give [model] [choice], any one of them enough; none for a stand-in. */
@@ -353,12 +383,6 @@ class RomCatalog(val specs: List<RomSpec>) : RomChoices {
                     }
                 }
             }
-        }
-
-        /** A file named [name] of [size] bytes may be [this], found by its contents: worth reading. */
-        private fun RomSpec.takesFileNamed(name: String?, size: Long): Boolean {
-            val match = match as? RomMatch.Contents ?: return false
-            return size <= match.largestSize && name?.substringAfterLast('.', "")?.lowercase() in match.extensions
         }
 
         fun sha256(file: File): String = file.inputStream().use(::sha256)

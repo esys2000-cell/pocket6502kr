@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.core
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -63,7 +64,7 @@ class MachineController(
 
     /** [model]'s picture as its screen shows it, with or without its border; no machine needed. */
     fun pictureShape(model: MachineModel, showBorder: Boolean): PictureShape =
-        PictureShape(engine.frameSize(model, showBorder), engine.pixelAspect(model))
+        PictureShape(engine.frameSize(model, showBorder), engine.pixelAspect(model), engine.frameLines(model))
 
     /** The running engine's frames, for the screen. */
     val frames = FrameSource(engine::copyFrame)
@@ -256,8 +257,17 @@ class MachineController(
 
     suspend fun warmReset() = withContext(control) { engine.reset() }
 
-    /** The app is closing: no more calls from the UI side. The caller queues the native stop. */
-    fun abandon() {
+    /**
+     * The app is closing: no more calls from the UI side. On the control
+     * thread, behind any start already in flight there, the machine stops
+     * and then [afterStop] runs. It stops even when none is marked running:
+     * a start cancelled mid-way may have made a machine without marking it.
+     */
+    fun abandon(afterStop: () -> Unit) {
         alive = false
+        control.asExecutor().execute {
+            engine.stop()
+            afterStop()
+        }
     }
 }

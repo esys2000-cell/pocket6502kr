@@ -24,6 +24,8 @@ interface Engine {
     fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize
     /** The width over the height of one of [model]'s frame pixels on the machine's own screen; no machine needed. */
     fun pixelAspect(model: MachineModel): Float
+    /** How this engine's frames for [model] draw each of its lines; no machine needed. */
+    fun frameLines(model: MachineModel): FrameLines
 
     /**
      * Copies the latest frame straight into [bitmap] (ARGB_8888, reused across
@@ -49,6 +51,14 @@ interface Engine {
     fun loadState(path: String): SaveStateResult
 
     fun lastError(): String
+
+    /**
+     * The machine stopped without being asked: its engine's process ended
+     * (Android closed it while the app was in the background, or it crashed).
+     * The picture stays as it was and every call fails until the next start.
+     * An engine in the app's own process can't end without the app: always false.
+     */
+    val stoppedByItself: Boolean
 
     /** Lets go of every key, button and stick the app holds down. */
     fun releaseAllInput()

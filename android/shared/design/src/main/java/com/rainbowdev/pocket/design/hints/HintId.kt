@@ -56,7 +56,7 @@ value class HintId(val key: String) {
         val PAGE_STARTS_ON = HintId("page_boot_starts_on")
 
         // Save states
-        val SAVES_SELECT = HintId("saves_select")
+        val SAVES_SELECT = HintId("saves_select_hold")
         val SAVES_EXPORT = HintId("saves_export")
 
         // Custom input editor

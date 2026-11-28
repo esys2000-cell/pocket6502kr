@@ -13,6 +13,7 @@ import com.rainbowdev.pocket.core.ModelCatalog
 import com.rainbowdev.pocket.core.ModelUse
 import com.rainbowdev.pocket.core.orbMachineUi
 import com.rainbowdev.pocket.core.OrbModel
+import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.OrbRom
 import com.rainbowdev.pocket.core.OrbSlots
 import com.rainbowdev.pocket.core.OrbVideoMode
@@ -59,6 +60,25 @@ class MachineBootTest {
         assertEquals("Karateka.dsk", running.current?.bootDisk)
         assertTrue("protect 2 true" in engine.calls)
         assertEquals(1, rig.starts)
+    }
+
+    @Test
+    fun aStartAsksForTheRomItRunsOnSoAMissingOneIsLookedFor() = runBlocking {
+        machineUi.update { it.switchedTo(OrbModel.GRAND) }
+        boot.bootDrives(null, romChoice = OrbRom.ROM_A)
+        assertEquals("the ROM check knows which alternative this start needs", listOf<RomChoice?>(OrbRom.ROM_A), roms.choicesBeforeBoot)
+    }
+
+    @Test
+    fun asTheAppClosesTheMachineStopsAndItsDisksAreWrittenBack() = runBlocking {
+        drives.insert(D1, "Karateka.dsk", "Games/Karateka.dsk")
+        boot.bootFromDrives()
+        drives.log.clear()
+        boot.abandon()
+        assertFalse("no more calls from the screen", machine.alive)
+        rig.awaitControlThread()
+        assertEquals("stopped on the control thread", "stop", engine.calls.last())
+        assertTrue("then every drive written back: ${drives.log}", "writeBack 1" in drives.log)
     }
 
     @Test

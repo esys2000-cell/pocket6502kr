@@ -9,6 +9,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 
 class MachineControllerTest {
@@ -203,6 +204,13 @@ class MachineControllerTest {
     }
 
     @Test
+    fun aModelsPictureSaysHowItsEngineDrawsItsLinesRunningOrNot() {
+        mark.lines = FrameLines.PICTURE_THEN_GAP
+        assertEquals("the Mark's engine, nothing started", FrameLines.PICTURE_THEN_GAP, switched.pictureShape(OrbModel.MARK_III, showBorder = true).lines)
+        assertEquals("the Grand's engine", FrameLines.PLAIN, switched.pictureShape(OrbModel.GRAND, showBorder = true).lines)
+    }
+
+    @Test
     fun theSwitchStartsTheModelsEngineAndStopsTheOtherFirst() = runBlocking {
         switched.start(withD1(model = OrbModel.GRAND))
         assertEquals(listOf("init"), grand.calls.take(1))
@@ -231,8 +239,33 @@ class MachineControllerTest {
     @Test
     fun abandonStopsCallsFromTheUi() = runBlocking {
         machine.start(withD1())
-        machine.abandon()
+        machine.abandon {}
         assertFalse(machine.alive)
         assertEquals(null, machine.ifAlive { reset() })
+    }
+
+    @Test
+    fun abandonStopsTheMachineBehindAStartInFlightThenRunsWhatComesAfter() = runBlocking {
+        machine.start(withD1())
+        val inFlight = CountDownLatch(1)
+        executor.execute { inFlight.await() }
+        var callsAfterStop: List<String>? = null
+        var afterStopThread: String? = null
+        machine.abandon {
+            callsAfterStop = engine.calls.toList()
+            afterStopThread = Thread.currentThread().name
+        }
+        assertEquals("nothing stops while a start is still in flight", null, callsAfterStop)
+        inFlight.countDown()
+        executor.submit {}.get()
+        assertEquals("stopped, then what comes after", "stop", callsAfterStop?.last())
+        assertEquals("on the control thread", "EmulatorControl", afterStopThread)
+    }
+
+    @Test
+    fun abandonStopsEvenWithNoMachineMarkedRunning() {
+        machine.abandon {}
+        executor.submit {}.get()
+        assertEquals("a cancelled start may have made one", listOf("stop"), engine.calls)
     }
 }

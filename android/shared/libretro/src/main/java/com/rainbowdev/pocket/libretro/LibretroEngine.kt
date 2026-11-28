@@ -15,6 +15,7 @@ import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FastLoadingPort
 import com.rainbowdev.pocket.core.SettingResult
 import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.JoystickState
 import com.rainbowdev.pocket.core.KeyboardNow
@@ -54,7 +55,8 @@ import kotlin.math.roundToInt
  * from [machine], the process from [processes].
  *
  * When the process dies by itself, the picture stays as it was and every
- * call after it fails, [lastError] saying the machine stopped.
+ * call after it fails, [lastError] saying the machine stopped, until the
+ * app notices [stoppedByItself] and stops it.
  */
 class LibretroEngine(
     private val machine: LibretroMachine,
@@ -177,6 +179,9 @@ class LibretroEngine(
     }
 
     override fun pixelAspect(model: MachineModel): Float = machine.pixelAspect(model)
+
+    /** The cores draw each line once. */
+    override fun frameLines(model: MachineModel): FrameLines = FrameLines.PLAIN
 
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy =
         process?.copyFrame(bitmap, crop(), force) ?: FrameCopy.NONE
@@ -329,6 +334,9 @@ class LibretroEngine(
     }
 
     override fun lastError(): String = error
+
+    /** The game's process died (its death notice came); false once [stop] lets go of it. */
+    override val stoppedByItself: Boolean get() = process?.gone == true
 
     override fun releaseAllInput() {
         val running = process ?: return

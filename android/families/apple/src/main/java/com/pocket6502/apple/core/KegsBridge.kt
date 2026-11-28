@@ -11,6 +11,7 @@ import com.rainbowdev.pocket.core.Engine
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.KeyboardNowPort
@@ -283,6 +284,9 @@ class KegsBridge(
 
     override fun lastError(): String = bridgeError ?: KegsNative.nativeGetLastError()
 
+    /** KEGS runs in the app's process. */
+    override val stoppedByItself: Boolean get() = false
+
     override fun run() = KegsNative.nativeRun()
     override fun stop() {
         // Before the first start libkegs.so isn't loaded and nothing runs.
@@ -394,6 +398,7 @@ class KegsBridge(
 
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = frameSize(showBorder)
     override fun pixelAspect(model: MachineModel): Float = 1f
+    override fun frameLines(model: MachineModel): FrameLines = FrameLines.PLAIN
 
     /** VIEW → BORDER as last given to KEGS (it keeps it for the next IIgs too). */
     @Volatile

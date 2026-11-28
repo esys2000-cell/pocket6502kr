@@ -1,15 +1,34 @@
 package com.rainbowdev.pocket.ui
 
+import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.MenuPopup
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode as ComposeInputMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.OnChange
+import com.rainbowdev.pocket.design.components.FocusTargets
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
@@ -52,6 +71,9 @@ enum class SystemMenuPage { ROOT, SPEED, AUDIO, CONTROL_PORTS, MODEL }
 enum class ViewMenuPage { ROOT, VIDEO, SHADER, SHADER_SETTINGS }
 enum class InputMenuPage { ROOT, HAPTICS }
 
+/** The toolbar's menus: at most one is open. */
+internal enum class ToolbarMenu { SYS, SAVES, INPUT, VIEW, HELP }
+
 @Composable
 fun EmulatorToolbar(
     emuState: EmulatorUiState,
@@ -74,24 +96,116 @@ fun EmulatorToolbar(
     modifier: Modifier = Modifier,
     quickSwap: QuickSwapMenu? = null,
     /** HELP → HINTS is on. */
-    hintsEnabled: Boolean = false
+    hintsEnabled: Boolean = false,
+    /** Goes up each time a controller's START + SELECT are pressed together ([ControllerInput.menuChords]; [BarFocus.chord] says what it means). */
+    menuChords: Int = 0,
+    /** A screen over the game is up (the library, PROGRAMS…): START + SELECT leave it alone. */
+    screenOverGame: Boolean = false
 ) {
-    var showSystemMenu by remember { mutableStateOf(false) }
+    // The one menu open, if any: opening one closes the others.
+    var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
     var systemMenuPage by remember { mutableStateOf(SystemMenuPage.ROOT) }
-    var showInputMenu by remember { mutableStateOf(false) }
     var inputMenuPage by remember { mutableStateOf(InputMenuPage.ROOT) }
-    var showViewMenu by remember { mutableStateOf(false) }
-    var showSavesMenu by remember { mutableStateOf(false) }
-    var showHelpMenu by remember { mutableStateOf(false) }
     var savesMenuOnStartPage by remember { mutableStateOf(false) }
     var viewMenuPage by remember { mutableStateOf(ViewMenuPage.ROOT) }
     val toolbarScroll = rememberScrollState()
+    /** A menu's button (SYS also a controller's START + SELECT): [menu] opens on its first page, the game pausing. */
+    fun open(menu: ToolbarMenu) {
+        when (menu) {
+            ToolbarMenu.SYS -> systemMenuPage = SystemMenuPage.ROOT
+            ToolbarMenu.SAVES -> savesMenuOnStartPage = false
+            ToolbarMenu.INPUT -> inputMenuPage = InputMenuPage.ROOT
+            ToolbarMenu.VIEW -> viewMenuPage = ViewMenuPage.ROOT
+            ToolbarMenu.HELP -> Unit
+        }
+        openMenu = menu
+        actions.onMenuOpen()
+    }
+    // A controller and the bar: START + SELECT, the d-pad's last place, the walk from an open menu (BarFocus).
+    val bar = remember { BarFocus() }
+    val barButtons = remember { FocusTargets<BarButton>() }
+    // The start screen (nothing running): the app has the controller, and the d-pad's moves on the bar count.
+    val startScreen = !emuState.machine.emuRunning
+    /** [button] on the bar: one a controller lands on, its focus noted for the next START + SELECT. */
+    fun Modifier.barButton(button: BarButton): Modifier =
+        then(barButtons.modifier(button)).onFocusChanged { if (it.hasFocus) bar.focused(button, startScreen) }
+    val inputModes = LocalInputModeManager.current
+    val composeInputMode = inputModes.inputMode
+
+    /** A menu item or a bar button did its job: the menus shut and the bar lets go (the game resumes, unless that opened a screen over it). */
+    fun closeMenus() {
+        openMenu = null
+        bar.done()
+    }
+
+    /** B or a tap outside closed [menu]: on the bar, the focus goes back to its button. */
+    fun dismissed(menu: ToolbarMenu) {
+        openMenu = null
+        if (bar.dismissed()) barButtons.focus(BarButton.of(menu))
+    }
+
+    /** ◀ ▶ from [from] while walking: the frame moves to the button beside, whose menu opens. */
+    fun walk(event: KeyEvent, from: BarButton): Boolean {
+        if (event.type != KeyEventType.KeyDown) return false
+        val right = when (event.key) {
+            Key.DirectionLeft -> false
+            Key.DirectionRight -> true
+            else -> return false
+        }
+        val to = bar.walk(from, right) ?: return true
+        barButtons.focus(to)
+        val menu = to.menu
+        if (menu != null) open(menu) else openMenu = null
+        return true
+    }
+
+    /** ◀ ▶ in an open menu that none of its items took (a slider does): the walk along the bar. */
+    fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean = walk(event, BarButton.of(from))
+
+    // Only a new START + SELECT focuses the bar, not the count the toolbar was first drawn with.
+    // START + SELECT: from the game the bar; on the bar or in a menu back to the game (BarFocus.chord).
+    OnChange(menuChords) { _, _ ->
+        when (bar.chord(menuOpen = openMenu != null || quickSwap != null, screenOver = screenOverGame)) {
+            BarFocus.Chord.TAKE_THE_BAR -> actions.onMenuOpen()
+            BarFocus.Chord.BACK_TO_THE_GAME -> {
+                openMenu = null
+                if (quickSwap != null) actions.drives.onQuickSwapDismiss()
+            }
+            BarFocus.Chord.NOTHING -> Unit
+        }
+    }
+    // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.
+    // Then the button the d-pad was last on. When the bar lets go, the focus may stay on it: no frame
+    // shows while the game has the controller (LocalFocusFramesShown).
+    LaunchedEffect(bar.held) {
+        if (bar.held) {
+            // Read first: leaving touch mode, Android gives the window's first button (SYS) the focus
+            // by itself, which barButton would take as the d-pad's last place.
+            val back = bar.last
+            inputModes.requestInputMode(ComposeInputMode.Keyboard)
+            barButtons.focus(back)
+        }
+    }
+    // A touch ends the bar's turn: the game goes on as a tap leaves it.
+    LaunchedEffect(composeInputMode) {
+        if (composeInputMode == ComposeInputMode.Touch) bar.touched()
+    }
+    // The start screen without CONTINUE (or once it's hidden): a controller begins on the bar, where it
+    // was last (SYS the first time), not on Compose's own first pick by distance (VIEW).
+    val continueShown = emuState.continueOffered != null
+    val landings = LocalFocusLandings.current
+    LaunchedEffect(composeInputMode, startScreen, continueShown) {
+        if (composeInputMode == ComposeInputMode.Keyboard && startScreen && !continueShown && openMenu == null) {
+            landings?.land { barButtons.focus(bar.last) }
+        }
+    }
+    // B on the bar, no menu open: the walk ends (on LIBRARY), else back to the game.
+    BackHandler(enabled = bar.takesBack(menuOpen = openMenu != null)) { bar.back() }
     // The Full keyboard's keys are over the picture, which is then always as
     // big as it can be: no resizing until they're hidden.
     val keysOverPicture = inputMode == InputMode.FULL_KEYBOARD && !fullKeyboardHidden
 
-    val anyMenuOpen = showSystemMenu || showInputMenu || showViewMenu || showSavesMenu || showHelpMenu ||
-        quickSwap != null
+    val anyMenuOpen = openMenu != null || quickSwap != null || bar.held
     var wasMenuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(anyMenuOpen) {
         if (wasMenuOpen && !anyMenuOpen) actions.onMenuClose()
@@ -109,6 +223,18 @@ fun EmulatorToolbar(
             .fillMaxWidth()
             .height(toolbarHeight)
             .background(PocketTheme.colors.PanelRaised)
+            // Walking from a menu and on LIBRARY (no menu open): ◀ ▶ go on with the walk.
+            .onPreviewKeyEvent { event ->
+                val at = bar.walkingAt
+                at != null && openMenu == null && walk(event, at)
+            }
+            // While the bar has a controller's focus, the d-pad stays on it (no wandering onto the game).
+            // ▼ onto the bar (from CONTINUE): the button it was last on, not whichever sits below.
+            .focusProperties {
+                onExit = { if (bar.held) cancelFocusChange() }
+                onEnter = { if (requestedFocusDirection == FocusDirection.Down) barButtons.focus(bar.last) }
+            }
+            .focusGroup()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -123,27 +249,20 @@ fun EmulatorToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // SYS menu
-            Box {
+            Box(Modifier.barButton(BarButton.SYS)) {
                 ToolbarCommandButton(
                     label = "SYS",
                     contentDescription = "System",
-                    active = showSystemMenu
-                ) {
-                    systemMenuPage = SystemMenuPage.ROOT
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    showSystemMenu = true
-                    actions.onMenuOpen()
-                }
-                DropdownMenu(
-                    expanded = showSystemMenu,
+                    active = openMenu == ToolbarMenu.SYS
+                ) { open(ToolbarMenu.SYS) }
+                MenuPopup(
+                    expanded = openMenu == ToolbarMenu.SYS,
                     onDismissRequest = {
-                        showSystemMenu = false
+                        dismissed(ToolbarMenu.SYS)
                         systemMenuPage = SystemMenuPage.ROOT
                     },
                     modifier = Modifier
+                        .onKeyEvent { stepMenu(it, ToolbarMenu.SYS) }
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
@@ -153,40 +272,34 @@ fun EmulatorToolbar(
                         makers = makers,
                         romOrigin = romOrigin,
                         onPageChange = { systemMenuPage = it },
-                        onReset = { showSystemMenu = false; actions.system.onReset() },
-                        onPowerOff = { showSystemMenu = false; actions.system.onPowerOff() },
+                        onReset = { closeMenus(); actions.system.onReset() },
+                        onPowerOff = { closeMenus(); actions.system.onPowerOff() },
                         onSelectSpeed = actions.system.onSelectSpeed,
                         onSetFastLoading = actions.system.onSetFastLoading,
                         onSetAudioMuted = actions.system.onSetAudioMuted,
                         onSelectSpeakerVolume = actions.system.onSelectSpeakerVolume,
                         onSelectSoundCardVolume = actions.system.onSelectSoundCardVolume,
                         onPlug = actions.system.onPlug,
-                        onSwitchSoundCard = { showSystemMenu = false; actions.system.onSwitchSoundCard(it) },
+                        onSwitchSoundCard = { closeMenus(); actions.system.onSwitchSoundCard(it) },
                         onShowAudio = actions.system.onShowAudio,
-                        onSelectModel = { showSystemMenu = false; actions.system.onSelectModel(it) },
-                        onShowRoms = { showSystemMenu = false; actions.system.onShowRoms() }
+                        onSelectModel = { closeMenus(); actions.system.onSelectModel(it) },
+                        onShowRoms = { closeMenus(); actions.system.onShowRoms() }
                     )
                 }
             }
 
             // SAVES menu: save and load states, set the card picture
-            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON)) {
+            Box(Modifier.hintTarget(HintTarget.SAVES_BUTTON).barButton(BarButton.SAVES)) {
                 ToolbarCommandButton(
                     label = "SAVES",
                     contentDescription = "Save, load and set picture",
-                    active = showSavesMenu
-                ) {
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    savesMenuOnStartPage = false
-                    showSavesMenu = true
-                    actions.onMenuOpen()
-                }
-                DropdownMenu(
-                    expanded = showSavesMenu,
-                    onDismissRequest = { showSavesMenu = false; savesMenuOnStartPage = false },
+                    active = openMenu == ToolbarMenu.SAVES
+                ) { open(ToolbarMenu.SAVES) }
+                MenuPopup(
+                    expanded = openMenu == ToolbarMenu.SAVES,
+                    onDismissRequest = { dismissed(ToolbarMenu.SAVES); savesMenuOnStartPage = false },
                     modifier = Modifier
+                        .onKeyEvent { stepMenu(it, ToolbarMenu.SAVES) }
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
@@ -198,20 +311,20 @@ fun EmulatorToolbar(
                                 label = mode.label,
                                 value = if (mode == emuState.session.onStart) "ACTIVE" else ""
                             ) {
-                                showSavesMenu = false
+                                closeMenus()
                                 savesMenuOnStartPage = false
                                 actions.saves.onSetSessionOnStart(mode)
                             }
                         }
-                        return@DropdownMenu
+                        return@MenuPopup
                     }
-                    CommandMenuItem("★ SAVE") { showSavesMenu = false; actions.saves.onSave() }
-                    CommandMenuItem("▶ LOAD") { showSavesMenu = false; actions.saves.onLoad() }
+                    CommandMenuItem("★ SAVE") { closeMenus(); actions.saves.onSave() }
+                    CommandMenuItem("▶ LOAD") { closeMenus(); actions.saves.onLoad() }
                     CommandMenuItem(
                         "▣ SET AS PICTURE",
                         enabled = emuState.machine.emuRunning && (emuState.runningGame != null ||
                             emuState.drives.anyDiskIn(emuState.machine.model))
-                    ) { showSavesMenu = false; actions.saves.onSetPicture() }
+                    ) { closeMenus(); actions.saves.onSetPicture() }
                     CommandMenuItem(
                         label = "AUTOSAVE SESSION",
                         value = emuState.session.onStart.shortLabel,
@@ -221,40 +334,31 @@ fun EmulatorToolbar(
             }
 
             // LIBRARY button
-            ToolbarCommandButton(
-                label = "LIBRARY",
-                contentDescription = "Game library"
-            ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                showSavesMenu = false
-                showHelpMenu = false
-                actions.onDiskLibrary()
+            Box(Modifier.barButton(BarButton.LIBRARY)) {
+                ToolbarCommandButton(
+                    label = "LIBRARY",
+                    contentDescription = "Game library"
+                ) {
+                    closeMenus()
+                    actions.onDiskLibrary()
+                }
             }
 
             // INPUT menu
-            Box {
+            Box(Modifier.barButton(BarButton.INPUT)) {
                 ToolbarCommandButton(
                     label = "INPUT",
                     contentDescription = "Input",
-                    active = showInputMenu
-                ) {
-                    showSystemMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    inputMenuPage = InputMenuPage.ROOT
-                    showInputMenu = true
-                    actions.onMenuOpen()
-                }
-                DropdownMenu(
-                    expanded = showInputMenu,
+                    active = openMenu == ToolbarMenu.INPUT
+                ) { open(ToolbarMenu.INPUT) }
+                MenuPopup(
+                    expanded = openMenu == ToolbarMenu.INPUT,
                     onDismissRequest = {
-                        showInputMenu = false
+                        dismissed(ToolbarMenu.INPUT)
                         inputMenuPage = InputMenuPage.ROOT
                     },
                     modifier = Modifier
+                        .onKeyEvent { stepMenu(it, ToolbarMenu.INPUT) }
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
@@ -269,40 +373,33 @@ fun EmulatorToolbar(
                         inputMode = inputMode,
                         customProfileLoaded = customProfileLoaded,
                         customProfile = customProfile,
-                        onSplit = { showInputMenu = false; actions.input.onSplit() },
-                        onFull = { showInputMenu = false; actions.input.onFull() },
-                        onController = { showInputMenu = false; actions.input.onController() },
-                        onTouchscreen = { showInputMenu = false; actions.input.onTouchscreen() },
-                        onWords = { showInputMenu = false; actions.input.onWords() },
-                        onProfiles = { showInputMenu = false; actions.input.onProfiles() },
+                        onSplit = { closeMenus(); actions.input.onSplit() },
+                        onFull = { closeMenus(); actions.input.onFull() },
+                        onController = { closeMenus(); actions.input.onController() },
+                        onTouchscreen = { closeMenus(); actions.input.onTouchscreen() },
+                        onWords = { closeMenus(); actions.input.onWords() },
+                        onProfiles = { closeMenus(); actions.input.onProfiles() },
                         canPaste = emuState.machine.emuRunning,
-                        onPaste = { showInputMenu = false; actions.input.onPaste() }
+                        onPaste = { closeMenus(); actions.input.onPaste() }
                     )
                 }
             }
 
             // VIEW menu
-            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON)) {
+            Box(Modifier.hintTarget(HintTarget.VIEW_BUTTON).barButton(BarButton.VIEW)) {
                 ToolbarCommandButton(
                     label = "VIEW",
                     contentDescription = "View",
-                    active = showViewMenu || (gameViewportUnlocked && !keysOverPicture)
-                ) {
-                    viewMenuPage = ViewMenuPage.ROOT
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
-                    showViewMenu = true
-                    actions.onMenuOpen()
-                }
-                DropdownMenu(
-                    expanded = showViewMenu,
+                    active = openMenu == ToolbarMenu.VIEW || (gameViewportUnlocked && !keysOverPicture)
+                ) { open(ToolbarMenu.VIEW) }
+                MenuPopup(
+                    expanded = openMenu == ToolbarMenu.VIEW,
                     onDismissRequest = {
-                        showViewMenu = false
+                        dismissed(ToolbarMenu.VIEW)
                         viewMenuPage = ViewMenuPage.ROOT
                     },
                     modifier = Modifier
+                        .onKeyEvent { stepMenu(it, ToolbarMenu.VIEW) }
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
@@ -316,10 +413,12 @@ fun EmulatorToolbar(
                         shaderSettingPercents = emuState.shader.settingPercents,
                         gameViewportUnlocked = gameViewportUnlocked,
                         viewportAdjustable = !keysOverPicture,
+                        magnifierOn = emuState.magnifier.on,
+                        onToggleMagnifier = actions.view.onToggleMagnifier,
                         onPageChange = { viewMenuPage = it },
-                        onViewportToggle = { showViewMenu = false; actions.view.onViewportToggle() },
-                        onViewportMax = { showViewMenu = false; actions.view.onViewportMax() },
-                        onSelectVideoMode = { showViewMenu = false; viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
+                        onViewportToggle = { closeMenus(); actions.view.onViewportToggle() },
+                        onViewportMax = { closeMenus(); actions.view.onViewportMax() },
+                        onSelectVideoMode = { closeMenus(); viewMenuPage = ViewMenuPage.ROOT; actions.view.onSelectVideoMode(it) },
                         onSetShowBorder = actions.view.onSetShowBorder,
                         onSelectVideoShader = actions.view.onSelectVideoShader,
                         onShaderSettingChange = actions.view.onShaderSettingChange,
@@ -329,28 +428,22 @@ fun EmulatorToolbar(
             }
 
             // HELP menu: ABOUT, the online help, hints
-            Box {
+            Box(Modifier.barButton(BarButton.HELP)) {
                 ToolbarCommandButton(
                     label = "HELP",
                     contentDescription = "Help",
-                    active = showHelpMenu
-                ) {
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = true
-                    actions.onMenuOpen()
-                }
-                DropdownMenu(
-                    expanded = showHelpMenu,
-                    onDismissRequest = { showHelpMenu = false },
+                    active = openMenu == ToolbarMenu.HELP
+                ) { open(ToolbarMenu.HELP) }
+                MenuPopup(
+                    expanded = openMenu == ToolbarMenu.HELP,
+                    onDismissRequest = { dismissed(ToolbarMenu.HELP) },
                     modifier = Modifier
+                        .onKeyEvent { stepMenu(it, ToolbarMenu.HELP) }
                         .background(PocketTheme.colors.Panel)
                         .border(1.dp, PocketTheme.colors.Divider)
                 ) {
                     // ABOUT has the link to the online help page.
-                    CommandMenuItem("ABOUT") { showHelpMenu = false; actions.help.onAbout() }
+                    CommandMenuItem("ABOUT") { closeMenus(); actions.help.onAbout() }
                     CommandMenuSeparator()
                     // Stays open, so the ON/OFF change is seen.
                     CommandMenuItem(
@@ -358,7 +451,7 @@ fun EmulatorToolbar(
                         value = if (hintsEnabled) "ON" else "OFF"
                     ) { actions.help.onSetHintsEnabled(!hintsEnabled) }
                     CommandMenuItem("RESET HINTS", enabled = hintsEnabled) {
-                        showHelpMenu = false
+                        closeMenus()
                         actions.help.onResetHints()
                     }
                 }
@@ -383,7 +476,7 @@ fun EmulatorToolbar(
         // goes back. In a FULL chosen in INPUT (or at launch) it hides and
         // shows the keys. Lit while the keys are showing.
         val inFull = inputMode == InputMode.FULL_KEYBOARD
-        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON)) {
+        Box(Modifier.hintTarget(HintTarget.KEYBOARD_BUTTON).barButton(BarButton.KEYBOARD)) {
             ToolbarKeyboardButton(
                 contentDescription = when {
                     !inFull -> "Open the full keyboard"
@@ -393,11 +486,7 @@ fun EmulatorToolbar(
                 },
                 active = inFull && !fullKeyboardHidden
             ) {
-                showSystemMenu = false
-                showInputMenu = false
-                showViewMenu = false
-                showSavesMenu = false
-                showHelpMenu = false
+                closeMenus()
                 actions.input.onToggleFull()
             }
         }
@@ -413,15 +502,11 @@ fun EmulatorToolbar(
                 activity = emuState.drives.diskActivity,
                 lights = driveLights,
                 onDriveTap = { drive: SlotId ->
-                    showSystemMenu = false
-                    showInputMenu = false
-                    showViewMenu = false
-                    showSavesMenu = false
-                    showHelpMenu = false
+                    closeMenus()
                     actions.drives.onDriveTap(drive)
                 }
             )
-            DropdownMenu(
+            MenuPopup(
                 expanded = quickSwap != null,
                 onDismissRequest = actions.drives.onQuickSwapDismiss,
                 modifier = Modifier
@@ -808,6 +893,8 @@ private fun ViewMenuContent(
     gameViewportUnlocked: Boolean,
     /** False in Full mode, which always shows the largest picture. */
     viewportAdjustable: Boolean,
+    magnifierOn: Boolean,
+    onToggleMagnifier: () -> Unit,
     onPageChange: (ViewMenuPage) -> Unit,
     onViewportToggle: () -> Unit,
     onViewportMax: () -> Unit,
@@ -829,6 +916,8 @@ private fun ViewMenuContent(
                 enabled = viewportAdjustable
             ) { onViewportToggle() }
             CommandMenuItem("MAX VIEWPORT", enabled = viewportAdjustable) { onViewportMax() }
+            // A toggle: the menu stays open, so the lens is seen coming and going behind it.
+            CommandMenuItem(label = "MAGNIFIER", value = if (magnifierOn) "ON" else "OFF") { onToggleMagnifier() }
             videoMode?.let { mode ->
                 CommandMenuItem(
                     label = "VIDEO",

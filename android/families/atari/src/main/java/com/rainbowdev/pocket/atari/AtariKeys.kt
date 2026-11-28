@@ -6,10 +6,11 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.LEFT_DIGITS
 import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
-import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.arrowKeys
 import com.rainbowdev.pocket.core.characters
+import com.rainbowdev.pocket.core.rareCharactersAboveArrows
 
 /**
  * The Atari's keys as the screen shows them: the XL's rows, then SPACE
@@ -33,9 +34,12 @@ internal object AtariKeys : KeyboardKeys() {
     /**
      * - LETTERS: as [LetterLayout] lays them, with CTRL ESC ⇧ CAPS in its spare cells.
      * - DIGITS: as WORDS, those the Atari has.
-     * - KEYS, left: the console keys, then RESET's row (HELP, BREAK), TAB,
-     *   INVERSE and BACK S, then `<` and `>` above SHIFT and CTRL, so CLEAR and
-     *   INSERT are a reach away. Right: the rarer characters the Atari has.
+     * - KEYS, the same in WORDS: the console keys, then RESET's row (HELP,
+     *   BREAK), TAB, INVERSE and BACK S, then `<` `>` ESC above SHIFT CAPS CTRL,
+     *   so CLEAR and INSERT are a reach away (ESC and CAPS as on ABC, for WORDS,
+     *   whose ABC has punctuation there). Right: the rarer characters the Atari
+     *   has, then its arrows ([AtariKeyboard.ARROWS], CTRL with `- = + *`) as
+     *   the other machines' cursor keys ([arrowKeys]).
      */
     override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
@@ -45,18 +49,25 @@ internal object AtariKeys : KeyboardKeys() {
                 "START", "SELECT", "OPTION",
                 "RESET", "HELP", "BREAK",
                 "TAB", "INVERSE", "DEL",
-                "<", ">", NONE,
-                "LSHIFT", NONE, "CTRL"
-            ) else List(3) { NONE } + characters(RARE_CHARACTERS)
+                "<", ">", "ESC",
+                "LSHIFT", "CAPS", "CTRL"
+            ) else rareCharactersAboveArrows { AtariKeyboard.strokeFor(it) != null } + arrowKeys(cursor = AtariKeyboard.ARROWS)
         }
         return keys.map { if (it == NONE || AtariKeyboard.strokeFor(it) != null) it else NONE }
     }
+
+    /** It has no ←: BACK S goes back over a character instead. */
+    override val splitBackKey: String = "DEL"
 
     override fun name(action: String): String = when (action) {
         "SPC" -> "SPACE"
         "RET" -> "RETURN"
         "DEL" -> "BACK S"
         "INVERSE" -> "INVERSE (the Atari key)"
+        AtariKeyboard.ARROWS.up -> "↑"
+        AtariKeyboard.ARROWS.down -> "↓"
+        AtariKeyboard.ARROWS.left -> "←"
+        AtariKeyboard.ARROWS.right -> "→"
         else -> KeyActionRegistry.displayLabel(action)
     }
 

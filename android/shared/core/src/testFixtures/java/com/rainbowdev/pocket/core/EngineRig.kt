@@ -22,6 +22,11 @@ open class EngineRig(machineUi: MachineUi = orbMachineUi()) : AutoCloseable {
     /** Starts the machine on [model], as a boot would. */
     suspend fun start(model: MachineModel = machineUi.current.model) = machine.start(engineStart(model))
 
+    /** Waits until everything queued on the control thread so far has run. */
+    fun awaitControlThread() {
+        executor.submit {}.get()
+    }
+
     override fun close() {
         executor.shutdown()
     }

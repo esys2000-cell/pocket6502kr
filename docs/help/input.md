@@ -67,13 +67,14 @@ What each layer has:
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then two of the machine's keys, such as CTRL</td><td>N to Z, then two more of the machine's keys, such as <strong>⇧</strong> (SHIFT). On the C64, SHIFT is <strong>SHF</strong></td></tr>
 <tr><td>123</td><td>1 to 9 and 0, laid out like a phone's number pad, with <span class="kbd">. , $ " :</span></td><td><span class="kbd">+ - * / ^ =</span>, then <span class="kbd">( ) ; &lt; &gt; # ? ' !</span></td></tr>
-<tr><td>KEYS</td><td>The machine's other keys. The arrow keys are near your thumb</td><td>The machine's rarer symbols</td></tr>
+<tr><td>KEYS</td><td>The machine's other keys. The arrow keys are near your thumb, laid out as on a keyboard: ↑ above ← ↓ →</td><td>The machine's rarer symbols</td></tr>
 </table>
 
 Good to know:
 
 - The bottom row is the same on every layer. **←** and **SPACE** are on the
-    left. The layer key and **RETURN** are on the right.
+    left (on the Atari, **BACK S** and SPACE). The layer key and **RETURN**
+    are on the right.
 - A key lights up while you touch it.
 - If the model doesn't have a key, its button is blank.
 - Your machine's page shows what's on its ABC and KEYS layers.
@@ -174,9 +175,13 @@ Each letter has its own key. A to M are on the left, with
 The bottom row has **←** and **SPACE** on the left, and the layer key and
 **RETURN** on the right. The layer key works as in [Split](#split):
 
-- **123** - digits and symbols
-- **KEYS** - the rarer symbols, and **CAPS** if the machine has it
+- **123** - digits and symbols, the same as in Split
+- **KEYS** - the same keys as in Split, in the same places: the rarer
+    symbols, and the machine's keys, such as the arrows, ESC and CAPS
 - **ABC** - the letters again
+
+A symbol goes into your command. A machine key, such as an arrow or ESC, goes
+to the machine as soon as you tap it.
 
 #### The bar
 
@@ -423,6 +428,42 @@ Some profiles don't have controller buttons of their own, such as the
 built-in game profiles. They use the Gamepad profile's buttons. To set the
 buttons yourself, edit a profile and switch the editor to **CONTROLLER**. See
 [Setting a controller's buttons](profiles.md#controller-buttons).
+
+### Using the app with a controller {#controller-menus}
+
+A controller can do everything outside the game too: the menus, the library,
+SAVE STATES and every other screen.
+
+While a game runs, the controller plays the game. To use the menus:
+
+1. Press **START** and **SELECT** together. A frame shows on a button in the
+   bottom bar. The first time, it's <span class="kbd">SYS</span>.
+2. Move the frame with the D-pad.
+3. Press **A** to open what's framed.
+4. Press **B** to go back. On the bar, **B** gives the controller back to the
+   game. So does **START** and **SELECT** again, from the bar or an open menu.
+
+When no game is running, or a screen such as the library is open, the
+controller moves through the app straight away.
+
+<table class="gesture-table">
+<tr><th>Button</th><th>What it does</th></tr>
+<tr><td>D-pad up and down</td><td>Moves up and down a list. It stops at the top and the bottom</td></tr>
+<tr><td>D-pad left and right</td><td>Moves along a row of buttons. At the end of the row, it moves to the pane beside, such as the library's drives and its games</td></tr>
+<tr><td>A</td><td>Presses the framed button</td></tr>
+<tr><td>B</td><td>Goes back one step. It closes a menu or a screen, or goes up a folder. It never leaves the app</td></tr>
+<tr><td>START + SELECT</td><td>During a game: the bottom bar. On the bar or in a menu: back to the game</td></tr>
+</table>
+
+A few more things:
+
+- **In an open menu**, left and right go to the next button on the bar and
+  open its menu.
+- **Each pane remembers** where you were. Going back to it puts you there
+  again.
+- **A text box** works like a button. Press **A** to type in it, and the
+  phone's keyboard comes up. Press Done, **B**, up or down to stop typing.
+- **Touch** keeps working at the same time.
 
 ## Physical Keyboard &amp; Mouse {#physical-keyboard}
 

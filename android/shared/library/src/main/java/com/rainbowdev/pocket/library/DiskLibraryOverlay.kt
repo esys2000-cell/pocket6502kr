@@ -1,18 +1,30 @@
 package com.rainbowdev.pocket.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.OnChange
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.screenEntry
+import androidx.compose.runtime.mutableIntStateOf
+import com.rainbowdev.pocket.design.components.rememberFocusPanes
+import com.rainbowdev.pocket.design.components.switchesPanes
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -59,14 +71,24 @@ fun DiskLibrary(
     val onlineLibraries = LocalOnlineLibraries.current
     // Beside the pane while online: ONLINE LIBRARIES (null), or the library whose browser is open.
     var openLibrary by remember { mutableStateOf<OnlineLibrary?>(null) }
+    // The library whose browser was left last, back to ONLINE LIBRARIES: a controller lands on its row.
+    var cameBackFrom by remember { mutableStateOf<OnlineLibrary?>(null) }
     var showOnline by remember { mutableStateOf(false) }
     var showGrid by rememberSaveable { mutableStateOf(true) }
-    val panelScrollState = rememberScrollState()
+    // How far the app has slid the row of panes left to show the online pane, in pixels. An offset the
+    // app animates, not a scroller: when a controller's d-pad moves the focus, Compose scrolls every
+    // scroller round it to show the focused item, which slid the online pane away on its own.
+    val panelSlide = remember { Animatable(0f) }
+    // A controller's panes: ▲ ▼ within one, ◀ ▶ to the one beside, back where it was last (FocusPanes).
+    val panes = rememberFocusPanes(listOf(LibraryPane.FILES, LibraryPane.DRIVES, LibraryPane.ONLINE))
+    val inputMode = LocalInputModeManager.current.inputMode
+    val landings = LocalFocusLandings.current
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.Background)
+            .clipToBounds()
             .blockTouchesBehind()
     ) {
         val containerWidth = constraints.maxWidth
@@ -79,16 +101,26 @@ fun DiskLibrary(
         val drivePanelWidth = if (grid != null) minOf(halfWidth, maxOf(260.dp, maxWidth * 0.29f)) else halfWidth
         val listWidth = if (grid != null) maxWidth - drivePanelWidth else halfWidth
 
+        // ☰ LIST and ▦ GRID swap the pane: the button pressed went with the old one, so the new one takes the
+        // focus. Only for a swap: as the library opens, the screen gives the focus (HoldsFocus), no one else.
+        OnChange(showGrid) { _, _ ->
+            if (inputMode == InputMode.Keyboard) landings?.land { panes.enter(LibraryPane.FILES) }
+        }
+        // The online pane slid away (once its slide is over) and took its focus with it: a controller goes
+        // back to the drive panel, where it was last (ONLINE LIBRARIES, which opened it).
+        OnChange(showOnline) { _, shown ->
+            if (!shown && inputMode == InputMode.Keyboard) landings?.land { panes.enter(LibraryPane.DRIVES) }
+        }
         LaunchedEffect(downloadMode, halfWidthPx) {
             if (downloadMode) {
                 withFrameNanos { }
-                panelScrollState.animateScrollTo(
-                    value = halfWidthPx,
+                panelSlide.animateTo(
+                    targetValue = halfWidthPx.toFloat(),
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
             } else {
-                panelScrollState.animateScrollTo(
-                    value = 0,
+                panelSlide.animateTo(
+                    targetValue = 0f,
                     animationSpec = spring(dampingRatio = 0.9f, stiffness = 300f)
                 )
                 showOnline = false
@@ -97,68 +129,102 @@ fun DiskLibrary(
 
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .horizontalScroll(panelScrollState, enabled = false)
+                .fillMaxHeight()
+                // The panes side by side, wider than the screen, slid left by the app alone.
+                .wrapContentWidth(Alignment.Start, unbounded = true)
+                .offset { IntOffset(-panelSlide.value.roundToInt(), 0) }
+                // A controller's ◀ ▶ that nothing in a pane took: the pane beside. The drives are off the
+                // screen while the online pane is up.
+                .switchesPanes(panes) {
+                    if (downloadMode) listOf(LibraryPane.FILES, LibraryPane.ONLINE) else listOf(LibraryPane.DRIVES, LibraryPane.FILES)
+                }
         ) {
-            DrivePanel(
-                drives = drives,
-                gridMode = grid != null,
-                familyRows = familyRows,
-                choosingFor = choosingFor,
-                onCancelChoosing = onCancelChoosing,
-                hasDiskFolder = hasDiskFolder,
-                onSetFolder = onSetFolder,
-                hasOnlineLibraries = onlineLibraries.isNotEmpty(),
-                onOpenOnline = {
-                    openLibrary = null
-                    showOnline = true
-                    downloadMode = true
-                },
-                modifier = Modifier
-                    .width(drivePanelWidth)
-                    .fillMaxHeight()
-                    .background(colors.Panel)
-            )
-
-            if (grid != null) {
-                grid(
-                    Modifier
-                        .width(listWidth)
-                        .fillMaxHeight()
-                        .background(colors.Background)
-                ) { showGrid = false }
-            } else {
-                DiskFileListPane(
-                    list = list,
+            panes.Pane(LibraryPane.DRIVES) {
+                DrivePanel(
+                    drives = drives,
+                    gridMode = grid != null,
+                    familyRows = familyRows,
+                    choosingFor = choosingFor,
+                    onCancelChoosing = onCancelChoosing,
                     hasDiskFolder = hasDiskFolder,
-                    drives = drives.drives,
-                    downloading = downloadMode,
-                    onShowGrid = gameGrid?.let { { showGrid = true } },
-                    onDismiss = onDismiss,
-                    modifier = Modifier
-                        .width(halfWidth)
+                    onSetFolder = onSetFolder,
+                    hasOnlineLibraries = onlineLibraries.isNotEmpty(),
+                    onOpenOnline = {
+                        openLibrary = null
+                        cameBackFrom = null
+                        showOnline = true
+                        downloadMode = true
+                    },
+                    modifier = panes.modifier(LibraryPane.DRIVES)
+                        .width(drivePanelWidth)
                         .fillMaxHeight()
-                        .background(colors.Background)
+                        .background(colors.Panel)
                 )
             }
 
+            panes.Pane(LibraryPane.FILES) {
+                if (grid != null) {
+                    grid(
+                        // A controller enters the library here, at its cards (HoldsFocus).
+                        Modifier.screenEntry()
+                            .then(panes.modifier(LibraryPane.FILES))
+                            .width(listWidth)
+                            .fillMaxHeight()
+                            .background(colors.Background)
+                    ) {
+                        showGrid = false
+                    }
+                } else {
+                    DiskFileListPane(
+                        list = list,
+                        hasDiskFolder = hasDiskFolder,
+                        drives = drives.drives,
+                        downloading = downloadMode,
+                        onShowGrid = gameGrid?.let { { showGrid = true } },
+                        onDismiss = onDismiss,
+                        // A controller enters the library here, at its list (HoldsFocus).
+                        modifier = Modifier.screenEntry()
+                            .then(panes.modifier(LibraryPane.FILES))
+                            .width(halfWidth)
+                            .fillMaxHeight()
+                            .background(colors.Background)
+                    )
+                }
+            }
+
+            // The online pane: a controller's d-pad goes to its first item as it shows (the list, a library's browser).
+            // The online pane: each of its screens says where a controller lands as it shows (the list, a
+            // library's browser).
             val onlineModifier = Modifier.width(halfWidth).fillMaxHeight()
+                .then(panes.modifier(LibraryPane.ONLINE))
             val library = openLibrary
+            fun leaveLibrary() {
+                cameBackFrom = openLibrary
+                openLibrary = null
+            }
+            // Back (a controller's B too): a library's browser goes up to the list, the list closes the online pane.
+            BackHandler(enabled = showOnline && library != null) { leaveLibrary() }
+            BackHandler(enabled = showOnline && library == null) { downloadMode = false }
             if (library == null) {
                 if (showOnline) {
-                    OnlineLibraryList(onlineLibraries, onOpen = { openLibrary = it }, onClose = { downloadMode = false }, modifier = onlineModifier)
+                    panes.Pane(LibraryPane.ONLINE) {
+                        OnlineLibraryList(onlineLibraries, focusOn = cameBackFrom, onOpen = { openLibrary = it },
+                            onClose = { downloadMode = false }, modifier = onlineModifier)
+                    }
                 }
             } else {
                 // Keyed by library: each opens at its top, its own place and FIND, never another's.
                 key(library) {
-                    library.BrowserPanel(
-                        visible = showOnline,
-                        downloadFolder = downloadFolder,
-                        onSaved = onSaved,
-                        onUp = { openLibrary = null },
-                        onClose = { downloadMode = false },
-                        modifier = onlineModifier
-                    )
+                    panes.Pane(LibraryPane.ONLINE) {
+                        library.BrowserPanel(
+                            visible = showOnline,
+                            downloadFolder = downloadFolder,
+                            onSaved = onSaved,
+                            onUp = ::leaveLibrary,
+                            onClose = { downloadMode = false },
+                            modifier = onlineModifier
+                        )
+                    }
                 }
             }
         }
@@ -341,3 +407,6 @@ fun FastScrollThumb(
         }
     }
 }
+
+/** The library's panes side by side, for a controller's ◀ ▶: the drives, the files (cards or list), the online pane. */
+private enum class LibraryPane { DRIVES, FILES, ONLINE }

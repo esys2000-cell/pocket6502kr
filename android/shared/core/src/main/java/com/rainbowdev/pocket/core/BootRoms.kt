@@ -7,10 +7,13 @@ package com.rainbowdev.pocket.core
  */
 interface BootRoms {
     /**
-     * Re-imports the ROMs from the user's ROM folder and shows the outcome;
-     * whether booting [model] with media in [withMedia] can go ahead.
+     * Before a start: whether [model] with media in [withMedia] can go
+     * ahead. The ROMs copied earlier are used when they're enough ([choice]:
+     * the alternative this start needs; null: any). Only when one is missing
+     * is the user's ROM folder read again, in case it's there now; RESCAN
+     * reads it whenever the player asks.
      */
-    suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck
+    suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?): RomCheck
 
     /**
      * The ROMs [model] needs with media in [withMedia] are there: of its
@@ -31,5 +34,5 @@ interface BootRoms {
     fun directoryFor(model: MachineModel): String?
 }
 
-/** What a boot may do about ROMs ([BootRoms.beforeBoot]): go ahead or not, and a warning to show after the boot's own messages. */
-data class RomCheck(val canBoot: Boolean, val warning: String? = null)
+/** What a boot may do about ROMs ([BootRoms.beforeBoot]): go ahead, or not (ROM setup then says why). */
+data class RomCheck(val canBoot: Boolean)

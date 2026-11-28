@@ -166,6 +166,9 @@ What happens when you come back:
     a **▶ CONTINUE** panel at the bottom. This is with the
     [AUTOSAVE SESSION setting](#autosave-session) at **OFFER ON START**, as it
     starts.
+- **Android closed only the machine** - this can happen on the C64, the
+    Atari and the Amiga, which each run in a process of their own. A message
+    says the machine stopped, and the **▶ CONTINUE** panel shows.
 
 [SYS → POWER OFF](system.md#power-off) also keeps the game as your AUTOSAVE
 SESSION, the same way.

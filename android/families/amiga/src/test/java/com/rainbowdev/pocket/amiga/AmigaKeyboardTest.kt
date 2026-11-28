@@ -47,6 +47,14 @@ class AmigaKeyboardTest {
     }
 
     @Test
+    fun theCursorKeysAreAnUpsideDownTAtTheFootOfTheRightStrip() {
+        val right = AmigaKeys.split(StripLayer.KEYS, left = false, LetterLayout.ALPHABET)
+        assertEquals("as on the Amiga's keyboard, with ESC and CAPS beside ↑ for WORDS",
+            listOf("ESC", "↑", "CAPS", "←", "↓", "→"), right.takeLast(6))
+        assertEquals("9 rarer characters above them", 9, right.take(9).count { it != NONE })
+    }
+
+    @Test
     fun aPasteTypesWhatTheKeysCanAndNothingElse() {
         val typed = AmigaPaste.read("dir df0:", 0, switchOn = false) as PasteRead.Keys
         assertEquals(listOf('d'.code.toByte()), typed.codes)

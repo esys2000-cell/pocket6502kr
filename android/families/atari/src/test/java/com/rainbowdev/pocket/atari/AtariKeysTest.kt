@@ -1,6 +1,9 @@
 package com.rainbowdev.pocket.atari
 
+import com.rainbowdev.pocket.controls.ControllerMap
+import com.rainbowdev.pocket.controls.PadDirectionalMap
 import com.rainbowdev.pocket.core.LetterLayout
+import com.rainbowdev.pocket.core.arrowKeys
 import com.rainbowdev.pocket.core.Modifiers
 import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.StripLayer
@@ -36,6 +39,42 @@ class AtariKeysTest {
     fun itHasNoCursorKeysAndItsCapsIsTheAtarisOwnKey() {
         listOf("←", "→", "↑", "↓").forEach { assertFalse("$it isn't an Atari key", keyboard.has(it)) }
         assertEquals(KeyStroke(Retrok.CAPSLOCK), keyboard.strokeFor("CAPS"))
+    }
+
+    @Test
+    fun itsArrowsAreCtrlWithTheKeysTheyArePrintedOn() {
+        val arrows = AtariKeyboard.ARROWS
+        assertEquals(KeyStroke(Retrok.MINUS, Retrok.LCTRL), keyboard.strokeFor(arrows.up))
+        assertEquals(KeyStroke(Retrok.EQUALS, Retrok.LCTRL), keyboard.strokeFor(arrows.down))
+        assertEquals(KeyStroke(Retrok.PLUS, Retrok.LCTRL), keyboard.strokeFor(arrows.left))
+        assertEquals(KeyStroke(Retrok.ASTERISK, Retrok.LCTRL), keyboard.strokeFor(arrows.right))
+        assertEquals("each is named for its arrow", listOf("↑", "←", "↓", "→"), arrows.all.map(AtariKeys::splitLabel))
+    }
+
+    @Test
+    fun theArrowsAreAnUpsideDownTUnderTheRareCharacters() {
+        val right = AtariKeys.split(StripLayer.KEYS, left = false, LetterLayout.ALPHABET)
+        assertEquals("the bottom two rows, as on every machine's strip", arrowKeys(cursor = AtariKeyboard.ARROWS), right.takeLast(6))
+        assertEquals("every rarer character the Atari has, above them",
+            listOf("&", "@", "%", "_", "[", "]", "\\", "|", NONE), right.take(9))
+    }
+
+    @Test
+    fun splitsBackKeyIsBackSpaceNotAnArrowItLacks() {
+        assertTrue("SPLIT's bottom-left key does something", keyboard.has(AtariKeys.splitBackKey))
+        assertEquals("BACK S", AtariKeys.splitLabel(AtariKeys.splitBackKey))
+    }
+
+    @Test
+    fun aGameControllersDpadStaysTheJoystick() {
+        assertEquals("the strips' arrows aren't cursor keys a D-pad would press instead",
+            PadDirectionalMap.JOYSTICK, ControllerMap.default(keyboard).dpad)
+    }
+
+    @Test
+    fun theKeysLayerHasEscAndCapsForWords() {
+        val left = AtariKeys.split(StripLayer.KEYS, left = true, LetterLayout.ALPHABET)
+        assertTrue("WORDS's ABC has punctuation where SPLIT has them: $left", left.containsAll(listOf("ESC", "CAPS")))
     }
 
     @Test

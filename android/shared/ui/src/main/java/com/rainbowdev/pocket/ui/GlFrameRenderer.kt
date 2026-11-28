@@ -29,7 +29,9 @@ internal class GlFrameRenderer private constructor(
     private val surface: EGLSurface,
     private val passThrough: ShaderProgram,
     /** Compiled effects by shader id; one that failed to compile is absent. */
-    private val effects: Map<String, ShaderProgram>
+    private val effects: Map<String, ShaderProgram>,
+    /** VIEW → MAGNIFIER's lens; null if it failed to compile (no lens is drawn). */
+    private val lensProgram: LensProgram?
 ) {
     private var texture = 0
     private var textureWidth = 0
@@ -51,7 +53,8 @@ internal class GlFrameRenderer private constructor(
     /**
      * Clears to black, draws [bitmap] into [left, top, width, height]
      * (pixels from the top left of a [surfaceWidth] × [surfaceHeight]
-     * buffer, as [surfaceSize] reported) with [shaderId]'s shader, and shows it.
+     * buffer, as [surfaceSize] reported) with [shaderId]'s shader, and
+     * [lens] over it if there's one (VIEW → MAGNIFIER), and shows it.
      * Unknown or failed shaders draw like OFF. [uploadNew] is false when
      * the texture already holds this bitmap's pixels. Returns false if the
      * surface can no longer be used.
@@ -59,7 +62,8 @@ internal class GlFrameRenderer private constructor(
     fun draw(
         bitmap: Bitmap?, uploadNew: Boolean, shaderId: String, values: FloatArray,
         surfaceWidth: Int, surfaceHeight: Int,
-        left: Int, top: Int, width: Int, height: Int
+        left: Int, top: Int, width: Int, height: Int,
+        lens: LensLook?
     ): Boolean {
         GLES20.glViewport(0, 0, surfaceWidth, surfaceHeight)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
@@ -71,6 +75,10 @@ internal class GlFrameRenderer private constructor(
             val effect = effects[shaderId]
             if (effect != null) effect.draw(texture, quad, values, textureWidth, textureHeight, width, height)
             else passThrough.draw(texture, quad, NO_VALUES, textureWidth, textureHeight, width, height)
+            if (lens != null) {
+                val picture = Placement(left.toFloat(), top.toFloat(), width.toFloat(), height.toFloat())
+                lensProgram?.draw(texture, lens.on(picture), lens, textureWidth, textureHeight, surfaceHeight)
+            }
         }
         return EGL14.eglSwapBuffers(display, surface)
     }
@@ -94,6 +102,7 @@ internal class GlFrameRenderer private constructor(
         if (texture != 0) GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
         texture = 0
         passThrough.release()
+        lensProgram?.release()
         effects.values.forEach { it.release() }
         EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
         EGL14.eglDestroySurface(display, surface)
@@ -168,7 +177,8 @@ internal class GlFrameRenderer private constructor(
                         ?: run { Log.w(TAG, "shader '${spec.id}' unavailable; drawing it as OFF"); null }
                 }
                 .toMap()
-            return GlFrameRenderer(display, eglContext, eglSurface, program, effects)
+            val lens = LensProgram.create(context) ?: run { Log.w(TAG, "the magnifier's lens is unavailable"); null }
+            return GlFrameRenderer(display, eglContext, eglSurface, program, effects, lens)
         }
 
         private fun chooseConfig(display: EGLDisplay): EGLConfig? {

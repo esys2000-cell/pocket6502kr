@@ -633,9 +633,10 @@ int kegs_machine_read_text_screen(int *out, int cap) {
     int page2 = (stat & ALL_STAT_PAGE2) && !(stat & ALL_STAT_ST80);
     int flags = 0;
     if (!(stat & ALL_STAT_SUPER_HIRES)) {
-        if (stat & ALL_STAT_TEXT) flags |= KEGS_TEXT_MODE;
-        if (stat & ALL_STAT_MIX_T_GR) flags |= KEGS_TEXT_MIXED;
-        if (flags && page2) flags |= KEGS_TEXT_PAGE2;
+        if (stat & ALL_STAT_TEXT) flags |= APPLE_TEXT_MODE;
+        if (stat & ALL_STAT_MIX_T_GR) flags |= APPLE_TEXT_MIXED;
+        if (flags && page2) flags |= APPLE_TEXT_PAGE2;
+        if (flags && (stat & ALL_STAT_ALTCHARSET)) flags |= APPLE_TEXT_ALTCHARSET | APPLE_TEXT_MOUSETEXT;
     }
     int columns = col80 ? 80 : 40;
     int n = 0;
@@ -646,7 +647,7 @@ int kegs_machine_read_text_screen(int *out, int cap) {
     const byte *main = g_slow_memory_ptr;
     const byte *aux = g_slow_memory_ptr + 0x10000;
     int base = page2 ? 0x800 : 0x400;
-    for (int row = 0; row < KEGS_TEXT_ROWS; row++) {
+    for (int row = 0; row < APPLE_TEXT_ROWS; row++) {
         int at = base + g_screen_index[row];
         for (int x = 0; x < 40; x++) {
             if (col80) out[n++] = aux[at + x];

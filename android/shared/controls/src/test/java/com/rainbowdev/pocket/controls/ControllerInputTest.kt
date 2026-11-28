@@ -25,6 +25,7 @@ class ControllerInputTest {
     private val codeA = 96
     private val codeB = 97
     private val codeStart = 108
+    private val codeSelect = 109
     private val codeL2 = 104
     private val codeUp = 19
     private val codeRight = 22
@@ -37,6 +38,7 @@ class ControllerInputTest {
     private val a = PadKey.Button(PadButton.A)
     private val b = PadKey.Button(PadButton.B)
     private val start = PadKey.Button(PadButton.START)
+    private val select = PadKey.Button(PadButton.SELECT)
     private val l2 = PadKey.Button(PadButton.L2)
     private val dpadUp = PadKey.Dpad(DpadDirection.UP)
     private val dpadRight = PadKey.Dpad(DpadDirection.RIGHT)
@@ -103,6 +105,51 @@ class ControllerInputTest {
         pad.setMap(null)
         assertTrue(down(codeB, b)) // taken: B must not become Back
         assertTrue(up(codeB))
+        assertTrue(engine.inputCalls.isEmpty())
+    }
+
+    // --- START + SELECT: the menus ---------------------------------------------
+
+    @Test
+    fun startAndSelectTogetherOpenTheMenusAndTheGameLetsGoOfBoth() {
+        pad.setMap(defaultMap)
+        down(codeStart, start)
+        assertEquals("START reaches the game first, as RETURN", OrbKeyCodes.RETURN, keyDowns().single().code)
+        assertTrue(down(codeSelect, select))
+        assertEquals("the menus are wanted", 1, pad.menuChords)
+        assertEquals("the game let go of RETURN", keyDowns().map { it.token }.toSet(), keyUps().map { it.token }.toSet())
+        val upsBefore = keyUps().size
+        assertTrue("START's release is taken", up(codeStart))
+        assertTrue("and SELECT's", up(codeSelect))
+        assertEquals("nothing more reaches the game", upsBefore, keyUps().size)
+    }
+
+    @Test
+    fun startOrSelectAloneIsTheGamesKey() {
+        pad.setMap(defaultMap)
+        down(codeStart, start)
+        up(codeStart)
+        down(codeSelect, select)
+        up(codeSelect)
+        assertEquals(0, pad.menuChords)
+    }
+
+    @Test
+    fun whileTheAppHasTheControllerStartAndSelectTogetherAreStillTheChord() {
+        assertTrue("taken: never Android's, which could press what's framed", down(codeStart, start, gameScreen = false))
+        assertEquals("one of the two alone is nothing", 0, pad.menuChords)
+        assertTrue(down(codeSelect, select, gameScreen = false))
+        assertEquals("both: the chord (the bar gives the game back)", 1, pad.menuChords)
+        assertTrue("their releases are taken too", up(codeStart))
+        assertTrue(up(codeSelect))
+    }
+
+    @Test
+    fun whileTheAppHasTheControllerALoneStartIsTakenAndDoesNothing() {
+        assertTrue(down(codeStart, start, gameScreen = false))
+        assertTrue(up(codeStart))
+        assertTrue(down(codeStart, start, gameScreen = false))
+        assertEquals("START let go in between: no chord", 0, pad.menuChords)
         assertTrue(engine.inputCalls.isEmpty())
     }
 

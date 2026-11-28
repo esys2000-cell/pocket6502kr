@@ -222,7 +222,7 @@ class RomCatalogTest {
         override val name: String,
         override val isFile: Boolean,
         private val inside: List<Entry>?,
-        override val size: Long = 0,
+        override val size: Long? = 0,
         private val hash: String? = null,
         private val bytes: ByteArray? = null
     ) : RomFolderEntry<Entry> {
@@ -231,12 +231,12 @@ class RomCatalogTest {
             private set
 
         override fun sha256(): String? = hash.also { reads++ }
-        override fun copyTo(target: File, maxBytes: Long): Boolean {
+        override fun copyTo(target: File, maxBytes: Long): RomCopy {
             reads++
-            val contents = bytes ?: return false
-            if (contents.size > maxBytes) return false
+            val contents = bytes ?: return RomCopy.UNREADABLE
+            if (contents.size > maxBytes) return RomCopy.TOO_BIG
             target.writeBytes(contents)
-            return true
+            return RomCopy.COPIED
         }
         override fun entries() = inside
     }
@@ -254,6 +254,8 @@ class RomCatalogTest {
         val KERNAL = RomImage(16_384, hash(2))
         /** The kernal stored twice over, as Kickstart 1.3 often is. */
         val KERNAL_TWICE = RomImage(32_768, hash(3))
+        /** A BASIC read whole, for a file whose size isn't known. */
+        val BASIC_BYTES = RomImage(8_192, "")
     }
 
     @get:Rule val temp = TemporaryFolder()
@@ -261,7 +263,7 @@ class RomCatalogTest {
 
     /** A tool found by what's inside: a file saying "TOOL <version>", 2 or later. */
     private val tool = RomSpec(
-        "tool.arc", RomMatch.Contents(setOf("arc"), largestSize = 64, recogniser = { file ->
+        "tool.arc", RomMatch.Contents(largestSize = 64, recogniser = { file ->
             val words = file.readText().split(' ')
             val version = words.getOrNull(1)?.toIntOrNull()
             when {
@@ -280,24 +282,53 @@ class RomCatalogTest {
     ))
 
     @Test
-    fun aFileFoundByItsContentsIsTheOneItsRecogniserTakes() {
-        val old = tool("tool 1.arc", "TOOL 1")
-        val other = tool("notes.arc", "SOMETHING ELSE")
-        val current = tool("tool 3.arc", "TOOL 3")
-        val search = catalog.findIn(listOf(old, other, current), scratch)
-        assertEquals("the one its recogniser takes, whatever it's called", current, search.found["tool.arc"])
+    fun softwareIsFoundByItsNameThenItsRecogniser() {
+        val current = tool("TOOL.ARC", "TOOL 3")
+        val search = catalog.findIn(listOf(current), scratch)
+        assertEquals("the name it comes under, any case", current, search.found["tool.arc"])
         assertTrue(search.complete)
+        assertEquals("nothing left behind in the scratch folder", emptyList<String>(), scratch.list()!!.toList())
+        assertEquals("too old a version isn't it", emptyMap<String, Entry>(), catalog.findIn(listOf(tool("tool.arc", "TOOL 1")), scratch).found)
+    }
+
+    @Test
+    fun noOtherFileIsOpenedForSoftware() {
+        val renamed = tool("tool 3.arc", "TOOL 3")
+        val game = tool("game.arc", "A GAME")
+        assertEquals(emptyMap<String, Entry>(), catalog.findIn(listOf(renamed, game), scratch).found)
+        assertEquals("another name isn't read, whatever it holds", 0, renamed.reads)
+        assertEquals("a game archive isn't read", 0, game.reads)
+    }
+
+    @Test
+    fun softwareBiggerThanItCanBeIsntIt() {
+        val tooBig = Entry("tool.arc", isFile = true, inside = null, size = 65, bytes = ByteArray(65))
+        val search = catalog.findIn(listOf(tooBig), scratch)
+        assertEquals(emptyMap<String, Entry>(), search.found)
+        assertTrue("too big isn't unreadable", search.complete)
+    }
+
+    @Test
+    fun aRomWhoseStorageDoesntSayItsSizeIsStillFound() {
+        val bytes = ByteArray(BASIC_BYTES.size.toInt()) { (it * 7).toByte() }
+        val basic = Entry("basic", isFile = true, inside = null, size = null, bytes = bytes)
+        val search = sizedCatalog(bytes).findIn(listOf(basic), scratch)
+        assertEquals("its size and hash read from a copy", mapOf("basic.bin" to basic), search.found)
         assertEquals("nothing left behind in the scratch folder", emptyList<String>(), scratch.list()!!.toList())
     }
 
     @Test
-    fun onlyFilesNamedAndSizedAsItAreReadForTheirContents() {
-        val wrongName = tool("tool.txt", "TOOL 3")
-        val tooBig = Entry("big.arc", isFile = true, inside = null, size = 65, bytes = ByteArray(65))
-        assertEquals(emptyMap<String, Entry>(), catalog.findIn(listOf(wrongName, tooBig), scratch).found)
-        assertEquals("another extension isn't read", 0, wrongName.reads)
-        assertEquals("nor a file bigger than it can be", 0, tooBig.reads)
+    fun aBigFileWhoseStorageDoesntSayItsSizeIsNoRomAndNotAFailure() {
+        val disk = Entry("game.dsk", isFile = true, inside = null, size = null, bytes = ByteArray(KERNAL_TWICE.size.toInt() + 1))
+        val search = catalog.findIn(listOf(disk), scratch)
+        assertEquals(emptyMap<String, Entry>(), search.found)
+        assertTrue("bigger than any ROM: not one, and nothing unread", search.complete)
     }
+
+    /** A catalogue whose BASIC is [bytes], for files read whole. */
+    private fun sizedCatalog(bytes: ByteArray) = RomCatalog(listOf(
+        RomSpec("basic.bin", RomMatch.image(bytes.size.toLong(), RomCatalog.sha256(bytes.inputStream())), setOf(OrbModel.MARK_III), "BASIC", RomKind.MACHINE)
+    ))
 
     @Test
     fun aCheckedFileFoundByItsContentsSaysWhichItIsOrWhyNot() {

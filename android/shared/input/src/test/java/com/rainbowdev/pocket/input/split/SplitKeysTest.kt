@@ -29,7 +29,7 @@ class SplitKeysTest {
 
     @Test
     fun everyKeyOfTheIIeIsOnALayerOrTheBottomRow() {
-        val bottom = listOf("←", "SPC", "RET")
+        val bottom = listOf(OrbKeyboard.FULL.keys.splitBackKey, "SPC", "RET")
         for (letters in LetterLayout.entries) {
             val all = everyKey(OrbKeyboard.FULL, letters) + bottom
             val missing = ('!'..'~').filter { !it.isLowerCase() && it.toString() !in all } +
@@ -57,6 +57,14 @@ class SplitKeysTest {
             val strips = OrbKeyboard.FULL.keys.let { it.split(StripLayer.LETTERS, true, letters) + it.split(StripLayer.LETTERS, false, letters) }
             assertEquals("$letters", listOf("CTRL", "ESC", "LSHIFT", "CAPS"), strips.filter { it.length > 1 })
         }
+    }
+
+    @Test
+    fun theArrowsAreAnUpsideDownTAndASmallKeyboardKeepsItsTwoInTheSameCells() {
+        val full = OrbKeyboard.FULL.keys.split(StripLayer.KEYS, left = true, LetterLayout.ALPHABET)
+        assertEquals(listOf(NONE, "↑", NONE, "←", "↓", "→"), full.takeLast(6))
+        val small = OrbKeyboard.SMALL.keys.split(StripLayer.KEYS, left = true, LetterLayout.ALPHABET)
+        assertEquals("← and → where the full keyboard has them", listOf(NONE, NONE, NONE, "←", NONE, "→"), small.takeLast(6))
     }
 
     @Test

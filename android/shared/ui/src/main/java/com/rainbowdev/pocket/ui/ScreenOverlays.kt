@@ -131,6 +131,7 @@ internal fun ScreenOverlays(
                 segment.substringAfter(':', segment)
             }?.ifEmpty { null },
             busy = emuState.roms.busy,
+            checking = emuState.roms.checking,
             message = emuState.roms.message,
             canClose = true,
             canGet = emuState.roms.canGet,

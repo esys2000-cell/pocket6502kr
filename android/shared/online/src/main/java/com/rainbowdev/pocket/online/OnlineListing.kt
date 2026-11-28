@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.online
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -24,13 +25,27 @@ class OnlineListing<P : Any>(
     var errorMsg by mutableStateOf<String?>(null)
         private set
 
+    /** The place [entries] (or [errorMsg]) is for, once it's read; null while nothing is. */
+    var listed by mutableStateOf<P?>(null)
+        private set
+
+    /**
+     * How many times a place has been [open]ed: something waiting for a
+     * place to list notes this first, so entries read before it asked (kept
+     * from the last time the browser was open) don't count.
+     */
+    var opens by mutableIntStateOf(0)
+        private set
+
     private var job: Job? = null
 
     /** Lists [place] into [entries]; a listing still coming for another place is dropped. */
     fun open(place: P) {
         job?.cancel()
+        opens++
         loading = true
         errorMsg = null
+        listed = null
         job = scope.launch {
             try {
                 entries = withContext(io) { source.list(place) }
@@ -39,6 +54,7 @@ class OnlineListing<P : Any>(
             } catch (e: Exception) {
                 errorMsg = e.message ?: "Network error"
             }
+            listed = place
             loading = false
         }
     }

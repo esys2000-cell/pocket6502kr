@@ -35,12 +35,13 @@ object AmigaRoms {
 
     /**
      * WHDLoad, from whdload.de: the user package's program runs a WHDLoad
-     * game ([AmigaWhdload]). Found by what's inside, any version from 18.2
-     * (WHDLoad updates); needed only with a game in HD.
+     * game ([AmigaWhdload]). Found by the name it's downloaded under, then
+     * what's inside: any version from 18.2 (WHDLoad updates); needed only
+     * with a game in HD.
      */
     val WHDLOAD = RomSpec(
         canonicalName = "WHDLoad_usr.lha",
-        match = RomMatch.Contents(setOf("lha"), largestSize = 8L * 1024 * 1024, recogniser = AmigaWhdload.WHDLOAD_PACKAGE),
+        match = RomMatch.Contents(largestSize = 8L * 1024 * 1024, recogniser = AmigaWhdload.WHDLOAD_PACKAGE),
         models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD GAMES", kind = RomKind.SUPPORT,
         forSlot = AmigaSlots.HD.id, download = RomDownload("whdload.de", "https://whdload.de/whdload/WHDLoad_usr.lha")
     )
@@ -52,7 +53,7 @@ object AmigaRoms {
      */
     val KICKSTART_TABLES = RomSpec(
         canonicalName = "skick346.lha",
-        match = RomMatch.Contents(setOf("lha"), largestSize = 1024L * 1024, recogniser = AmigaWhdload.KICKSTART_TABLE_PACKAGE),
+        match = RomMatch.Contents(largestSize = 1024L * 1024, recogniser = AmigaWhdload.KICKSTART_TABLE_PACKAGE),
         models = AmigaModel.on(AmigaCoreModel.A1200), usage = "A1200 · WHDLOAD'S KICKSTART TABLES", kind = RomKind.SUPPORT,
         forSlot = AmigaSlots.HD.id, download = RomDownload("aminet.net", "https://aminet.net/util/boot/skick346.lha")
     )

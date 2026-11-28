@@ -96,7 +96,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -120,6 +122,10 @@ data class EmulatorUiState(
     val runningGame: RunningGame? = null,
     val haptics: HapticsUi = HapticsUi(),
     val shader: ShaderUi = ShaderUi(),
+    /** VIEW → VIEWPORT: the picture's size, and whether it's being resized. */
+    val viewport: ViewportUi = ViewportUi(),
+    /** VIEW → MAGNIFIER: the lens's zoom (or OFF) and where it is. */
+    val magnifier: MagnifierUi = MagnifierUi(),
     /** Set while clipboard text is being typed into the machine. */
     val paste: PasteUi? = null,
     /** The running machine's keyboard as it is now: its keys' fronts, how a paste is typed; null when nothing runs. */
@@ -174,7 +180,9 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
             roms = RomUi(statuses = appRoms.statuses(), folder = appRoms.folder),
             session = SessionUi(onStart = appSettings.session.mode),
             haptics = HapticsSettings.shown(appSettings.haptics, buzzer),
-            shader = ShaderSettingsUi.shown(appSettings.view)
+            shader = ShaderSettingsUi.shown(appSettings.view),
+            viewport = ViewportSettingsUi.shown(appSettings.view),
+            magnifier = MagnifierSettingsUi.shown(appSettings.view)
         )
     )
     val state: StateFlow<EmulatorUiState> = screenState.asStateFlow()
@@ -199,6 +207,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /** VIEW → SHADER and its settings (see [ShaderSettingsUi]). */
     val shaderSettings = ShaderSettingsUi(screenState.part({ it.shader }) { s, part -> s.copy(shader = part) }, appSettings.view)
+    val viewport = ViewportSettingsUi(screenState.part({ it.viewport }) { s, part -> s.copy(viewport = part) }, appSettings.view)
+    val magnifier = MagnifierSettingsUi(screenState.part({ it.magnifier }) { s, part -> s.copy(magnifier = part) }, appSettings.view)
 
     /** The drives as boot, disk and save code see them (see [Drives]). */
     private val drives: Drives = app.drives
@@ -281,8 +291,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     /**
      * Native start/stop/save/load run here, off the main thread, one at a time.
-     * Even if an operation is cancelled mid-way, onCleared() queues its stop
-     * behind it on this same thread.
+     * Even if an operation is cancelled mid-way, the stop as the app closes
+     * ([MachineBoot.abandon]) is queued behind it on this same thread.
      */
     private val controlExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "EmulatorControl")
@@ -556,19 +566,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         super.onCleared()
-        polls.stop()
-        machine.abandon()
-        romUi.update { it.copy(busy = false) }
-        machineUi.update { it.copy(nativeReady = false, emuRunning = false) }
-        // Queued on the control thread, so it runs after any native start
-        // that was already in flight when the scope was cancelled. Always
-        // stop: a cancelled boot may have created a machine without marking
-        // it alive. Stopping closes every image, then the disks are saved
-        // (best effort: the UI is gone, but rescue copies are still kept).
-        controlExecutor.execute {
-            engine.stop()
-            drives.writeBackAll()
-        }
+        boot.abandon()
+        // The control thread ends once what's queued on it, the stop last, has run.
         controlExecutor.shutdown()
     }
 
@@ -585,6 +584,8 @@ class EmulatorViewModel(application: Application) : AndroidViewModel(application
         powerOnKeys.follow(viewModelScope, chosen = state.map { it.machine.model }, roms = state.map { it.roms.statuses }, queue = jobs::launch)
         // A new ViewModel means the app was closed: offer the last session.
         saveStates.offerSession(OfferOccasion.APP_START)
+        // An engine whose process ended by itself: stop it and offer the session.
+        polls.stoppedByItself.onEach { saveStates.stoppedByItself() }.launchIn(viewModelScope)
     }
 
     companion object {

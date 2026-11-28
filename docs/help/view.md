@@ -1,5 +1,5 @@
 The **VIEW** menu changes how the machine's screen looks on your phone: its
-size, its colours and its screen effect.
+size, a magnifier for small text, its colours and its screen effect.
 
 To open it, tap <span class="kbd">VIEW</span> on the toolbar at the bottom of
 the screen.
@@ -8,6 +8,7 @@ the screen.
 <tr><th>Item</th><th>What it does</th></tr>
 <tr><td>VIEWPORT</td><td>Lets you resize the machine's screen. It shows <strong>LOCKED</strong> or <strong>EDIT</strong>. See <a href="#resizing">Resizing the machine's screen</a></td></tr>
 <tr><td>MAX VIEWPORT</td><td>Makes the machine's screen as big as it can be</td></tr>
+<tr><td>MAGNIFIER</td><td>A lens that makes part of the machine's screen bigger, for small text. It shows <strong>ON</strong> or <strong>OFF</strong>. Tap to switch. See <a href="#magnifier">The magnifier</a></td></tr>
 <tr><td>VIDEO &gt;</td><td>Only on a machine with a choice of colours. It chooses the kind of monitor the machine is plugged into, such as a colour TV or a green screen. Your machine's page lists the choices. Each machine keeps its own choice</td></tr>
 <tr><td>BORDER</td><td>Only on a machine with a border round its picture. <strong>SHOW</strong> shows the border. This is how it starts. <strong>HIDE</strong> leaves the border out, so the program's picture fills the machine's screen. Tap to switch. The change shows straight away</td></tr>
 <tr><td>SHADER &gt;</td><td>A screen effect, such as a curved old TV or scanlines. It shows the effect that is on, for example <strong>OFF</strong> or <strong>CRT</strong>. See <a href="#shaders">Shaders</a></td></tr>
@@ -27,6 +28,47 @@ button on the toolbar.
     screen.
 4. When you are happy with it, tap the open padlock next to FIT. You can also
     tap **VIEWPORT** again. The size is locked, and the game carries on.
+
+## The magnifier {#magnifier}
+
+Some screens are hard to read on a phone, such as 80-column text. The
+magnifier puts a lens over the machine's screen that shows the part under it
+bigger. It's a reading aid, made for text games such as text adventures: slide
+it along the lines as you read.
+
+<div class="screenshot"><img alt="Beyond Zork in 80 columns on an Apple IIe, with the magnifier's lens over the top of its text box. In the lens, at 2×, large black letters on white read: The horizon is lost in the Sea. You shield your eyes, a village lies nestled besi. Callout 1 is just right of the lens. Under the lens are three green tabs: callout 2 is below the left tab, which has six dots; callout 3 is below the middle tab, which shows minus, 2× and plus; callout 4 is below the right tab, which has a two-headed diagonal arrow" src="screenshots/48-magnifier-annotated.jpg"/></div>
+
+<p class="caption">Above: the lens at 2× over Beyond Zork's 80-column text.</p>
+
+<ul class="callout-list">
+<li><strong>The lens</strong> - shows the part of the screen under it, bigger. Its letters stay sharp</li>
+<li><strong>The move tab</strong> (dots) - drag it to move the lens</li>
+<li><strong>The zoom</strong> - tap <strong>−</strong> or <strong>+</strong> to zoom out or in, from <strong>1.5×</strong> to <strong>4×</strong></li>
+<li><strong>The resize tab</strong> (arrow) - drag it sideways to make the lens wider or narrower, and down to make it taller</li>
+</ul>
+
+1. Tap <span class="kbd">VIEW</span> → **MAGNIFIER**. It says **ON**, and the
+    lens appears. The menu stays open; tap anywhere else to close it.
+2. Drag the move tab to the text you want to read, and zoom until it's easy
+    to read.
+3. To put the lens away, tap <span class="kbd">VIEW</span> → **MAGNIFIER**
+    again. It says **OFF**.
+
+When the lens is at the bottom of the machine's screen, its tabs move to its
+top, and dragging the resize tab up makes it taller.
+
+- The lens can go anywhere on the machine's screen. Near an edge it shows
+    the part of the screen next to that edge, so the first and last letters of
+    a line can be read too.
+- With INPUT → WORDS, tap a word in the lens to pick it.
+- On a machine with a mouse, everything but the three controls works as
+    before: the machine's screen is still the mouse's touchpad, under the lens
+    too.
+- The lens shows part of what it covers. Slide it to read the rest. So it
+    never covers all of the machine's screen: it always has room to slide.
+- The lens's pixels stay sharp, whatever shader is on.
+- The lens is hidden while you resize the machine's screen.
+- The lens, its zoom, its place and its size are remembered for next time.
 
 ## Shaders {#shaders}
 

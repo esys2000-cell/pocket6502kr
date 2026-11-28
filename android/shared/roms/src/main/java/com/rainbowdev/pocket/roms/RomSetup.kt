@@ -17,21 +17,19 @@ interface RomSource {
 }
 
 /**
- * What a boot does about ROMs: re-imports from the user's ROM folder, and
- * decides whether the boot can go ahead. If the folder can't be read, the
- * ROMs imported earlier are used when they're enough.
+ * What a boot does about ROMs: uses the ROMs copied from the user's ROM
+ * folder when they're enough, reads the folder again when one is missing,
+ * and decides whether the boot can go ahead.
  */
-class RomSetup(private val source: RomSource, private val catalog: RomCatalog) {
+class RomSetup(private val source: RomSource) {
 
     /**
-     * Before a boot. [canBoot]: go ahead. [warning]: show it after the boot's
-     * own messages (anything sooner is replaced). [statuses]: the ROM list to
+     * Before a boot. [canBoot]: go ahead. [statuses]: the ROM list to
      * show now. [clearMessage]: the ROM screen's message is out of date.
      * [showSetup]: open the ROM screen with this message.
      */
     data class BootCheck(
         val canBoot: Boolean,
-        val warning: String? = null,
         val statuses: List<RomStatus>? = null,
         val clearMessage: Boolean = false,
         val showSetup: String? = null
@@ -41,29 +39,30 @@ class RomSetup(private val source: RomSource, private val catalog: RomCatalog) {
         source.missingFor(model, withMedia, choice).filterNot { source.bundled && it.spec.bundled }
 
     /**
-     * [reimport] reads the user's ROM folder again (null when no folder was
-     * chosen); it throws when the folder can't be read.
+     * Before a start of [model] with media in [withMedia] ([choice]: the
+     * alternative it needs; null: any): with the ROMs it needs copied, it goes
+     * ahead without reading the folder. With one missing, [reimport] reads
+     * the user's ROM folder again (null when no folder was chosen; it throws
+     * when the folder can't be read), in case it's there now; what's still
+     * missing after is the start's to say ([BootRoms.ensure]).
      */
-    suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, reimport: (suspend () -> List<RomStatus>)?): BootCheck {
-        if (catalog.allBuiltIn(model, withMedia, source.bundled)) return BootCheck(canBoot = true)
+    suspend fun beforeBoot(
+        model: MachineModel,
+        withMedia: Set<SlotId>,
+        choice: RomChoice?,
+        reimport: (suspend () -> List<RomStatus>)?
+    ): BootCheck {
+        if (missingFor(model, withMedia, choice).isEmpty()) return BootCheck(canBoot = true)
         if (reimport == null) return BootCheck(canBoot = true, statuses = source.statuses())
-        val result = runCatching { reimport() }
-        result.onSuccess { imported -> return BootCheck(canBoot = true, statuses = imported, clearMessage = true) }
-        val failure = result.exceptionOrNull()
-        val statuses = source.statuses()
-        if (missingFor(model, withMedia).isEmpty()) {
-            val why = if (failure is RomFolderEmptyException) "has no ROM files in it" else "can't be opened"
-            return BootCheck(
-                canBoot = true,
-                statuses = statuses,
-                warning = "Your ROM folder $why. The emulator is using the ROMs " +
-                    "copied earlier. To fix this, choose the folder again in SYS → ROMS."
-            )
-        }
-        return BootCheck(
-            canBoot = false,
-            statuses = statuses,
-            showSetup = "Could not rescan the ROM folder: ${failure?.message ?: "unknown error"}"
+        return runCatching { reimport() }.fold(
+            onSuccess = { imported -> BootCheck(canBoot = true, statuses = imported, clearMessage = true) },
+            onFailure = { failure ->
+                BootCheck(
+                    canBoot = false,
+                    statuses = source.statuses(),
+                    showSetup = "Could not rescan the ROM folder: ${failure.message ?: "unknown error"}"
+                )
+            }
         )
     }
 

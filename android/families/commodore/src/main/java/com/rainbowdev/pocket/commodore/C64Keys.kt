@@ -9,6 +9,7 @@ import com.rainbowdev.pocket.core.NONE
 import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.arrowKeys
 import com.rainbowdev.pocket.core.characters
 
 /**
@@ -34,8 +35,9 @@ internal object C64Keys : KeyboardKeys() {
      * - LETTERS: as [LetterLayout] lays them, with CTRL RUN/STOP ⇧ C= in its spare
      *   cells (A–Z: CTRL and RUN/STOP on the left, ⇧ and C= on the right, by the thumbs).
      * - DIGITS: as WORDS.
-     * - KEYS, left: F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK and
-     *   INST/DEL, then the cursor keys as an upside-down T, nearest the thumb.
+     * - KEYS, the same in WORDS: F1, F3, RESTORE, F5, F7, CLR/HOME, SHIFT LOCK,
+     *   RUN/STOP (as on ABC, for WORDS, whose ABC has punctuation there) and
+     *   INST/DEL, then the cursor keys ([arrowKeys]), nearest the thumb.
      *   Right: the rarer characters the C64 has, in the lower rows.
      */
     override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
@@ -45,10 +47,8 @@ internal object C64Keys : KeyboardKeys() {
             StripLayer.KEYS -> if (left) listOf(
                 "F1", "F3", "RESTORE",
                 "F5", "F7", "CLR_HOME",
-                "SHIFT_LOCK", NONE, "DEL",
-                NONE, "↑", NONE,
-                "←", "↓", "→"
-            ) else List(3) { NONE } + characters(RARE_CHARACTERS)
+                "SHIFT_LOCK", "RUN_STOP", "DEL"
+            ) + arrowKeys() else List(3) { NONE } + characters(RARE_CHARACTERS)
         }
         return keys.map { if (it == NONE || C64Keyboard.strokeFor(it) != null) it else NONE }
     }

@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.words
 
 import androidx.compose.foundation.Canvas
+import com.rainbowdev.pocket.design.components.MenuPopup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -130,7 +130,7 @@ private fun ListsButton(
             onClick = { onHaptic(); open = true },
             modifier = Modifier.hintTarget(HintTarget.WORDS_LISTS_BUTTON)
         ) { BookIcon(lit = lists.on.isNotEmpty()) }
-        DropdownMenu(
+        MenuPopup(
             expanded = open,
             onDismissRequest = { open = false },
             modifier = Modifier

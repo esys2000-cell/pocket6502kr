@@ -14,6 +14,8 @@ dependencies {
     api(libs.compose.ui)
     api(libs.compose.foundation)
     api(libs.compose.material3)
+    // BackHandler: B while typing ends the typing (TypingBox), not the screen.
+    implementation(libs.activity.compose)
     testFixturesImplementation(project(":shared:core"))
     testFixturesImplementation(testFixtures(project(":shared:core")))
     testImplementation(libs.junit)

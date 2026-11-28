@@ -11,6 +11,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.screenEntry
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import com.rainbowdev.pocket.design.components.TypingBox
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -89,7 +94,8 @@ fun StartProgramDialog(
                         Text(row.detail(programs), color = PocketTheme.colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
                             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    SmallButton("▶ START") { onStart(row) }
+                    // A controller opens the list on the first program, not on CANCEL.
+                    SmallButton("▶ START", modifier = if (i == 0) Modifier.screenEntry() else Modifier) { onStart(row) }
                 }
             }
         }
@@ -204,20 +210,21 @@ fun MoveToGameDialog(disk: LibraryDisk, from: LibraryGame, library: GameLibrary,
 /** The one-line box a name is typed in. */
 @Composable
 private fun NameBox(text: String, onChange: (String) -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(5.dp))
-            .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
-            .padding(8.dp)
-    ) {
+    // A controller lands on the box and presses A to type (TypingBox).
+    TypingBox(modifier = Modifier.fillMaxWidth()) { fieldModifier, done ->
         BasicTextField(
             value = text,
             onValueChange = onChange,
             singleLine = true,
             textStyle = TextStyle(color = PocketTheme.colors.Phosphor, fontFamily = PocketTheme.fontFamily, fontSize = 13.sp),
             cursorBrush = SolidColor(PocketTheme.colors.Phosphor),
-            modifier = Modifier.fillMaxWidth()
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { done() }),
+            modifier = fieldModifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(5.dp))
+                .border(1.dp, PocketTheme.colors.PhosphorMuted, RoundedCornerShape(5.dp))
+                .padding(8.dp)
         )
     }
 }

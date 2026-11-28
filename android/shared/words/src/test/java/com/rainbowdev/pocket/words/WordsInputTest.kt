@@ -180,10 +180,13 @@ class WordsInputTest {
         assertEquals(StripLayer.LETTERS, words.layer)
     }
 
+    /** The Orb's keys, as WORDS shows them. */
+    private val ORB = OrbKeyboard.FULL.keys
+
     @Test
     fun everyPrintableCharacterIsOnALayer() {
         for (letters in LetterLayout.entries) {
-            val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true, letters) + wordsKeys(it, left = false, letters) }
+            val layers = StripLayer.entries.flatMap { wordsKeys(it, left = true, letters, ORB) + wordsKeys(it, left = false, letters, ORB) }
             val missing = ('!'..'~').filter { it.toString() !in layers && !it.isLowerCase() }
             assertTrue("$letters missing: $missing", missing.isEmpty())
         }
@@ -192,7 +195,7 @@ class WordsInputTest {
     @Test
     fun everyLayerIsFifteenValidKeysAStrip() {
         for (letters in LetterLayout.entries) for (layer in StripLayer.entries) for (left in listOf(true, false)) {
-            val keys = wordsKeys(layer, left, letters)
+            val keys = wordsKeys(layer, left, letters, ORB)
             assertEquals("$letters $layer left=$left", 15, keys.size)
             assertTrue("$layer: $keys", keys.all { OrbKeyboard.FULL.has(it) })
         }
@@ -200,7 +203,21 @@ class WordsInputTest {
 
     @Test
     fun capsIsOnTheKeysLayer() {
-        assertTrue("CAPS" in wordsKeys(StripLayer.KEYS, left = true, LetterLayout.ALPHABET))
+        assertTrue("CAPS" in wordsKeys(StripLayer.KEYS, left = true, LetterLayout.ALPHABET, ORB))
+    }
+
+    @Test
+    fun theKeysAndDigitsAreSplitsCellForCell() {
+        for (letters in LetterLayout.entries) for (layer in listOf(StripLayer.DIGITS, StripLayer.KEYS)) for (left in listOf(true, false)) {
+            assertEquals("WORDS's $layer is SPLIT's, so a key is where the other mode has it",
+                ORB.split(layer, left, letters), wordsKeys(layer, left, letters, ORB))
+        }
+    }
+
+    @Test
+    fun theKeysLayerHasTheArrows() {
+        val keys = wordsKeys(StripLayer.KEYS, left = true, LetterLayout.ALPHABET, ORB)
+        assertTrue("the arrows are there to press, as in SPLIT: $keys", keys.containsAll(listOf("↑", "←", "↓", "→")))
     }
 
     @Test

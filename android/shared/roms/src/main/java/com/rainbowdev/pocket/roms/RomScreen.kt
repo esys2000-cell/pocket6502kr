@@ -7,6 +7,7 @@ import com.rainbowdev.pocket.core.RomCheck
 import com.rainbowdev.pocket.core.RomChoice
 import com.rainbowdev.pocket.core.ScreenPart
 import com.rainbowdev.pocket.core.SlotId
+import kotlinx.coroutines.Job
 import java.io.File
 
 /** SYS → ROMS as the screen shows it. */
@@ -14,7 +15,12 @@ data class RomUi(
     /** Every ROM's state, as the ROM screen lists them. */
     val statuses: List<RomStatus> = emptyList(),
     val showSetup: Boolean = false,
-    val busy: Boolean = false,
+    /**
+     * Reads of the ROM folder under way or waiting their turn: RESCAN, a
+     * folder just chosen, a start's check, a GET's file arriving. More than
+     * one when RESCAN waits behind a start's check.
+     */
+    val folderChecks: Int = 0,
     val message: String? = null,
     /** The ROM folder the user chose (a document tree URI), or null. */
     val folder: String? = null,
@@ -33,7 +39,13 @@ data class RomUi(
     val missing: List<String> = emptyList(),
     /** The file GET is fetching, and how far it's come: its row shows a bar. Null when none is. */
     val fetching: RomFetching? = null
-)
+) {
+    /** The ROM folder is being read ([folderChecks]): ROM SETUP says "Checking your ROM folder…". */
+    val checking: Boolean get() = folderChecks > 0
+
+    /** A check or a GET is under way: ROM SETUP's buttons wait, and it can't be closed. */
+    val busy: Boolean get() = checking || fetching != null
+}
 
 /** A GET under way: [name]'s file ([RomSpec.canonicalName]), [progress] so far. */
 data class RomFetching(val name: String, val progress: RomDownloadProgress)
@@ -50,13 +62,15 @@ class RomScreen(
     private val catalog: RomCatalog,
     /**
      * Runs a ROM import in [MachineController.exclusive], so it never
-     * rewrites ROM files while a boot reads them.
+     * rewrites ROM files while a boot reads them. Its job ends when the
+     * import does, or when it's cancelled, even before its turn: what
+     * ROM SETUP says is under way ends with it.
      */
-    private val exclusive: (suspend () -> Unit) -> Unit,
+    private val exclusive: (suspend () -> Unit) -> Job,
     /** Fetches what GET asks for; null in a build that can't (no GET). */
     private val downloads: RomDownloads? = null
 ) : BootRoms {
-    private val setup = RomSetup(source, catalog)
+    private val setup = RomSetup(source)
 
     init {
         shown.update { it.copy(canGet = downloads != null) }
@@ -159,12 +173,12 @@ class RomScreen(
             shown.update { it.copy(waitingForFolder = name, message = null) }
             return
         }
-        shown.update { it.copy(busy = true, message = null, fetching = RomFetching(name, RomDownloadProgress(0, null))) }
+        shown.update { it.copy(fetching = RomFetching(name, RomDownloadProgress(0, null)), message = null) }
         exclusive {
             val outcome = fetchInto(spec, folder, fetch) ?: "$name is in your ROM folder."
             refresh()
-            shown.update { it.copy(busy = false, message = outcome, fetching = null) }
-        }
+            shown.update { it.copy(message = outcome) }
+        }.invokeOnCompletion { shown.update { it.copy(fetching = null) } }
     }
 
     /** Fetches [spec] and saves it in [folder], then reads the folder again; null when it's in, else what went wrong. */
@@ -176,7 +190,7 @@ class RomScreen(
                 is RomDownloadResult.Failed -> "Couldn't get ${spec.canonicalName}. ${result.why}."
                 RomDownloadResult.Done -> runCatching {
                     files.save(folder, spec.canonicalName, fetched)
-                    files.importFolder(folder)
+                    checking { files.importFolder(folder) }
                 }.exceptionOrNull()?.let { failure ->
                     "Couldn't save ${spec.canonicalName} in your ROM folder. ${failure.message ?: "Choose the folder again in ROMS."}"
                 }
@@ -188,8 +202,9 @@ class RomScreen(
 
     /** Imports the ROMs in [folder] (chosen, or rescanned) and keeps the folder if that worked. */
     fun importFolder(folder: String) {
-        // Busy at once, even while a boot holds the machine.
-        shown.update { it.copy(busy = true, message = null) }
+        // Checking at once, even while a boot holds the machine.
+        checkStarts()
+        shown.update { it.copy(message = null) }
         exclusive {
             runCatching { files.importFolder(folder) }
                 .onSuccess { statuses ->
@@ -197,29 +212,40 @@ class RomScreen(
                     shown.update { it.copy(
                         folder = folder,
                         statuses = statuses,
-                        message = null,
-                        busy = false
+                        message = null
                     ) }
                 }.onFailure { failure ->
                     refresh()
                     shown.update { it.copy(
-                        message = "ROM import failed: ${failure.message}",
-                        busy = false
+                        message = "ROM import failed: ${failure.message}"
                     ) }
                 }
+        }.invokeOnCompletion { checkEnds() }
+    }
+
+    /** Runs [read], a read of the ROM folder, with ROM SETUP saying it's checking until it ends. */
+    private suspend fun <T> checking(read: suspend () -> T): T {
+        checkStarts()
+        try {
+            return read()
+        } finally {
+            checkEnds()
         }
     }
 
+    private fun checkStarts() = shown.update { it.copy(folderChecks = it.folderChecks + 1) }
+
+    private fun checkEnds() = shown.update { it.copy(folderChecks = it.folderChecks - 1) }
+
     /**
-     * Re-imports the ROMs from the user's ROM folder before a boot and shows
-     * the outcome; whether booting [model] can go ahead (see [RomSetup.beforeBoot]).
+     * Before a boot: reads the user's ROM folder again only when a ROM the
+     * start needs is missing, and shows the outcome; whether booting [model]
+     * can go ahead (see [RomSetup.beforeBoot]).
      */
-    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>): RomCheck {
+    override suspend fun beforeBoot(model: MachineModel, withMedia: Set<SlotId>, choice: RomChoice?): RomCheck {
         val reimport: (suspend () -> List<RomStatus>)? =
-            shown.current.folder?.let { folder -> suspend { files.importFolder(folder) } }
-        val rescanning = reimport != null && !catalog.allBuiltIn(model, withMedia, source.bundled)
-        if (rescanning) shown.update { it.copy(busy = true) }
-        val check = setup.beforeBoot(model, withMedia, reimport)
+            shown.current.folder?.let { folder -> suspend { checking { files.importFolder(folder) } } }
+        val check = setup.beforeBoot(model, withMedia, choice, reimport)
         shown.update { s -> s.copy(
             statuses = check.statuses ?: s.statuses,
             message = when {
@@ -227,10 +253,9 @@ class RomScreen(
                 check.clearMessage -> null
                 else -> s.message
             },
-            showSetup = s.showSetup || check.showSetup != null,
-            busy = if (rescanning) false else s.busy
+            showSetup = s.showSetup || check.showSetup != null
         ) }
-        return RomCheck(check.canBoot, check.warning)
+        return RomCheck(check.canBoot)
     }
 
     private companion object {

@@ -68,6 +68,16 @@ class ControllerInput(private val keys: KeyInputHandler) {
     var connected: List<ConnectedPad> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * Goes up each time START and SELECT are pressed together
+     * (CONTROLLER_MENUS_DESIGN.md decisions 2, 15): on the game screen the
+     * game sees both let go, and the bar takes the controller; while the app
+     * has it, the bar says what it means (back to the game from the bar or a
+     * menu). Their key-ups are taken.
+     */
+    var menuChords: Int by mutableIntStateOf(0)
+        private set
+
     /** Goes up each time a controller not known before is found, so the app can offer to use it. */
     var foundCount: Int by mutableIntStateOf(0)
         private set
@@ -85,8 +95,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
      */
     var picker: ((ControllerSlot?) -> Unit)? = null
 
-    /** Picker presses still down, so their key-ups are taken too. */
-    private val pickedKeys = mutableSetOf<Pair<Int, Int>>()
+    /** Presses still down whose key-ups are taken too: a picker's, and the menu chord's ([menuChords]). */
+    private val takenUntilUp = mutableSetOf<Pair<Int, Int>>()
+
+    /** START and SELECT down while the app has the controller, per device and key code: half a chord. */
+    private val chordKeysDown = mutableMapOf<Int, MutableMap<Int, PadKey>>()
 
     /** Inputs a stick / trigger / hat is picking now, per device (one pick per push). */
     private val pickedByMotion = mutableMapOf<Int, Set<ControllerSlot>>()
@@ -126,21 +139,53 @@ class ControllerInput(private val keys: KeyInputHandler) {
         syncCancellation()
         devices[deviceId]?.let { if (keyCode in it.keysDown) return true }
         picker?.let { pick ->
-            if (pickedKeys.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
+            if (takenUntilUp.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
             return true
         }
+        // While the app has the controller, START and SELECT are the chord's alone (never Android's, which
+        // could take a lone START as a press on what's framed); every other button is Android's.
+        if (!gameScreen) return appChordKeyDown(deviceId, keyCode, key, isRepeat)
         // A repeat of a press Android had stays with Android.
-        if (!gameScreen || isRepeat) return false
+        if (isRepeat) return false
         val device = device(deviceId)
         device.keysDown[keyCode] = key
+        if (MENU_CHORD.all { it in device.keysDown.values }) {
+            openMenusInstead(device)
+            return true
+        }
         update(device)
+        return true
+    }
+
+    /** START and SELECT are both down: the game lets go of them, and the menus open instead. */
+    private fun openMenusInstead(device: Device) {
+        device.keysDown.filterValues { it in MENU_CHORD }.keys.forEach { keyCode ->
+            device.keysDown.remove(keyCode)
+            takenUntilUp += device.id to keyCode
+        }
+        update(device)
+        menuChords++
+    }
+
+    /** START or SELECT while the app has the controller: taken; both down, the chord. Any other key: Android's. */
+    private fun appChordKeyDown(deviceId: Int, keyCode: Int, key: PadKey, isRepeat: Boolean): Boolean {
+        if (key !in MENU_CHORD) return false
+        takenUntilUp += deviceId to keyCode
+        if (isRepeat) return true
+        val down = chordKeysDown.getOrPut(deviceId) { mutableMapOf() }
+        down[keyCode] = key
+        if (MENU_CHORD.all { it in down.values }) {
+            down.clear()
+            menuChords++
+        }
         return true
     }
 
     /** A controller key came up; true if its key-down was taken. */
     fun keyUp(deviceId: Int, keyCode: Int): Boolean {
         syncCancellation()
-        if (pickedKeys.remove(deviceId to keyCode)) return true
+        chordKeysDown[deviceId]?.remove(keyCode)
+        if (takenUntilUp.remove(deviceId to keyCode)) return true
         val device = devices[deviceId] ?: return false
         device.keysDown.remove(keyCode) ?: return false
         update(device)
@@ -173,11 +218,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
      * handheld button): taken while picking, so the editor can say so.
      */
     fun unknownButton(deviceId: Int, keyCode: Int, down: Boolean): Boolean {
-        val pick = picker ?: return pickedKeys.remove(deviceId to keyCode)
+        val pick = picker ?: return takenUntilUp.remove(deviceId to keyCode)
         if (down) {
-            if (pickedKeys.add(deviceId to keyCode)) pick(null)
+            if (takenUntilUp.add(deviceId to keyCode)) pick(null)
         } else {
-            pickedKeys.remove(deviceId to keyCode)
+            takenUntilUp.remove(deviceId to keyCode)
         }
         return true
     }
@@ -217,7 +262,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     /** A controller went away: let go of everything it held. */
     fun deviceRemoved(deviceId: Int) {
         syncCancellation()
-        pickedKeys.removeAll { it.first == deviceId }
+        takenUntilUp.removeAll { it.first == deviceId }
         pickedByMotion.remove(deviceId)
         val device = devices.remove(deviceId) ?: return
         if (chosenJoystick == deviceId) chosenJoystick = null
@@ -244,8 +289,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
     private fun refreshDevices() {
         joystickDeviceId = chosenJoystick?.takeIf { it in devices } ?: devices.keys.firstOrNull()
         connected = devices.values.map { device ->
-            val name = device.name ?: "CONTROLLER"
-            ConnectedPad(device.id, name, device.identity ?: "name:$name")
+            ConnectedPad(device.id, device.name ?: UNNAMED, identity(device.name, device.identity))
         }
     }
 
@@ -431,6 +475,23 @@ class ControllerInput(private val keys: KeyInputHandler) {
 
         /** In the CONTROLLER view, a stick or trigger pushed past this picks its slot. */
         const val PICK_THRESHOLD = 0.5f
+
+        /** What a controller Android gives no name is called. */
+        private const val UNNAMED = "CONTROLLER"
+
+        /**
+         * How a controller is known from one run to the next (the "use it?"
+         * question is asked once per identity): Android's [descriptor], else
+         * its [name].
+         */
+        fun identity(name: String?, descriptor: String?): String =
+            descriptor?.takeIf { it.isNotBlank() } ?: "name:${name ?: UNNAMED}"
+
+        /** [key] is START or SELECT, the chord's: in a window of its own (a menu), the app takes it. */
+        fun isChordKey(key: PadKey): Boolean = key in MENU_CHORD
+
+        /** Pressed together, the bar takes the controller, or gives it back to the game ([menuChords]). */
+        private val MENU_CHORD: Set<PadKey> = setOf(PadKey.Button(PadButton.START), PadKey.Button(PadButton.SELECT))
     }
 }
 

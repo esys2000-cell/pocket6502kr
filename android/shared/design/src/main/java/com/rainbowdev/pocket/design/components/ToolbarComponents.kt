@@ -34,6 +34,8 @@ import com.rainbowdev.pocket.core.SlotId
 import com.rainbowdev.pocket.core.TapeDeckNow
 import com.rainbowdev.pocket.core.TapeKey
 import com.rainbowdev.pocket.design.theme.PocketTheme
+import com.rainbowdev.pocket.design.theme.focusFrame
+import com.rainbowdev.pocket.design.theme.phosphorClickable
 import kotlin.math.roundToInt
 
 /** Width of a toolbar menu row: label on the left, value on the right. */
@@ -218,7 +220,7 @@ private fun DeckKey(key: TapeKey, down: Boolean, onPress: () -> Unit) {
         modifier = Modifier
             .size(DECK_KEY_WIDTH, DECK_KEY_HEIGHT)
             .background(PocketTheme.colors.DarkPanelDeep, RoundedCornerShape(4.dp))
-            .clickable(onClick = onPress)
+            .phosphorClickable(onClick = onPress)
             .semantics {
                 contentDescription = if (down) "${key.label}, down" else key.label
                 role = Role.Button
@@ -441,7 +443,7 @@ private fun DriveLight(label: String, color: Color, writeProtected: Boolean, onT
             .then(
                 if (onTap != null) {
                     Modifier
-                        .clickable(onClick = onTap)
+                        .phosphorClickable(onClick = onTap)
                         .semantics {
                             role = Role.Button
                             contentDescription = if (writeProtected) {
@@ -586,6 +588,7 @@ private fun ToolbarButtonFrame(
                 color = if (lit) PocketTheme.colors.Phosphor else PocketTheme.colors.Divider,
                 shape = shape
             )
+            .focusFrame(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

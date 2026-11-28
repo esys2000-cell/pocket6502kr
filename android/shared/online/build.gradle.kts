@@ -15,6 +15,8 @@ dependencies {
     api(project(":shared:library"))
     api(project(":shared:media"))
     implementation(project(":shared:core"))
+    // BackHandler: B in a subfolder goes up one.
+    implementation(libs.activity.compose)
     testImplementation(libs.junit)
     testImplementation(testFixtures(project(":shared:core")))
     testImplementation(testFixtures(project(":shared:media")))

@@ -329,7 +329,7 @@ screen. With the A–Z letter layout, they are:
 <table class="gesture-table">
 <tr><th>Layer</th><th>Left strip</th><th>Right strip</th></tr>
 <tr><td>ABC</td><td>A to M, then <strong>CTRL</strong> and <strong>ESC</strong></td><td>N to Z, then <strong>⇧</strong> (SHIFT) and <strong>CAPS</strong>. On the II and II Plus: <span class="kbd">'</span> and <strong>REPT</strong> instead</td></tr>
-<tr><td>KEYS</td><td>TAB, <span class="kbd">^C</span>, <span class="kbd">^S</span>, OA, SA and DEL, then the arrow keys, near your thumb</td><td><span class="kbd">&amp; @ % _ ` ~ [ ] \ { } |</span></td></tr>
+<tr><td>KEYS</td><td>ESC, CAPS and RESET; TAB, <span class="kbd">^C</span>, <span class="kbd">^S</span>; OA, SA and DEL; then the arrow keys, near your thumb, laid out as on the IIe</td><td><span class="kbd">&amp; @ % _ ` ~ [ ] \ { } |</span></td></tr>
 </table>
 
 Good to know:

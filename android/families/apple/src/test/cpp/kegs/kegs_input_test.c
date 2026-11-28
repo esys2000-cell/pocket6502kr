@@ -21,14 +21,21 @@
 
 
 // [want] on any row of a kegs_machine_read_text_screen result, the bytes
-// decoded as AppleTextScreen.char does (normal text is high-bit ASCII).
+// decoded as AppleTextScreen does: normal text is high-bit ASCII; inverse
+// $00-$3F; $40-$7F flashing, or with ALTCHARSET MouseText ($40-$5F, read as
+// blanks) and inverse lower case ($60-$7F).
 static int text_screen_has(const int *scr, const char *want) {
     int columns = scr[1];
+    int alt = (scr[0] & APPLE_TEXT_ALTCHARSET) != 0;
     for (int r = 0; r < 24; r++) {
         char line[81];
         for (int x = 0; x < columns; x++) {
             int b = scr[2 + r * columns + x] & 0xff;
-            int c = b >= 0x80 ? (b & 0x7f) : ((b & 0x3f) < 0x20 ? (b & 0x3f) + 0x40 : (b & 0x3f));
+            int c;
+            if (b >= 0x80) c = b & 0x7f;
+            else if (alt && b >= 0x60) c = b;
+            else if (alt && b >= 0x40) c = ' ';
+            else c = (b & 0x3f) < 0x20 ? (b & 0x3f) + 0x40 : (b & 0x3f);
             line[x] = (char)c;
         }
         line[columns] = 0;
@@ -527,7 +534,7 @@ int main(int argc, char **argv) {
         kegs_machine_paste((const unsigned char *)hello, (int)strlen(hello));
         test_run(120);
         int n = kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
-        CHECK(n == 2 + 24 * 40 && scr[0] == KEGS_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
+        CHECK(n == 2 + 24 * 40 && scr[0] == APPLE_TEXT_MODE && scr[1] == 40 && text_screen_has(scr, "LAMP BOX"),
               "text screen at 40 columns: flags %d, %d columns, LAMP BOX on it", scr[0], scr[1]);
 
         static const char col80[] = "PR#3\rHOME:PRINT \"BRASS LANTERN\"\r";
@@ -537,6 +544,17 @@ int main(int argc, char **argv) {
         // Every other letter is in aux memory: the word reads whole only if both banks are.
         CHECK(n == 2 + 24 * 80 && scr[1] == 80 && text_screen_has(scr, "BRASS LANTERN"),
               "text screen at 80 columns (aux columns read too): BRASS LANTERN on it");
+        CHECK(scr[0] == (APPLE_TEXT_MODE | APPLE_TEXT_ALTCHARSET | APPLE_TEXT_MOUSETEXT),
+              "the 80-column firmware turns on the alternate character set: flags %d", scr[0]);
+
+        // Inverse lower case, as an Infocom status line shows it ("West of House"):
+        // with the alternate set, $60-$7F, which the primary set reads as digits.
+        static const char inverse[] = "INVERSE:PRINT \"West of House\":NORMAL\r";
+        kegs_machine_paste((const unsigned char *)inverse, (int)strlen(inverse));
+        test_run(120);
+        kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
+        CHECK(text_screen_has(scr, "West of House"),
+              "inverse lower case reads as letters in the alternate set");
 
         // NEWVIDEO ($C029) bit 7: super hi-res on, then back.
         static const char shr[] = "POKE 49193,PEEK(49193)+128\r";
@@ -549,7 +567,7 @@ int main(int argc, char **argv) {
         kegs_machine_paste((const unsigned char *)back, (int)strlen(back));
         test_run(60);
         kegs_machine_read_text_screen(scr, KEGS_TEXT_SCREEN_MAX);
-        CHECK(shr_flags == 0 && scr[0] == KEGS_TEXT_MODE,
+        CHECK(shr_flags == 0 && (scr[0] & APPLE_TEXT_MODE),
               "super hi-res has no text (flags %d), text again after (flags %d)", shr_flags, scr[0]);
         static const char col40[] = "PR#0\r";
         kegs_machine_paste((const unsigned char *)col40, (int)strlen(col40));

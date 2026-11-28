@@ -71,8 +71,9 @@ data class GameBoot(
 /**
  * Starting and stopping the machine: cold boot, RESET, switching model,
  * BOOT on a game card, and the family's [StartStep]s before a start.
- * Every function but [warmReset] runs inside [MachineController.exclusive]
- * (the caller holds it), so only one start or stop is ever in flight.
+ * Every function but [warmReset] and [abandon] runs inside
+ * [MachineController.exclusive] (the caller holds it), so only one start or
+ * stop is ever in flight.
  */
 class MachineBoot(
     private val machine: MachineController,
@@ -100,6 +101,17 @@ class MachineBoot(
 ) {
     /** The game last started (see [RunningGame]). */
     val runningGame: RunningGame? get() = running.current
+
+    /**
+     * The app is closing: the polls end, then the machine stops behind any
+     * start in flight and its disks are written back, best effort (rescue
+     * copies are kept either way). Not inside [MachineController.exclusive]:
+     * the app's jobs are cancelled by now.
+     */
+    fun abandon() {
+        polls.stop()
+        machine.abandon { drives.writeBackAll() }
+    }
 
     /** Stops the running machine, if any. */
     suspend fun stop() {
@@ -141,24 +153,23 @@ class MachineBoot(
 
     /**
      * Picks up firmware for [slot] newly added to the ROM folder, when media
-     * there needs some (the hard disk's controller); what it found is shown.
+     * there needs some (the hard disk's controller) and none is copied yet.
      */
     suspend fun refreshFirmware(slot: SlotId) {
         val model = machineUi.current.model
         if (!roms.needsFirmware(model, slot)) return
-        roms.beforeBoot(model, setOf(slot)).warning?.let(ui::report)
+        roms.beforeBoot(model, setOf(slot), choice = null)
     }
 
     /**
-     * Checks the ROMs for the machine and its drives ([BootRoms.beforeBoot]),
-     * then runs [start]. Its warnings after the ROMs', or null when the ROMs
-     * stop it.
+     * Checks the ROMs for the machine and its drives ([BootRoms.beforeBoot];
+     * [romChoice]: the alternative the start is on), then runs [start]. Its
+     * warnings, or null when the ROMs stop it.
      */
-    suspend fun withRoms(start: suspend () -> List<String>): List<String>? {
+    suspend fun withRoms(romChoice: RomChoice?, start: suspend () -> List<String>): List<String>? {
         val model = machineUi.current.model
-        val romSync = roms.beforeBoot(model, slotsWithMedia(model))
-        if (!romSync.canBoot) return null
-        return listOfNotNull(romSync.warning) + start()
+        if (!roms.beforeBoot(model, slotsWithMedia(model), ownChoice(model, romChoice)).canBoot) return null
+        return start()
     }
 
     /** [withRoms], then [boot]: the warnings to show, or null when the ROMs stopped it. */
@@ -167,7 +178,7 @@ class MachineBoot(
         romChoice: RomChoice?,
         familyStart: FamilyStart? = null,
         afterInit: (Engine.() -> List<String>)? = null
-    ): List<String>? = withRoms { boot(game, romChoice, familyStart, afterInit) }
+    ): List<String>? = withRoms(romChoice) { boot(game, romChoice, familyStart, afterInit) }
 
     /** [bootDrives] with what's in them, on the ROM choice the machine was on (RESET, power on again). */
     suspend fun bootFromDrives(): List<String>? = bootDrives(gameFromDrives(), machine.romChoice)
@@ -292,7 +303,7 @@ class MachineBoot(
     }
 
     /** A model whose ROMs are there ([checkModel]), to be made current with [use] as [use] says. */
-    class ModelSwitch(val model: MachineModel, val romWarning: String?, val use: ModelUse)
+    class ModelSwitch(val model: MachineModel, val use: ModelUse)
 
     /**
      * [model]'s ROMs, checked before it's made current ([romChoice]: the one
@@ -300,15 +311,13 @@ class MachineBoot(
      * aren't there.
      */
     private suspend fun checkModel(model: MachineModel, withMedia: Set<SlotId>, romChoice: RomChoice?, use: ModelUse): ModelSwitch? {
-        val romSync = roms.beforeBoot(model, withMedia)
-        if (!romSync.canBoot) return null
+        if (!roms.beforeBoot(model, withMedia, romChoice).canBoot) return null
         if (!hasRoms(model, withMedia, romChoice, "The ${model.label} requires: ")) return null
-        return ModelSwitch(model, romSync.warning, use)
+        return ModelSwitch(model, use)
     }
 
     private fun use(switch: ModelSwitch) {
         useModel(switch.model, switch.use)
-        switch.romWarning?.let(ui::report)
     }
 
     /** [choice] if it's one of [model]'s alternatives ([BootRoms.choicesFor]); else null. */

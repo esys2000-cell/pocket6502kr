@@ -24,7 +24,7 @@ object C64Hints {
 
     private val WRITTEN = mapOf(
         HintId.WORDS_LAYER_KEY to "This key changes what the strips show: 123 for digits and symbols, KEYS for " +
-            "the rarer symbols, ABC for the letters again.",
+            "the cursor keys, the rarer symbols and the C64's other keys, ABC for the letters again.",
         HintId.WORDS_LISTS to "Tap the book to choose which word lists WORDS suggests from: English and C64 BASIC. " +
             "BASIC's list has the disk commands too, such as LOAD\"$\",8 and LOAD\"*\",8,1.",
         HintId.STRIP_TOUCHPAD to "With the 1351 plugged in, this works like the C64's screen: drag to move the pointer " +

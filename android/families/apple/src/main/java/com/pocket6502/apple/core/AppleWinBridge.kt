@@ -8,6 +8,7 @@ import com.rainbowdev.pocket.core.DriveStatus
 import com.rainbowdev.pocket.core.EngineStart
 import com.rainbowdev.pocket.core.EngineStartResult
 import com.rainbowdev.pocket.core.FrameCopy
+import com.rainbowdev.pocket.core.FrameLines
 import com.rainbowdev.pocket.core.FrameSize
 import com.rainbowdev.pocket.core.KeyboardNow
 import com.rainbowdev.pocket.core.KeyboardNowPort
@@ -84,6 +85,8 @@ object AppleWinBridge : AppleEngine {
     /** The screen alone: AppleWin draws no border. */
     override fun frameSize(model: MachineModel, showBorder: Boolean): FrameSize = APPLEWIN_FRAME
     override fun pixelAspect(model: MachineModel): Float = 1f
+    /** AppleWin's default video style, half scanlines (VS_HALF_SCANLINES): each line a row of picture and a black row. */
+    override fun frameLines(model: MachineModel): FrameLines = FrameLines.PICTURE_THEN_GAP
     override fun copyFrame(bitmap: Bitmap, force: Boolean): FrameCopy = FrameCopy(nativeCopyFrameToBitmap(bitmap, force))
     override fun snapshotFrame(): ScreenGrab? = nativeSnapshotFrame()?.let { ScreenGrab(it, 1f) }
     override fun setAudioMuted(muted: Boolean) = nativeSetAudioMuted(muted)
@@ -102,6 +105,9 @@ object AppleWinBridge : AppleEngine {
     override fun saveState(path: String): SaveStateResult = NativeSaveState.result(nativeSaveState(path), ::nativeGetLastError)
     override fun loadState(path: String): SaveStateResult = NativeSaveState.result(nativeLoadState(path), ::nativeGetLastError)
     override fun lastError(): String = nativeGetLastError()
+
+    /** AppleWin runs in the app's process. */
+    override val stoppedByItself: Boolean get() = false
 
     override fun releaseAllInput() {
         nativeReleaseAllKeys()

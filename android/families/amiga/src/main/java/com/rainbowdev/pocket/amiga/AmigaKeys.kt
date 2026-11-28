@@ -6,10 +6,11 @@ import com.rainbowdev.pocket.core.KeyboardKeys
 import com.rainbowdev.pocket.core.LEFT_DIGITS
 import com.rainbowdev.pocket.core.LetterLayout
 import com.rainbowdev.pocket.core.NONE
-import com.rainbowdev.pocket.core.RARE_CHARACTERS
 import com.rainbowdev.pocket.core.RIGHT_DIGITS
 import com.rainbowdev.pocket.core.StripLayer
+import com.rainbowdev.pocket.core.arrowKeys
 import com.rainbowdev.pocket.core.characters
+import com.rainbowdev.pocket.core.rareCharactersAboveArrows
 
 /**
  * The Amiga's keys as the screen shows them: the A500's main block, its
@@ -29,8 +30,10 @@ internal object AmigaKeys : KeyboardKeys() {
     /**
      * - LETTERS: as [LetterLayout] lays them, with CTRL ESC ⇧ CAPS in its spare cells.
      * - DIGITS: as WORDS, those the Amiga has.
-     * - KEYS, left: the function keys, HELP and DEL, the Amiga keys and ALT,
-     *   TAB. Right: the rarer characters, the cursor keys.
+     * - KEYS, the same in WORDS. Left: the function keys, HELP and DEL, the
+     *   Amiga keys and ALT, TAB. Right: 9 of the rarer characters (no room for
+     *   `{ } |`), then the cursor keys ([arrowKeys]) with ESC and CAPS beside ↑
+     *   (as on ABC, for WORDS, whose ABC has punctuation there).
      */
     override fun split(layer: StripLayer, left: Boolean, letters: LetterLayout): List<String> {
         val keys = when (layer) {
@@ -42,7 +45,7 @@ internal object AmigaKeys : KeyboardKeys() {
                 "F7", "F8", "F9",
                 "F10", "HELP", "DELETE",
                 "LAMIGA", "LALT", "TAB"
-            ) else listOf("↑", "←", "→", "↓", NONE, NONE) + characters(RARE_CHARACTERS).take(9)
+            ) else rareCharactersAboveArrows { AmigaKeyboard.strokeFor(it) != null } + arrowKeys(besideUp = "ESC" to "CAPS")
         }
         return keys.map { if (it == NONE || AmigaKeyboard.strokeFor(it) != null) it else NONE }
     }
