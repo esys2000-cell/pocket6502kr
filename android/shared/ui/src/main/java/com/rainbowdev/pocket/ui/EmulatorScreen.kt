@@ -165,6 +165,9 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Ignored while an import runs, matching the disabled CLOSE button.
     // Back (a controller's B too) closes the library; a page or a subfolder in it goes back first (GameLibraryPane).
     BackHandler(enabled = diskBrowser.visible) { diskBrowser.close() }
+    // SAVE STATES (opened from a game's page too, over the library: so after it) and About.
+    BackHandler(enabled = saveStates.visible) { saveStates.close() }
+    BackHandler(enabled = showAbout) { showAbout = false }
     BackHandler(enabled = emuState.roms.showSetup) {
         if (!emuState.roms.busy) emulator.dismissRomSetup()
     }
