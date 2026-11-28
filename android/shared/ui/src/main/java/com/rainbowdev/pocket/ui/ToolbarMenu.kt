@@ -1,6 +1,7 @@
 package com.rainbowdev.pocket.ui
 
 import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.MenuPopup
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -21,7 +22,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -255,7 +255,7 @@ fun EmulatorToolbar(
                     contentDescription = "System",
                     active = openMenu == ToolbarMenu.SYS
                 ) { open(ToolbarMenu.SYS) }
-                DropdownMenu(
+                MenuPopup(
                     expanded = openMenu == ToolbarMenu.SYS,
                     onDismissRequest = {
                         dismissed(ToolbarMenu.SYS)
@@ -295,7 +295,7 @@ fun EmulatorToolbar(
                     contentDescription = "Save, load and set picture",
                     active = openMenu == ToolbarMenu.SAVES
                 ) { open(ToolbarMenu.SAVES) }
-                DropdownMenu(
+                MenuPopup(
                     expanded = openMenu == ToolbarMenu.SAVES,
                     onDismissRequest = { dismissed(ToolbarMenu.SAVES); savesMenuOnStartPage = false },
                     modifier = Modifier
@@ -316,7 +316,7 @@ fun EmulatorToolbar(
                                 actions.saves.onSetSessionOnStart(mode)
                             }
                         }
-                        return@DropdownMenu
+                        return@MenuPopup
                     }
                     CommandMenuItem("★ SAVE") { closeMenus(); actions.saves.onSave() }
                     CommandMenuItem("▶ LOAD") { closeMenus(); actions.saves.onLoad() }
@@ -351,7 +351,7 @@ fun EmulatorToolbar(
                     contentDescription = "Input",
                     active = openMenu == ToolbarMenu.INPUT
                 ) { open(ToolbarMenu.INPUT) }
-                DropdownMenu(
+                MenuPopup(
                     expanded = openMenu == ToolbarMenu.INPUT,
                     onDismissRequest = {
                         dismissed(ToolbarMenu.INPUT)
@@ -392,7 +392,7 @@ fun EmulatorToolbar(
                     contentDescription = "View",
                     active = openMenu == ToolbarMenu.VIEW || (gameViewportUnlocked && !keysOverPicture)
                 ) { open(ToolbarMenu.VIEW) }
-                DropdownMenu(
+                MenuPopup(
                     expanded = openMenu == ToolbarMenu.VIEW,
                     onDismissRequest = {
                         dismissed(ToolbarMenu.VIEW)
@@ -434,7 +434,7 @@ fun EmulatorToolbar(
                     contentDescription = "Help",
                     active = openMenu == ToolbarMenu.HELP
                 ) { open(ToolbarMenu.HELP) }
-                DropdownMenu(
+                MenuPopup(
                     expanded = openMenu == ToolbarMenu.HELP,
                     onDismissRequest = { dismissed(ToolbarMenu.HELP) },
                     modifier = Modifier
@@ -506,7 +506,7 @@ fun EmulatorToolbar(
                     actions.drives.onDriveTap(drive)
                 }
             )
-            DropdownMenu(
+            MenuPopup(
                 expanded = quickSwap != null,
                 onDismissRequest = actions.drives.onQuickSwapDismiss,
                 modifier = Modifier

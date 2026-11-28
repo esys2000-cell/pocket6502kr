@@ -82,7 +82,7 @@ fun PopupFrame(
                 val entry = remember { ScreenEntry() }
                 // Nor is it in a row of buttons that opened it: its own rows are its own.
                 CompositionLocalProvider(LocalScreenEntry provides entry, LocalFocusRow provides null) {
-                    Column(modifier = Modifier.padding(18.dp).takesControllerFocus(entry), content = content)
+                    Column(modifier = Modifier.padding(18.dp).passesControllerKeys().takesControllerFocus(entry), content = content)
                 }
             }
         }

@@ -1,6 +1,8 @@
 package com.rainbowdev.pocket.ui
 
 import android.content.Intent
+import com.rainbowdev.pocket.controls.ControllerInput
+import com.rainbowdev.pocket.design.components.LocalControllerKeys
 import android.hardware.input.InputManager
 import android.net.Uri
 import android.os.Build
@@ -190,6 +192,18 @@ abstract class PocketActivity : ComponentActivity() {
     }
 
     /**
+     * A controller's key in a window of its own (a menu, a popup), whose keys
+     * this activity never sees: START and SELECT go to the chord as from the
+     * game screen's (taken, so Android never turns a lone START into a press
+     * on what's framed); every other key is the window's (B is its Back).
+     */
+    private fun popupControllerKey(event: KeyEvent): Boolean {
+        if (!ControllerEvents.isControllerCached(event.device)) return false
+        val key = ControllerEvents.padKey(event.keyCode) ?: return false
+        return ControllerInput.isChordKey(key) && dispatchControllerKey(event)
+    }
+
+    /**
      * A controller's B outside the game: the open screen's own Back (a
      * game's page, the library, ROM SETUP, the editors), and nothing when
      * no screen wants it, so a brushed B never leaves the app. The phone's
@@ -282,7 +296,9 @@ abstract class PocketActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalAppConfig provides config,
                 LocalMachineTerms provides terms,
-                LocalOnlineLibraries provides onlineLibraries
+                LocalOnlineLibraries provides onlineLibraries,
+                // A menu or popup is a window of its own: START and SELECT reach the chord from there too.
+                LocalControllerKeys provides ::popupControllerKey
             ) {
                 PocketTheme(colors, font) {
                     // Hints are drawn over the whole screen, from one place.

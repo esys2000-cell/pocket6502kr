@@ -487,6 +487,9 @@ class ControllerInput(private val keys: KeyInputHandler) {
         fun identity(name: String?, descriptor: String?): String =
             descriptor?.takeIf { it.isNotBlank() } ?: "name:${name ?: UNNAMED}"
 
+        /** [key] is START or SELECT, the chord's: in a window of its own (a menu), the app takes it. */
+        fun isChordKey(key: PadKey): Boolean = key in MENU_CHORD
+
         /** Pressed together, the bar takes the controller, or gives it back to the game ([menuChords]). */
         private val MENU_CHORD: Set<PadKey> = setOf(PadKey.Button(PadButton.START), PadKey.Button(PadButton.SELECT))
     }

@@ -87,7 +87,21 @@ class ControllerGuardsTest {
         assertEquals("FocusRows by hand: use ButtonRow", emptyList<String>(), found)
     }
 
+    /**
+     * Every drop-down menu is `MenuPopup`: a menu is a window of its own,
+     * whose keys the activity never sees, so it has to hand START and SELECT
+     * on, or Android turns a lone START into a press on what's framed.
+     */
+    @Test
+    fun everyMenuPassesTheControllersKeysOn() {
+        val found = found(MENU_ALLOWED) { lines, i -> RAW_MENU.containsMatchIn(lines[i]) }
+        assertEquals("Drop-down menus not built on MenuPopup", emptyList<String>(), found)
+    }
+
     private companion object {
+        val RAW_MENU = Regex("""\bDropdownMenu\s*\(""")
+        val MENU_ALLOWED = mapOf("design/components/MenuPopup.kt" to "MenuPopup itself")
+
         val PLAIN_CLICKABLE = Regex("""\.(clickable|combinedClickable|selectable|toggleable)\s*[({]""")
         val TEXT_FIELD = Regex("""\b(BasicTextField|TextField|OutlinedTextField)\(""")
         val FRAME_WAIT = Regex("""withFrameNanos\s*\{""")
