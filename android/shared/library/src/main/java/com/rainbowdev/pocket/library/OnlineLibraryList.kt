@@ -16,14 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.rainbowdev.pocket.design.components.landing
-import com.rainbowdev.pocket.design.components.LocalFocusNet
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.remembersFocus
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
@@ -50,19 +47,13 @@ internal fun OnlineLibraryList(
     modifier: Modifier
 ) {
     val colors = PocketTheme.colors
-    val rows = remember { mutableMapOf<OnlineLibrary, FocusRequester>() }
-    fun row(library: OnlineLibrary) = rows.getOrPut(library) { FocusRequester() }
+    val rows = remember { FocusTargets<OnlineLibrary>() }
     val inputMode = LocalInputModeManager.current.inputMode
-    // Announced to the screen's safety net (FocusNet): what was pressed to get here went with what was here.
-    val net = LocalFocusNet.current
+    // What was pressed to get here went with what was here: a landing.
+    val landings = LocalFocusLandings.current
     LaunchedEffect(Unit) {
         val to = focusOn?.takeIf { it in libraries } ?: libraries.firstOrNull() ?: return@LaunchedEffect
-        if (inputMode == InputMode.Keyboard) {
-            net.landing {
-                withFrameNanos { }
-                row(to).requestFocus()
-            }
-        }
+        if (inputMode == InputMode.Keyboard) landings?.land { rows.focus(to) }
     }
     Column(modifier = modifier.background(colors.Background).padding(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -86,7 +77,7 @@ internal fun OnlineLibraryList(
                         .background(colors.PanelRaised)
                         .border(1.dp, colors.BorderMuted, RoundedCornerShape(4.dp))
                         .remembersFocus("library ${library.family.title}")
-                        .focusRequester(row(library))
+                        .then(rows.modifier(library))
                         .phosphorClickable { onOpen(library) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically

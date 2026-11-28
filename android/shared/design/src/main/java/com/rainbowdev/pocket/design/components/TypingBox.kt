@@ -74,11 +74,15 @@ fun TypingBox(
     // Opened to type in: by touch, typing starts at once; with a controller, as the box first takes the
     // focus, which whoever opened it gives (a popup's entry, FIND), so nothing races for the focus.
     var typedAtOnce by remember { mutableStateOf(false) }
+    val landings = LocalFocusLandings.current
     LaunchedEffect(Unit) {
         if (typeAtOnce && inputMode == InputMode.Touch) {
-            withFrameNanos { }
-            typedAtOnce = true
-            startTyping()
+            // Once the box is on the screen, its text can take the focus.
+            val type = {
+                typedAtOnce = true
+                startTyping()
+            }
+            if (landings != null) landings.land { type() } else type()
         }
     }
     // B while typing ends the typing; the next B is the screen's.

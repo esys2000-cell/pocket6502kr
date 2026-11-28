@@ -16,8 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.rainbowdev.pocket.design.components.landing
-import com.rainbowdev.pocket.design.components.LocalFocusNet
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.remembersFocus
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
@@ -142,8 +142,9 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
         val inputMode = LocalInputModeManager.current.inputMode
         val upRow = remember { FocusRequester() }
         val header = remember { FocusRow() }
-        val entryFocus = remember { mutableMapOf<String, FocusRequester>() }
-        fun entryFocus(entry: OnlineEntry<P>) = entryFocus.getOrPut(focusKey(entry)) { FocusRequester() }
+        // The entries by key ([focusKey]).
+        val rows = remember { FocusTargets<String>() }
+        val landings = LocalFocusLandings.current
         // Opened, it lands on the top place's first entry too, not on FIND. Each landing waits for a
         // listing opened after it was asked: one kept from the last time the browser was open is stale.
         var landing by remember { mutableStateOf<Landing<P>?>(Landing(source.top, listing.opens, FolderLanding.Inside)) }
@@ -163,16 +164,11 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             landing = Landing(trail.lastOrNull()?.place ?: source.top, listing.opens, FolderLanding.OutOf(focusKey(left)))
             holdWhileListing()
         }
-        // Opened, the library's row pressed in ONLINE LIBRARIES went with that list: the header holds the
-        // focus till the first place lists.
-        // Announced to the screen's safety net (FocusNet), which waits for it. (Opening and leaving a
-        // folder hold the focus on the header at once, so nothing is lost there.)
-        val net = LocalFocusNet.current
+        // Opened, the library's row pressed in ONLINE LIBRARIES went with that list: a landing on the header,
+        // which holds the focus till the first place lists. (Opening and leaving a folder hold it on the
+        // header at once, so nothing is lost there.)
         LaunchedEffect(Unit) {
-            net.landing {
-                withFrameNanos { }
-                if (landing != null) holdWhileListing()
-            }
+            landings?.land { if (landing != null) holdWhileListing() }
         }
         // B in a subfolder goes up one, as ".." does; at the top it's the library's (back to ONLINE LIBRARIES).
         BackHandler(enabled = trail.isNotEmpty()) { up() }
@@ -209,13 +205,15 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
             if (listing.opens <= to.asked || listing.listed != to.place) return@LaunchedEffect
             landing = null
             if (inputMode != InputMode.Keyboard) return@LaunchedEffect
-            withFrameNanos { }
             val target = to.how.pick(entries.map(::focusKey))?.let(entries::get)
-            // Its row in the list: ".." is the first.
-            val index = target?.let { entries.indexOf(it) + 1 }
-            if (index != null && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
-            // Else "..", else (an error, nothing listed) the header's first button.
-            if (target == null || !entryFocus(target).requestFocus()) upRow.requestFocus() || header.focusFirst()
+            // A landing, once the listed rows are on the screen.
+            landings?.land {
+                // Its row in the list: ".." is the first.
+                val index = target?.let { entries.indexOf(it) + 1 }
+                if (index != null && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
+                // Else "..", else (an error, nothing listed) the header's first button.
+                if (target == null || !rows.focus(focusKey(target))) upRow.requestFocus() || header.focusFirst()
+            }
         }
 
         LaunchedEffect(place) {
@@ -383,7 +381,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                                 .clip(RoundedCornerShape(4.dp))
                                                 .background(PocketTheme.colors.Panel)
                                                 .remembersFocus(focusKey(entry))
-                                                .focusRequester(entryFocus(entry))
+                                                .then(rows.modifier(focusKey(entry)))
                                                 .phosphorClickable { open(entry) }
                                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                                             verticalAlignment = Alignment.CenterVertically
@@ -407,7 +405,7 @@ class OnlineBrowser<P : Any>(private val source: OnlineSource<P>, private val fe
                                             entry = entry,
                                             state = downloadStates[entry.url],
                                             nowMs = nowMs,
-                                            focus = Modifier.remembersFocus(focusKey(entry)).focusRequester(entryFocus(entry)),
+                                            focus = Modifier.remembersFocus(focusKey(entry)).then(rows.modifier(focusKey(entry))),
                                             hintHere = entry.url == hintUrl,
                                             zipKeptHintHere = entry.url == zipKeptUrl,
                                             onDownload = {

@@ -20,8 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.rainbowdev.pocket.design.components.land
-import com.rainbowdev.pocket.design.components.LocalFocusNet
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.library.ProgramsFocus.ProgramButton
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.key.type
@@ -90,14 +90,12 @@ fun ProgramsScreen(game: LibraryGame, library: GameLibrary, onDone: () -> Unit) 
     // the card's programs), SAVE when the disk's has none left.
     val addAll = remember { FocusRequester() }
     val save = remember { FocusRequester() }
-    // An edit takes away (or moves) the row the controller was on: the focus goes where ProgramsFocus
-    // says, once the screen has redrawn; else it would be on nothing at all.
-    val spots = remember { ProgramsSpots() }
-    val scope = rememberCoroutineScope()
-    val net = LocalFocusNet.current
+    // An edit takes away (or moves) the row the controller was on: a landing, where ProgramsFocus says;
+    // else it would be on nothing at all.
+    val spots = remember { FocusTargets<ProgramsFocus.Spot>() }
+    val landings = LocalFocusLandings.current
     fun afterRedraw(focus: () -> Unit) {
-        // Announced to the screen's safety net (FocusNet) now, before the edit takes the row away.
-        if (inputMode == InputMode.Keyboard) net.land(scope) { withFrameNanos { }; focus() }
+        if (inputMode == InputMode.Keyboard) landings?.land { focus() }
     }
     fun focusAfter(to: List<ProgramsFocus.Spot>) = afterRedraw { spots.focus(to) }
 
@@ -206,7 +204,7 @@ private fun CardPane(
     onChange: (ProgramsEditor) -> Unit,
     onLink: (Int) -> Unit,
     /** Each button's focus, by where it is ([ProgramsFocus.Spot]). */
-    spots: ProgramsSpots,
+    spots: FocusTargets<ProgramsFocus.Spot>,
     /** After an edit took away or moved the row the controller was on: where its focus goes. */
     onFocusAfter: (List<ProgramsFocus.Spot>) -> Unit,
     modifier: Modifier = Modifier
@@ -256,7 +254,7 @@ private fun CardPane(
                 val shown = buttonsOf(i)
                 fun Modifier.item(button: ProgramButton) = remembersFocus("program $i $button")
                     .rowItem(buttons)
-                    .focusRequester(spots.of(ProgramsFocus.Spot.Program(i, button)))
+                    .then(spots.modifier(ProgramsFocus.Spot.Program(i, button)))
                     .onKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                         val to = when (event.key) {
@@ -264,7 +262,7 @@ private fun CardPane(
                             Key.DirectionDown -> table.below(i, button)
                             else -> null
                         } ?: return@onKeyEvent false
-                        spots.of(ProgramsFocus.Spot.Program(to.row, to.button)).requestFocus()
+                        spots.focus(ProgramsFocus.Spot.Program(to.row, to.button))
                     }
                 Row(modifier = Modifier.focusRow(buttons), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("${i + 1}", color = colors.PhosphorMuted, fontFamily = PocketTheme.fontFamily,
@@ -301,7 +299,7 @@ private fun CardPane(
         val addRow = remember { FocusRow() }
         Row(modifier = Modifier.focusRow(addRow), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             TextBox(adding, placeholder = "Add a program…", onChange = onAdding,
-                modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow).focusRequester(spots.of(ProgramsFocus.Spot.AddBox)))
+                modifier = Modifier.weight(1f).remembersFocus("add name").rowItem(addRow).then(spots.modifier(ProgramsFocus.Spot.AddBox)))
             SmallButton("ADD", enabled = adding.isNotBlank() && !editor.full, modifier = Modifier.remembersFocus("add").rowItem(addRow)) {
                 onChange(editor.add(adding)); onAdding("")
                 // ADD greys out with the box emptied: back to the box, for the next one.
@@ -355,7 +353,7 @@ private fun DiskPane(
     full: Boolean,
     many: Boolean,
     /** Each file's focus, by its name. */
-    spots: ProgramsSpots,
+    spots: FocusTargets<ProgramsFocus.Spot>,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -391,7 +389,7 @@ private fun DiskPane(
                             .fillMaxWidth()
                             .hintTarget(HintTarget.PROGRAMS_DISK_ROW, enabled = index == 0 && !full)
                             .remembersFocus("file $n")
-                            .focusRequester(spots.of(ProgramsFocus.Spot.DiskFile(n)))
+                            .then(spots.modifier(ProgramsFocus.Spot.DiskFile(n)))
                             .clip(RoundedCornerShape(5.dp))
                             .background(PocketTheme.colors.Panel)
                             .phosphorClickable(enabled = !full) { onAdd(n) }
@@ -454,11 +452,3 @@ private fun TextBox(value: String, modifier: Modifier = Modifier, placeholder: S
 /** PROGRAMS' two panes, for a controller's ◀ ▶. */
 private enum class ProgramsPane { DISK, CARD }
 
-/** The focus of each place a controller can be sent to after an edit ([ProgramsFocus]). */
-private class ProgramsSpots {
-    private val requesters = mutableMapOf<ProgramsFocus.Spot, FocusRequester>()
-    fun of(spot: ProgramsFocus.Spot) = requesters.getOrPut(spot) { FocusRequester() }
-
-    /** The first of [spots] still on the screen takes the focus. */
-    fun focus(spots: List<ProgramsFocus.Spot>) = spots.any { of(it).requestFocus() }
-}

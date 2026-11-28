@@ -2,6 +2,9 @@ package com.rainbowdev.pocket.ui
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.RunFocusLandings
+import com.rainbowdev.pocket.design.components.rememberFocusLandings
 import androidx.compose.runtime.Composable
 import com.rainbowdev.pocket.design.theme.LocalFocusFramesShown
 import androidx.compose.runtime.CompositionLocalProvider
@@ -230,7 +233,10 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
     // Focus frames only while the app has the controller: nothing running, something over the game,
     // a toolbar menu or its bar, a drive's quick swap. While the game has it, none shows.
     val appHasController = !emuState.machine.emuRunning || covers.pausesGame || menu.isOpen || drives.quickSwap != null
-    CompositionLocalProvider(LocalFocusFramesShown provides appHasController) {
+    // The game screen's own landings (the start screen's CONTINUE and bar); a screen over it runs its own.
+    val landings = rememberFocusLandings()
+    RunFocusLandings(landings)
+    CompositionLocalProvider(LocalFocusFramesShown provides appHasController, LocalFocusLandings provides landings) {
     GameArea(
         emulator = emulator,
         emuState = emuState,

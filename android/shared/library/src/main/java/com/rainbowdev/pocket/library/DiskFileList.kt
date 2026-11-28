@@ -27,8 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.rainbowdev.pocket.design.components.landing
-import com.rainbowdev.pocket.design.components.LocalFocusNet
+import com.rainbowdev.pocket.design.components.OnChange
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.media.DiskPlace
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
@@ -121,26 +122,20 @@ internal fun DiskFileListPane(
     // lands where FolderLanding says, once the new folder is listed: down, its first entry; up, the
     // folder it came out of ("..", B or anything else that went up).
     val inputMode = LocalInputModeManager.current.inputMode
-    val net = LocalFocusNet.current
+    val landings = LocalFocusLandings.current
+    // The rows by key ("folder …", "file …"), and the way back.
+    val rows = remember { FocusTargets<String>() }
     val backRow = remember { FocusRequester() }
-    val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
-    fun rowFocus(key: String) = rowFocus.getOrPut(key) { FocusRequester() }
-    var listedPath by remember { mutableStateOf(list.place?.path) }
-    LaunchedEffect(list.place) {
-        val from = listedPath
-        val to = list.place?.path
-        listedPath = to
+    OnChange(list.place?.path) { from, to ->
         val landing = if (from != null && to != null) FolderLanding.between(from, to) else null
-        if (landing == null || inputMode != InputMode.Keyboard) return@LaunchedEffect
+        if (landing == null || inputMode != InputMode.Keyboard) return@OnChange
         val keys = list.subfolders.map { folderKey(it) } + list.files.map { fileKey(it) }
         val pick = landing.pick(keys)
-        // Announced to the screen's safety net (FocusNet), which waits for it.
-        net.landing {
-            withFrameNanos { }
-            // Its row in the list: the way back is the first.
+        landings?.land {
+            // Its row in the list (the way back is the first), scrolled to first when it isn't drawn yet.
             val index = (pick ?: -1) + if (list.canGoBack) 1 else 0
             if (index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) listState.scrollToItem(index)
-            if (pick == null || !rowFocus(keys[pick]).requestFocus()) backRow.requestFocus()
+            if (pick == null || !rows.focus(keys[pick])) backRow.requestFocus()
         }
     }
     // Every type badge is as wide as a three-letter one, so names line up
@@ -211,7 +206,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isSelected) colors.ActiveFill else colors.Panel)
-                                .focusRequester(rowFocus(folderKey(folder)))
+                                .then(rows.modifier(folderKey(folder)))
                                 .listRowClicks(editing, isSelected, folder) { list.onOpenFolder(folder) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -241,7 +236,7 @@ internal fun DiskFileListPane(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isCurrent || isSelected) colors.ActiveFill else colors.Panel)
-                                .focusRequester(rowFocus(fileKey(doc)))
+                                .then(rows.modifier(fileKey(doc)))
                                 .listRowClicks(editing, isSelected, doc, enabled = !downloading) { list.onOpenFile(doc) }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically

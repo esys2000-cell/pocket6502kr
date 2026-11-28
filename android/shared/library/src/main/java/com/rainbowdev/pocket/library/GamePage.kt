@@ -11,9 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.LinkText
-import com.rainbowdev.pocket.design.components.landing
-import com.rainbowdev.pocket.design.components.LocalFocusNet
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
@@ -212,27 +212,21 @@ fun GamePage(
     // ▲ ▼ among a release's disk rows keep to the same button (TableMoves): each button's focus, by
     // its row's key and what it is. As in the grid, a row not on screen is scrolled to, then focused.
     val listState = rememberLazyListState()
-    val diskFocus = remember { mutableMapOf<Pair<String, DiskButton>, FocusRequester>() }
-    fun diskFocus(row: String, button: DiskButton) = diskFocus.getOrPut(row to button) { FocusRequester() }
+    val diskButtons = remember { FocusTargets<Pair<String, DiskButton>>() }
     fun focusDisk(from: String, rowsOn: Int, to: String, button: DiskButton) {
         pageScope.launch {
             val items = listState.layoutInfo.visibleItemsInfo
             val target = items.firstOrNull { it.key == from }?.let { it.index + rowsOn }
             if (target != null && items.none { it.index == target }) listState.scrollToItem(target)
-            diskFocus(to, button).requestFocus()
+            diskButtons.focus(to to button)
         }
     }
     val inputMode = LocalInputModeManager.current.inputMode
     // Once as the page opens (not again when a rename gives a home-made card its saved id).
-    // Announced to the screen's safety net (FocusNet): the card pressed went with the grid.
-    val net = LocalFocusNet.current
+    // The card pressed went with the grid: a landing.
+    val landings = LocalFocusLandings.current
     LaunchedEffect(Unit) {
-        if (inputMode == InputMode.Keyboard) {
-            net.landing {
-                withFrameNanos { }
-                actionRow.focusFirst()
-            }
-        }
+        if (inputMode == InputMode.Keyboard) landings?.land { actionRow.focusFirst() }
     }
     Column(modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp)) {
         Row(modifier = Modifier.focusRow(topBar).fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -405,7 +399,7 @@ fun GamePage(
                     movedTo = movedTo(disk, game, library),
                     drives = row.drives,
                     buttons = row.buttons,
-                    focusOf = { button -> diskFocus(keys[index], button) },
+                    targetOf = { button -> diskButtons.modifier(keys[index] to button) },
                     onStep = { button, down ->
                         val to = if (down) moves.below(index, button) else moves.above(index, button)
                         to?.let { focusDisk(keys[index], it.row - index, keys[it.row], it.button) } != null
@@ -573,8 +567,8 @@ private fun DiskRow(
     drives: List<DriveContents>,
     /** What the row shows, left to right ([DiskButton.of]). */
     buttons: List<DiskButton>,
-    /** Each button's focus, for a controller's ▲ ▼ to land on. */
-    focusOf: (DiskButton) -> FocusRequester,
+    /** Each button as a place for a controller's ▲ ▼ to land ([FocusTargets]). */
+    targetOf: (DiskButton) -> Modifier,
     /** ▲ (down false) or ▼ from a button: true when it moved to another disk's row. */
     onStep: (DiskButton, down: Boolean) -> Boolean,
     onInsert: (Reachable, SlotId) -> Unit,
@@ -597,7 +591,7 @@ private fun DiskRow(
     val row = remember { FocusRow() }
     fun Modifier.diskButton(button: DiskButton) =
         rowItem(row)
-            .focusRequester(focusOf(button))
+            .then(targetOf(button))
             .onKeyEvent { event ->
                 event.type == KeyEventType.KeyDown && when (event.key) {
                     Key.DirectionUp -> onStep(button, false)

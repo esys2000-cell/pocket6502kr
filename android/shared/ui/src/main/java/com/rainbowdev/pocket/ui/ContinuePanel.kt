@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import com.rainbowdev.pocket.design.components.rowItem
 import com.rainbowdev.pocket.design.components.focusRow
 import com.rainbowdev.pocket.design.components.FocusRow
@@ -27,7 +28,6 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.Color
@@ -77,11 +77,9 @@ fun ContinuePanel(
     val row = remember { FocusRow() }
     val panel = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
+    val landings = LocalFocusLandings.current
     LaunchedEffect(inputMode) {
-        if (inputMode == InputMode.Keyboard) {
-            withFrameNanos { }
-            panel.requestFocus()
-        }
+        if (inputMode == InputMode.Keyboard) landings?.land { panel.requestFocus() }
     }
     Box(
         modifier = modifier

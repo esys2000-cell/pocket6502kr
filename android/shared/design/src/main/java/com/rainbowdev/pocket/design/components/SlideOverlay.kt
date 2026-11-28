@@ -100,8 +100,8 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
         if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
     }
     // The screen had the focus and lost it: the item that had it went away (a row moved to another
-    // list, a list replaced by the next folder's). Its own landings come first (FocusNet).
-    val net = remember { FocusNet() }
+    // list, a list replaced by the next folder's). Its own landings come first (FocusLandings).
+    val landings = rememberFocusLandings()
     var losses by remember { mutableIntStateOf(0) }
     var holding by remember { mutableStateOf(false) }
     Box(
@@ -114,16 +114,17 @@ private fun AnimatedVisibilityScope.HoldsFocus(content: @Composable () -> Unit) 
             .focusProperties { onExit = { cancelFocusChange() } }
             .focusGroup()
     ) {
-        CompositionLocalProvider(LocalScreenEntry provides entry, LocalFocusNet provides net) { content() }
+        CompositionLocalProvider(LocalScreenEntry provides entry, LocalFocusLandings provides landings) { content() }
     }
     LaunchedEffect(inputMode, inPlace) {
         if (inputMode == InputMode.Keyboard && inPlace) enter()
     }
+    RunFocusLandings(landings)
     // The safety net under the screen's own landings: once none is under way, however long they took,
     // if nothing has the focus the screen gives it again, so a controller is never left on nothing.
     LaunchedEffect(losses) {
         if (losses == 0 || inputMode != InputMode.Keyboard || !inPlace) return@LaunchedEffect
-        snapshotFlow { net.underWay }.first { it == 0 }
+        snapshotFlow { landings.underWay }.first { !it }
         if (!holding) enter()
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -23,20 +22,17 @@ import androidx.compose.ui.input.key.type
  */
 @Stable
 class FocusMemory {
-    private val requesters = mutableMapOf<Any, FocusRequester>()
+    private val targets = FocusTargets<Any>()
     private var last: Any? = null
 
-    internal fun requester(key: Any) = requesters.getOrPut(key) { FocusRequester() }
+    internal fun modifier(key: Any) = targets.modifier(key)
 
     internal fun focused(key: Any) {
         last = key
     }
 
     /** Puts the focus back on the item that had it last in this pane; false if there's none to go back to. */
-    fun restore(): Boolean {
-        val key = last ?: return false
-        return requesters[key]?.requestFocus() == true
-    }
+    fun restore(): Boolean = last?.let(targets::focus) == true
 }
 
 /** The pane's memory its items note themselves in; none outside a pane that has one. */
@@ -45,7 +41,7 @@ val LocalFocusMemory = compositionLocalOf<FocusMemory?> { null }
 /** This item, under [key] (unique in its pane), is one the pane goes back to; before the item's clickable. */
 fun Modifier.remembersFocus(key: Any): Modifier = composed {
     val memory = LocalFocusMemory.current ?: return@composed Modifier
-    focusRequester(memory.requester(key)).onFocusChanged { if (it.isFocused) memory.focused(key) }
+    memory.modifier(key).onFocusChanged { if (it.isFocused) memory.focused(key) }
 }
 
 /**

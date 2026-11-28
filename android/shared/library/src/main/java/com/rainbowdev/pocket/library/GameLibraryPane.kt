@@ -15,8 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.rainbowdev.pocket.design.components.landing
-import com.rainbowdev.pocket.design.components.LocalFocusNet
+import com.rainbowdev.pocket.design.components.OnChange
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
+import com.rainbowdev.pocket.design.components.FocusTargets
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rainbowdev.pocket.design.components.LocalFocusMemory
@@ -156,17 +157,9 @@ fun GameLibraryPane(
     // A controller back from a game's page (< ALL TITLES, B): on the card it opened, the pane's last.
     val paneMemory = LocalFocusMemory.current
     val inputMode = LocalInputModeManager.current.inputMode
-    var pageWasOpen by remember { mutableStateOf(false) }
-    // Each landing here is announced to the screen's safety net (FocusNet), which waits for it.
-    val net = LocalFocusNet.current
-    LaunchedEffect(openGame == null) {
-        if (openGame == null && pageWasOpen && inputMode == InputMode.Keyboard) {
-            net.landing {
-                withFrameNanos { }
-                paneMemory?.restore()
-            }
-        }
-        pageWasOpen = openGame != null
+    val landings = LocalFocusLandings.current
+    OnChange(openGame == null) { _, closed ->
+        if (closed && inputMode == InputMode.Keyboard) landings?.land { paneMemory?.restore() }
     }
     if (openGame != null) {
         // Back (a controller's B too): the page goes, the grid shows.
@@ -193,31 +186,26 @@ fun GameLibraryPane(
     val scope = rememberCoroutineScope()
     // A controller's d-pad in the grid moves in straight lines (GridMoves): each tile's focus,
     // the one the d-pad is on, and the grid's own entry (its first tile on screen).
-    val tileFocus = remember(shownFolder) { mutableMapOf<Int, FocusRequester>() }
-    fun tileFocus(index: Int) = tileFocus.getOrPut(index) { FocusRequester() }
+    val tiles = remember(shownFolder) { FocusTargets<Int>() }
     var focusedTile by remember(shownFolder) { mutableIntStateOf(-1) }
     fun Modifier.gridTile(index: Int) =
-        remembersFocus("tile $index").focusRequester(tileFocus(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
+        remembersFocus("tile $index").then(tiles.modifier(index)).onFocusChanged { if (it.hasFocus) focusedTile = index }
+    /** Tile [index] takes the focus, the grid scrolled to it first when it isn't on the screen (not drawn yet). */
+    suspend fun focusTile(index: Int) {
+        if (gridState.layoutInfo.visibleItemsInfo.none { it.index == index }) gridState.scrollToItem(index)
+        tiles.focus(index)
+    }
     val gridEntry = remember { FocusRequester() }
     // A controller moving between folders: the tile it pressed went with the folder it was in, so it
     // lands where FolderLanding says once the new folder shows (down, its first entry; up, the folder
     // it came out of), not on nothing.
-    var shownPath by remember { mutableStateOf(shownFolder?.path) }
-    LaunchedEffect(shownFolder) {
-        val from = shownPath
-        val to = shownFolder?.path
-        shownPath = to
+    OnChange(shownFolder?.path) { from, to ->
         val landing = if (from != null && to != null) FolderLanding.between(from, to) else null
-        if (landing == null || inputMode != InputMode.Keyboard) return@LaunchedEffect
+        if (landing == null || inputMode != InputMode.Keyboard) return@OnChange
         val back = if (shownFolder?.hasParent == true) 1 else 0
         val pick = landing.pick(library.subfolders.map { it.name } + library.games.map { it.id })
         val target = (pick ?: -1) + back
-        if (target < 0) return@LaunchedEffect
-        net.landing {
-            withFrameNanos { }
-            if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
-            tileFocus(target).requestFocus()
-        }
+        if (target >= 0) landings?.land { focusTile(target) }
     }
     val topBar = remember { FocusRow() }
     val shown = remember(library.games, find) {
@@ -327,8 +315,7 @@ fun GameLibraryPane(
                         // Off the grid's edge: Compose's own search takes the focus beside it (the drive panel, the top bar).
                         val target = GridMoves(GRID_COLUMNS, tiles).from(focusedTile, step) ?: return@onPreviewKeyEvent false
                         scope.launch {
-                            if (gridState.layoutInfo.visibleItemsInfo.none { it.index == target }) gridState.scrollToItem(target)
-                            tileFocus(target).requestFocus()
+                            focusTile(target)
                         }
                         true
                     },

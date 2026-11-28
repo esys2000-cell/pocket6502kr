@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -217,10 +218,10 @@ fun EmulatorToolbar(
     // The start screen without CONTINUE (or once it's hidden): a controller begins on the bar, where it
     // was last (SYS the first time), not on Compose's own first pick by distance (VIEW).
     val continueShown = emuState.continueOffered != null
+    val landings = LocalFocusLandings.current
     LaunchedEffect(composeInputMode, startScreen, continueShown) {
         if (composeInputMode == ComposeInputMode.Keyboard && startScreen && !continueShown && openMenu == null) {
-            withFrameNanos { }
-            lastOnBar.requestFocus()
+            landings?.land { lastOnBar.requestFocus() }
         }
     }
     // B on the bar, no menu open: back to the game.
