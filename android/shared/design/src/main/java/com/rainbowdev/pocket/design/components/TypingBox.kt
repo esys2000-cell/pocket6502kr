@@ -42,8 +42,9 @@ import com.rainbowdev.pocket.design.theme.focusFrame
  * after it) and calls `done` from its keyboard's Done (instead of clearing
  * the focus, which in d-pad mode would hand it to the screen's first item).
  * [modifier] places the box (its weight, its width). [typeAtOnce]: the box
- * was opened to be typed in (FIND, a RENAME dialog), so typing starts as it
- * shows, by touch or controller alike.
+ * was opened to be typed in (FIND, a new profile's name): by touch typing
+ * starts as it shows; with a controller as the box first takes the focus,
+ * which the one that opened it gives (a popup names it its [screenEntry]).
  */
 @Composable
 fun TypingBox(
@@ -70,9 +71,13 @@ fun TypingBox(
         if (inputMode == InputMode.Keyboard) box.requestFocus() else focus.clearFocus()
     }
 
+    // Opened to type in: by touch, typing starts at once; with a controller, as the box first takes the
+    // focus, which whoever opened it gives (a popup's entry, FIND), so nothing races for the focus.
+    var typedAtOnce by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (typeAtOnce) {
+        if (typeAtOnce && inputMode == InputMode.Touch) {
             withFrameNanos { }
+            typedAtOnce = true
             startTyping()
         }
     }
@@ -83,6 +88,12 @@ fun TypingBox(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .focusRequester(box)
+            .onFocusChanged {
+                if (it.isFocused && typeAtOnce && !typedAtOnce) {
+                    typedAtOnce = true
+                    startTyping()
+                }
+            }
             .focusFrame(interaction)
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key in TYPE_KEYS && !typing) {

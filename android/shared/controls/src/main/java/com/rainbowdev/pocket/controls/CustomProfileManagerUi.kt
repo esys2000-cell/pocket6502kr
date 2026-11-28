@@ -469,7 +469,8 @@ fun ProfileNameDialog(
             )
             Spacer(Modifier.height(12.dp))
             // Opened to type a name: typing starts at once; a controller passes over the box after (TypingBox).
-            TypingBox(modifier = Modifier.fillMaxWidth(), typeAtOnce = true) { fieldModifier, _ ->
+            // Where a controller starts in this popup, typing (screenEntry, TypingBox).
+            TypingBox(modifier = Modifier.screenEntry().fillMaxWidth(), typeAtOnce = true) { fieldModifier, _ ->
                 BasicTextField(
                     value = value,
                     onValueChange = {

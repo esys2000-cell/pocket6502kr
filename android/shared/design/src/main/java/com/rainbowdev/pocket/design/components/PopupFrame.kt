@@ -143,24 +143,24 @@ private val LocalPopupButtons = compositionLocalOf<FocusRow?> { null }
 
 /**
  * A popup takes a controller's focus as it opens (in d-pad mode only), at
- * its [entry] when it names one ([screenEntry]), else its first item,
- * unless something in it took it already (a box opened to type in); by
- * touch nothing takes focus. Not before its content is first laid out: a
+ * its [entry] when it names one ([screenEntry]: a box opened to type in,
+ * START A PROGRAM's first program), else its first item; by touch nothing
+ * takes focus. Whatever has the focus by then doesn't count: Android gives a
+ * new window's first item the focus by itself, before the list is drawn
+ * (CANCEL). Not before its content is first laid out: a
  * lazy list in it draws its rows in that layout, and until then the first
  * item there is CANCEL. Waited for as the event it is, however long it
  * takes, never as a count of frames.
  */
 private fun Modifier.takesControllerFocus(entry: ScreenEntry): Modifier = composed {
     val first = remember { FocusRequester() }
-    var hasFocus by remember { mutableStateOf(false) }
     var laidOut by remember { mutableStateOf(false) }
     val inputMode = LocalInputModeManager.current.inputMode
     LaunchedEffect(laidOut) {
-        if (!laidOut || inputMode != InputMode.Keyboard || hasFocus) return@LaunchedEffect
+        if (!laidOut || inputMode != InputMode.Keyboard) return@LaunchedEffect
         if (!entry.claimed || !entry.requester.requestFocus()) first.requestFocus(FocusDirection.Enter)
     }
     onPlaced { laidOut = true }
-        .onFocusChanged { hasFocus = it.hasFocus }
         .focusRequester(first)
         .focusGroup()
 }

@@ -81,11 +81,19 @@ fun RowScope.FindBar(
     val inRow = if (row != null) Modifier.rowItem(row) else Modifier
     // CLEAR closes the box, and the button a controller was on goes with it: FIND, in its place, takes the focus.
     val findButton = remember { FocusRequester() }
+    // FIND opens the box, and FIND goes: a controller lands in the box, which starts typing (TypingBox).
+    val box = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
     var wasOpen by remember { mutableStateOf(find.open) }
     // Announced to the screen's safety net (FocusNet), which waits for it.
     val net = LocalFocusNet.current
     LaunchedEffect(find.open) {
+        if (!wasOpen && find.open && inputMode == InputMode.Keyboard) {
+            net.landing {
+                withFrameNanos { }
+                box.requestFocus()
+            }
+        }
         if (wasOpen && !find.open && inputMode == InputMode.Keyboard) {
             net.landing {
                 withFrameNanos { }
@@ -105,7 +113,7 @@ fun RowScope.FindBar(
             return@Row
         }
         // Opened to type in: typing starts at once; a controller passes over it like a button after.
-        TypingBox(modifier = inRow.weight(1f).height(FIND_BUTTON_HEIGHT), typeAtOnce = true) { fieldModifier, done ->
+        TypingBox(modifier = inRow.focusRequester(box).weight(1f).height(FIND_BUTTON_HEIGHT), typeAtOnce = true) { fieldModifier, done ->
             BasicTextField(
                 value = find.query,
                 onValueChange = { onChange(find.typed(it)) },
