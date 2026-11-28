@@ -116,7 +116,7 @@ class ControllerInputTest {
         down(codeStart, start)
         assertEquals("START reaches the game first, as RETURN", OrbKeyCodes.RETURN, keyDowns().single().code)
         assertTrue(down(codeSelect, select))
-        assertEquals("the menus are wanted", 1, pad.menusWanted)
+        assertEquals("the menus are wanted", 1, pad.menuChords)
         assertEquals("the game let go of RETURN", keyDowns().map { it.token }.toSet(), keyUps().map { it.token }.toSet())
         val upsBefore = keyUps().size
         assertTrue("START's release is taken", up(codeStart))
@@ -131,14 +131,26 @@ class ControllerInputTest {
         up(codeStart)
         down(codeSelect, select)
         up(codeSelect)
-        assertEquals(0, pad.menusWanted)
+        assertEquals(0, pad.menuChords)
     }
 
     @Test
-    fun startAndSelectOffTheGameScreenAreAndroids() {
-        assertFalse(down(codeStart, start, gameScreen = false))
-        assertFalse(down(codeSelect, select, gameScreen = false))
-        assertEquals("a menu is open already: nothing to open", 0, pad.menusWanted)
+    fun whileTheAppHasTheControllerStartAndSelectTogetherAreStillTheChord() {
+        assertTrue("taken: never Android's, which could press what's framed", down(codeStart, start, gameScreen = false))
+        assertEquals("one of the two alone is nothing", 0, pad.menuChords)
+        assertTrue(down(codeSelect, select, gameScreen = false))
+        assertEquals("both: the chord (the bar gives the game back)", 1, pad.menuChords)
+        assertTrue("their releases are taken too", up(codeStart))
+        assertTrue(up(codeSelect))
+    }
+
+    @Test
+    fun whileTheAppHasTheControllerALoneStartIsTakenAndDoesNothing() {
+        assertTrue(down(codeStart, start, gameScreen = false))
+        assertTrue(up(codeStart))
+        assertTrue(down(codeStart, start, gameScreen = false))
+        assertEquals("START let go in between: no chord", 0, pad.menuChords)
+        assertTrue(engine.inputCalls.isEmpty())
     }
 
     @Test

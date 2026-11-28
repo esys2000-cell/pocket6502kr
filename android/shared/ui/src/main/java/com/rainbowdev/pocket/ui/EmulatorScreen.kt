@@ -261,6 +261,7 @@ fun EmulatorScreen(customProfilesViewModel: CustomProfilesViewModel) {
         ),
         drives = drives,
         menuOpen = menu.isOpen,
+        screenOverGame = covers.pausesGame,
         inputStore = settings.input,
         onWordsReturn = ::sendWordsCommand,
         wordLists = wordLists.lists(keyboardFamily),

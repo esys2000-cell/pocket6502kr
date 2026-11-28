@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.rainbowdev.pocket.controls.ControllerInput
 
 /**
  * The bottom bar's buttons a controller lands on, in the bar's order, each
@@ -48,9 +49,21 @@ internal class BarFocus {
     var walkingAt by mutableStateOf<BarButton?>(null)
         private set
 
-    /** START + SELECT: the bar takes the controller, back on [last]. */
-    fun chord() {
-        held = true
+    /** What START + SELECT do now. */
+    enum class Chord { TAKE_THE_BAR, BACK_TO_THE_GAME, NOTHING }
+
+    /**
+     * START + SELECT ([ControllerInput.menuChords]): from the game, the bar
+     * takes the controller, back on [last]; on the bar or in one of its menus
+     * ([menuOpen], a drive's quick swap too), everything there closes and the
+     * game has it back, as a menu button closes the menu it opened; on a
+     * screen over the game ([screenOver]: the library, PROGRAMS…) nothing,
+     * as it may hold work not saved: B goes back through it.
+     */
+    fun chord(menuOpen: Boolean, screenOver: Boolean): Chord = when {
+        held || menuOpen -> Chord.BACK_TO_THE_GAME.also { done() }
+        screenOver -> Chord.NOTHING
+        else -> Chord.TAKE_THE_BAR.also { held = true }
     }
 
     /**

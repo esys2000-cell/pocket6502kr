@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rainbowdev.pocket.design.components.OnChange
 import com.rainbowdev.pocket.design.components.FocusTargets
 import com.rainbowdev.pocket.design.components.LocalFocusLandings
 import androidx.compose.ui.focus.FocusDirection
@@ -96,8 +97,10 @@ fun EmulatorToolbar(
     quickSwap: QuickSwapMenu? = null,
     /** HELP → HINTS is on. */
     hintsEnabled: Boolean = false,
-    /** Goes up each time a controller's START + SELECT asks for the menus: the bar takes the focus ([ControllerInput.menusWanted]). */
-    menusWanted: Int = 0
+    /** Goes up each time a controller's START + SELECT are pressed together ([ControllerInput.menuChords]; [BarFocus.chord] says what it means). */
+    menuChords: Int = 0,
+    /** A screen over the game is up (the library, PROGRAMS…): START + SELECT leave it alone. */
+    screenOverGame: Boolean = false
 ) {
     // The one menu open, if any: opening one closes the others.
     var openMenu by remember { mutableStateOf<ToolbarMenu?>(null) }
@@ -160,12 +163,15 @@ fun EmulatorToolbar(
     fun stepMenu(event: KeyEvent, from: ToolbarMenu): Boolean = walk(event, BarButton.of(from))
 
     // Only a new START + SELECT focuses the bar, not the count the toolbar was first drawn with.
-    var menusOpened by remember { mutableIntStateOf(menusWanted) }
-    LaunchedEffect(menusWanted) {
-        if (menusWanted != menusOpened) {
-            menusOpened = menusWanted
-            bar.chord()
-            actions.onMenuOpen()
+    // START + SELECT: from the game the bar; on the bar or in a menu back to the game (BarFocus.chord).
+    OnChange(menuChords) { _, _ ->
+        when (bar.chord(menuOpen = openMenu != null || quickSwap != null, screenOver = screenOverGame)) {
+            BarFocus.Chord.TAKE_THE_BAR -> actions.onMenuOpen()
+            BarFocus.Chord.BACK_TO_THE_GAME -> {
+                openMenu = null
+                if (quickSwap != null) actions.drives.onQuickSwapDismiss()
+            }
+            BarFocus.Chord.NOTHING -> Unit
         }
     }
     // START + SELECT went to the game, not to Compose: after a touch, d-pad mode has to be asked for.

@@ -33,7 +33,7 @@ class BarFocusTest {
     fun theDpadsLastPlaceCountsOnlyWhileItHasTheBar() {
         bar.focused(BarButton.VIEW, startScreen = false)
         assertEquals("Android's own pick while the game plays isn't the d-pad's", BarButton.SYS, bar.last)
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         bar.focused(BarButton.VIEW, startScreen = false)
         assertEquals(BarButton.VIEW, bar.last)
     }
@@ -46,7 +46,7 @@ class BarFocusTest {
 
     @Test
     fun bEndsTheWalkFirstThenLetsTheBarGo() {
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         bar.walk(BarButton.SAVES, right = true)
         assertTrue(bar.takesBack(menuOpen = false))
         bar.back()
@@ -59,7 +59,7 @@ class BarFocusTest {
 
     @Test
     fun anOpenMenuTakesBItself() {
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         assertFalse("B closes the menu first", bar.takesBack(menuOpen = true))
     }
 
@@ -68,19 +68,42 @@ class BarFocusTest {
         bar.walk(BarButton.SYS, right = true)
         assertFalse(bar.dismissed())
         assertNull(bar.walkingAt)
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         assertTrue(bar.dismissed())
     }
 
     @Test
     fun aChoiceOrATouchLetsTheBarGo() {
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         bar.walk(BarButton.SYS, right = true)
         bar.done()
         assertFalse(bar.held)
         assertNull(bar.walkingAt)
-        bar.chord()
+        bar.chord(menuOpen = false, screenOver = false)
         bar.touched()
+        assertFalse(bar.held)
+    }
+
+    @Test
+    fun startAndSelectFromTheGameTakeTheBar() {
+        assertEquals(BarFocus.Chord.TAKE_THE_BAR, bar.chord(menuOpen = false, screenOver = false))
+        assertTrue(bar.held)
+    }
+
+    @Test
+    fun startAndSelectOnTheBarOrInAMenuGiveTheGameBack() {
+        bar.chord(menuOpen = false, screenOver = false)
+        bar.walk(BarButton.SYS, right = true)
+        assertEquals("on the bar, walking", BarFocus.Chord.BACK_TO_THE_GAME, bar.chord(menuOpen = false, screenOver = false))
+        assertFalse(bar.held)
+        assertNull(bar.walkingAt)
+        assertEquals("a menu opened by touch, the bar not held", BarFocus.Chord.BACK_TO_THE_GAME, bar.chord(menuOpen = true, screenOver = false))
+    }
+
+    @Test
+    fun startAndSelectOnAScreenOverTheGameDoNothing() {
+        assertEquals("the library, PROGRAMS: B goes back through them, never losing work",
+            BarFocus.Chord.NOTHING, bar.chord(menuOpen = false, screenOver = true))
         assertFalse(bar.held)
     }
 }

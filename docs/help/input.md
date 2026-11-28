@@ -441,7 +441,7 @@ While a game runs, the controller plays the game. To use the menus:
 2. Move the frame with the D-pad.
 3. Press **A** to open what's framed.
 4. Press **B** to go back. On the bar, **B** gives the controller back to the
-   game.
+   game. So does **START** and **SELECT** again, from the bar or an open menu.
 
 When no game is running, or a screen such as the library is open, the
 controller moves through the app straight away.
@@ -452,7 +452,7 @@ controller moves through the app straight away.
 <tr><td>D-pad left and right</td><td>Moves along a row of buttons. At the end of the row, it moves to the pane beside, such as the library's drives and its games</td></tr>
 <tr><td>A</td><td>Presses the framed button</td></tr>
 <tr><td>B</td><td>Goes back one step. It closes a menu or a screen, or goes up a folder. It never leaves the app</td></tr>
-<tr><td>START + SELECT</td><td>During a game: the bottom bar</td></tr>
+<tr><td>START + SELECT</td><td>During a game: the bottom bar. On the bar or in a menu: back to the game</td></tr>
 </table>
 
 A few more things:

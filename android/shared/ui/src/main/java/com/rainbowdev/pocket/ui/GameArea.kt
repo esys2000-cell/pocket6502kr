@@ -83,6 +83,8 @@ internal fun GameArea(
     toolbarActions: ToolbarActions,
     drives: DriveSwap,
     menuOpen: Boolean,
+    /** A screen over the game is up (the library, PROGRAMS…): START + SELECT leave it alone. */
+    screenOverGame: Boolean,
     inputStore: AppInputStore,
     onWordsReturn: () -> Unit,
     /** The WORDS bar's book: a word list on or off. */
@@ -211,7 +213,8 @@ internal fun GameArea(
                                 quickSwap = drives.quickSwap,
                                 actions = toolbarActions,
                                 hintsEnabled = emulator.hints.enabled,
-                                menusWanted = emulator.controllerInput.menusWanted
+                                menuChords = emulator.controllerInput.menuChords,
+                                screenOverGame = screenOverGame
                             )
                         }
                     }

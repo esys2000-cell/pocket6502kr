@@ -69,11 +69,13 @@ class ControllerInput(private val keys: KeyInputHandler) {
         private set
 
     /**
-     * Goes up each time START and SELECT are pressed together on the game
-     * screen, so the app opens its menus (CONTROLLER_MENUS_DESIGN.md
-     * decision 2). The game sees both let go; their key-ups are taken.
+     * Goes up each time START and SELECT are pressed together
+     * (CONTROLLER_MENUS_DESIGN.md decisions 2, 15): on the game screen the
+     * game sees both let go, and the bar takes the controller; while the app
+     * has it, the bar says what it means (back to the game from the bar or a
+     * menu). Their key-ups are taken.
      */
-    var menusWanted: Int by mutableIntStateOf(0)
+    var menuChords: Int by mutableIntStateOf(0)
         private set
 
     /** Goes up each time a controller not known before is found, so the app can offer to use it. */
@@ -93,8 +95,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
      */
     var picker: ((ControllerSlot?) -> Unit)? = null
 
-    /** Presses still down whose key-ups are taken too: a picker's, and the menu chord's ([menusWanted]). */
+    /** Presses still down whose key-ups are taken too: a picker's, and the menu chord's ([menuChords]). */
     private val takenUntilUp = mutableSetOf<Pair<Int, Int>>()
+
+    /** START and SELECT down while the app has the controller, per device and key code: half a chord. */
+    private val chordKeysDown = mutableMapOf<Int, MutableMap<Int, PadKey>>()
 
     /** Inputs a stick / trigger / hat is picking now, per device (one pick per push). */
     private val pickedByMotion = mutableMapOf<Int, Set<ControllerSlot>>()
@@ -137,8 +142,11 @@ class ControllerInput(private val keys: KeyInputHandler) {
             if (takenUntilUp.add(deviceId to keyCode) && !isRepeat) pick(slotOf(key))
             return true
         }
+        // While the app has the controller, START and SELECT are the chord's alone (never Android's, which
+        // could take a lone START as a press on what's framed); every other button is Android's.
+        if (!gameScreen) return appChordKeyDown(deviceId, keyCode, key, isRepeat)
         // A repeat of a press Android had stays with Android.
-        if (!gameScreen || isRepeat) return false
+        if (isRepeat) return false
         val device = device(deviceId)
         device.keysDown[keyCode] = key
         if (MENU_CHORD.all { it in device.keysDown.values }) {
@@ -156,12 +164,27 @@ class ControllerInput(private val keys: KeyInputHandler) {
             takenUntilUp += device.id to keyCode
         }
         update(device)
-        menusWanted++
+        menuChords++
+    }
+
+    /** START or SELECT while the app has the controller: taken; both down, the chord. Any other key: Android's. */
+    private fun appChordKeyDown(deviceId: Int, keyCode: Int, key: PadKey, isRepeat: Boolean): Boolean {
+        if (key !in MENU_CHORD) return false
+        takenUntilUp += deviceId to keyCode
+        if (isRepeat) return true
+        val down = chordKeysDown.getOrPut(deviceId) { mutableMapOf() }
+        down[keyCode] = key
+        if (MENU_CHORD.all { it in down.values }) {
+            down.clear()
+            menuChords++
+        }
+        return true
     }
 
     /** A controller key came up; true if its key-down was taken. */
     fun keyUp(deviceId: Int, keyCode: Int): Boolean {
         syncCancellation()
+        chordKeysDown[deviceId]?.remove(keyCode)
         if (takenUntilUp.remove(deviceId to keyCode)) return true
         val device = devices[deviceId] ?: return false
         device.keysDown.remove(keyCode) ?: return false
@@ -464,7 +487,7 @@ class ControllerInput(private val keys: KeyInputHandler) {
         fun identity(name: String?, descriptor: String?): String =
             descriptor?.takeIf { it.isNotBlank() } ?: "name:${name ?: UNNAMED}"
 
-        /** Pressed together on the game screen, they open the app's menus ([menusWanted]). */
+        /** Pressed together, the bar takes the controller, or gives it back to the game ([menuChords]). */
         private val MENU_CHORD: Set<PadKey> = setOf(PadKey.Button(PadButton.START), PadKey.Button(PadButton.SELECT))
     }
 }
